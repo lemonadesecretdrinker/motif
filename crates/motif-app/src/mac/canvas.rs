@@ -298,7 +298,7 @@ fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
 
     let Some(label) = label.filter(|l| !l.text.is_empty()) else {
         if !d.icon.is_empty() && r.h >= 30.0 && r.w >= 56.0 {
-            draw::icon(&d.icon, p(r.x + r.w - 21.0, r.y + 6.0), 0.9, d.swatch.ink);
+            draw::icon(&d.icon, p(r.x + r.w - 18.0, r.y + 6.0), 0.75, d.swatch.ink);
         }
         return;
     };
@@ -316,7 +316,7 @@ fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
     let type_h = type_st.line_height();
     let show_type = !d.type_label.is_empty() && !d.has_children && r.h >= 72.0 && r.w >= 110.0;
     let pad = 7.0;
-    let icon_band = 21.0;
+    let icon_band = 16.0;
     let wants_icon = !d.icon.is_empty() && r.h >= 30.0 && r.w >= 56.0;
     // One size for every element, so neighbours match; Archi's per-shape
     // font sizes mostly differ by accident of how the file was made.
@@ -389,7 +389,7 @@ fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
         (&across, st)
     });
     if fit.icon {
-        draw::icon(&d.icon, p(r.x + r.w - 21.0, r.y + 6.0), 0.9, d.swatch.ink);
+        draw::icon(&d.icon, p(r.x + r.w - 18.0, r.y + 6.0), 0.75, d.swatch.ink);
     }
     let room = r.y + r.h - pad - fit.min_top - if show_type { type_h + 2.0 } else { 0.0 };
     let text_h = draw::measure(name, fit.width, st).height.min(room.max(0.0));
