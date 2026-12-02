@@ -378,7 +378,8 @@ pub fn status(state: &StatusState, bounds: NSRect) {
         None => state.left.clone(),
     };
     draw::text(&left, rect(14.0, 5.0, w * 0.7, 16.0), st);
-    let mut right = w - 14.0;
+    // The zoom control sits at the right end.
+    let mut right = w - ZOOM_W - 26.0;
     if let Some(valid) = state.valid {
         let (text, colour) = if valid {
             ("All rules pass", theme::GOOD)
@@ -398,10 +399,10 @@ pub fn status(state: &StatusState, bounds: NSRect) {
 use motif_render::Colour;
 
 // ---------------------------------------------------------------------------
-// Zoom control: a floating pill of − 100% + Fit.
+// Zoom control in the status bar: − 100% + Fit.
 
-pub const ZOOM_W: f64 = 170.0;
-pub const ZOOM_H: f64 = 30.0;
+pub const ZOOM_W: f64 = 150.0;
+pub const ZOOM_H: f64 = 22.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ZoomAction {
@@ -414,18 +415,19 @@ pub enum ZoomAction {
 }
 
 const ZOOM_PARTS: [(ZoomAction, f64); 4] = [
-    (ZoomAction::Out, 34.0),
-    (ZoomAction::Actual, 58.0),
-    (ZoomAction::In, 34.0),
-    (ZoomAction::Fit, 42.0),
+    (ZoomAction::Out, 30.0),
+    (ZoomAction::Actual, 52.0),
+    (ZoomAction::In, 30.0),
+    (ZoomAction::Fit, 36.0),
 ];
 
 pub fn zoom_control(zoom: f64, bounds: NSRect) {
     let body = rounded(
-        rect(1.0, 1.0, bounds.size.width - 2.0, bounds.size.height - 3.0),
-        8.0,
+        rect(0.5, 0.5, bounds.size.width - 1.0, bounds.size.height - 1.0),
+        6.0,
     );
-    draw::fill_with_shadow(&body, theme::WHITE, 0.12, 4.0, 1.0);
+    ns(theme::WHITE).setFill();
+    body.fill();
     ns(theme::HAIRLINE).setStroke();
     body.setLineWidth(1.0);
     body.stroke();
@@ -438,22 +440,18 @@ pub fn zoom_control(zoom: f64, bounds: NSRect) {
             ZoomAction::Fit | ZoomAction::FitWidth => "Fit".to_string(),
         };
         let size = if matches!(action, ZoomAction::Out | ZoomAction::In) {
-            15.0
+            14.0
         } else {
-            12.0
+            11.5
         };
         let st = Style::new(size, Weight::Medium, theme::INK).aligned(NSTextAlignment::Center);
         let h = st.line_height();
-        draw::text(
-            &label,
-            rect(x, (bounds.size.height - 2.0 - h) / 2.0, *w, h),
-            st,
-        );
+        draw::text(&label, rect(x, (bounds.size.height - h) / 2.0, *w, h), st);
         x += w;
         if i + 1 < ZOOM_PARTS.len() {
             hairline(
-                p(x - 0.5, 7.0),
-                p(x - 0.5, bounds.size.height - 9.0),
+                p(x - 0.5, 5.0),
+                p(x - 0.5, bounds.size.height - 5.0),
                 theme::HAIRLINE,
             );
         }

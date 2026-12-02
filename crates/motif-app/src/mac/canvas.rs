@@ -15,7 +15,7 @@ use std::collections::HashMap;
 /// Space around the diagram.
 pub const PAD: f64 = 48.0;
 const GRID_STEP: f64 = 20.0;
-const BOTTOM_EXTRA: f64 = 40.0;
+const BOTTOM_EXTRA: f64 = 0.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -318,7 +318,9 @@ fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
     let pad = 7.0;
     let icon_band = 21.0;
     let wants_icon = !d.icon.is_empty() && r.h >= 30.0 && r.w >= 56.0;
-    let base = Style::new(label.size.clamp(11.0, 14.0), Weight::Medium, d.swatch.text)
+    // One size for every element, so neighbours match; Archi's per-shape
+    // font sizes mostly differ by accident of how the file was made.
+    let base = Style::new(12.0, Weight::Medium, d.swatch.text)
         .wrapped()
         .aligned(align);
 
@@ -332,10 +334,12 @@ fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
         icon: bool,
     }
     let beside = {
+        // Text keeps clear of the icon column on the right; centred text
+        // centres in the space that leaves.
         let (l, rt) = match align {
             NSTextAlignment::Left => (pad + 2.0, pad + icon_band),
-            NSTextAlignment::Right => (pad + icon_band, pad + 2.0),
-            _ => (pad + icon_band, pad + icon_band),
+            NSTextAlignment::Right => (pad + 2.0, pad + icon_band),
+            _ => (pad + 4.0, pad + icon_band - 2.0),
         };
         Fit {
             x: r.x + l,
@@ -370,9 +374,9 @@ fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
         vec![&across]
     };
     let mut chosen: Option<(&Fit, Style)> = None;
-    'search: for size in [base.size, base.size - 1.0, 10.5] {
-        let st = Style { size, ..base };
-        for f in &fits_icon {
+    'search: for f in &fits_icon {
+        for size in [base.size, base.size - 1.0] {
+            let st = Style { size, ..base };
             if fits(f, st) {
                 chosen = Some((f, st));
                 break 'search;

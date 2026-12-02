@@ -37,7 +37,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use theme::{Layer, Swatch};
 
-const STATUS_H: f64 = 26.0;
+const STATUS_H: f64 = 30.0;
 const SIDEBAR_W: f64 = 248.0;
 const INSPECTOR_W: f64 = 300.0;
 
@@ -412,7 +412,7 @@ impl Delegate {
             );
         }
 
-        // Zoom control, floating over the canvas's bottom-right corner.
+        // Zoom control.
         let zoom = {
             let state = self.ivars().status.clone();
             Painted::new(
@@ -425,9 +425,11 @@ impl Delegate {
                 d.zoom(a);
             }
         }));
+        // The zoom control lives in the status bar, so it never covers the
+        // diagram.
         zoom.setFrame(rect(
-            w - INSPECTOR_W - panels::ZOOM_W - 16.0,
-            STATUS_H + 16.0,
+            w - panels::ZOOM_W - 10.0,
+            (STATUS_H - panels::ZOOM_H) / 2.0,
             panels::ZOOM_W,
             panels::ZOOM_H,
         ));
