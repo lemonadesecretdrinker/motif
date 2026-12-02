@@ -1,0 +1,24 @@
+[package]
+name = "motif-app"
+description = "The Motif macOS app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "Motif"
+path = "src/main.rs"
+
+[dependencies]
+motif-meta.workspace = true
+motif-archimate.workspace = true
+motif-model.workspace = true
+motif-format.workspace = true
+motif-archi.workspace = true
+motif-render.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-app-kit = "0.3"

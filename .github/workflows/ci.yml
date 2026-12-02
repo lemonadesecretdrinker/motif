@@ -12,7 +12,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+          targets: aarch64-apple-darwin
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
+      # The app needs a Mac to link and run, but its code can be checked here.
+      - run: cargo clippy -p motif-app --target aarch64-apple-darwin -- -D warnings

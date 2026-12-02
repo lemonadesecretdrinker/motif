@@ -531,7 +531,8 @@ impl Builder<'_> {
     }
 }
 
-fn midpoint(points: &[Point]) -> Point {
+/// The point halfway along a polyline, where line labels go.
+pub fn midpoint(points: &[Point]) -> Point {
     let seg = |a: Point, b: Point| ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt();
     let total: f64 = points.windows(2).map(|w| seg(w[0], w[1])).sum();
     let mut left = total / 2.0;
@@ -810,43 +811,24 @@ fn draw_box(
         }
     }
     if let Some(l) = label {
-        // A group's label sits in its tab.
-        let (area, lines) = if figure == Figure::Group {
-            let tab = Rect {
-                h: 18.0,
-                w: group_tab_width(r, Some(l)),
-                ..*r
-            };
-            (tab, vec![l.text.lines().next().unwrap_or("").to_string()])
-        } else {
-            (*r, wrap(&l.text, r.w - 10.0, l.size))
+        let placed = place_label(r, figure, l);
+        let anchor = match placed.align {
+            Align::Start => "start",
+            Align::Centre => "middle",
+            Align::End => "end",
         };
-        let lh = l.size * 1.2;
-        let block = lh * lines.len() as f64;
-        let (anchor, x) = match l.align {
-            Align::Start => ("start", area.x + 5.0),
-            Align::Centre => ("middle", area.x + area.w / 2.0),
-            Align::End => ("end", area.x + area.w - 5.0),
-        };
-        let top = match l.position {
-            Align::Start => area.y + 3.0,
-            Align::Centre => area.y + (area.h - block) / 2.0,
-            Align::End => area.y + area.h - block - 3.0,
-        };
-        let y0 = top + l.size;
         let _ = write!(
             s,
-            r#"<text x="{}" font-size="{}" fill="{}" text-anchor="{anchor}">"#,
-            n(x),
+            r#"<text font-size="{}" fill="{}" text-anchor="{anchor}">"#,
             n(l.size),
             l.colour.hex()
         );
-        for (i, line) in lines.iter().enumerate() {
+        for (line, p) in &placed.lines {
             let _ = write!(
                 s,
                 r#"<tspan x="{}" y="{}">{}</tspan>"#,
-                n(x),
-                n(y0 + lh * i as f64),
+                n(p.x),
+                n(p.y),
                 esc(line)
             );
         }
@@ -912,15 +894,8 @@ fn draw_line(
 
 /// Draw a line end at `tip`, for a line arriving from `from`.
 fn head(s: &mut String, from: Point, tip: Point, h: Head, st: &str) {
-    let (dx, dy) = (tip.x - from.x, tip.y - from.y);
-    let len = (dx * dx + dy * dy).sqrt();
-    if len == 0.0 || h == Head::None {
+    let Some(shape) = head_shape(from, tip, h) else {
         return;
-    }
-    let (ux, uy) = (dx / len, dy / len);
-    let at = |back: f64, side: f64| Point {
-        x: tip.x - ux * back - uy * side,
-        y: tip.y - uy * back + ux * side,
     };
     let poly = |pts: &[Point]| {
         pts.iter()
@@ -928,45 +903,127 @@ fn head(s: &mut String, from: Point, tip: Point, h: Head, st: &str) {
             .collect::<Vec<_>>()
             .join(" ")
     };
-    let _ = match h {
-        Head::None => Ok(()),
-        Head::OpenArrow => write!(
+    let _ = match shape {
+        HeadShape::Open(pts) => write!(
             s,
             r#"<polyline points="{}" fill="none" stroke="{st}"/>"#,
-            poly(&[at(10.0, 5.0), tip, at(10.0, -5.0)])
+            poly(&pts)
         ),
-        Head::FilledArrow => write!(
+        HeadShape::Closed { points, filled } => write!(
             s,
-            r#"<polygon points="{}" fill="{st}" stroke="{st}"/>"#,
-            poly(&[at(10.0, 5.0), tip, at(10.0, -5.0)])
+            r#"<polygon points="{}" fill="{}" stroke="{st}"/>"#,
+            poly(&points),
+            if filled { st } else { "#ffffff" }
         ),
-        Head::HollowTriangle => write!(
+        HeadShape::Dot { centre, radius } => write!(
             s,
-            r##"<polygon points="{}" fill="#ffffff" stroke="{st}"/>"##,
-            poly(&[at(12.0, 6.0), tip, at(12.0, -6.0)])
+            r#"<circle cx="{}" cy="{}" r="{}" fill="{st}"/>"#,
+            n(centre.x),
+            n(centre.y),
+            n(radius)
         ),
-        Head::FilledDiamond | Head::HollowDiamond => {
-            let fill = if h == Head::FilledDiamond {
-                st
-            } else {
-                "#ffffff"
-            };
-            write!(
-                s,
-                r#"<polygon points="{}" fill="{fill}" stroke="{st}"/>"#,
-                poly(&[tip, at(7.0, 4.0), at(14.0, 0.0), at(7.0, -4.0)])
-            )
-        }
-        Head::Dot => {
-            let c = at(3.0, 0.0);
-            write!(
-                s,
-                r#"<circle cx="{}" cy="{}" r="3" fill="{st}"/>"#,
-                n(c.x),
-                n(c.y)
-            )
-        }
     };
+}
+
+/// The geometry of a line end, for any backend to draw.
+#[derive(Clone, Debug, PartialEq)]
+pub enum HeadShape {
+    /// An open polyline in the line's colour.
+    Open(Vec<Point>),
+    /// A closed polygon, filled with the line's colour or with white.
+    Closed {
+        points: Vec<Point>,
+        filled: bool,
+    },
+    Dot {
+        centre: Point,
+        radius: f64,
+    },
+}
+
+/// The line end at `tip` for a line arriving from `from`.
+pub fn head_shape(from: Point, tip: Point, h: Head) -> Option<HeadShape> {
+    let (dx, dy) = (tip.x - from.x, tip.y - from.y);
+    let len = (dx * dx + dy * dy).sqrt();
+    if len == 0.0 {
+        return None;
+    }
+    let (ux, uy) = (dx / len, dy / len);
+    let at = |back: f64, side: f64| Point {
+        x: tip.x - ux * back - uy * side,
+        y: tip.y - uy * back + ux * side,
+    };
+    Some(match h {
+        Head::None => return None,
+        Head::OpenArrow => HeadShape::Open(vec![at(10.0, 5.0), tip, at(10.0, -5.0)]),
+        Head::FilledArrow => HeadShape::Closed {
+            points: vec![at(10.0, 5.0), tip, at(10.0, -5.0)],
+            filled: true,
+        },
+        Head::HollowTriangle => HeadShape::Closed {
+            points: vec![at(12.0, 6.0), tip, at(12.0, -6.0)],
+            filled: false,
+        },
+        Head::FilledDiamond | Head::HollowDiamond => HeadShape::Closed {
+            points: vec![tip, at(7.0, 4.0), at(14.0, 0.0), at(7.0, -4.0)],
+            filled: h == Head::FilledDiamond,
+        },
+        Head::Dot => HeadShape::Dot {
+            centre: at(3.0, 0.0),
+            radius: 3.0,
+        },
+    })
+}
+
+/// A label broken into lines, each with the point its baseline starts from
+/// (or is centred on, or ends at, by `align`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlacedLabel {
+    pub align: Align,
+    pub lines: Vec<(String, Point)>,
+}
+
+/// Where a box's label goes: wrapped to the box, positioned as Archi does,
+/// and in the tab for groups.
+pub fn place_label(r: &Rect, figure: Figure, l: &Label) -> PlacedLabel {
+    let (area, lines) = if figure == Figure::Group {
+        let tab = Rect {
+            h: 18.0,
+            w: group_tab_width(r, Some(l)),
+            ..*r
+        };
+        (tab, vec![l.text.lines().next().unwrap_or("").to_string()])
+    } else {
+        (*r, wrap(&l.text, r.w - 10.0, l.size))
+    };
+    let lh = l.size * 1.2;
+    let block = lh * lines.len() as f64;
+    let x = match l.align {
+        Align::Start => area.x + 5.0,
+        Align::Centre => area.x + area.w / 2.0,
+        Align::End => area.x + area.w - 5.0,
+    };
+    let top = match l.position {
+        Align::Start => area.y + 3.0,
+        Align::Centre => area.y + (area.h - block) / 2.0,
+        Align::End => area.y + area.h - block - 3.0,
+    };
+    PlacedLabel {
+        align: l.align,
+        lines: lines
+            .into_iter()
+            .enumerate()
+            .map(|(i, t)| {
+                (
+                    t,
+                    Point {
+                        x,
+                        y: top + l.size + lh * i as f64,
+                    },
+                )
+            })
+            .collect(),
+    }
 }
 
 /// A group's tab fits its title, within the group's width.

@@ -20,11 +20,10 @@ own MIT-licensed data files), with C4, SysML v2, UML and NAF to follow.
 | `motif-pack` | One `pack.json` manifest for image packs and report templates; image packs change how types look, never what they mean |
 | `motif-cli` | The `motif` command: `validate`, `import`, `export`, `svg` (with `--pack`) and `layout`, on Motif folders or `.archimate` files |
 | `motif-ai` | Language-model providers for agents: Claude by default, on-premises models (Ollama, vLLM, LM Studio, llama.cpp) via the OpenAI-compatible API, MCP server config, label-aware send check |
+| `motif-app` | The macOS app (AppKit via objc2): open a Motif folder or `.archimate` file and browse its views. The canvas draws the same display list as SVG export, through AppKit drawing for now, ready to move to wgpu/Metal |
 
 Model reads for reports and agents go through `Model::query`, which applies policy for the asking
 actor; `motif_format::provenance` reads the branch and commit a model folder was loaded at.
-
-Planned for milestone 1: `motif-app` (AppKit via objc2 with a wgpu/Metal canvas).
 
 ## Building
 
@@ -32,6 +31,8 @@ Planned for milestone 1: `motif-app` (AppKit via objc2 with a wgpu/Metal canvas)
 cargo test --workspace
 cargo run -p motif-cli -- import crates/motif-archi/tests/data/Archisurance.archimate /tmp/archisurance
 cargo run -p motif-cli -- svg /tmp/archisurance /tmp/archisurance-svg
+# On a Mac:
+cargo run -p motif-app --release -- crates/motif-archi/tests/data/Archisurance.archimate
 ```
 
 The core crates build and test on Linux and macOS. The app crate is macOS only.
