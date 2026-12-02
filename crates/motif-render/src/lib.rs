@@ -147,6 +147,8 @@ pub enum Item {
         stroke: Colour,
         /// The concept or notation type shown, for image packs.
         shows: TypeRef,
+        /// A picture from an image pack, drawn instead of the figure.
+        image: Option<String>,
         label: Option<Label>,
     },
     Line {
@@ -180,11 +182,26 @@ const DEFAULT_W: f64 = 120.0;
 const DEFAULT_H: f64 = 55.0;
 const MARGIN: f64 = 10.0;
 
+/// Finds a picture for a concept type and specialisation name: the seam
+/// image packs plug into. Returns an href, such as a `data:` URI.
+pub type ImageSource<'a> = &'a dyn Fn(&TypeRef, Option<&str>) -> Option<String>;
+
 /// Lay out one view. Shapes showing something the actor may not read are
 /// drawn as plain boxes with no label.
 pub fn scene(model: &Model, actor: &Actor, view: &ObjectId) -> Result<Scene, RenderError> {
+    scene_with(model, actor, view, &|_, _| None)
+}
+
+/// Lay out one view, drawing pictures from image packs where they apply.
+pub fn scene_with(
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    images: ImageSource,
+) -> Result<Scene, RenderError> {
     let v = model.view(actor, view)?;
     let mut b = Builder {
+        images,
         model,
         actor,
         registry: model.registry(),
@@ -267,6 +284,7 @@ fn extent(items: &[Item]) -> Rect {
 }
 
 struct Builder<'m> {
+    images: ImageSource<'m>,
     model: &'m Model,
     actor: &'m Actor,
     registry: &'m Registry,
@@ -379,6 +397,18 @@ impl Builder<'_> {
                 .unwrap_or(Colour::BLACK),
             size: font_size(o.style.get("font")),
         });
+        let image = concept.as_ref().and_then(|c| {
+            // Specialisations are stored by id; packs name them.
+            let spec = c.specialisation.as_ref().and_then(|id| {
+                self.model
+                    .meta()
+                    .specialisations
+                    .iter()
+                    .find(|s| &s.id == id)
+                    .map(|s| s.name.as_str())
+            });
+            (self.images)(&c.ty, spec)
+        });
         self.items.push(Item::Box {
             id: o.id.clone(),
             rect,
@@ -386,6 +416,7 @@ impl Builder<'_> {
             fill,
             stroke,
             shows,
+            image,
             label,
         });
         for c in &o.children {
@@ -626,6 +657,7 @@ pub fn svg(scene: &Scene) -> String {
                 fill,
                 stroke,
                 shows,
+                image,
                 label,
             } => draw_box(
                 &mut s,
@@ -635,6 +667,7 @@ pub fn svg(scene: &Scene) -> String {
                 *fill,
                 *stroke,
                 shows,
+                image.as_deref(),
                 label.as_ref(),
             ),
             Item::Line {
@@ -672,6 +705,7 @@ fn draw_box(
     fill: Option<Colour>,
     stroke: Colour,
     shows: &TypeRef,
+    image: Option<&str>,
     label: Option<&Label>,
 ) {
     let fill = fill.map(|c| c.hex()).unwrap_or_else(|| "none".into());
@@ -682,6 +716,34 @@ fn draw_box(
         esc(&id.0),
         esc(shows.as_str())
     );
+    // A pack picture replaces the figure; the name goes underneath.
+    let (figure, label) = match (image, label) {
+        (Some(href), l) => {
+            let _ = write!(
+                s,
+                r#"<image href="{}" x="{}" y="{}" width="{}" height="{}" preserveAspectRatio="xMidYMid meet"/>"#,
+                esc(href),
+                n(r.x),
+                n(r.y),
+                n(r.w),
+                n(r.h)
+            );
+            if let Some(l) = l {
+                let _ = write!(
+                    s,
+                    r#"<text x="{}" y="{}" font-size="{}" fill="{}" text-anchor="middle">{}</text>"#,
+                    n(r.x + r.w / 2.0),
+                    n(r.y + r.h + l.size * 1.1),
+                    n(l.size),
+                    l.colour.hex(),
+                    esc(&l.text)
+                );
+            }
+            s.push_str("</g>\n");
+            return;
+        }
+        (None, l) => (figure, l),
+    };
     match figure {
         Figure::Rectangle => {
             let _ = write!(

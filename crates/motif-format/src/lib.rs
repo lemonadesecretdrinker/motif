@@ -15,10 +15,13 @@
 //! [`JsonCodec`]; a ZTDF codec will later wrap labelled objects in encrypted
 //! envelopes without changing anything above this layer.
 
+pub mod provenance;
+
 use motif_meta::ConceptKind;
 use motif_model::security::{Actor, SecurityLabel};
 use motif_model::view::{ModelMeta, View};
 use motif_model::{Command, Concept, Model, ModelError};
+pub use provenance::{provenance, Provenance};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashSet};
 use std::fs;

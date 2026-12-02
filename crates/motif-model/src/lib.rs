@@ -6,6 +6,7 @@
 //! from a loaded metamodel package, and a relationship cannot exist unless the
 //! package's rules allow it between its endpoints.
 
+pub mod query;
 pub mod security;
 pub mod view;
 
@@ -1042,6 +1043,47 @@ mod tests {
         m.undo(&andy()).unwrap();
         assert_eq!(m.view(&andy(), &"v2".into()).unwrap(), &overview);
         assert_eq!(m.visible_views(&andy()).count(), 2);
+    }
+
+    #[test]
+    fn queries_see_only_what_the_actor_may_read() {
+        let mut r = Registry::new();
+        r.register(motif_archimate::package()).unwrap();
+        let mut m = Model::with_policy(Arc::new(r), Arc::new(SecretOnly));
+        let cleared = Actor::person("cleared");
+        let app = Concept::element(t("ApplicationComponent"), "CRM");
+        let mut depot = Concept::element(t("Facility"), "Fuel depot");
+        depot.label = Some(SecurityLabel {
+            policy_id: "NATO".into(),
+            classification: Some("SECRET".into()),
+            ..Default::default()
+        });
+        let svc = Concept::element(t("ApplicationService"), "Customer data");
+        let real =
+            Concept::relationship(t("RealizationRelationship"), app.id.clone(), svc.id.clone());
+        let (app_id, depot_id) = (app.id.clone(), depot.id.clone());
+        m.apply(
+            &cleared,
+            [app, depot, svc, real]
+                .into_iter()
+                .map(|c| Command::Create(Box::new(c)))
+                .collect(),
+        )
+        .unwrap();
+        let andy = andy();
+        let q = m.query(&andy);
+        assert_eq!(q.elements().count(), 2);
+        assert!(q.concept(&depot_id).is_none());
+        assert_eq!(q.named("depot").count(), 0);
+        assert_eq!(m.query(&cleared).named("depot").count(), 1);
+        let bt = t("ApplicationElement");
+        assert_eq!(q.of_type(&bt).count(), 2);
+        assert_eq!(q.neighbours(&app_id).len(), 1);
+        assert_eq!(
+            q.unused().len(),
+            3,
+            "no views yet, so every readable concept is unused"
+        );
     }
 
     struct SecretOnly;

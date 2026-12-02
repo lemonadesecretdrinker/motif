@@ -16,11 +16,15 @@ own MIT-licensed data files), with C4, SysML v2, UML and NAF to follow.
 | `motif-format` | One file per object in a Git-friendly folder (elements, relationships, views, images), through the `ObjectCodec` seam (plain JSON now, ZTDF later) |
 | `motif-archi` | Import and export of Archi `.archimate` files, plain or zipped; Archi's own test models import and export back unchanged |
 | `motif-render` | Views as a backend-neutral display list (boxes, lines, ArchiMate notation, Archi colours), drawn as deterministic SVG; the app canvas will draw the same list |
-| `motif-cli` | The `motif` command: `validate`, `import`, `export` and `svg`, on Motif folders or `.archimate` files |
+| `motif-layout` | Automatic layout behind the `LayoutEngine` seam, using ELK's option names; ships a built-in layered layout until ELK is plugged in |
+| `motif-pack` | One `pack.json` manifest for image packs and report templates; image packs change how types look, never what they mean |
+| `motif-cli` | The `motif` command: `validate`, `import`, `export`, `svg` (with `--pack`) and `layout`, on Motif folders or `.archimate` files |
 | `motif-ai` | Language-model providers for agents: Claude by default, on-premises models (Ollama, vLLM, LM Studio, llama.cpp) via the OpenAI-compatible API, MCP server config, label-aware send check |
 
-Planned for milestone 1:
-`motif-layout` (`LayoutEngine` seam for ELK) and `motif-app` (AppKit via objc2 with a wgpu/Metal canvas).
+Model reads for reports and agents go through `Model::query`, which applies policy for the asking
+actor; `motif_format::provenance` reads the branch and commit a model folder was loaded at.
+
+Planned for milestone 1: `motif-app` (AppKit via objc2 with a wgpu/Metal canvas).
 
 ## Building
 

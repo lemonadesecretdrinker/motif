@@ -17,6 +17,8 @@ motif-model.workspace = true
 motif-format.workspace = true
 motif-archi.workspace = true
 motif-render.workspace = true
+motif-layout.workspace = true
+motif-pack.workspace = true
 clap = { version = "4", features = ["derive"] }
 
 [dev-dependencies]

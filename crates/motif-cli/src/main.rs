@@ -39,6 +39,19 @@ enum Command {
         /// Only views with this name or id (repeatable).
         #[arg(long = "view")]
         views: Vec<String>,
+        /// Image packs to draw with (folders holding pack.json; repeatable).
+        #[arg(long = "pack")]
+        packs: Vec<PathBuf>,
+    },
+    /// Lay out views automatically and save the model folder.
+    Layout {
+        folder: PathBuf,
+        /// Views to lay out, by name or id (repeatable).
+        #[arg(long = "view", required = true)]
+        views: Vec<String>,
+        /// Direction of flow: RIGHT, LEFT, DOWN or UP.
+        #[arg(long, default_value = "RIGHT")]
+        direction: String,
     },
 }
 
@@ -94,6 +107,21 @@ fn run(cli: Cli) -> Result<()> {
         Command::Validate { model } => {
             let m = load(&model, false)?;
             println!("{}: valid; {}", model.display(), summary(&m));
+            if let Some(p) = motif_format::provenance(&model) {
+                println!(
+                    "in Git at {} on {} ({})",
+                    if p.path.is_empty() {
+                        "the repository root"
+                    } else {
+                        &p.path
+                    },
+                    p.branch.as_deref().unwrap_or("a detached HEAD"),
+                    p.commit
+                        .as_deref()
+                        .map(|c| &c[..c.len().min(12)])
+                        .unwrap_or("no commits yet")
+                );
+            }
         }
         Command::Import {
             archimate,
@@ -113,16 +141,28 @@ fn run(cli: Cli) -> Result<()> {
                 .map_err(|e| format!("{}: {e}", archimate.display()))?;
             println!("exported {} to {}", summary(&m), archimate.display());
         }
-        Command::Svg { model, out, views } => {
+        Command::Svg {
+            model,
+            out,
+            views,
+            packs,
+        } => {
             let m = load(&model, false)?;
             let a = actor();
+            let packs = packs
+                .iter()
+                .map(|p| motif_pack::Pack::load(p, m.registry()).map_err(|e| e.to_string()))
+                .collect::<Result<Vec<_>>>()?;
+            let images = motif_pack::Images::new(packs);
+            let source = |ty: &motif_meta::TypeRef, spec: Option<&str>| images.data_uri(ty, spec);
             std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
             let mut written = 0;
             for v in m.visible_views(&a) {
                 if !views.is_empty() && !views.iter().any(|s| *s == v.name || *s == v.id.0) {
                     continue;
                 }
-                let scene = motif_render::scene(&m, &a, &v.id).map_err(|e| e.to_string())?;
+                let scene =
+                    motif_render::scene_with(&m, &a, &v.id, &source).map_err(|e| e.to_string())?;
                 let path = out.join(format!("{}.svg", file_name(&v.name, &v.id.0)));
                 std::fs::write(&path, motif_render::svg(&scene))
                     .map_err(|e| format!("{}: {e}", path.display()))?;
@@ -132,6 +172,42 @@ fn run(cli: Cli) -> Result<()> {
                 return Err(format!("no view named {}", views.join(", ")));
             }
             println!("wrote {written} views to {}", out.display());
+        }
+        Command::Layout {
+            folder,
+            views,
+            direction,
+        } => {
+            use motif_layout::LayoutEngine;
+            if !folder.is_dir() {
+                return Err(format!(
+                    "{}: layout works on Motif folders",
+                    folder.display()
+                ));
+            }
+            let mut m = load(&folder, false)?;
+            let a = actor();
+            let mut options = motif_layout::LayoutOptions::new();
+            options.insert(motif_layout::options::DIRECTION.into(), direction);
+            let mut commands = vec![];
+            for v in m.visible_views(&a) {
+                if views.iter().any(|s| *s == v.name || *s == v.id.0) {
+                    let placement = motif_layout::Layered
+                        .layout(&motif_layout::graph_of(v), &options)
+                        .map_err(|e| e.to_string())?;
+                    let new = motif_layout::apply(v, &placement);
+                    commands.push(motif_model::Command::ReplaceView(Box::new(new)));
+                }
+            }
+            if commands.is_empty() {
+                return Err(format!("no view named {}", views.join(", ")));
+            }
+            let n = commands.len();
+            m.apply(&a, commands).map_err(|e| e.to_string())?;
+            motif_format::Store::default()
+                .save(&m, &a, &folder)
+                .map_err(|e| format!("{}: {e}", folder.display()))?;
+            println!("laid out {n} views in {}", folder.display());
         }
     }
     Ok(())

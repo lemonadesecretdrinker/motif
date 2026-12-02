@@ -511,8 +511,10 @@ dependencies = [
  "motif-archi",
  "motif-archimate",
  "motif-format",
+ "motif-layout",
  "motif-meta",
  "motif-model",
+ "motif-pack",
  "motif-render",
  "tempfile",
 ]
@@ -527,6 +529,16 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "motif-layout"
+version = "0.1.0"
+dependencies = [
+ "motif-archimate",
+ "motif-meta",
+ "motif-model",
  "thiserror",
 ]
 
@@ -549,6 +561,18 @@ dependencies = [
  "serde",
  "thiserror",
  "uuid",
+]
+
+[[package]]
+name = "motif-pack"
+version = "0.1.0"
+dependencies = [
+ "motif-archimate",
+ "motif-meta",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
