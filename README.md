@@ -15,15 +15,19 @@ own MIT-licensed data files), with C4, SysML v2, UML and NAF to follow.
 | `motif-model` | The typed model core: concepts, views, model details and images; command API, undo/redo, validation, security label slot and policy seam |
 | `motif-format` | One file per object in a Git-friendly folder (elements, relationships, views, images), through the `ObjectCodec` seam (plain JSON now, ZTDF later) |
 | `motif-archi` | Import and export of Archi `.archimate` files, plain or zipped; Archi's own test models import and export back unchanged |
+| `motif-render` | Views as a backend-neutral display list (boxes, lines, ArchiMate notation, Archi colours), drawn as deterministic SVG; the app canvas will draw the same list |
+| `motif-cli` | The `motif` command: `validate`, `import`, `export` and `svg`, on Motif folders or `.archimate` files |
 | `motif-ai` | Language-model providers for agents: Claude by default, on-premises models (Ollama, vLLM, LM Studio, llama.cpp) via the OpenAI-compatible API, MCP server config, label-aware send check |
 
 Planned for milestone 1:
-`motif-layout` (`LayoutEngine` seam for ELK), `motif-cli` (validate, import, export, SVG view export), and `motif-app` (AppKit via objc2 with a wgpu/Metal canvas).
+`motif-layout` (`LayoutEngine` seam for ELK) and `motif-app` (AppKit via objc2 with a wgpu/Metal canvas).
 
 ## Building
 
 ```sh
 cargo test --workspace
+cargo run -p motif-cli -- import crates/motif-archi/tests/data/Archisurance.archimate /tmp/archisurance
+cargo run -p motif-cli -- svg /tmp/archisurance /tmp/archisurance-svg
 ```
 
 The core crates build and test on Linux and macOS. The app crate is macOS only.
