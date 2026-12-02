@@ -997,6 +997,7 @@ fn decorate(model: &Model, actor: &Actor, view: &View) -> Decorations {
                     swatch: Swatch::around(fill.unwrap_or(theme::WHITE)),
                     concept: None,
                     view_ref: None,
+                    has_children: !o.children.is_empty(),
                 },
                 ("Note", _) => Decor {
                     kind: Kind::Note,
@@ -1005,6 +1006,7 @@ fn decorate(model: &Model, actor: &Actor, view: &View) -> Decorations {
                     swatch: Swatch::around(fill.unwrap_or(theme::WHITE)),
                     concept: None,
                     view_ref: None,
+                    has_children: !o.children.is_empty(),
                 },
                 ("DiagramModelReference", _) => Decor {
                     kind: Kind::Reference,
@@ -1016,6 +1018,7 @@ fn decorate(model: &Model, actor: &Actor, view: &View) -> Decorations {
                     },
                     concept: None,
                     view_ref: o.view_ref.clone(),
+                    has_children: !o.children.is_empty(),
                 },
                 (_, Some(c)) => {
                     let local = c.ty.local_name().to_string();
@@ -1034,6 +1037,7 @@ fn decorate(model: &Model, actor: &Actor, view: &View) -> Decorations {
                         icon: local,
                         concept: Some(c.id.clone()),
                         view_ref: None,
+                        has_children: !o.children.is_empty(),
                     }
                 }
                 (other, None) => Decor {
@@ -1043,6 +1047,7 @@ fn decorate(model: &Model, actor: &Actor, view: &View) -> Decorations {
                     swatch: Swatch::around(fill.unwrap_or(theme::WHITE)),
                     concept: None,
                     view_ref: None,
+                    has_children: !o.children.is_empty(),
                 },
             };
             decor.insert(o.id.clone(), d);

@@ -15,6 +15,7 @@ use std::collections::HashMap;
 /// Space around the diagram.
 pub const PAD: f64 = 48.0;
 const GRID_STEP: f64 = 20.0;
+const BOTTOM_EXTRA: f64 = 40.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -36,6 +37,8 @@ pub struct Decor {
     pub swatch: Swatch,
     pub concept: Option<ObjectId>,
     pub view_ref: Option<ObjectId>,
+    /// Other shapes sit inside this one.
+    pub has_children: bool,
 }
 
 #[derive(Default)]
@@ -57,8 +60,13 @@ impl CanvasState {
             .map(|s| (s.bounds.w, s.bounds.h))
             .unwrap_or((0.0, 0.0));
         let fw = (w + 2.0 * PAD).max(visible.width);
-        let fh = (h + 2.0 * PAD).max(visible.height);
-        self.offset = (((fw - w) / 2.0).floor(), ((fh - h) / 2.0).floor());
+        // Extra room at the bottom so the floating zoom control never sits
+        // on the diagram once scrolled to the end.
+        let fh = (h + 2.0 * PAD + BOTTOM_EXTRA).max(visible.height);
+        self.offset = (
+            ((fw - w) / 2.0).floor(),
+            ((fh - h - BOTTOM_EXTRA) / 2.0).floor().max(PAD),
+        );
         NSSize::new(fw, fh)
     }
 
@@ -173,6 +181,7 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
                                     swatch: Swatch::around(fill.unwrap_or(theme::WHITE)),
                                     concept: None,
                                     view_ref: None,
+                                    has_children: false,
                                 };
                                 &fallback
                             }
@@ -287,15 +296,13 @@ fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
     edge.setLineWidth(1.0);
     edge.stroke();
 
-    let has_icon = !d.icon.is_empty() && r.h >= 30.0 && r.w >= 56.0;
-    if has_icon {
-        draw::icon(&d.icon, p(r.x + r.w - 21.0, r.y + 6.0), 0.9, d.swatch.ink);
-    }
-    let Some(label) = label else { return };
-    let name = label.text.as_str();
-    if name.is_empty() {
+    let Some(label) = label.filter(|l| !l.text.is_empty()) else {
+        if !d.icon.is_empty() && r.h >= 30.0 && r.w >= 56.0 {
+            draw::icon(&d.icon, p(r.x + r.w - 21.0, r.y + 6.0), 0.9, d.swatch.ink);
+        }
         return;
-    }
+    };
+    let name = label.text.as_str();
     // Follow the shape's own alignment, as Archi does (top centre unless
     // the modeller chose otherwise).
     let align = match label.align {
@@ -303,57 +310,95 @@ fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
         motif_render::Align::Centre => NSTextAlignment::Center,
         motif_render::Align::End => NSTextAlignment::Right,
     };
-    // A big card has room for the type under the name, as in the mockups.
+    // A big card with nothing inside it has room for the type under the
+    // name, as in the mockups.
     let type_st = Style::new(11.0, Weight::Regular, d.swatch.ink).aligned(align);
     let type_h = type_st.line_height();
-    let show_type = !d.type_label.is_empty() && r.h >= 72.0 && r.w >= 110.0;
+    let show_type = !d.type_label.is_empty() && !d.has_children && r.h >= 72.0 && r.w >= 110.0;
     let pad = 7.0;
-    let avail_h = r.h - 2.0 * pad - if show_type { type_h + 2.0 } else { 0.0 };
-    // Keep clear of the icon: centred text keeps the same margin both sides.
-    let icon_room = if has_icon { 20.0 } else { 0.0 };
-    let (left_in, right_in) = match align {
-        NSTextAlignment::Left => (pad + 2.0, pad + icon_room),
-        NSTextAlignment::Right => (pad + icon_room, pad + 2.0),
-        _ => (pad + icon_room, pad + icon_room),
-    };
-    let mut width = r.w - left_in - right_in;
-    let mut x = r.x + left_in;
-    let base = Style::new(label.size.clamp(10.0, 14.0), Weight::Medium, d.swatch.text)
+    let icon_band = 21.0;
+    let wants_icon = !d.icon.is_empty() && r.h >= 30.0 && r.w >= 56.0;
+    let base = Style::new(label.size.clamp(11.0, 14.0), Weight::Medium, d.swatch.text)
         .wrapped()
         .aligned(align);
-    // Never split a word: use the full width, then a smaller font, before
-    // letting the longest word break.
-    let mut st = base;
-    let longest = |st: Style| {
-        name.split_whitespace()
-            .map(|w| draw::width_of(w, st))
-            .fold(0.0, f64::max)
+
+    // Try layouts from best to worst and take the first the name fits:
+    // beside the icon, below the icon, then the same with a smaller font,
+    // and last across the whole box with no icon. Words never split.
+    struct Fit {
+        x: f64,
+        width: f64,
+        min_top: f64,
+        icon: bool,
+    }
+    let beside = {
+        let (l, rt) = match align {
+            NSTextAlignment::Left => (pad + 2.0, pad + icon_band),
+            NSTextAlignment::Right => (pad + icon_band, pad + 2.0),
+            _ => (pad + icon_band, pad + icon_band),
+        };
+        Fit {
+            x: r.x + l,
+            width: r.w - l - rt,
+            min_top: r.y + pad - 1.0,
+            icon: wants_icon,
+        }
     };
-    let too_tall = |st: Style, width: f64| draw::measure(name, width, st).height > avail_h + 0.5;
-    if longest(st) > width || too_tall(st, width) {
-        x = r.x + pad;
-        width = r.w - 2.0 * pad;
+    let below = Fit {
+        x: r.x + pad,
+        width: r.w - 2.0 * pad,
+        min_top: r.y + icon_band + 1.0,
+        icon: wants_icon,
+    };
+    let across = Fit {
+        x: r.x + pad,
+        width: r.w - 2.0 * pad,
+        min_top: r.y + pad - 1.0,
+        icon: false,
+    };
+    let fits = |f: &Fit, st: Style| {
+        let room = r.y + r.h - pad - f.min_top - if show_type { type_h + 2.0 } else { 0.0 };
+        let longest = name
+            .split_whitespace()
+            .map(|w| draw::width_of(w, st))
+            .fold(0.0, f64::max);
+        longest <= f.width && draw::measure(name, f.width, st).height <= room + 0.5
+    };
+    let fits_icon = if wants_icon {
+        vec![&beside, &below]
+    } else {
+        vec![&across]
+    };
+    let mut chosen: Option<(&Fit, Style)> = None;
+    'search: for size in [base.size, base.size - 1.0, 10.5] {
+        let st = Style { size, ..base };
+        for f in &fits_icon {
+            if fits(f, st) {
+                chosen = Some((f, st));
+                break 'search;
+            }
+        }
     }
-    while (longest(st) > width || too_tall(st, width)) && st.size > 9.0 {
-        st.size -= 0.5;
+    let (fit, st) = chosen.unwrap_or_else(|| {
+        let mut st = Style { size: 10.5, ..base };
+        while !fits(&across, st) && st.size > 9.0 {
+            st.size -= 0.5;
+        }
+        (&across, st)
+    });
+    if fit.icon {
+        draw::icon(&d.icon, p(r.x + r.w - 21.0, r.y + 6.0), 0.9, d.swatch.ink);
     }
-    let text_h = draw::measure(name, width, st).height.min(avail_h);
+    let room = r.y + r.h - pad - fit.min_top - if show_type { type_h + 2.0 } else { 0.0 };
+    let text_h = draw::measure(name, fit.width, st).height.min(room.max(0.0));
     let block = text_h + if show_type { type_h + 2.0 } else { 0.0 };
     let top = match label.position {
         motif_render::Align::Start => r.y + pad - 1.0,
         motif_render::Align::Centre => r.y + (r.h - block) / 2.0,
         motif_render::Align::End => r.y + r.h - pad - block,
-    };
-    // Text pushed to full width starts below the icon if it can.
-    let top = if x == r.x + pad && has_icon && top < r.y + 22.0 && r.h - 22.0 - pad >= block {
-        match label.position {
-            motif_render::Align::Start => r.y + 22.0,
-            _ => top.max(r.y + 22.0),
-        }
-    } else {
-        top
-    };
-    draw::text(name, rect(x, top, width, text_h), st);
+    }
+    .max(fit.min_top);
+    draw::text(name, rect(fit.x, top, fit.width, text_h), st);
     if show_type {
         draw::text(
             &d.type_label,
