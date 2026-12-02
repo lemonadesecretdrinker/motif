@@ -1,0 +1,507 @@
+//! The on-disk model format: a folder that Git versions directly, with one
+//! small file per object so Git merges object by object and diffs read cleanly.
+//!
+//! ```text
+//! model/
+//!   motif.json              manifest: model id and name, metamodel packages, codecs
+//!   elements/<id>.json      one file per element
+//!   relationships/<id>.json one file per relationship
+//! ```
+//!
+//! Objects are written and read through an [`ObjectCodec`]. Milestone 1 ships
+//! [`JsonCodec`]; a ZTDF codec will later wrap labelled objects in encrypted
+//! envelopes without changing anything above this layer.
+
+use motif_meta::ConceptKind;
+use motif_model::security::{Actor, SecurityLabel};
+use motif_model::{Command, Concept, Model, ModelError};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeSet, HashSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+pub const MANIFEST: &str = "motif.json";
+pub const FORMAT_VERSION: u32 = 1;
+const ELEMENTS: &str = "elements";
+const RELATIONSHIPS: &str = "relationships";
+
+#[derive(Debug, thiserror::Error)]
+pub enum FormatError {
+    #[error("{path}: {source}")]
+    Io {
+        path: PathBuf,
+        source: std::io::Error,
+    },
+    #[error("{path}: {source}")]
+    Json {
+        path: PathBuf,
+        source: serde_json::Error,
+    },
+    #[error("{0}: not a Motif model (no {MANIFEST})")]
+    NotAModel(PathBuf),
+    #[error("model format version {0} is newer than this build supports ({FORMAT_VERSION})")]
+    TooNew(u32),
+    #[error("model needs metamodel package `{prefix}` {version}, which is not loaded")]
+    MissingPackage { prefix: String, version: String },
+    #[error("model needs `{prefix}` {needed}, but {loaded} is loaded")]
+    PackageVersion {
+        prefix: String,
+        needed: String,
+        loaded: String,
+    },
+    #[error("no codec for `{0}` files")]
+    UnknownCodec(String),
+    #[error("relationships with missing endpoints: {0:?}")]
+    DanglingRelationships(Vec<String>),
+    #[error(transparent)]
+    Model(#[from] ModelError),
+}
+
+/// Encodes and decodes one object file. Codecs are chosen per object, so a
+/// labelled object can be sealed while the rest of the model stays plain.
+pub trait ObjectCodec: Send + Sync {
+    /// Stable identifier recorded in the manifest, e.g. `json` or `ztdf`.
+    fn id(&self) -> &str;
+    /// File extension for objects written with this codec.
+    fn extension(&self) -> &str;
+    fn encode(&self, concept: &Concept, label: Option<&SecurityLabel>) -> Result<Vec<u8>, String>;
+    fn decode(&self, bytes: &[u8]) -> Result<Concept, String>;
+}
+
+/// Plain, deterministic, pretty-printed JSON with a trailing newline.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct JsonCodec;
+
+impl ObjectCodec for JsonCodec {
+    fn id(&self) -> &str {
+        "json"
+    }
+    fn extension(&self) -> &str {
+        "json"
+    }
+    fn encode(&self, concept: &Concept, _: Option<&SecurityLabel>) -> Result<Vec<u8>, String> {
+        let mut out = serde_json::to_vec_pretty(concept).map_err(|e| e.to_string())?;
+        out.push(b'\n');
+        Ok(out)
+    }
+    fn decode(&self, bytes: &[u8]) -> Result<Concept, String> {
+        serde_json::from_slice(bytes).map_err(|e| e.to_string())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PackageRef {
+    pub prefix: String,
+    pub version: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Manifest {
+    pub format: u32,
+    pub id: String,
+    pub name: String,
+    pub packages: Vec<PackageRef>,
+    /// Codecs used by object files in this model.
+    pub codecs: BTreeSet<String>,
+}
+
+/// Reads and writes model folders. Holds the available codecs and the rule
+/// for which codec seals which object.
+pub struct Store {
+    codecs: Vec<Box<dyn ObjectCodec>>,
+    choose: Box<dyn Fn(&Concept) -> usize + Send + Sync>,
+}
+
+impl Default for Store {
+    fn default() -> Self {
+        Store {
+            codecs: vec![Box::new(JsonCodec)],
+            choose: Box::new(|_| 0),
+        }
+    }
+}
+
+impl Store {
+    /// Add a codec and the rule for choosing among all registered codecs
+    /// (by index, in registration order).
+    pub fn with_codec(
+        mut self,
+        codec: Box<dyn ObjectCodec>,
+        choose: impl Fn(&Concept) -> usize + Send + Sync + 'static,
+    ) -> Self {
+        self.codecs.push(codec);
+        self.choose = Box::new(choose);
+        self
+    }
+
+    /// Write every object the actor can read. Files for objects that no
+    /// longer exist are removed, so the folder mirrors the model exactly.
+    pub fn save(
+        &self,
+        model: &Model,
+        actor: &Actor,
+        meta: &ModelInfo,
+        dir: &Path,
+    ) -> Result<(), FormatError> {
+        let mut used_codecs = BTreeSet::new();
+        let mut written: HashSet<PathBuf> = HashSet::new();
+        for sub in [ELEMENTS, RELATIONSHIPS] {
+            mkdir(&dir.join(sub))?;
+        }
+        for c in model.visible(actor) {
+            let codec = &self.codecs[(self.choose)(c).min(self.codecs.len() - 1)];
+            let sub = if c.endpoints.is_some() {
+                RELATIONSHIPS
+            } else {
+                ELEMENTS
+            };
+            let path = dir
+                .join(sub)
+                .join(format!("{}.{}", file_stem(&c.id.0), codec.extension()));
+            let bytes = codec
+                .encode(c, c.label.as_ref())
+                .map_err(|e| FormatError::UnknownCodec(format!("{}: {e}", codec.id())))?;
+            write_if_changed(&path, &bytes)?;
+            used_codecs.insert(codec.id().to_string());
+            written.insert(path);
+        }
+        for sub in [ELEMENTS, RELATIONSHIPS] {
+            for entry in read_dir(&dir.join(sub))? {
+                if !written.contains(&entry) {
+                    fs::remove_file(&entry).map_err(|e| io(&entry, e))?;
+                }
+            }
+        }
+        let manifest = Manifest {
+            format: FORMAT_VERSION,
+            id: meta.id.clone(),
+            name: meta.name.clone(),
+            packages: model
+                .registry()
+                .packages()
+                .map(|p| PackageRef {
+                    prefix: p.prefix.clone(),
+                    version: p.version.clone(),
+                })
+                .collect(),
+            codecs: used_codecs,
+        };
+        let mut bytes =
+            serde_json::to_vec_pretty(&manifest).map_err(|e| json(&dir.join(MANIFEST), e))?;
+        bytes.push(b'\n');
+        write_if_changed(&dir.join(MANIFEST), &bytes)
+    }
+
+    /// Load a model folder into an empty model. Every object passes the same
+    /// validation and policy checks as an interactive edit.
+    pub fn load(
+        &self,
+        model: &mut Model,
+        actor: &Actor,
+        dir: &Path,
+    ) -> Result<ModelInfo, FormatError> {
+        let mpath = dir.join(MANIFEST);
+        if !mpath.exists() {
+            return Err(FormatError::NotAModel(dir.to_path_buf()));
+        }
+        let manifest: Manifest =
+            serde_json::from_slice(&read(&mpath)?).map_err(|e| json(&mpath, e))?;
+        if manifest.format > FORMAT_VERSION {
+            return Err(FormatError::TooNew(manifest.format));
+        }
+        for p in &manifest.packages {
+            match model.registry().package(&p.prefix) {
+                None => {
+                    return Err(FormatError::MissingPackage {
+                        prefix: p.prefix.clone(),
+                        version: p.version.clone(),
+                    })
+                }
+                Some(loaded) if loaded.version != p.version => {
+                    return Err(FormatError::PackageVersion {
+                        prefix: p.prefix.clone(),
+                        needed: p.version.clone(),
+                        loaded: loaded.version.clone(),
+                    })
+                }
+                _ => {}
+            }
+        }
+
+        let mut elements = Vec::new();
+        let mut relationships = Vec::new();
+        for (sub, out) in [
+            (ELEMENTS, &mut elements),
+            (RELATIONSHIPS, &mut relationships),
+        ] {
+            for path in read_dir(&dir.join(sub))? {
+                out.push(self.decode(&path)?);
+            }
+        }
+        // Relationships can connect to relationships, so add them once their
+        // endpoints exist.
+        let mut ordered: Vec<Concept> = elements;
+        let mut known: HashSet<_> = ordered.iter().map(|c| c.id.clone()).collect();
+        let mut pending = relationships;
+        while !pending.is_empty() {
+            let before = pending.len();
+            let (ready, rest): (Vec<_>, Vec<_>) = pending.into_iter().partition(|r| {
+                let e = r
+                    .endpoints
+                    .as_ref()
+                    .expect("relationship files carry endpoints");
+                known.contains(&e.source) && known.contains(&e.target)
+            });
+            known.extend(ready.iter().map(|c| c.id.clone()));
+            ordered.extend(ready);
+            pending = rest;
+            if pending.len() == before {
+                return Err(FormatError::DanglingRelationships(
+                    pending.into_iter().map(|c| c.id.0).collect(),
+                ));
+            }
+        }
+        let commands = ordered
+            .into_iter()
+            .map(|c| Command::Create(Box::new(c)))
+            .collect();
+        model.apply(actor, commands)?;
+        model.clear_history();
+        Ok(ModelInfo {
+            id: manifest.id,
+            name: manifest.name,
+        })
+    }
+
+    fn decode(&self, path: &Path) -> Result<Concept, FormatError> {
+        let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+        let codec = self
+            .codecs
+            .iter()
+            .find(|c| c.extension() == ext)
+            .ok_or_else(|| FormatError::UnknownCodec(ext.to_string()))?;
+        codec
+            .decode(&read(path)?)
+            .map_err(|e| FormatError::UnknownCodec(format!("{}: {e}", path.display())))
+    }
+}
+
+/// Model-level details stored in the manifest.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ModelInfo {
+    pub id: String,
+    pub name: String,
+}
+
+/// Which folder a concept kind lives in.
+pub fn folder_for(kind: ConceptKind) -> &'static str {
+    match kind {
+        ConceptKind::Element => ELEMENTS,
+        ConceptKind::Relationship => RELATIONSHIPS,
+    }
+}
+
+/// File names are ids with anything outside `[A-Za-z0-9._-]` percent-encoded.
+pub fn file_stem(id: &str) -> String {
+    let mut out = String::with_capacity(id.len());
+    for b in id.bytes() {
+        if b.is_ascii_alphanumeric()
+            || matches!(b, b'.' | b'_' | b'-') && !(out.is_empty() && b == b'.')
+        {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+fn io(path: &Path, source: std::io::Error) -> FormatError {
+    FormatError::Io {
+        path: path.to_path_buf(),
+        source,
+    }
+}
+
+fn json(path: &Path, source: serde_json::Error) -> FormatError {
+    FormatError::Json {
+        path: path.to_path_buf(),
+        source,
+    }
+}
+
+fn mkdir(path: &Path) -> Result<(), FormatError> {
+    fs::create_dir_all(path).map_err(|e| io(path, e))
+}
+
+fn read(path: &Path) -> Result<Vec<u8>, FormatError> {
+    fs::read(path).map_err(|e| io(path, e))
+}
+
+fn read_dir(path: &Path) -> Result<Vec<PathBuf>, FormatError> {
+    if !path.exists() {
+        return Ok(vec![]);
+    }
+    let mut out: Vec<PathBuf> = fs::read_dir(path)
+        .map_err(|e| io(path, e))?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.is_file())
+        .collect();
+    out.sort();
+    Ok(out)
+}
+
+/// Leave untouched files alone so Git and file watchers see only real changes.
+fn write_if_changed(path: &Path, bytes: &[u8]) -> Result<(), FormatError> {
+    if fs::read(path).ok().as_deref() == Some(bytes) {
+        return Ok(());
+    }
+    fs::write(path, bytes).map_err(|e| io(path, e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use motif_archimate::t;
+    use motif_meta::{Registry, Value};
+    use motif_model::Property;
+    use std::sync::Arc;
+
+    fn registry() -> Arc<Registry> {
+        let mut r = Registry::new();
+        r.register(motif_archimate::package()).unwrap();
+        Arc::new(r)
+    }
+
+    fn sample(actor: &Actor) -> Model {
+        let mut m = Model::new(registry());
+        let mut app = Concept::element(t("ApplicationComponent"), "CRM").with_id("app/1");
+        app.documentation = "Customer relationship management".into();
+        app.properties = vec![Property {
+            key: "owner".into(),
+            value: "Sales".into(),
+        }];
+        let data = Concept::element(t("DataObject"), "Customer").with_id("data-1");
+        let mut access =
+            Concept::relationship(t("AccessRelationship"), app.id.clone(), data.id.clone())
+                .with_id("rel-1");
+        access
+            .attributes
+            .insert("accessType".into(), Value::String("read".into()));
+        let note = Concept::element(t("BusinessActor"), "Auditor").with_id("actor-1");
+        // An association attached to a relationship.
+        let assoc = Concept::relationship(
+            t("AssociationRelationship"),
+            note.id.clone(),
+            access.id.clone(),
+        )
+        .with_id("rel-2");
+        m.apply(
+            actor,
+            [app, data, access, note, assoc]
+                .into_iter()
+                .map(|c| Command::Create(Box::new(c)))
+                .collect(),
+        )
+        .unwrap();
+        m
+    }
+
+    #[test]
+    fn save_then_load_round_trips() {
+        let actor = Actor::person("andy");
+        let m = sample(&actor);
+        let dir = tempfile::tempdir().unwrap();
+        let info = ModelInfo {
+            id: "m1".into(),
+            name: "Sample".into(),
+        };
+        Store::default()
+            .save(&m, &actor, &info, dir.path())
+            .unwrap();
+        assert!(dir.path().join("elements/app%2F1.json").exists());
+
+        let mut loaded = Model::new(registry());
+        let got = Store::default()
+            .load(&mut loaded, &actor, dir.path())
+            .unwrap();
+        assert_eq!(got, info);
+        assert_eq!(loaded.len(), m.len());
+        for c in m.visible(&actor) {
+            assert_eq!(loaded.get(&actor, &c.id).unwrap(), c);
+        }
+        assert!(loaded.history().is_empty());
+    }
+
+    #[test]
+    fn saving_twice_is_byte_identical_and_removes_stale_files() {
+        let actor = Actor::person("andy");
+        let mut m = sample(&actor);
+        let dir = tempfile::tempdir().unwrap();
+        let info = ModelInfo {
+            id: "m1".into(),
+            name: "Sample".into(),
+        };
+        let store = Store::default();
+        store.save(&m, &actor, &info, dir.path()).unwrap();
+        let snapshot = |d: &Path| -> Vec<(PathBuf, Vec<u8>)> {
+            let mut v = vec![];
+            for sub in ["", ELEMENTS, RELATIONSHIPS] {
+                for p in read_dir(&d.join(sub)).unwrap() {
+                    v.push((p.clone(), fs::read(&p).unwrap()));
+                }
+            }
+            v
+        };
+        let first = snapshot(dir.path());
+        store.save(&m, &actor, &info, dir.path()).unwrap();
+        assert_eq!(first, snapshot(dir.path()));
+
+        m.apply(
+            &actor,
+            vec![Command::Delete {
+                id: "data-1".into(),
+            }],
+        )
+        .unwrap();
+        store.save(&m, &actor, &info, dir.path()).unwrap();
+        assert!(!dir.path().join("elements/data-1.json").exists());
+        assert!(
+            !dir.path().join("relationships/rel-1.json").exists(),
+            "cascaded relationship file left behind"
+        );
+    }
+
+    #[test]
+    fn loading_rejects_illegal_content() {
+        let actor = Actor::person("andy");
+        let dir = tempfile::tempdir().unwrap();
+        Store::default()
+            .save(
+                &sample(&actor),
+                &actor,
+                &ModelInfo {
+                    id: "m".into(),
+                    name: "m".into(),
+                },
+                dir.path(),
+            )
+            .unwrap();
+        // Hand-edit a relationship into an illegal one.
+        let p = dir.path().join("relationships/rel-1.json");
+        let text = fs::read_to_string(&p)
+            .unwrap()
+            .replace("AccessRelationship", "CompositionRelationship");
+        fs::write(&p, text).unwrap();
+        let mut m = Model::new(registry());
+        assert!(Store::default().load(&mut m, &actor, dir.path()).is_err());
+        assert!(m.is_empty());
+    }
+
+    #[test]
+    fn file_stems_are_safe() {
+        assert_eq!(file_stem("id-abc_1.2"), "id-abc_1.2");
+        assert_eq!(file_stem("a/b c"), "a%2Fb%20c");
+        assert_eq!(file_stem(".hidden"), "%2Ehidden");
+    }
+}

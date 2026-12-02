@@ -319,6 +319,12 @@ impl Model {
         result
     }
 
+    /// Forget undo and redo history, e.g. after loading a model from disk.
+    pub fn clear_history(&mut self) {
+        self.history.clear();
+        self.redo.clear();
+    }
+
     pub fn history(&self) -> &[Transaction] {
         &self.history
     }
