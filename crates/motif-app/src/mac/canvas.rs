@@ -183,7 +183,7 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
                                 titles.push((*r, name.to_string(), d.swatch));
                             }
                         } else {
-                            element(r, d, name);
+                            element(r, d, label.as_ref());
                         }
                     }
                 }
@@ -209,7 +209,7 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
                 } else {
                     *stroke
                 };
-                let w = if selected { 2.0 } else { width.max(1.0) * 1.2 };
+                let w = if selected { 2.2 } else { width.max(1.0) * 1.4 };
                 line(points, colour, w, *dash);
                 if points.len() >= 2 {
                     let n = points.len();
@@ -218,7 +218,7 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
                         (points[n - 2], points[n - 1], *target_head),
                     ] {
                         if let Some(shape) = motif_render::head_shape(from, tip, h) {
-                            head(&shape, colour, w);
+                            head(&enlarge(shape, tip, 1.3), colour, w);
                         }
                     }
                 }
@@ -275,7 +275,7 @@ fn empty(bounds: NSRect) {
 
 const RADIUS: f64 = 10.0;
 
-fn element(r: &Rect, d: &Decor, name: &str) {
+fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
     let box_ = nsrect(r);
     let body = rounded(box_, RADIUS.min(r.h / 2.0));
     fill_with_shadow(&body, d.swatch.fill, 0.10, 3.0, 1.0);
@@ -287,50 +287,92 @@ fn element(r: &Rect, d: &Decor, name: &str) {
     edge.setLineWidth(1.0);
     edge.stroke();
 
-    let compact = r.h < 36.0 || r.w < 64.0;
-    let has_icon = !d.icon.is_empty() && !compact;
+    let has_icon = !d.icon.is_empty() && r.h >= 30.0 && r.w >= 56.0;
     if has_icon {
-        draw::icon(&d.icon, p(r.x + r.w - 24.0, r.y + 8.0), 1.0, d.swatch.ink);
+        draw::icon(&d.icon, p(r.x + r.w - 21.0, r.y + 6.0), 0.9, d.swatch.ink);
     }
-    let name_st = Style::new(13.0, Weight::Semibold, d.swatch.text).wrapped();
-    if compact {
-        let st = name_st.aligned(NSTextAlignment::Center);
-        let h = draw::measure(name, r.w - 8.0, st).height.min(r.h);
-        draw::text(
-            name,
-            rect(r.x + 4.0, r.y + (r.h - h) / 2.0, r.w - 8.0, h),
-            st,
-        );
+    let Some(label) = label else { return };
+    let name = label.text.as_str();
+    if name.is_empty() {
         return;
     }
-    let left = r.x + 12.0;
-    let width = r.w - 12.0 - if has_icon { 30.0 } else { 12.0 };
-    let top = r.y + 9.0;
-    let avail = r.h - 18.0;
-    let type_st = Style::new(11.0, Weight::Regular, d.swatch.ink);
-    let type_h = type_st.line_height();
-    let name_h = draw::measure(name, width, name_st).height;
-    let show_type = !d.type_label.is_empty() && name_h + 2.0 + type_h <= avail;
-    let name_room = if show_type {
-        avail - type_h - 2.0
-    } else {
-        avail
+    // Follow the shape's own alignment, as Archi does (top centre unless
+    // the modeller chose otherwise).
+    let align = match label.align {
+        motif_render::Align::Start => NSTextAlignment::Left,
+        motif_render::Align::Centre => NSTextAlignment::Center,
+        motif_render::Align::End => NSTextAlignment::Right,
     };
-    let name_h = name_h.min(name_room);
-    draw::text(name, rect(left, top, width, name_h), name_st);
+    // A big card has room for the type under the name, as in the mockups.
+    let type_st = Style::new(11.0, Weight::Regular, d.swatch.ink).aligned(align);
+    let type_h = type_st.line_height();
+    let show_type = !d.type_label.is_empty() && r.h >= 72.0 && r.w >= 110.0;
+    let pad = 7.0;
+    let avail_h = r.h - 2.0 * pad - if show_type { type_h + 2.0 } else { 0.0 };
+    // Keep clear of the icon: centred text keeps the same margin both sides.
+    let icon_room = if has_icon { 20.0 } else { 0.0 };
+    let (left_in, right_in) = match align {
+        NSTextAlignment::Left => (pad + 2.0, pad + icon_room),
+        NSTextAlignment::Right => (pad + icon_room, pad + 2.0),
+        _ => (pad + icon_room, pad + icon_room),
+    };
+    let mut width = r.w - left_in - right_in;
+    let mut x = r.x + left_in;
+    let base = Style::new(label.size.clamp(10.0, 14.0), Weight::Medium, d.swatch.text)
+        .wrapped()
+        .aligned(align);
+    // Never split a word: use the full width, then a smaller font, before
+    // letting the longest word break.
+    let mut st = base;
+    let longest = |st: Style| {
+        name.split_whitespace()
+            .map(|w| draw::width_of(w, st))
+            .fold(0.0, f64::max)
+    };
+    let too_tall = |st: Style, width: f64| draw::measure(name, width, st).height > avail_h + 0.5;
+    if longest(st) > width || too_tall(st, width) {
+        x = r.x + pad;
+        width = r.w - 2.0 * pad;
+    }
+    while (longest(st) > width || too_tall(st, width)) && st.size > 9.0 {
+        st.size -= 0.5;
+    }
+    let text_h = draw::measure(name, width, st).height.min(avail_h);
+    let block = text_h + if show_type { type_h + 2.0 } else { 0.0 };
+    let top = match label.position {
+        motif_render::Align::Start => r.y + pad - 1.0,
+        motif_render::Align::Centre => r.y + (r.h - block) / 2.0,
+        motif_render::Align::End => r.y + r.h - pad - block,
+    };
+    // Text pushed to full width starts below the icon if it can.
+    let top = if x == r.x + pad && has_icon && top < r.y + 22.0 && r.h - 22.0 - pad >= block {
+        match label.position {
+            motif_render::Align::Start => r.y + 22.0,
+            _ => top.max(r.y + 22.0),
+        }
+    } else {
+        top
+    };
+    draw::text(name, rect(x, top, width, text_h), st);
     if show_type {
         draw::text(
             &d.type_label,
-            rect(left, top + name_h + 2.0, r.w - 24.0, type_h),
+            rect(r.x + pad, top + text_h + 2.0, r.w - 2.0 * pad, type_h),
             type_st,
         );
     }
 }
 
+/// Archi's grey and white group fills all read as "no colour chosen".
+fn greyish(c: Colour) -> bool {
+    let (lo, hi) = (c.0.min(c.1).min(c.2), c.0.max(c.1).max(c.2));
+    hi - lo < 16
+}
+
 fn group(r: &Rect, fill: Option<Colour>) {
     let body = rounded(nsrect(r), 8.0);
     match fill {
-        Some(c) if c != Colour(210, 215, 215) => nsa(c, 0.35).setFill(),
+        Some(c) if !greyish(c) => nsa(c, 0.35).setFill(),
         _ => nsa(theme::WHITE, 0.6).setFill(),
     }
     body.fill();
@@ -352,7 +394,7 @@ fn grouping(r: &Rect, swatch: Swatch) {
 }
 
 fn group_title(r: &Rect, name: &str, swatch: Swatch) {
-    let st = Style::new(11.5, Weight::Semibold, theme::INK2);
+    let st = Style::new(12.5, Weight::Semibold, theme::INK);
     let w = draw::width_of(name, st).min(r.w - 20.0);
     let h = st.line_height();
     let pill = rounded(rect(r.x + 6.0, r.y + 6.0, w + 12.0, h + 4.0), 5.0);
@@ -361,7 +403,7 @@ fn group_title(r: &Rect, name: &str, swatch: Swatch) {
     } else {
         theme::tint(swatch.fill, 0.5)
     };
-    nsa(bg, 0.96).setFill();
+    ns(bg).setFill();
     pill.fill();
     draw::text(name, rect(r.x + 12.0, r.y + 8.0, w, h), st);
 }
@@ -444,6 +486,26 @@ fn line(points: &[Point], colour: Colour, width: f64, dash: Dash) {
     }
     ns(colour).setStroke();
     path.stroke();
+}
+
+/// Archi's arrowheads are drawn for 1 px lines; scale them about the tip
+/// to suit the heavier lines here.
+fn enlarge(shape: HeadShape, tip: Point, k: f64) -> HeadShape {
+    let s = |q: Point| Point {
+        x: tip.x + (q.x - tip.x) * k,
+        y: tip.y + (q.y - tip.y) * k,
+    };
+    match shape {
+        HeadShape::Open(points) => HeadShape::Open(points.into_iter().map(s).collect()),
+        HeadShape::Closed { points, filled } => HeadShape::Closed {
+            points: points.into_iter().map(s).collect(),
+            filled,
+        },
+        HeadShape::Dot { centre, radius } => HeadShape::Dot {
+            centre: s(centre),
+            radius: radius * k,
+        },
+    }
 }
 
 fn head(shape: &HeadShape, colour: Colour, width: f64) {

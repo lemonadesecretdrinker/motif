@@ -75,8 +75,18 @@ pub fn sidebar(state: &mut SidebarState, bounds: NSRect, draw_it: bool) -> f64 {
             let selected = state.selected == Some(i);
             let ink = if selected { theme::ACCENT } else { theme::INK2 };
             draw::icon(&notation_icon(notation), p(16.0, top + 5.0), 1.0, ink);
+            // Only flag views in another notation; most are ArchiMate.
+            let tag = if notation == "ArchiMate" {
+                ""
+            } else {
+                notation.as_str()
+            };
             let tag_st = Style::new(10.5, Weight::Regular, theme::INK3);
-            let tag_w = draw::width_of(notation, tag_st);
+            let tag_w = if tag.is_empty() {
+                0.0
+            } else {
+                draw::width_of(tag, tag_st) + 8.0
+            };
             let name = if name.is_empty() {
                 "(unnamed view)"
             } else {
@@ -84,7 +94,7 @@ pub fn sidebar(state: &mut SidebarState, bounds: NSRect, draw_it: bool) -> f64 {
             };
             draw::text(
                 name,
-                rect(40.0, top + 6.0, w - 40.0 - tag_w - 26.0, 18.0),
+                rect(40.0, top + 6.0, w - 40.0 - tag_w - 14.0, 18.0),
                 Style::new(
                     12.5,
                     if selected {
@@ -95,11 +105,9 @@ pub fn sidebar(state: &mut SidebarState, bounds: NSRect, draw_it: bool) -> f64 {
                     theme::INK,
                 ),
             );
-            draw::text(
-                notation,
-                rect(w - 18.0 - tag_w, top + 7.5, tag_w + 2.0, 14.0),
-                tag_st,
-            );
+            if !tag.is_empty() {
+                draw::text(tag, rect(w - 10.0 - tag_w, top + 7.5, tag_w, 14.0), tag_st);
+            }
         }
         state.rows.push((top, top + ROW));
         y += ROW;
@@ -353,6 +361,9 @@ pub fn inspector(blocks: &[Block], bounds: NSRect, draw_it: bool) -> f64 {
 #[derive(Default)]
 pub struct StatusState {
     pub left: String,
+    /// What is selected, if anything.
+    pub selection: Option<String>,
+    /// Shown on the zoom control, not the status bar.
     pub zoom: f64,
     pub valid: Option<bool>,
 }
@@ -362,7 +373,11 @@ pub fn status(state: &StatusState, bounds: NSRect) {
     fill_rect(bounds, theme::WINDOW);
     hairline(p(0.0, 0.5), p(w, 0.5), theme::HAIRLINE);
     let st = Style::new(11.5, Weight::Regular, theme::INK2);
-    draw::text(&state.left, rect(14.0, 5.0, w * 0.6, 16.0), st);
+    let left = match &state.selection {
+        Some(sel) => format!("{}   ·   Selected: {sel}", state.left),
+        None => state.left.clone(),
+    };
+    draw::text(&left, rect(14.0, 5.0, w * 0.7, 16.0), st);
     let mut right = w - 14.0;
     if let Some(valid) = state.valid {
         let (text, colour) = if valid {
@@ -377,12 +392,6 @@ pub fn status(state: &StatusState, bounds: NSRect) {
         ns(colour).setFill();
         objc2_app_kit::NSBezierPath::bezierPathWithOvalInRect(rect(right - 7.0, 9.0, 7.0, 7.0))
             .fill();
-        right -= 24.0;
-    }
-    if state.zoom > 0.0 {
-        let z = format!("{:.0}%", state.zoom * 100.0);
-        let zw = draw::width_of(&z, st);
-        draw::text(&z, rect(right - zw, 5.0, zw + 2.0, 16.0), st);
     }
 }
 
@@ -400,6 +409,8 @@ pub enum ZoomAction {
     Actual,
     In,
     Fit,
+    /// Fit the width only (used when a view opens).
+    FitWidth,
 }
 
 const ZOOM_PARTS: [(ZoomAction, f64); 4] = [
@@ -424,7 +435,7 @@ pub fn zoom_control(zoom: f64, bounds: NSRect) {
             ZoomAction::Out => "−".to_string(),
             ZoomAction::Actual => format!("{:.0}%", zoom * 100.0),
             ZoomAction::In => "+".to_string(),
-            ZoomAction::Fit => "Fit".to_string(),
+            ZoomAction::Fit | ZoomAction::FitWidth => "Fit".to_string(),
         };
         let size = if matches!(action, ZoomAction::Out | ZoomAction::In) {
             15.0

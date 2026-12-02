@@ -21,8 +21,8 @@ use objc2_app_kit::{
     NSApplicationDelegate, NSAutoresizingMaskOptions, NSBackingStoreType, NSBitmapImageFileType,
     NSBorderType, NSButton, NSCellImagePosition, NSImage, NSMenu, NSMenuItem, NSModalResponseOK,
     NSOpenPanel, NSScrollView, NSScrollViewDidEndLiveMagnifyNotification, NSSegmentedControl,
-    NSToolbar, NSToolbarDelegate, NSToolbarFlexibleSpaceItemIdentifier, NSToolbarItem, NSWindow,
-    NSWindowDelegate, NSWindowStyleMask, NSWindowToolbarStyle,
+    NSToolbar, NSToolbarDelegate, NSToolbarDisplayMode, NSToolbarFlexibleSpaceItemIdentifier,
+    NSToolbarItem, NSWindow, NSWindowDelegate, NSWindowStyleMask, NSWindowToolbarStyle,
 };
 use objc2_foundation::{
     ns_string, NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSObject,
@@ -234,7 +234,6 @@ impl Delegate {
             seg.setSelectedSegment(0);
             seg.sizeToFit();
             item.setView(Some(&seg));
-            item.setLabel(ns_string!("Mode"));
         } else if id == VALID_ID {
             let button = unsafe {
                 NSButton::buttonWithTitle_target_action(ns_string!("Valid"), None, None, mtm)
@@ -253,7 +252,6 @@ impl Delegate {
             )));
             button.setHidden(self.ivars().model.borrow().is_none());
             item.setView(Some(&button));
-            item.setLabel(ns_string!("Validation"));
             *self.ivars().valid.borrow_mut() = Some(button);
         } else {
             return None;
@@ -286,6 +284,7 @@ impl Delegate {
             NSToolbar::initWithIdentifier(NSToolbar::alloc(mtm), ns_string!("MotifMainToolbar"));
         toolbar.setDelegate(Some(ProtocolObject::from_ref(self)));
         toolbar.setAllowsUserCustomization(false);
+        toolbar.setDisplayMode(NSToolbarDisplayMode::IconOnly);
         window.setToolbar(Some(&toolbar));
         window.setToolbarStyle(NSWindowToolbarStyle::Unified);
 
@@ -469,8 +468,9 @@ impl Delegate {
                     })
                 })
             };
-            if let Some(i) = index {
-                self.show_view(i);
+            match index {
+                Some(i) => self.show_view(i),
+                None => eprintln!("Motif: MOTIF_VIEW: no view named {name:?}"),
             }
         }
         if let Ok(name) = std::env::var("MOTIF_SELECT") {
@@ -484,8 +484,9 @@ impl Delegate {
                         .filter(|(_, d)| d.kind == Kind::Element)
                         .find(|(_, d)| {
                             d.concept.as_ref().is_some_and(|c| {
-                                m.get(&actor(), c)
-                                    .is_ok_and(|c| c.name.eq_ignore_ascii_case(&name))
+                                m.get(&actor(), c).is_ok_and(|c| {
+                                    c.name.to_lowercase().contains(&name.to_lowercase())
+                                })
                             })
                         })
                         .map(|(id, _)| id.clone())
@@ -493,6 +494,8 @@ impl Delegate {
             };
             if target.is_some() {
                 self.clicked(target, 1);
+            } else {
+                eprintln!("Motif: MOTIF_SELECT: no element in this view named like {name:?}");
             }
         }
         if let Ok(out) = std::env::var("MOTIF_SNAPSHOT") {
@@ -577,8 +580,8 @@ impl Delegate {
         if let Some(w) = &window {
             w.setTitle(&NSString::from_str(&name));
             let subtitle = match &repo.branch {
-                Some(b) => format!("{} · {b}", repo.folder),
-                None => format!("{} · not in Git", repo.folder),
+                Some(b) => format!("{} · branch {b}", repo.item),
+                None => format!("{} · not in Git", repo.item),
             };
             w.setSubtitle(&NSString::from_str(&subtitle));
         }
@@ -595,7 +598,11 @@ impl Delegate {
             s.layers = layers;
             s.relationships = relationships;
             s.repository = vec![
-                ("Location".into(), repo.folder.clone()),
+                (
+                    if path.is_dir() { "Folder" } else { "File" }.into(),
+                    repo.item.clone(),
+                ),
+                ("In".into(), repo.folder.clone()),
                 (
                     "Branch".into(),
                     repo.branch.clone().unwrap_or_else(|| "Not in Git".into()),
@@ -666,7 +673,8 @@ impl Delegate {
         }
         ivars.current.set(Some(index));
         ivars.sidebar.borrow_mut().selected = Some(index);
-        self.zoom(ZoomAction::Fit);
+        ivars.status.borrow_mut().selection = None;
+        self.zoom(ZoomAction::FitWidth);
         self.refresh_all();
     }
 
@@ -702,7 +710,20 @@ impl Delegate {
             let model = ivars.model.borrow();
             let Some(model) = model.as_ref() else { return };
             let a = actor();
-            match concept.as_ref().and_then(|id| model.get(&a, id).ok()) {
+            let selected = concept.as_ref().and_then(|id| model.get(&a, id).ok());
+            ivars.status.borrow_mut().selection = selected.map(|c| {
+                let kind = if c.endpoints.is_some() {
+                    format!("{} relationship", theme::relation_label(c.ty.local_name()))
+                } else {
+                    theme::type_label(c.ty.local_name())
+                };
+                if c.name.is_empty() {
+                    kind
+                } else {
+                    format!("{} ({kind})", c.name)
+                }
+            });
+            match selected {
                 Some(c) => concept_blocks(model, &a, c),
                 None => {
                     let current = ivars.current.get();
@@ -742,8 +763,9 @@ impl Delegate {
                 ZoomAction::In => scroll.setMagnification_centeredAtPoint(now * 1.25, centre),
                 ZoomAction::Out => scroll.setMagnification_centeredAtPoint(now / 1.25, centre),
                 ZoomAction::Actual => scroll.setMagnification_centeredAtPoint(1.0, centre),
-                ZoomAction::Fit => {
+                ZoomAction::Fit | ZoomAction::FitWidth => {
                     let room = scroll.contentSize();
+                    let width_only = action == ZoomAction::FitWidth;
                     let fit = self
                         .ivars()
                         .canvas
@@ -752,16 +774,22 @@ impl Delegate {
                         .as_ref()
                         .map(|s| {
                             let pad = 2.0 * canvas::PAD;
-                            (room.width / (s.bounds.w + pad)).min(room.height / (s.bounds.h + pad))
+                            let across = room.width / (s.bounds.w + pad);
+                            if width_only {
+                                // Opening a view: readable first, scroll for the rest.
+                                across.max(0.8)
+                            } else {
+                                across.min(room.height / (s.bounds.h + pad))
+                            }
                         })
                         .unwrap_or(1.0)
-                        .clamp(0.35, 1.0);
+                        .clamp(0.25, 1.0);
                     scroll.setMagnification(fit);
                 }
             }
         }
         self.refit();
-        if action == ZoomAction::Fit {
+        if matches!(action, ZoomAction::Fit | ZoomAction::FitWidth) {
             if let Some(ui) = self.ivars().ui.borrow().as_ref() {
                 ui.canvas.scrollPoint(NSPoint::new(0.0, 0.0));
             }
@@ -859,6 +887,9 @@ fn display_name(name: &str) -> &str {
 }
 
 struct Repo {
+    /// The file or folder opened.
+    item: String,
+    /// The folder it sits in, shown with a ~ for the home folder.
     folder: String,
     branch: Option<String>,
 }
@@ -871,10 +902,28 @@ fn repository(path: &Path) -> Repo {
         path.parent().map(Path::to_path_buf).unwrap_or_default()
     };
     let start = start.canonicalize().unwrap_or(start);
-    let folder = start
+    let item = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| start.display().to_string());
+        .unwrap_or_else(|| path.display().to_string());
+    let shown = if path.is_dir() {
+        start
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or(start.clone())
+    } else {
+        start.clone()
+    };
+    let folder = match std::env::var("HOME") {
+        Ok(home) if !home.is_empty() && shown.starts_with(&home) => format!(
+            "~{}",
+            shown
+                .display()
+                .to_string()
+                .trim_start_matches(home.as_str())
+        ),
+        _ => shown.display().to_string(),
+    };
     for dir in start.ancestors() {
         let head = dir.join(".git").join("HEAD");
         if let Ok(text) = std::fs::read_to_string(&head) {
@@ -884,12 +933,14 @@ fn repository(path: &Path) -> Repo {
                 .map(str::to_string)
                 .unwrap_or_else(|| "detached".into());
             return Repo {
+                item,
                 folder,
                 branch: Some(branch),
             };
         }
     }
     Repo {
+        item,
         folder,
         branch: None,
     }

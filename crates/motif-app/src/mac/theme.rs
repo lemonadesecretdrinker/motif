@@ -19,7 +19,7 @@ pub const ACCENT: Colour = Colour(0x0A, 0x66, 0xD8);
 pub const ROW_SELECTED: Colour = Colour(0xDC, 0xE8, 0xFB);
 pub const GOOD: Colour = Colour(0x1F, 0x7A, 0x3F);
 pub const GOOD_TINT: Colour = Colour(0xE3, 0xF1, 0xE8);
-pub const LINE: Colour = Colour(0x6E, 0x6E, 0x73);
+pub const LINE: Colour = Colour(0x55, 0x55, 0x5B);
 pub const WHITE: Colour = Colour(0xFF, 0xFF, 0xFF);
 pub const BLACK: Colour = Colour(0, 0, 0);
 
