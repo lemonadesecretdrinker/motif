@@ -13,6 +13,7 @@ own MIT-licensed data files), with C4, SysML v2, UML and NAF to follow.
 | `motif-meta` | The meta-metamodel: concept types, relationship rules, viewpoints, packages and the registry |
 | `motif-archimate` | The ArchiMate 3.2 package, read from Archi's `archimate.ecore`, `relationships.xml` and `viewpoints.xml` |
 | `motif-model` | The typed model core: command API, undo/redo, validation, security label slot and policy seam |
+| `motif-ai` | Language-model providers for agents: Claude by default, on-premises models (Ollama, vLLM, LM Studio, llama.cpp) via the OpenAI-compatible API, MCP server config, label-aware send check |
 
 Planned for milestone 1: `motif-format` (one file per object, `ObjectCodec` seam for ZTDF),
 `motif-layout` (`LayoutEngine` seam for ELK), `motif-archi` (lossless `.archimate` import/export),
