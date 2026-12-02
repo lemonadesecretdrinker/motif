@@ -1,0 +1,17 @@
+[package]
+name = "motif-render"
+description = "Turn a view into a display list, and the display list into SVG"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+motif-archimate.workspace = true
+motif-model.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+motif-archi.workspace = true
+quick-xml.workspace = true

@@ -1,0 +1,987 @@
+//! Views as pictures.
+//!
+//! [`scene`] turns a view into a [`Scene`]: a flat display list of boxes and
+//! lines in absolute coordinates, with colours, line styles and labels
+//! decided. Backends draw a scene and decide nothing: [`svg`] here, and the
+//! app's Metal canvas later, so a view looks the same on screen, in a report
+//! and in an export.
+//!
+//! Every box carries the type it shows, which is where image packs plug in:
+//! a pack can swap the figure for a type without touching the model.
+
+use motif_meta::{Registry, TypeRef};
+use motif_model::security::Actor;
+use motif_model::view::{View, ViewConnection, ViewObject};
+use motif_model::{Concept, Model, ModelError, ObjectId};
+use std::collections::HashMap;
+use std::fmt::Write;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Point {
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+impl Rect {
+    pub fn centre(&self) -> Point {
+        Point {
+            x: self.x + self.w / 2.0,
+            y: self.y + self.h / 2.0,
+        }
+    }
+
+    /// Where the line from the centre towards `p` leaves the rectangle.
+    pub fn edge_towards(&self, p: Point) -> Point {
+        let c = self.centre();
+        let (dx, dy) = (p.x - c.x, p.y - c.y);
+        if dx == 0.0 && dy == 0.0 {
+            return c;
+        }
+        let sx = if dx != 0.0 {
+            (self.w / 2.0) / dx.abs()
+        } else {
+            f64::INFINITY
+        };
+        let sy = if dy != 0.0 {
+            (self.h / 2.0) / dy.abs()
+        } else {
+            f64::INFINITY
+        };
+        let s = sx.min(sy).min(1.0);
+        Point {
+            x: c.x + dx * s,
+            y: c.y + dy * s,
+        }
+    }
+}
+
+/// An sRGB colour.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Colour(pub u8, pub u8, pub u8);
+
+impl Colour {
+    pub fn parse(hex: &str) -> Option<Self> {
+        let h = hex.strip_prefix('#')?;
+        if h.len() != 6 {
+            return None;
+        }
+        let c = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).ok();
+        Some(Colour(c(0)?, c(2)?, c(4)?))
+    }
+
+    pub fn hex(&self) -> String {
+        format!("#{:02x}{:02x}{:02x}", self.0, self.1, self.2)
+    }
+
+    const BLACK: Colour = Colour(0, 0, 0);
+    const WHITE: Colour = Colour(255, 255, 255);
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Figure {
+    Rectangle,
+    /// Behaviour elements and services.
+    Rounded,
+    /// A note with a folded corner.
+    Note,
+    /// A group: a tab above a rectangle.
+    Group,
+    /// A junction: a small filled (and) or hollow (or) circle.
+    Junction {
+        or: bool,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Dash {
+    Solid,
+    Dashed,
+    Dotted,
+}
+
+/// Line ends, following the ArchiMate notation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Head {
+    None,
+    OpenArrow,
+    FilledArrow,
+    HollowTriangle,
+    FilledDiamond,
+    HollowDiamond,
+    Dot,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Align {
+    Start,
+    Centre,
+    End,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Label {
+    pub text: String,
+    pub colour: Colour,
+    pub size: f64,
+    /// Horizontal alignment within the box.
+    pub align: Align,
+    /// Vertical position within the box (Start is the top).
+    pub position: Align,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Item {
+    Box {
+        id: ObjectId,
+        rect: Rect,
+        figure: Figure,
+        fill: Option<Colour>,
+        stroke: Colour,
+        /// The concept or notation type shown, for image packs.
+        shows: TypeRef,
+        label: Option<Label>,
+    },
+    Line {
+        id: ObjectId,
+        points: Vec<Point>,
+        stroke: Colour,
+        width: f64,
+        dash: Dash,
+        source_head: Head,
+        target_head: Head,
+        label: Option<Label>,
+    },
+}
+
+/// A view laid out for drawing, in painter's order.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Scene {
+    pub title: String,
+    pub bounds: Rect,
+    pub items: Vec<Item>,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum RenderError {
+    #[error(transparent)]
+    Model(#[from] ModelError),
+}
+
+/// Archi's default size for a shape without one.
+const DEFAULT_W: f64 = 120.0;
+const DEFAULT_H: f64 = 55.0;
+const MARGIN: f64 = 10.0;
+
+/// Lay out one view. Shapes showing something the actor may not read are
+/// drawn as plain boxes with no label.
+pub fn scene(model: &Model, actor: &Actor, view: &ObjectId) -> Result<Scene, RenderError> {
+    let v = model.view(actor, view)?;
+    let mut b = Builder {
+        model,
+        actor,
+        registry: model.registry(),
+        rects: HashMap::new(),
+        items: vec![],
+    };
+    for o in &v.children {
+        b.shape(o, Point { x: 0.0, y: 0.0 });
+    }
+    // Lines after shapes, so they draw on top. Lines ending on lines need
+    // those lines placed first, so place them in rounds.
+    let lines = v.connections();
+    let mut mids: HashMap<&ObjectId, Point> = HashMap::new();
+    let mut pending: Vec<&ViewConnection> = lines;
+    while !pending.is_empty() {
+        let before = pending.len();
+        let mut later = vec![];
+        for l in pending {
+            match b.line(l, &mids) {
+                Some(mid) => {
+                    mids.insert(&l.id, mid);
+                }
+                None => later.push(l),
+            }
+        }
+        pending = later;
+        if pending.len() == before {
+            break; // ends that cannot be placed; validation prevents this
+        }
+    }
+    let bounds = extent(&b.items);
+    Ok(Scene {
+        title: title(v),
+        bounds,
+        items: b.items,
+    })
+}
+
+fn title(v: &View) -> String {
+    v.name.clone()
+}
+
+fn extent(items: &[Item]) -> Rect {
+    let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+    let mut add = |p: Point| {
+        x0 = x0.min(p.x);
+        y0 = y0.min(p.y);
+        x1 = x1.max(p.x);
+        y1 = y1.max(p.y);
+    };
+    for i in items {
+        match i {
+            Item::Box { rect, .. } => {
+                add(Point {
+                    x: rect.x,
+                    y: rect.y,
+                });
+                add(Point {
+                    x: rect.x + rect.w,
+                    y: rect.y + rect.h,
+                });
+            }
+            Item::Line { points, .. } => points.iter().copied().for_each(&mut add),
+        }
+    }
+    if x0 > x1 {
+        return Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 2.0 * MARGIN,
+            h: 2.0 * MARGIN,
+        };
+    }
+    Rect {
+        x: x0 - MARGIN,
+        y: y0 - MARGIN,
+        w: x1 - x0 + 2.0 * MARGIN,
+        h: y1 - y0 + 2.0 * MARGIN,
+    }
+}
+
+struct Builder<'m> {
+    model: &'m Model,
+    actor: &'m Actor,
+    registry: &'m Registry,
+    rects: HashMap<ObjectId, Rect>,
+    items: Vec<Item>,
+}
+
+impl Builder<'_> {
+    fn concept(&self, id: &Option<ObjectId>) -> Option<&Concept> {
+        id.as_ref()
+            .and_then(|id| self.model.get(self.actor, id).ok())
+    }
+
+    fn shape(&mut self, o: &ViewObject, origin: Point) {
+        let b = o.bounds.clone().unwrap_or_default();
+        let dim = |v: Option<i32>, d: f64| match v {
+            Some(v) if v > 0 => v as f64,
+            _ => d,
+        };
+        let concept = self.concept(&o.concept).cloned();
+        let junction = concept
+            .as_ref()
+            .is_some_and(|c| c.ty == motif_archimate::t("Junction"));
+        let (dw, dh) = if junction {
+            (15.0, 15.0)
+        } else {
+            (DEFAULT_W, DEFAULT_H)
+        };
+        let rect = Rect {
+            x: origin.x + b.x.unwrap_or(0) as f64,
+            y: origin.y + b.y.unwrap_or(0) as f64,
+            w: dim(b.width, dw),
+            h: dim(b.height, dh),
+        };
+        self.rects.insert(o.id.clone(), rect);
+
+        let local = o.ty.local_name();
+        let (figure, default_fill, shows, text) = match &concept {
+            Some(c) => {
+                let figure = if junction {
+                    Figure::Junction {
+                        or: c.attributes.get("type")
+                            == Some(&motif_meta::Value::String("or".into())),
+                    }
+                } else if self.is_behaviour(&c.ty) {
+                    Figure::Rounded
+                } else {
+                    Figure::Rectangle
+                };
+                (
+                    figure,
+                    Some(layer_colour(self.registry, &c.ty)),
+                    c.ty.clone(),
+                    c.name.clone(),
+                )
+            }
+            None => {
+                let (figure, fill) = match local {
+                    "Note" => (Figure::Note, Some(Colour::WHITE)),
+                    "Group" => (Figure::Group, Some(Colour(210, 215, 215))),
+                    "Sticky" => (Figure::Rectangle, Some(Colour(255, 255, 181))),
+                    _ => (Figure::Rectangle, Some(Colour::WHITE)),
+                };
+                let text = o
+                    .texts
+                    .get("content")
+                    .cloned()
+                    .filter(|t| !t.is_empty())
+                    .unwrap_or_else(|| o.name.clone());
+                let text = match (&o.view_ref, text.is_empty()) {
+                    (Some(r), true) => self
+                        .model
+                        .view(self.actor, r)
+                        .map(|v| v.name.clone())
+                        .unwrap_or_default(),
+                    _ => text,
+                };
+                (figure, fill, o.ty.clone(), text)
+            }
+        };
+        let fill = match o.style.get("fillColor").and_then(|c| Colour::parse(c)) {
+            Some(c) => Some(c),
+            None => default_fill,
+        };
+        let stroke = o
+            .style
+            .get("lineColor")
+            .and_then(|c| Colour::parse(c))
+            .unwrap_or(Colour(92, 92, 92));
+        // Archi: textPosition 0 top (default), 1 centre, 2 bottom;
+        // textAlignment 1 left, 2 centre (default), 4 right.
+        let position = match o.style.get("textPosition").map(String::as_str) {
+            Some("1") => Align::Centre,
+            Some("2") => Align::End,
+            _ => Align::Start,
+        };
+        let align = match o.style.get("textAlignment").map(String::as_str) {
+            Some("1") => Align::Start,
+            Some("4") => Align::End,
+            _ => Align::Centre,
+        };
+        let label = (!text.is_empty() && !junction).then(|| Label {
+            text,
+            align,
+            position,
+            colour: o
+                .style
+                .get("fontColor")
+                .and_then(|c| Colour::parse(c))
+                .unwrap_or(Colour::BLACK),
+            size: font_size(o.style.get("font")),
+        });
+        self.items.push(Item::Box {
+            id: o.id.clone(),
+            rect,
+            figure,
+            fill,
+            stroke,
+            shows,
+            label,
+        });
+        for c in &o.children {
+            self.shape(
+                c,
+                Point {
+                    x: rect.x,
+                    y: rect.y,
+                },
+            );
+        }
+    }
+
+    fn is_behaviour(&self, ty: &TypeRef) -> bool {
+        let is = |n: &str| self.registry.is_a(ty, &motif_archimate::t(n));
+        is("BehaviorElement") && !is("Capability") && !is("ValueStream")
+            || ty.local_name() == "Plateau"
+    }
+
+    /// Place a line; returns its midpoint, or `None` if an end is not placed yet.
+    fn line(&mut self, l: &ViewConnection, mids: &HashMap<&ObjectId, Point>) -> Option<Point> {
+        enum End {
+            Rect(Rect),
+            Point(Point),
+        }
+        let end = |id: &ObjectId| {
+            self.rects
+                .get(id)
+                .map(|r| End::Rect(*r))
+                .or_else(|| mids.get(id).map(|p| End::Point(*p)))
+        };
+        let (s, t) = (end(&l.source)?, end(&l.target)?);
+        let centre = |e: &End| match e {
+            End::Rect(r) => r.centre(),
+            End::Point(p) => *p,
+        };
+        let (sc, tc) = (centre(&s), centre(&t));
+        // Archi stores bendpoints relative to both ends and blends them.
+        let n = l.bendpoints.len() as f64;
+        let bends: Vec<Point> = l
+            .bendpoints
+            .iter()
+            .enumerate()
+            .map(|(i, b)| {
+                let w = (i as f64 + 1.0) / (n + 1.0);
+                let a = Point {
+                    x: sc.x + b.start_x.unwrap_or(0) as f64,
+                    y: sc.y + b.start_y.unwrap_or(0) as f64,
+                };
+                let z = Point {
+                    x: tc.x + b.end_x.unwrap_or(0) as f64,
+                    y: tc.y + b.end_y.unwrap_or(0) as f64,
+                };
+                Point {
+                    x: (1.0 - w) * a.x + w * z.x,
+                    y: (1.0 - w) * a.y + w * z.y,
+                }
+            })
+            .collect();
+        let first = bends.first().copied().unwrap_or(tc);
+        let last = bends.last().copied().unwrap_or(sc);
+        let clip = |e: &End, towards: Point| match e {
+            End::Rect(r) => r.edge_towards(towards),
+            End::Point(p) => *p,
+        };
+        let mut points = vec![clip(&s, first)];
+        points.extend(bends);
+        points.push(clip(&t, last));
+
+        let rel = self.concept(&l.relationship).cloned();
+        let style =
+            rel.as_ref()
+                .map(relationship_style)
+                .unwrap_or((Dash::Solid, Head::None, Head::None));
+        // Plain lines to and from notes and groups are dashed in Archi.
+        let dash = if rel.is_none() && l.relationship.is_none() {
+            Dash::Dashed
+        } else {
+            style.0
+        };
+        let text = if !l.name.is_empty() {
+            l.name.clone()
+        } else {
+            rel.as_ref().map(|r| r.name.clone()).unwrap_or_default()
+        };
+        let mid = midpoint(&points);
+        self.items.push(Item::Line {
+            id: l.id.clone(),
+            points,
+            stroke: l
+                .style
+                .get("lineColor")
+                .and_then(|c| Colour::parse(c))
+                .unwrap_or(Colour::BLACK),
+            width: l
+                .style
+                .get("lineWidth")
+                .and_then(|w| w.parse().ok())
+                .unwrap_or(1.0),
+            dash,
+            source_head: style.1,
+            target_head: style.2,
+            label: (!text.is_empty()).then(|| Label {
+                text,
+                align: Align::Centre,
+                position: Align::Centre,
+                colour: Colour::BLACK,
+                size: font_size(l.style.get("font")),
+            }),
+        });
+        Some(mid)
+    }
+}
+
+fn midpoint(points: &[Point]) -> Point {
+    let seg = |a: Point, b: Point| ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt();
+    let total: f64 = points.windows(2).map(|w| seg(w[0], w[1])).sum();
+    let mut left = total / 2.0;
+    for w in points.windows(2) {
+        let d = seg(w[0], w[1]);
+        if d >= left && d > 0.0 {
+            let f = left / d;
+            return Point {
+                x: w[0].x + (w[1].x - w[0].x) * f,
+                y: w[0].y + (w[1].y - w[0].y) * f,
+            };
+        }
+        left -= d;
+    }
+    points[0]
+}
+
+/// ArchiMate's line notation: dash, source end, target end.
+fn relationship_style(r: &Concept) -> (Dash, Head, Head) {
+    use Head::*;
+    let access = r
+        .attributes
+        .get("accessType")
+        .and_then(|v| match v {
+            motif_meta::Value::String(s) => Some(s.as_str()),
+            _ => Option::None,
+        })
+        .unwrap_or("write");
+    match r.ty.local_name() {
+        "CompositionRelationship" => (Dash::Solid, FilledDiamond, None),
+        "AggregationRelationship" => (Dash::Solid, HollowDiamond, None),
+        "AssignmentRelationship" => (Dash::Solid, Dot, FilledArrow),
+        "RealizationRelationship" => (Dash::Dashed, None, HollowTriangle),
+        "ServingRelationship" => (Dash::Solid, None, OpenArrow),
+        "AccessRelationship" => match access {
+            "read" => (Dash::Dotted, OpenArrow, None),
+            "access" => (Dash::Dotted, None, None),
+            "readwrite" => (Dash::Dotted, OpenArrow, OpenArrow),
+            _ => (Dash::Dotted, None, OpenArrow),
+        },
+        "InfluenceRelationship" => (Dash::Dashed, None, OpenArrow),
+        "TriggeringRelationship" => (Dash::Solid, None, FilledArrow),
+        "FlowRelationship" => (Dash::Dashed, None, FilledArrow),
+        "SpecializationRelationship" => (Dash::Solid, None, HollowTriangle),
+        "AssociationRelationship" => {
+            let directed = r.attributes.get("directed") == Some(&motif_meta::Value::Boolean(true));
+            (Dash::Solid, None, if directed { OpenArrow } else { None })
+        }
+        _ => (Dash::Solid, None, None),
+    }
+}
+
+/// Archi's default fill colours by layer.
+fn layer_colour(registry: &Registry, ty: &TypeRef) -> Colour {
+    let is = |n: &str| registry.is_a(ty, &motif_archimate::t(n));
+    match ty.local_name() {
+        "Location" => return Colour(251, 184, 117),
+        "Grouping" => return Colour(255, 255, 255),
+        _ => {}
+    }
+    if is("StrategyElement") {
+        Colour(245, 222, 170)
+    } else if is("BusinessElement") {
+        Colour(255, 255, 181)
+    } else if is("ApplicationElement") {
+        Colour(181, 255, 255)
+    } else if is("TechnologyElement") || is("PhysicalElement") {
+        Colour(201, 231, 183)
+    } else if is("MotivationElement") {
+        Colour(204, 204, 255)
+    } else if is("ImplementationMigrationElement") {
+        if matches!(ty.local_name(), "Plateau" | "Gap") {
+            Colour(224, 255, 224)
+        } else {
+            Colour(255, 224, 224)
+        }
+    } else {
+        Colour::WHITE
+    }
+}
+
+/// Archi stores fonts as SWT font data, e.g. `1|Segoe UI|9.0|1|WINDOWS|...`.
+fn font_size(font: Option<&String>) -> f64 {
+    font.and_then(|f| f.split('|').nth(2))
+        .and_then(|s| s.parse::<f64>().ok())
+        .map(|pt| pt * 4.0 / 3.0)
+        .unwrap_or(12.0)
+}
+
+// ---------------------------------------------------------------------------
+// SVG
+
+/// Draw a scene as a standalone SVG document. Output is deterministic, so
+/// exported views diff cleanly in Git.
+pub fn svg(scene: &Scene) -> String {
+    let b = scene.bounds;
+    let mut s = String::new();
+    let _ = writeln!(
+        s,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{} {} {} {}" width="{}" height="{}" font-family="Helvetica, Arial, sans-serif">"#,
+        n(b.x),
+        n(b.y),
+        n(b.w),
+        n(b.h),
+        n(b.w),
+        n(b.h)
+    );
+    let _ = writeln!(s, "<title>{}</title>", esc(&scene.title));
+    let _ = writeln!(
+        s,
+        r##"<rect x="{}" y="{}" width="{}" height="{}" fill="#ffffff"/>"##,
+        n(b.x),
+        n(b.y),
+        n(b.w),
+        n(b.h)
+    );
+    for item in &scene.items {
+        match item {
+            Item::Box {
+                id,
+                rect,
+                figure,
+                fill,
+                stroke,
+                shows,
+                label,
+            } => draw_box(
+                &mut s,
+                id,
+                rect,
+                *figure,
+                *fill,
+                *stroke,
+                shows,
+                label.as_ref(),
+            ),
+            Item::Line {
+                id,
+                points,
+                stroke,
+                width,
+                dash,
+                source_head,
+                target_head,
+                label,
+            } => draw_line(
+                &mut s,
+                id,
+                points,
+                *stroke,
+                *width,
+                *dash,
+                *source_head,
+                *target_head,
+                label.as_ref(),
+            ),
+        }
+    }
+    s.push_str("</svg>\n");
+    s
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_box(
+    s: &mut String,
+    id: &ObjectId,
+    r: &Rect,
+    figure: Figure,
+    fill: Option<Colour>,
+    stroke: Colour,
+    shows: &TypeRef,
+    label: Option<&Label>,
+) {
+    let fill = fill.map(|c| c.hex()).unwrap_or_else(|| "none".into());
+    let st = stroke.hex();
+    let _ = write!(
+        s,
+        r#"<g id="{}" data-type="{}">"#,
+        esc(&id.0),
+        esc(shows.as_str())
+    );
+    match figure {
+        Figure::Rectangle => {
+            let _ = write!(
+                s,
+                r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{fill}" stroke="{st}"/>"#,
+                n(r.x),
+                n(r.y),
+                n(r.w),
+                n(r.h)
+            );
+        }
+        Figure::Rounded => {
+            let _ = write!(
+                s,
+                r#"<rect x="{}" y="{}" width="{}" height="{}" rx="10" fill="{fill}" stroke="{st}"/>"#,
+                n(r.x),
+                n(r.y),
+                n(r.w),
+                n(r.h)
+            );
+        }
+        Figure::Note => {
+            let f = 10.0_f64.min(r.w).min(r.h);
+            let _ = write!(
+                s,
+                r#"<path d="M{} {}H{}L{} {}V{}H{}Z" fill="{fill}" stroke="{st}"/>"#,
+                n(r.x),
+                n(r.y),
+                n(r.x + r.w - f),
+                n(r.x + r.w),
+                n(r.y + f),
+                n(r.y + r.h),
+                n(r.x)
+            );
+        }
+        Figure::Group => {
+            let tab_w = group_tab_width(r, label);
+            let _ = write!(
+                s,
+                r#"<rect x="{}" y="{}" width="{}" height="18" fill="{fill}" stroke="{st}"/><rect x="{}" y="{}" width="{}" height="{}" fill="{fill}" stroke="{st}"/>"#,
+                n(r.x),
+                n(r.y),
+                n(tab_w),
+                n(r.x),
+                n(r.y + 18.0),
+                n(r.w),
+                n((r.h - 18.0).max(0.0))
+            );
+        }
+        Figure::Junction { or } => {
+            let c = r.centre();
+            let f = if or {
+                "#ffffff".to_string()
+            } else {
+                st.clone()
+            };
+            let _ = write!(
+                s,
+                r#"<circle cx="{}" cy="{}" r="{}" fill="{f}" stroke="{st}"/>"#,
+                n(c.x),
+                n(c.y),
+                n(r.w.min(r.h) / 2.0)
+            );
+        }
+    }
+    if let Some(l) = label {
+        // A group's label sits in its tab.
+        let (area, lines) = if figure == Figure::Group {
+            let tab = Rect {
+                h: 18.0,
+                w: group_tab_width(r, Some(l)),
+                ..*r
+            };
+            (tab, vec![l.text.lines().next().unwrap_or("").to_string()])
+        } else {
+            (*r, wrap(&l.text, r.w - 10.0, l.size))
+        };
+        let lh = l.size * 1.2;
+        let block = lh * lines.len() as f64;
+        let (anchor, x) = match l.align {
+            Align::Start => ("start", area.x + 5.0),
+            Align::Centre => ("middle", area.x + area.w / 2.0),
+            Align::End => ("end", area.x + area.w - 5.0),
+        };
+        let top = match l.position {
+            Align::Start => area.y + 3.0,
+            Align::Centre => area.y + (area.h - block) / 2.0,
+            Align::End => area.y + area.h - block - 3.0,
+        };
+        let y0 = top + l.size;
+        let _ = write!(
+            s,
+            r#"<text x="{}" font-size="{}" fill="{}" text-anchor="{anchor}">"#,
+            n(x),
+            n(l.size),
+            l.colour.hex()
+        );
+        for (i, line) in lines.iter().enumerate() {
+            let _ = write!(
+                s,
+                r#"<tspan x="{}" y="{}">{}</tspan>"#,
+                n(x),
+                n(y0 + lh * i as f64),
+                esc(line)
+            );
+        }
+        s.push_str("</text>");
+    }
+    s.push_str("</g>\n");
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_line(
+    s: &mut String,
+    id: &ObjectId,
+    points: &[Point],
+    stroke: Colour,
+    width: f64,
+    dash: Dash,
+    source_head: Head,
+    target_head: Head,
+    label: Option<&Label>,
+) {
+    let st = stroke.hex();
+    let d: Vec<String> = points
+        .iter()
+        .enumerate()
+        .map(|(i, p)| format!("{}{} {}", if i == 0 { "M" } else { "L" }, n(p.x), n(p.y)))
+        .collect();
+    let dash_attr = match dash {
+        Dash::Solid => "",
+        Dash::Dashed => r#" stroke-dasharray="6 4""#,
+        Dash::Dotted => r#" stroke-dasharray="2 3""#,
+    };
+    let _ = write!(
+        s,
+        r#"<g id="{}"><path d="{}" fill="none" stroke="{st}" stroke-width="{}"{dash_attr}/>"#,
+        esc(&id.0),
+        d.join(""),
+        n(width)
+    );
+    if points.len() >= 2 {
+        head(s, points[1], points[0], source_head, &st);
+        head(
+            s,
+            points[points.len() - 2],
+            points[points.len() - 1],
+            target_head,
+            &st,
+        );
+    }
+    if let Some(l) = label {
+        let m = midpoint(points);
+        let _ = write!(
+            s,
+            r#"<text x="{}" y="{}" font-size="{}" fill="{}" text-anchor="middle">{}</text>"#,
+            n(m.x),
+            n(m.y - 3.0),
+            n(l.size),
+            l.colour.hex(),
+            esc(&l.text)
+        );
+    }
+    s.push_str("</g>\n");
+}
+
+/// Draw a line end at `tip`, for a line arriving from `from`.
+fn head(s: &mut String, from: Point, tip: Point, h: Head, st: &str) {
+    let (dx, dy) = (tip.x - from.x, tip.y - from.y);
+    let len = (dx * dx + dy * dy).sqrt();
+    if len == 0.0 || h == Head::None {
+        return;
+    }
+    let (ux, uy) = (dx / len, dy / len);
+    let at = |back: f64, side: f64| Point {
+        x: tip.x - ux * back - uy * side,
+        y: tip.y - uy * back + ux * side,
+    };
+    let poly = |pts: &[Point]| {
+        pts.iter()
+            .map(|p| format!("{},{}", n(p.x), n(p.y)))
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let _ = match h {
+        Head::None => Ok(()),
+        Head::OpenArrow => write!(
+            s,
+            r#"<polyline points="{}" fill="none" stroke="{st}"/>"#,
+            poly(&[at(10.0, 5.0), tip, at(10.0, -5.0)])
+        ),
+        Head::FilledArrow => write!(
+            s,
+            r#"<polygon points="{}" fill="{st}" stroke="{st}"/>"#,
+            poly(&[at(10.0, 5.0), tip, at(10.0, -5.0)])
+        ),
+        Head::HollowTriangle => write!(
+            s,
+            r##"<polygon points="{}" fill="#ffffff" stroke="{st}"/>"##,
+            poly(&[at(12.0, 6.0), tip, at(12.0, -6.0)])
+        ),
+        Head::FilledDiamond | Head::HollowDiamond => {
+            let fill = if h == Head::FilledDiamond {
+                st
+            } else {
+                "#ffffff"
+            };
+            write!(
+                s,
+                r#"<polygon points="{}" fill="{fill}" stroke="{st}"/>"#,
+                poly(&[tip, at(7.0, 4.0), at(14.0, 0.0), at(7.0, -4.0)])
+            )
+        }
+        Head::Dot => {
+            let c = at(3.0, 0.0);
+            write!(
+                s,
+                r#"<circle cx="{}" cy="{}" r="3" fill="{st}"/>"#,
+                n(c.x),
+                n(c.y)
+            )
+        }
+    };
+}
+
+/// A group's tab fits its title, within the group's width.
+fn group_tab_width(r: &Rect, label: Option<&Label>) -> f64 {
+    let text = label
+        .map(|l| text_width(l.text.lines().next().unwrap_or(""), l.size) + 10.0)
+        .unwrap_or(60.0);
+    text.max(60.0).min(r.w)
+}
+
+fn text_width(text: &str, size: f64) -> f64 {
+    text.chars().count() as f64 * size * 0.55
+}
+
+/// Greedy word wrap using an average character width.
+fn wrap(text: &str, width: f64, size: f64) -> Vec<String> {
+    let per_line = ((width / (size * 0.55)).floor() as usize).max(1);
+    let mut out = vec![];
+    for para in text.lines() {
+        let mut line = String::new();
+        for word in para.split_whitespace() {
+            if !line.is_empty() && line.chars().count() + 1 + word.chars().count() > per_line {
+                out.push(std::mem::take(&mut line));
+            }
+            if !line.is_empty() {
+                line.push(' ');
+            }
+            line.push_str(word);
+        }
+        out.push(line);
+    }
+    out
+}
+
+/// A number for SVG: at most two decimals, no trailing zeros.
+fn n(v: f64) -> String {
+    let r = (v * 100.0).round() / 100.0;
+    let s = format!("{r:.2}");
+    let s = s.trim_end_matches('0').trim_end_matches('.');
+    if s == "-0" {
+        "0".into()
+    } else {
+        s.into()
+    }
+}
+
+fn esc(t: &str) -> String {
+    t.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numbers_and_wrapping() {
+        assert_eq!(n(1.0), "1");
+        assert_eq!(n(1.256), "1.26");
+        assert_eq!(n(-0.001), "0");
+        assert_eq!(
+            wrap("Customer relationship management", 60.0, 12.0).len(),
+            3
+        );
+    }
+
+    #[test]
+    fn lines_leave_boxes_at_their_edge() {
+        let r = Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 100.0,
+            h: 50.0,
+        };
+        let p = r.edge_towards(Point { x: 300.0, y: 25.0 });
+        assert_eq!((p.x, p.y), (100.0, 25.0));
+    }
+}
