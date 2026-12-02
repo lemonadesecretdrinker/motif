@@ -222,6 +222,19 @@ fn build() -> Result<MetamodelPackage, String> {
         );
     }
 
+    for (name, kind) in [
+        ("ArchimateDiagramModel", ConceptKind::Diagram),
+        ("DiagramObject", ConceptKind::DiagramObject),
+        ("Group", ConceptKind::DiagramObject),
+        ("Note", ConceptKind::DiagramObject),
+        ("DiagramModelReference", ConceptKind::DiagramObject),
+        ("DiagramModelImage", ConceptKind::DiagramObject),
+        ("Connection", ConceptKind::DiagramConnection),
+        ("DiagramModelConnection", ConceptKind::DiagramConnection),
+    ] {
+        concepts.insert(t(name), notation(t(name), kind));
+    }
+
     let relationships = parse_relationships(&concepts)?;
     let viewpoints = parse_viewpoints(&concepts)?;
 
@@ -233,6 +246,79 @@ fn build() -> Result<MetamodelPackage, String> {
         relationships,
         viewpoints,
     })
+}
+
+fn notation(id: TypeRef, kind: ConceptKind) -> ConceptType {
+    ConceptType {
+        name: id.local_name().to_string(),
+        id,
+        kind,
+        is_abstract: false,
+        supertypes: vec![],
+        properties: vec![],
+    }
+}
+
+fn notation_package(prefix: &str, name: &str, types: &[(&str, ConceptKind)]) -> MetamodelPackage {
+    MetamodelPackage {
+        prefix: prefix.into(),
+        name: name.into(),
+        version: "1".into(),
+        concepts: types
+            .iter()
+            .map(|(n, k)| {
+                let id = TypeRef::new(prefix, n);
+                (id.clone(), notation(id, *k))
+            })
+            .collect(),
+        relationships: RelationshipTable::default(),
+        viewpoints: vec![],
+    }
+}
+
+/// Archi's sketch views: stickies and actors for informal workshops, still typed.
+pub fn sketch_package() -> Arc<MetamodelPackage> {
+    static PKG: OnceLock<Arc<MetamodelPackage>> = OnceLock::new();
+    PKG.get_or_init(|| {
+        Arc::new(notation_package(
+            "sketch",
+            "Archi Sketch",
+            &[
+                ("SketchModel", ConceptKind::Diagram),
+                ("Sticky", ConceptKind::DiagramObject),
+                ("Actor", ConceptKind::DiagramObject),
+            ],
+        ))
+    })
+    .clone()
+}
+
+/// Archi's canvas views: blocks, stickies and images for canvas templates.
+pub fn canvas_package() -> Arc<MetamodelPackage> {
+    static PKG: OnceLock<Arc<MetamodelPackage>> = OnceLock::new();
+    PKG.get_or_init(|| {
+        Arc::new(notation_package(
+            "canvas",
+            "Archi Canvas",
+            &[
+                ("CanvasModel", ConceptKind::Diagram),
+                ("Block", ConceptKind::DiagramObject),
+                ("Sticky", ConceptKind::DiagramObject),
+                ("Image", ConceptKind::DiagramObject),
+                ("Connection", ConceptKind::DiagramConnection),
+            ],
+        ))
+    })
+    .clone()
+}
+
+/// A registry with ArchiMate and Archi's sketch and canvas packages loaded.
+pub fn registry() -> motif_meta::Registry {
+    let mut r = motif_meta::Registry::new();
+    for p in [package(), sketch_package(), canvas_package()] {
+        r.register(p).expect("distinct prefixes");
+    }
+    r
 }
 
 fn parse_relationships(
@@ -354,7 +440,7 @@ fn parse_viewpoints(
                                     Some(ConceptKind::Relationship) => {
                                         vp.relationships.insert(ty);
                                     }
-                                    None => {
+                                    _ => {
                                         return Err(format!("viewpoint names unknown concept {ty}"))
                                     }
                                 }

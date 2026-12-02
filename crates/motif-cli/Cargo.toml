@@ -1,0 +1,25 @@
+[package]
+name = "motif-cli"
+description = "The motif command: import, export, validate and draw models"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "motif"
+path = "src/main.rs"
+
+[dependencies]
+motif-meta.workspace = true
+motif-archimate.workspace = true
+motif-model.workspace = true
+motif-format.workspace = true
+motif-archi.workspace = true
+motif-render.workspace = true
+motif-layout.workspace = true
+motif-pack.workspace = true
+clap = { version = "4", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3"

@@ -51,6 +51,12 @@ impl fmt::Display for TypeRef {
 pub enum ConceptKind {
     Element,
     Relationship,
+    /// A view (diagram) type, such as an ArchiMate view or an Archi canvas.
+    Diagram,
+    /// Something placed on a view: a shape for an element, a group, a note...
+    DiagramObject,
+    /// A line on a view, usually showing a relationship.
+    DiagramConnection,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -191,7 +197,7 @@ pub enum MetaError {
     UnknownType(TypeRef),
     #[error("`{0}` is abstract and cannot be instantiated")]
     AbstractType(TypeRef),
-    #[error("`{ty}` is a{} type, expected {expected:?}", if matches!(.actual, ConceptKind::Element) { "n element" } else { " relationship" })]
+    #[error("`{ty}` is a {actual:?} type, expected {expected:?}")]
     WrongKind {
         ty: TypeRef,
         actual: ConceptKind,
@@ -394,6 +400,8 @@ impl Registry {
             Ok(ConceptKind::Relationship) => {
                 viewpoint.relationships.is_empty() || viewpoint.relationships.contains(ty)
             }
+            // Notation types (notes, groups, connections) are always allowed.
+            Ok(_) => true,
             Err(_) => false,
         }
     }
