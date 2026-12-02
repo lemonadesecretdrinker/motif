@@ -11,22 +11,33 @@ own MIT-licensed data files), with C4, SysML v2, UML and NAF to follow.
 | Crate | What it owns |
 | --- | --- |
 | `motif-meta` | The meta-metamodel: concept types, relationship rules, viewpoints, packages and the registry |
-| `motif-archimate` | The ArchiMate 3.2 package, read from Archi's `archimate.ecore`, `relationships.xml` and `viewpoints.xml` |
-| `motif-model` | The typed model core: command API, undo/redo, validation, security label slot and policy seam |
+| `motif-archimate` | The ArchiMate 3.2 package, read from Archi's `archimate.ecore`, `relationships.xml` and `viewpoints.xml`, plus the ArchiMate, sketch and canvas notation types for views |
+| `motif-model` | The typed model core: concepts, views, model details and images; command API, undo/redo, validation, security label slot and policy seam |
+| `motif-format` | One file per object in a Git-friendly folder (elements, relationships, views, images), through the `ObjectCodec` seam (plain JSON now, ZTDF later) |
+| `motif-archi` | Import and export of Archi `.archimate` files, plain or zipped; Archi's own test models import and export back unchanged |
+| `motif-render` | Views as a backend-neutral display list (boxes, lines, ArchiMate notation, Archi colours), drawn as deterministic SVG; the app canvas will draw the same list |
+| `motif-layout` | Automatic layout behind the `LayoutEngine` seam, using ELK's option names; ships a built-in layered layout until ELK is plugged in |
+| `motif-pack` | One `pack.json` manifest for image packs and report templates; image packs change how types look, never what they mean |
+| `motif-cli` | The `motif` command: `validate`, `import`, `export`, `svg` (with `--pack`) and `layout`, on Motif folders or `.archimate` files |
+| `motif-ai` | Language-model providers for agents: Claude by default, on-premises models (Ollama, vLLM, LM Studio, llama.cpp) via the OpenAI-compatible API, MCP server config, label-aware send check |
+| `motif-app` | The macOS app (AppKit via objc2): open a Motif folder or `.archimate` file and browse its views. The canvas draws the same display list as SVG export, through AppKit drawing for now, ready to move to wgpu/Metal |
 
-Planned for milestone 1: `motif-format` (one file per object, `ObjectCodec` seam for ZTDF),
-`motif-layout` (`LayoutEngine` seam for ELK), `motif-archi` (lossless `.archimate` import/export),
-`motif-cli`, and `motif-app` (AppKit via objc2 with a wgpu/Metal canvas).
+Model reads for reports and agents go through `Model::query`, which applies policy for the asking
+actor; `motif_format::provenance` reads the branch and commit a model folder was loaded at.
 
 ## Building
 
 ```sh
 cargo test --workspace
+cargo run -p motif-cli -- import crates/motif-archi/tests/data/Archisurance.archimate /tmp/archisurance
+cargo run -p motif-cli -- svg /tmp/archisurance /tmp/archisurance-svg
+# On a Mac:
+cargo run -p motif-app --release -- crates/motif-archi/tests/data/Archisurance.archimate
 ```
 
 The core crates build and test on Linux and macOS. The app crate is macOS only.
 
 ## Third-party data
 
-`crates/motif-archimate/data/` contains files from Archi, used under the MIT licence in
+`crates/motif-archimate/data/` and `crates/motif-archi/tests/data/` contain files from Archi, used under the MIT licence in
 `ARCHI-LICENSE.txt`; `ARCHI-COMMIT` records the Archi commit they were taken from.

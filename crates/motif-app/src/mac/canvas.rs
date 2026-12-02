@@ -1,0 +1,629 @@
+//! The diagram canvas: draws a `Scene` in the app's own style, on a dotted
+//! grid, and finds what was clicked.
+
+use super::draw::{self, fill_rect, fill_with_shadow, p, rect, rounded, Style, Weight};
+use super::theme::{self, ns, nsa, Swatch};
+use motif_model::ObjectId;
+use motif_render::{Colour, Dash, Figure, HeadShape, Item, Point, Rect, Scene};
+use objc2_app_kit::{
+    NSAffineTransformNSAppKitAdditions, NSBezierPath, NSGraphicsContext, NSLineCapStyle,
+    NSLineJoinStyle, NSTextAlignment,
+};
+use objc2_foundation::{NSAffineTransform, NSPoint, NSRect, NSSize};
+use std::collections::HashMap;
+
+/// Space around the diagram.
+pub const PAD: f64 = 48.0;
+const GRID_STEP: f64 = 20.0;
+const BOTTOM_EXTRA: f64 = 0.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Element,
+    Group,
+    Note,
+    Reference,
+    Other,
+}
+
+/// What the app knows about one shape beyond the scene: its type, colours
+/// and the concept it shows.
+#[derive(Clone, Debug)]
+pub struct Decor {
+    pub kind: Kind,
+    /// Local type name, for the icon.
+    pub icon: String,
+    pub type_label: String,
+    pub swatch: Swatch,
+    pub concept: Option<ObjectId>,
+    pub view_ref: Option<ObjectId>,
+    /// Other shapes sit inside this one.
+    pub has_children: bool,
+}
+
+#[derive(Default)]
+pub struct CanvasState {
+    pub scene: Option<Scene>,
+    pub decor: HashMap<ObjectId, Decor>,
+    pub selected: Option<ObjectId>,
+    /// Where the scene's top-left sits in the view.
+    pub offset: (f64, f64),
+}
+
+impl CanvasState {
+    /// Size the canvas to fill `visible` (in canvas units) and centre the
+    /// diagram in it. Returns the canvas size.
+    pub fn fit(&mut self, visible: NSSize) -> NSSize {
+        let (w, h) = self
+            .scene
+            .as_ref()
+            .map(|s| (s.bounds.w, s.bounds.h))
+            .unwrap_or((0.0, 0.0));
+        let fw = (w + 2.0 * PAD).max(visible.width);
+        // Extra room at the bottom so the floating zoom control never sits
+        // on the diagram once scrolled to the end.
+        let fh = (h + 2.0 * PAD + BOTTOM_EXTRA).max(visible.height);
+        self.offset = (
+            ((fw - w) / 2.0).floor(),
+            ((fh - h - BOTTOM_EXTRA) / 2.0).floor().max(PAD),
+        );
+        NSSize::new(fw, fh)
+    }
+
+    fn origin(&self) -> (f64, f64) {
+        let b = self.scene.as_ref().map(|s| s.bounds).unwrap_or(Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 0.0,
+            h: 0.0,
+        });
+        (self.offset.0 - b.x, self.offset.1 - b.y)
+    }
+
+    /// The topmost shape or line under a point in view coordinates.
+    pub fn hit(&self, at: NSPoint) -> Option<ObjectId> {
+        let scene = self.scene.as_ref()?;
+        let (dx, dy) = self.origin();
+        let q = Point {
+            x: at.x - dx,
+            y: at.y - dy,
+        };
+        for item in scene.items.iter().rev() {
+            match item {
+                Item::Line { id, points, .. } => {
+                    if points
+                        .windows(2)
+                        .any(|w| seg_distance(q, w[0], w[1]) <= 5.0)
+                    {
+                        return Some(id.clone());
+                    }
+                }
+                Item::Box { id, rect: r, .. } => {
+                    if q.x >= r.x && q.x <= r.x + r.w && q.y >= r.y && q.y <= r.y + r.h {
+                        return Some(id.clone());
+                    }
+                }
+            }
+        }
+        None
+    }
+}
+
+fn seg_distance(q: Point, a: Point, b: Point) -> f64 {
+    let (vx, vy) = (b.x - a.x, b.y - a.y);
+    let len2 = vx * vx + vy * vy;
+    let t = if len2 == 0.0 {
+        0.0
+    } else {
+        (((q.x - a.x) * vx + (q.y - a.y) * vy) / len2).clamp(0.0, 1.0)
+    };
+    let (cx, cy) = (a.x + t * vx, a.y + t * vy);
+    ((q.x - cx).powi(2) + (q.y - cy).powi(2)).sqrt()
+}
+
+fn nsrect(r: &Rect) -> NSRect {
+    rect(r.x, r.y, r.w, r.h)
+}
+
+fn pt(q: Point) -> NSPoint {
+    p(q.x, q.y)
+}
+
+// ---------------------------------------------------------------------------
+// Painting
+
+pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
+    fill_rect(dirty, theme::CANVAS);
+    grid(dirty);
+    let Some(scene) = state.scene.as_ref() else {
+        empty(bounds);
+        return;
+    };
+    NSGraphicsContext::saveGraphicsState_class();
+    let (dx, dy) = state.origin();
+    let shift = NSAffineTransform::transform();
+    shift.translateXBy_yBy(dx, dy);
+    shift.concat();
+
+    // Group titles go on top of everything, so lines never cross them.
+    let mut titles: Vec<(Rect, String, Swatch)> = vec![];
+    let mut selection: Option<Rect> = None;
+    for item in &scene.items {
+        match item {
+            Item::Box {
+                id,
+                rect: r,
+                figure,
+                fill,
+                label,
+                ..
+            } => {
+                let decor = state.decor.get(id);
+                let name = label.as_ref().map(|l| l.text.as_str()).unwrap_or("");
+                match (figure, decor.map(|d| d.kind)) {
+                    (Figure::Junction { or }, _) => junction(r, *or),
+                    (Figure::Group, _) | (_, Some(Kind::Group)) => {
+                        group(r, *fill);
+                        if !name.is_empty() {
+                            titles.push((*r, name.to_string(), Swatch::around(theme::WHITE)));
+                        }
+                    }
+                    (Figure::Note, _) | (_, Some(Kind::Note)) => note(r, *fill, label.as_ref()),
+                    _ => {
+                        let fallback;
+                        let d = match decor {
+                            Some(d) => d,
+                            None => {
+                                fallback = Decor {
+                                    kind: Kind::Other,
+                                    icon: String::new(),
+                                    type_label: String::new(),
+                                    swatch: Swatch::around(fill.unwrap_or(theme::WHITE)),
+                                    concept: None,
+                                    view_ref: None,
+                                    has_children: false,
+                                };
+                                &fallback
+                            }
+                        };
+                        if d.icon == "Grouping" {
+                            grouping(r, d.swatch);
+                            if !name.is_empty() {
+                                titles.push((*r, name.to_string(), d.swatch));
+                            }
+                        } else {
+                            element(r, d, label.as_ref());
+                        }
+                    }
+                }
+                if state.selected.as_ref() == Some(id) {
+                    selection = Some(*r);
+                }
+            }
+            Item::Line {
+                id,
+                points,
+                stroke,
+                width,
+                dash,
+                source_head,
+                target_head,
+                label,
+            } => {
+                let selected = state.selected.as_ref() == Some(id);
+                let colour = if selected {
+                    theme::ACCENT
+                } else if *stroke == theme::BLACK {
+                    theme::LINE
+                } else {
+                    *stroke
+                };
+                let w = if selected { 2.2 } else { width.max(1.0) * 1.4 };
+                line(points, colour, w, *dash);
+                if points.len() >= 2 {
+                    let n = points.len();
+                    for (from, tip, h) in [
+                        (points[1], points[0], *source_head),
+                        (points[n - 2], points[n - 1], *target_head),
+                    ] {
+                        if let Some(shape) = motif_render::head_shape(from, tip, h) {
+                            head(&enlarge(shape, tip, 1.3), colour, w);
+                        }
+                    }
+                }
+                if let Some(l) = label {
+                    if !l.text.is_empty() {
+                        line_label(&l.text, motif_render::midpoint(points));
+                    }
+                }
+            }
+        }
+    }
+    for (r, name, swatch) in titles {
+        group_title(&r, &name, swatch);
+    }
+    if let Some(r) = selection {
+        selection_ring(&r);
+    }
+    NSGraphicsContext::restoreGraphicsState_class();
+}
+
+fn grid(dirty: NSRect) {
+    let x0 = (dirty.origin.x / GRID_STEP).floor() * GRID_STEP;
+    let y0 = (dirty.origin.y / GRID_STEP).floor() * GRID_STEP;
+    let x1 = dirty.origin.x + dirty.size.width;
+    let y1 = dirty.origin.y + dirty.size.height;
+    let dots = NSBezierPath::bezierPath();
+    let mut y = y0;
+    while y <= y1 {
+        let mut x = x0;
+        while x <= x1 {
+            dots.appendBezierPathWithOvalInRect(rect(x - 0.9, y - 0.9, 1.8, 1.8));
+            x += GRID_STEP;
+        }
+        y += GRID_STEP;
+    }
+    ns(theme::GRID).setFill();
+    dots.fill();
+}
+
+fn empty(bounds: NSRect) {
+    let st = Style::new(15.0, Weight::Medium, theme::INK2).aligned(NSTextAlignment::Center);
+    let y = bounds.size.height / 2.0 - 20.0;
+    draw::text(
+        "Open a Motif model folder or an Archi .archimate file",
+        rect(0.0, y, bounds.size.width, 22.0),
+        st,
+    );
+    draw::text(
+        "File › Open…  (⌘O)",
+        rect(0.0, y + 26.0, bounds.size.width, 18.0),
+        Style::new(12.5, Weight::Regular, theme::INK3).aligned(NSTextAlignment::Center),
+    );
+}
+
+const RADIUS: f64 = 10.0;
+
+fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
+    let box_ = nsrect(r);
+    let body = rounded(box_, RADIUS.min(r.h / 2.0));
+    fill_with_shadow(&body, d.swatch.fill, 0.10, 3.0, 1.0);
+    let edge = rounded(
+        rect(r.x + 0.5, r.y + 0.5, r.w - 1.0, r.h - 1.0),
+        (RADIUS - 0.5).min(r.h / 2.0),
+    );
+    ns(d.swatch.border).setStroke();
+    edge.setLineWidth(1.0);
+    edge.stroke();
+
+    let Some(label) = label.filter(|l| !l.text.is_empty()) else {
+        if !d.icon.is_empty() && r.h >= 30.0 && r.w >= 56.0 {
+            draw::icon(&d.icon, p(r.x + r.w - 18.0, r.y + 6.0), 0.75, d.swatch.ink);
+        }
+        return;
+    };
+    let name = label.text.as_str();
+    // Follow the shape's own alignment, as Archi does (top centre unless
+    // the modeller chose otherwise).
+    let align = match label.align {
+        motif_render::Align::Start => NSTextAlignment::Left,
+        motif_render::Align::Centre => NSTextAlignment::Center,
+        motif_render::Align::End => NSTextAlignment::Right,
+    };
+    // A big card with nothing inside it has room for the type under the
+    // name, as in the mockups.
+    let type_st = Style::new(11.0, Weight::Regular, d.swatch.ink).aligned(align);
+    let type_h = type_st.line_height();
+    let show_type = !d.type_label.is_empty() && !d.has_children && r.h >= 72.0 && r.w >= 110.0;
+    let pad = 7.0;
+    let icon_band = 16.0;
+    let wants_icon = !d.icon.is_empty() && r.h >= 30.0 && r.w >= 56.0;
+    // One size for every element, so neighbours match; Archi's per-shape
+    // font sizes mostly differ by accident of how the file was made.
+    let base = Style::new(12.0, Weight::Medium, d.swatch.text)
+        .wrapped()
+        .aligned(align);
+
+    // Try layouts from best to worst and take the first the name fits:
+    // beside the icon, below the icon, across the whole box without the icon,
+    // and only then a smaller font. Words never split.
+    struct Fit {
+        x: f64,
+        width: f64,
+        min_top: f64,
+        icon: bool,
+    }
+    let beside = {
+        // Text keeps clear of the icon column on the right; centred text
+        // centres in the space that leaves.
+        let (l, rt) = match align {
+            NSTextAlignment::Left => (pad + 2.0, pad + icon_band),
+            NSTextAlignment::Right => (pad + 2.0, pad + icon_band),
+            _ => (pad + 4.0, pad + icon_band - 2.0),
+        };
+        Fit {
+            x: r.x + l,
+            width: r.w - l - rt,
+            min_top: r.y + pad - 1.0,
+            icon: wants_icon,
+        }
+    };
+    let below = Fit {
+        x: r.x + pad,
+        width: r.w - 2.0 * pad,
+        min_top: r.y + icon_band + 1.0,
+        icon: wants_icon,
+    };
+    let across = Fit {
+        x: r.x + pad,
+        width: r.w - 2.0 * pad,
+        min_top: r.y + pad - 1.0,
+        icon: false,
+    };
+    let fits = |f: &Fit, st: Style| {
+        let room = r.y + r.h - pad - f.min_top - if show_type { type_h + 2.0 } else { 0.0 };
+        let longest = name
+            .split_whitespace()
+            .map(|w| draw::width_of(w, st))
+            .fold(0.0, f64::max);
+        longest <= f.width && draw::measure(name, f.width, st).height <= room + 0.5
+    };
+    let fits_icon = if wants_icon {
+        vec![&beside, &below]
+    } else {
+        vec![&across]
+    };
+    let mut chosen: Option<(&Fit, Style)> = None;
+    'search: for f in &fits_icon {
+        if fits(f, base) {
+            chosen = Some((f, base));
+            break 'search;
+        }
+    }
+    let (fit, st) = chosen.unwrap_or_else(|| {
+        // Without the icon, at the usual size if it fits; shrink last.
+        let mut st = base;
+        while !fits(&across, st) && st.size > 9.0 {
+            st.size -= 0.5;
+        }
+        (&across, st)
+    });
+    if fit.icon {
+        draw::icon(&d.icon, p(r.x + r.w - 18.0, r.y + 6.0), 0.75, d.swatch.ink);
+    }
+    let room = r.y + r.h - pad - fit.min_top - if show_type { type_h + 2.0 } else { 0.0 };
+    let text_h = draw::measure(name, fit.width, st).height.min(room.max(0.0));
+    let block = text_h + if show_type { type_h + 2.0 } else { 0.0 };
+    let top = match label.position {
+        motif_render::Align::Start => r.y + pad - 1.0,
+        motif_render::Align::Centre => r.y + (r.h - block) / 2.0,
+        motif_render::Align::End => r.y + r.h - pad - block,
+    }
+    .max(fit.min_top);
+    draw::text(name, rect(fit.x, top, fit.width, text_h), st);
+    if show_type {
+        draw::text(
+            &d.type_label,
+            rect(r.x + pad, top + text_h + 2.0, r.w - 2.0 * pad, type_h),
+            type_st,
+        );
+    }
+}
+
+/// Archi's grey and white group fills all read as "no colour chosen".
+fn greyish(c: Colour) -> bool {
+    let (lo, hi) = (c.0.min(c.1).min(c.2), c.0.max(c.1).max(c.2));
+    hi - lo < 16
+}
+
+fn group(r: &Rect, fill: Option<Colour>) {
+    let body = rounded(nsrect(r), 8.0);
+    match fill {
+        Some(c) if !greyish(c) => nsa(c, 0.35).setFill(),
+        _ => nsa(theme::WHITE, 0.6).setFill(),
+    }
+    body.fill();
+    let edge = rounded(rect(r.x + 0.5, r.y + 0.5, r.w - 1.0, r.h - 1.0), 7.5);
+    ns(Colour(0xCF, 0xCF, 0xD6)).setStroke();
+    edge.setLineWidth(1.0);
+    edge.stroke();
+}
+
+fn grouping(r: &Rect, swatch: Swatch) {
+    let edge = rounded(rect(r.x + 0.5, r.y + 0.5, r.w - 1.0, r.h - 1.0), 8.0);
+    nsa(swatch.fill, 0.35).setFill();
+    edge.fill();
+    ns(swatch.border).setStroke();
+    edge.setLineWidth(1.2);
+    let dash = [5.0f64, 3.0];
+    unsafe { edge.setLineDash_count_phase(dash.as_ptr(), 2, 0.0) };
+    edge.stroke();
+}
+
+fn group_title(r: &Rect, name: &str, swatch: Swatch) {
+    let st = Style::new(12.5, Weight::Semibold, theme::INK);
+    let w = draw::width_of(name, st).min(r.w - 20.0);
+    let h = st.line_height();
+    let pill = rounded(rect(r.x + 6.0, r.y + 6.0, w + 12.0, h + 4.0), 5.0);
+    let bg = if swatch.fill == theme::WHITE {
+        theme::CANVAS
+    } else {
+        theme::tint(swatch.fill, 0.5)
+    };
+    ns(bg).setFill();
+    pill.fill();
+    draw::text(name, rect(r.x + 12.0, r.y + 8.0, w, h), st);
+}
+
+fn note(r: &Rect, fill: Option<Colour>, label: Option<&motif_render::Label>) {
+    let fold = 10.0_f64.min(r.w / 3.0).min(r.h / 3.0);
+    let shape = NSBezierPath::bezierPath();
+    shape.moveToPoint(p(r.x, r.y));
+    shape.lineToPoint(p(r.x + r.w, r.y));
+    shape.lineToPoint(p(r.x + r.w, r.y + r.h - fold));
+    shape.lineToPoint(p(r.x + r.w - fold, r.y + r.h));
+    shape.lineToPoint(p(r.x, r.y + r.h));
+    shape.closePath();
+    let colour = fill.unwrap_or(theme::WHITE);
+    fill_with_shadow(&shape, colour, 0.08, 3.0, 1.0);
+    ns(Colour(0xD9, 0xD9, 0xDE)).setStroke();
+    shape.setLineWidth(1.0);
+    shape.stroke();
+    let corner = NSBezierPath::bezierPath();
+    corner.moveToPoint(p(r.x + r.w, r.y + r.h - fold));
+    corner.lineToPoint(p(r.x + r.w - fold, r.y + r.h - fold));
+    corner.lineToPoint(p(r.x + r.w - fold, r.y + r.h));
+    corner.setLineWidth(1.0);
+    corner.stroke();
+    if let Some(l) = label {
+        let ink = if theme::luminance(colour) < 0.3 {
+            theme::WHITE
+        } else {
+            theme::INK
+        };
+        let align = match l.align {
+            motif_render::Align::Start => NSTextAlignment::Left,
+            motif_render::Align::Centre => NSTextAlignment::Center,
+            motif_render::Align::End => NSTextAlignment::Right,
+        };
+        let st = Style::new(12.0, Weight::Regular, ink)
+            .wrapped()
+            .aligned(align);
+        draw::text(
+            &l.text,
+            rect(r.x + 10.0, r.y + 8.0, r.w - 20.0, r.h - 16.0),
+            st,
+        );
+    }
+}
+
+fn junction(r: &Rect, or: bool) {
+    let dot = NSBezierPath::bezierPathWithOvalInRect(nsrect(r));
+    if or {
+        ns(theme::CANVAS).setFill();
+        dot.fill();
+        ns(theme::LINE).setStroke();
+        dot.setLineWidth(1.2);
+        dot.stroke();
+    } else {
+        ns(theme::LINE).setFill();
+        dot.fill();
+    }
+}
+
+fn line(points: &[Point], colour: Colour, width: f64, dash: Dash) {
+    if points.len() < 2 {
+        return;
+    }
+    let path = NSBezierPath::bezierPath();
+    path.moveToPoint(pt(points[0]));
+    for q in &points[1..] {
+        path.lineToPoint(pt(*q));
+    }
+    path.setLineWidth(width);
+    path.setLineJoinStyle(NSLineJoinStyle::Round);
+    path.setLineCapStyle(NSLineCapStyle::Round);
+    let pattern: &[f64] = match dash {
+        Dash::Solid => &[],
+        Dash::Dashed => &[6.0, 4.0],
+        Dash::Dotted => &[1.0, 3.5],
+    };
+    if !pattern.is_empty() {
+        unsafe { path.setLineDash_count_phase(pattern.as_ptr(), pattern.len() as isize, 0.0) };
+    }
+    ns(colour).setStroke();
+    path.stroke();
+}
+
+/// Archi's arrowheads are drawn for 1 px lines; scale them about the tip
+/// to suit the heavier lines here.
+fn enlarge(shape: HeadShape, tip: Point, k: f64) -> HeadShape {
+    let s = |q: Point| Point {
+        x: tip.x + (q.x - tip.x) * k,
+        y: tip.y + (q.y - tip.y) * k,
+    };
+    match shape {
+        HeadShape::Open(points) => HeadShape::Open(points.into_iter().map(s).collect()),
+        HeadShape::Closed { points, filled } => HeadShape::Closed {
+            points: points.into_iter().map(s).collect(),
+            filled,
+        },
+        HeadShape::Dot { centre, radius } => HeadShape::Dot {
+            centre: s(centre),
+            radius: radius * k,
+        },
+    }
+}
+
+fn head(shape: &HeadShape, colour: Colour, width: f64) {
+    let path = NSBezierPath::bezierPath();
+    path.setLineJoinStyle(NSLineJoinStyle::Round);
+    path.setLineCapStyle(NSLineCapStyle::Round);
+    match shape {
+        HeadShape::Open(points) | HeadShape::Closed { points, .. } => {
+            path.moveToPoint(pt(points[0]));
+            for q in &points[1..] {
+                path.lineToPoint(pt(*q));
+            }
+            if let HeadShape::Closed { filled, .. } = shape {
+                path.closePath();
+                ns(if *filled { colour } else { theme::CANVAS }).setFill();
+                path.fill();
+            }
+        }
+        HeadShape::Dot { centre, radius } => {
+            let dot = NSBezierPath::bezierPathWithOvalInRect(rect(
+                centre.x - radius,
+                centre.y - radius,
+                2.0 * radius,
+                2.0 * radius,
+            ));
+            ns(colour).setFill();
+            dot.fill();
+            return;
+        }
+    }
+    ns(colour).setStroke();
+    path.setLineWidth(width);
+    path.stroke();
+}
+
+fn line_label(text: &str, at: Point) {
+    let st = Style::new(11.0, Weight::Regular, theme::INK2);
+    let w = draw::width_of(text, st).min(180.0);
+    let h = st.line_height();
+    let pill = rounded(
+        rect(
+            at.x - w / 2.0 - 5.0,
+            at.y - h / 2.0 - 2.0,
+            w + 10.0,
+            h + 4.0,
+        ),
+        4.0,
+    );
+    nsa(theme::CANVAS, 0.92).setFill();
+    pill.fill();
+    draw::text(text, rect(at.x - w / 2.0, at.y - h / 2.0, w, h), st);
+}
+
+fn selection_ring(r: &Rect) {
+    let ring = rounded(
+        rect(r.x - 3.0, r.y - 3.0, r.w + 6.0, r.h + 6.0),
+        RADIUS + 3.0,
+    );
+    ring.setLineWidth(2.0);
+    ns(theme::ACCENT).setStroke();
+    ring.stroke();
+    for (x, y) in [
+        (r.x - 3.0, r.y - 3.0),
+        (r.x + r.w + 3.0, r.y - 3.0),
+        (r.x - 3.0, r.y + r.h + 3.0),
+        (r.x + r.w + 3.0, r.y + r.h + 3.0),
+    ] {
+        let h = NSBezierPath::bezierPathWithRect(rect(x - 3.5, y - 3.5, 7.0, 7.0));
+        ns(theme::WHITE).setFill();
+        h.fill();
+        h.setLineWidth(1.5);
+        h.stroke();
+    }
+}
