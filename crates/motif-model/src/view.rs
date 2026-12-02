@@ -96,6 +96,9 @@ pub struct ViewConnection {
     pub properties: Vec<Property>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub features: Vec<Property>,
+    /// Lines that start at this line.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub connections: Vec<ViewConnection>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -111,6 +114,9 @@ pub struct View {
     pub documentation: String,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub style: BTreeMap<String, String>,
+    /// Other text fields, such as canvas hints.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub texts: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub properties: Vec<Property>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -132,6 +138,7 @@ impl View {
             viewpoint: None,
             documentation: String::new(),
             style: BTreeMap::new(),
+            texts: BTreeMap::new(),
             properties: vec![],
             features: vec![],
             label: None,
@@ -153,63 +160,87 @@ impl View {
         out
     }
 
-    /// Every line on the view, in document order.
+    /// Every line on the view, in document order, each followed by the
+    /// lines that start at it.
     pub fn connections(&self) -> Vec<&ViewConnection> {
-        self.objects()
-            .into_iter()
-            .flat_map(|o| o.connections.iter())
-            .collect()
+        fn walk<'a>(lines: &'a [ViewConnection], out: &mut Vec<&'a ViewConnection>) {
+            for l in lines {
+                out.push(l);
+                walk(&l.connections, out);
+            }
+        }
+        let mut out = vec![];
+        for o in self.objects() {
+            walk(&o.connections, &mut out);
+        }
+        out
     }
 
     /// Remove shapes showing or linking to any of `concepts` (with what they
     /// contain) and lines showing any of them, then lines left without an end.
     /// Returns whether anything changed.
     pub fn strip(&mut self, concepts: &HashSet<ObjectId>) -> bool {
-        fn prune(objs: &mut Vec<ViewObject>, concepts: &HashSet<ObjectId>, changed: &mut bool) {
-            let before = objs.len();
-            objs.retain(|o| {
+        let mut changed = false;
+        retain_objects(
+            &mut self.children,
+            &mut |o| {
                 !o.concept.as_ref().is_some_and(|c| concepts.contains(c))
                     && !o.view_ref.as_ref().is_some_and(|v| concepts.contains(v))
-            });
-            *changed |= objs.len() != before;
-            for o in objs.iter_mut() {
-                let n = o.connections.len();
-                o.connections.retain(|c| {
-                    !c.relationship
-                        .as_ref()
-                        .is_some_and(|r| concepts.contains(r))
-                });
-                *changed |= o.connections.len() != n;
-                prune(&mut o.children, concepts, changed);
-            }
-        }
-        let mut changed = false;
-        prune(&mut self.children, concepts, &mut changed);
+            },
+            &mut |l| {
+                !l.relationship
+                    .as_ref()
+                    .is_some_and(|r| concepts.contains(r))
+            },
+            &mut changed,
+        );
         // Lines may end on lines, so repeat until nothing dangles.
         loop {
             let mut ends: HashSet<ObjectId> = self.objects().iter().map(|o| o.id.clone()).collect();
             ends.extend(self.connections().iter().map(|c| c.id.clone()));
             let mut removed = false;
-            fn drop_dangling(
-                objs: &mut [ViewObject],
-                ends: &HashSet<ObjectId>,
-                removed: &mut bool,
-            ) {
-                for o in objs.iter_mut() {
-                    let n = o.connections.len();
-                    o.connections
-                        .retain(|c| ends.contains(&c.source) && ends.contains(&c.target));
-                    *removed |= o.connections.len() != n;
-                    drop_dangling(&mut o.children, ends, removed);
-                }
-            }
-            drop_dangling(&mut self.children, &ends, &mut removed);
+            retain_objects(
+                &mut self.children,
+                &mut |_| true,
+                &mut |l| ends.contains(&l.source) && ends.contains(&l.target),
+                &mut removed,
+            );
             if !removed {
                 break;
             }
             changed = true;
         }
         changed
+    }
+}
+
+/// Keep the shapes and lines that pass, recursively; a removed shape takes
+/// what it contains and the lines that start at it.
+fn retain_objects(
+    objs: &mut Vec<ViewObject>,
+    keep: &mut dyn FnMut(&ViewObject) -> bool,
+    keep_line: &mut dyn FnMut(&ViewConnection) -> bool,
+    changed: &mut bool,
+) {
+    let before = objs.len();
+    objs.retain(|o| keep(o));
+    *changed |= objs.len() != before;
+    for o in objs.iter_mut() {
+        retain_lines(&mut o.connections, keep_line, changed);
+        retain_objects(&mut o.children, keep, keep_line, changed);
+    }
+}
+
+fn retain_lines(
+    lines: &mut Vec<ViewConnection>,
+    keep: &mut dyn FnMut(&ViewConnection) -> bool,
+    changed: &mut bool,
+) {
+    let before = lines.len();
+    lines.retain(|l| keep(l));
+    *changed |= lines.len() != before;
+    for l in lines.iter_mut() {
+        retain_lines(&mut l.connections, keep, changed);
     }
 }
 

@@ -945,6 +945,7 @@ mod tests {
             texts: BTreeMap::new(),
             properties: vec![],
             features: vec![],
+            connections: vec![],
         }
     }
 
