@@ -7,14 +7,16 @@
 //! package's rules allow it between its endpoints.
 
 pub mod security;
+pub mod view;
 
 use indexmap::IndexMap;
 use motif_meta::{ConceptKind, MetaError, Registry, TypeRef, Value};
 use security::{Action, Actor, AllowAll, Decision, PolicyDecisionPoint, SecurityLabel};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::fmt;
 use std::sync::Arc;
+use view::{ModelMeta, View, ViewConnection, ViewObject};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
@@ -74,6 +76,9 @@ pub struct Concept {
     pub attributes: BTreeMap<String, Value>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub properties: Vec<Property>,
+    /// Tool-specific features (Archi `<feature>`), kept so imports lose nothing.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub features: Vec<Property>,
     /// A specialisation (Archi "profile") of the metamodel type.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub specialisation: Option<String>,
@@ -95,6 +100,7 @@ impl Concept {
             endpoints: None,
             attributes: BTreeMap::new(),
             properties: vec![],
+            features: vec![],
             specialisation: None,
             label: None,
             aliases: vec![],
@@ -158,12 +164,29 @@ pub enum Command {
         id: ObjectId,
         ty: TypeRef,
     },
-    /// Delete an object and every relationship attached to it.
+    /// Delete an object, every relationship attached to it, and the shapes
+    /// and lines that show any of them.
     Delete {
         id: ObjectId,
     },
     /// Replace an existing object wholesale (used for undo).
     Replace(Box<Concept>),
+    /// Add a view. Its shapes and lines must show concepts already in the model.
+    CreateView(Box<View>),
+    /// Replace a view wholesale: layout edits arrive this way.
+    ReplaceView(Box<View>),
+    /// Delete a view, and shapes on other views that link to it.
+    DeleteView {
+        id: ObjectId,
+    },
+    /// Replace the model-level details (name, purpose, folders...).
+    SetMeta(Box<ModelMeta>),
+    /// Add, replace or remove an image used by shapes or specialisations,
+    /// keyed by a relative path such as `images/logo.png`.
+    SetImage {
+        path: String,
+        bytes: Option<Arc<[u8]>>,
+    },
 }
 
 #[derive(Debug, thiserror::Error, PartialEq)]
@@ -184,6 +207,12 @@ pub enum ModelError {
         ty: TypeRef,
         relationship: ObjectId,
     },
+    #[error("`{0}` is a notation type and cannot be used for a concept")]
+    NotationType(TypeRef),
+    #[error("view `{view}`: {reason}")]
+    InvalidView { view: ObjectId, reason: String },
+    #[error("image path `{0}` must be relative, with no `..` or empty parts")]
+    BadImagePath(String),
     #[error("denied by policy: {0}")]
     Denied(String),
     #[error("nothing to {0}")]
@@ -202,6 +231,9 @@ pub struct Model {
     registry: Arc<Registry>,
     pdp: Arc<dyn PolicyDecisionPoint>,
     concepts: IndexMap<ObjectId, Concept>,
+    views: IndexMap<ObjectId, View>,
+    meta: ModelMeta,
+    images: BTreeMap<String, Arc<[u8]>>,
     history: Vec<Transaction>,
     redo: Vec<Transaction>,
 }
@@ -210,6 +242,7 @@ impl fmt::Debug for Model {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Model")
             .field("concepts", &self.concepts.len())
+            .field("views", &self.views.len())
             .finish()
     }
 }
@@ -224,6 +257,9 @@ impl Model {
             registry,
             pdp,
             concepts: IndexMap::new(),
+            views: IndexMap::new(),
+            meta: ModelMeta::default(),
+            images: BTreeMap::new(),
             history: vec![],
             redo: vec![],
         }
@@ -250,12 +286,39 @@ impl Model {
         })
     }
 
+    /// Read one view, subject to policy.
+    pub fn view(&self, actor: &Actor, id: &ObjectId) -> Result<&View, ModelError> {
+        let v = self
+            .views
+            .get(id)
+            .ok_or_else(|| ModelError::NotFound(id.clone()))?;
+        self.authorise(actor, Action::Read, v.label.as_ref())?;
+        Ok(v)
+    }
+
+    /// Every view the actor may read, in insertion order.
+    pub fn visible_views<'a>(&'a self, actor: &'a Actor) -> impl Iterator<Item = &'a View> + 'a {
+        self.views.values().filter(move |v| {
+            self.pdp.decide(actor, Action::Read, v.label.as_ref()) == Decision::Permit
+        })
+    }
+
+    pub fn meta(&self) -> &ModelMeta {
+        &self.meta
+    }
+
+    /// Images by relative path. Images carry no meaning, so no policy applies.
+    pub fn images(&self) -> &BTreeMap<String, Arc<[u8]>> {
+        &self.images
+    }
+
+    /// Number of concepts (elements and relationships).
     pub fn len(&self) -> usize {
         self.concepts.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.concepts.is_empty()
+        self.concepts.is_empty() && self.views.is_empty()
     }
 
     /// Relationships attached to an object, as source or target.
@@ -371,14 +434,135 @@ impl Model {
                 self.registry.check_relationship(&c.ty, s, t)?;
                 Ok(())
             }
+            (
+                ConceptKind::Diagram | ConceptKind::DiagramObject | ConceptKind::DiagramConnection,
+                _,
+            ) => Err(ModelError::NotationType(c.ty.clone())),
         }
+    }
+
+    /// Check a view against the notation types and the current model.
+    fn validate_view(&self, v: &View) -> Result<(), ModelError> {
+        let bad = |reason: String| ModelError::InvalidView {
+            view: v.id.clone(),
+            reason,
+        };
+        self.registry.instantiable(&v.ty, ConceptKind::Diagram)?;
+        if let Some(vp) = &v.viewpoint {
+            if self.registry.viewpoint(v.ty.package(), vp).is_none() {
+                return Err(bad(format!(
+                    "viewpoint `{vp}` is not defined by `{}`",
+                    v.ty.package()
+                )));
+            }
+        }
+        let objects = v.objects();
+        let lines = v.connections();
+        let mut ids = HashSet::new();
+        for id in objects
+            .iter()
+            .map(|o| &o.id)
+            .chain(lines.iter().map(|c| &c.id))
+        {
+            if !ids.insert(id) {
+                return Err(bad(format!("id `{id}` is used more than once")));
+            }
+        }
+        // What each end of a line shows: a shape's element or a line's relationship.
+        let mut shows: BTreeMap<&ObjectId, Option<&ObjectId>> = BTreeMap::new();
+        for o in &objects {
+            self.check_shape(o).map_err(bad)?;
+            shows.insert(&o.id, o.concept.as_ref());
+        }
+        for c in &lines {
+            shows.insert(&c.id, c.relationship.as_ref());
+        }
+        for c in &lines {
+            self.check_line(c, &shows).map_err(bad)?;
+        }
+        Ok(())
+    }
+
+    fn check_shape(&self, o: &ViewObject) -> Result<(), String> {
+        self.registry
+            .instantiable(&o.ty, ConceptKind::DiagramObject)
+            .map_err(|e| format!("shape `{}`: {e}", o.id))?;
+        if let Some(c) = &o.concept {
+            let concept = self.concepts.get(c).ok_or_else(|| {
+                format!("shape `{}` shows `{c}`, which is not in the model", o.id)
+            })?;
+            if concept.endpoints.is_some() {
+                return Err(format!(
+                    "shape `{}` shows relationship `{c}`; only elements are shown as shapes",
+                    o.id
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn check_line(
+        &self,
+        c: &ViewConnection,
+        shows: &BTreeMap<&ObjectId, Option<&ObjectId>>,
+    ) -> Result<(), String> {
+        self.registry
+            .instantiable(&c.ty, ConceptKind::DiagramConnection)
+            .map_err(|e| format!("line `{}`: {e}", c.id))?;
+        let end = |id: &ObjectId| {
+            shows
+                .get(id)
+                .copied()
+                .ok_or_else(|| format!("line `{}` ends on `{id}`, which is not on the view", c.id))
+        };
+        let (s, t) = (end(&c.source)?, end(&c.target)?);
+        if let Some(r) = &c.relationship {
+            let rel = self
+                .concepts
+                .get(r)
+                .ok_or_else(|| format!("line `{}` shows `{r}`, which is not in the model", c.id))?;
+            let e = rel
+                .endpoints
+                .as_ref()
+                .ok_or_else(|| format!("line `{}` shows element `{r}`", c.id))?;
+            if s != Some(&e.source) || t != Some(&e.target) {
+                return Err(format!(
+                    "line `{}` shows `{r}` but its ends show something else",
+                    c.id
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Strip shapes and lines showing `gone` from every view, returning the
+    /// commands that restore the views.
+    fn strip_views(
+        &mut self,
+        actor: &Actor,
+        gone: &HashSet<ObjectId>,
+    ) -> Result<Vec<Command>, ModelError> {
+        let mut changed = Vec::new();
+        for v in self.views.values() {
+            let mut nv = v.clone();
+            if nv.strip(gone) {
+                self.authorise(actor, Action::Update, v.label.as_ref())?;
+                changed.push((v.clone(), nv));
+            }
+        }
+        let mut inverse = Vec::new();
+        for (old, new) in changed {
+            self.views.insert(new.id.clone(), new);
+            inverse.push(Command::ReplaceView(Box::new(old)));
+        }
+        Ok(inverse)
     }
 
     /// Apply one command and return the commands that reverse it.
     fn apply_one(&mut self, actor: &Actor, cmd: Command) -> Result<Vec<Command>, ModelError> {
         match cmd {
             Command::Create(c) => {
-                if self.concepts.contains_key(&c.id) {
+                if self.concepts.contains_key(&c.id) || self.views.contains_key(&c.id) {
                     return Err(ModelError::DuplicateId(c.id.clone()));
                 }
                 self.authorise(actor, Action::Create, c.label.as_ref())?;
@@ -407,6 +591,9 @@ impl Model {
                     let label = self.existing(d)?.label.as_ref();
                     self.authorise(actor, Action::Delete, label)?;
                 }
+                // Strip views first: it is the last step that can be refused.
+                let gone: HashSet<ObjectId> = doomed.iter().cloned().collect();
+                let mut views = self.strip_views(actor, &gone)?;
                 // Restore order: the deleted object first, then the
                 // relationships that depended on it, in discovery order.
                 let mut inverse = Vec::new();
@@ -418,7 +605,9 @@ impl Model {
                 // Inverses are replayed in reverse, so reverse here to restore
                 // the object before the relationships that need it.
                 inverse.reverse();
-                Ok(inverse)
+                // Views are restored last, once what they show is back.
+                views.append(&mut inverse);
+                Ok(views)
             }
             Command::Replace(c) => {
                 let old = self.existing(&c.id)?.clone();
@@ -465,6 +654,57 @@ impl Model {
                 }
                 self.apply_one(actor, Command::Replace(Box::new(new)))
             }
+            Command::CreateView(v) => {
+                if self.concepts.contains_key(&v.id) || self.views.contains_key(&v.id) {
+                    return Err(ModelError::DuplicateId(v.id.clone()));
+                }
+                self.authorise(actor, Action::Create, v.label.as_ref())?;
+                self.validate_view(&v)?;
+                let id = v.id.clone();
+                self.views.insert(id.clone(), *v);
+                Ok(vec![Command::DeleteView { id }])
+            }
+            Command::ReplaceView(v) => {
+                let old = self
+                    .views
+                    .get(&v.id)
+                    .ok_or_else(|| ModelError::NotFound(v.id.clone()))?
+                    .clone();
+                self.authorise(actor, Action::Update, old.label.as_ref())?;
+                if old.label != v.label {
+                    self.authorise(actor, Action::Relabel, v.label.as_ref())?;
+                }
+                self.validate_view(&v)?;
+                self.views.insert(v.id.clone(), *v);
+                Ok(vec![Command::ReplaceView(Box::new(old))])
+            }
+            Command::DeleteView { id } => {
+                let v = self
+                    .views
+                    .get(&id)
+                    .ok_or_else(|| ModelError::NotFound(id.clone()))?;
+                self.authorise(actor, Action::Delete, v.label.as_ref())?;
+                let mut inverse = self.strip_views(actor, &HashSet::from([id.clone()]))?;
+                let v = self.views.shift_remove(&id).expect("checked above");
+                inverse.push(Command::CreateView(Box::new(v)));
+                Ok(inverse)
+            }
+            Command::SetMeta(meta) => {
+                self.authorise(actor, Action::Update, None)?;
+                let old = std::mem::replace(&mut self.meta, *meta);
+                Ok(vec![Command::SetMeta(Box::new(old))])
+            }
+            Command::SetImage { path, bytes } => {
+                if !image_path_ok(&path) {
+                    return Err(ModelError::BadImagePath(path));
+                }
+                self.authorise(actor, Action::Update, None)?;
+                let old = match bytes {
+                    Some(b) => self.images.insert(path.clone(), b),
+                    None => self.images.remove(&path),
+                };
+                Ok(vec![Command::SetImage { path, bytes: old }])
+            }
             Command::Rename { id, name } => self.update(actor, &id, |c| c.name = name),
             Command::SetDocumentation { id, text } => {
                 self.update(actor, &id, |c| c.documentation = text)
@@ -497,6 +737,15 @@ impl Model {
         f(&mut c);
         self.apply_one(actor, Command::Replace(Box::new(c)))
     }
+}
+
+/// A relative path of plain parts: no root, no `.` or `..`, no backslashes.
+pub fn image_path_ok(path: &str) -> bool {
+    !path.is_empty()
+        && !path.contains('\\')
+        && path
+            .split('/')
+            .all(|p| !p.is_empty() && p != "." && p != "..")
 }
 
 #[cfg(test)]
@@ -664,6 +913,134 @@ mod tests {
             value: Some(Value::String("read".into())),
         };
         assert!(m.apply(&andy(), vec![on_element]).is_err());
+    }
+
+    fn shape(id: &str, concept: Option<&ObjectId>) -> ViewObject {
+        ViewObject {
+            id: id.into(),
+            ty: TypeRef::parse("archimate:DiagramObject").unwrap(),
+            name: String::new(),
+            bounds: None,
+            concept: concept.cloned(),
+            view_ref: None,
+            style: BTreeMap::new(),
+            texts: BTreeMap::new(),
+            properties: vec![],
+            features: vec![],
+            children: vec![],
+            connections: vec![],
+        }
+    }
+
+    fn line(id: &str, s: &str, t: &str, rel: Option<&ObjectId>) -> ViewConnection {
+        ViewConnection {
+            id: id.into(),
+            ty: TypeRef::parse("archimate:Connection").unwrap(),
+            name: String::new(),
+            source: s.into(),
+            target: t.into(),
+            relationship: rel.cloned(),
+            bendpoints: vec![],
+            style: BTreeMap::new(),
+            texts: BTreeMap::new(),
+            properties: vec![],
+            features: vec![],
+        }
+    }
+
+    fn full_model() -> Model {
+        Model::new(Arc::new(motif_archimate::registry()))
+    }
+
+    #[test]
+    fn views_show_what_is_in_the_model() {
+        let mut m = full_model();
+        let actor = create(&mut m, Concept::element(t("BusinessActor"), "Customer"));
+        let role = create(&mut m, Concept::element(t("BusinessRole"), "Insurant"));
+        let rel = create(
+            &mut m,
+            Concept::relationship(t("AssignmentRelationship"), actor.clone(), role.clone()),
+        );
+        let mut v = View::new("v1", t("ArchimateDiagramModel"), "Customers");
+        v.viewpoint = Some("organization".into());
+        let mut a = shape("s1", Some(&actor));
+        a.connections.push(line("l1", "s1", "s2", Some(&rel)));
+        v.children = vec![a, shape("s2", Some(&role))];
+        m.apply(&andy(), vec![Command::CreateView(Box::new(v.clone()))])
+            .unwrap();
+        assert_eq!(
+            m.view(&andy(), &"v1".into()).unwrap().connections().len(),
+            1
+        );
+
+        // A line whose ends do not match its relationship is refused.
+        let mut wrong = v.clone();
+        wrong.id = "v2".into();
+        wrong.children[0].connections[0] = line("l1", "s2", "s1", Some(&rel));
+        assert!(matches!(
+            m.apply(&andy(), vec![Command::CreateView(Box::new(wrong))]),
+            Err(ModelError::InvalidView { .. })
+        ));
+        // So is an unknown viewpoint, and a shape showing a relationship.
+        let mut wrong = v.clone();
+        wrong.id = "v3".into();
+        wrong.viewpoint = Some("nope".into());
+        assert!(m
+            .apply(&andy(), vec![Command::CreateView(Box::new(wrong))])
+            .is_err());
+        let mut wrong = View::new("v4", t("ArchimateDiagramModel"), "x");
+        wrong.children = vec![shape("s1", Some(&rel))];
+        assert!(m
+            .apply(&andy(), vec![Command::CreateView(Box::new(wrong))])
+            .is_err());
+        // Notation types cannot be used for concepts.
+        assert!(matches!(
+            m.apply(
+                &andy(),
+                vec![Command::Create(Box::new(Concept::element(
+                    t("DiagramObject"),
+                    "x"
+                )))]
+            ),
+            Err(ModelError::NotationType(_))
+        ));
+
+        // Deleting an element takes its shape and lines off the view; undo restores them.
+        m.apply(&andy(), vec![Command::Delete { id: role }])
+            .unwrap();
+        let after = m.view(&andy(), &"v1".into()).unwrap();
+        assert_eq!(after.objects().len(), 1);
+        assert!(after.connections().is_empty());
+        m.undo(&andy()).unwrap();
+        assert_eq!(m.view(&andy(), &"v1".into()).unwrap(), &v);
+        m.redo(&andy()).unwrap();
+        m.undo(&andy()).unwrap();
+        assert_eq!(m.view(&andy(), &"v1".into()).unwrap(), &v);
+    }
+
+    #[test]
+    fn deleting_a_view_removes_links_to_it() {
+        let mut m = full_model();
+        let target = View::new("v1", t("ArchimateDiagramModel"), "Detail");
+        let mut overview = View::new("v2", t("ArchimateDiagramModel"), "Overview");
+        let mut link = shape("ref", None);
+        link.ty = t("DiagramModelReference");
+        link.view_ref = Some("v1".into());
+        overview.children.push(link);
+        m.apply(
+            &andy(),
+            vec![
+                Command::CreateView(Box::new(target)),
+                Command::CreateView(Box::new(overview.clone())),
+            ],
+        )
+        .unwrap();
+        m.apply(&andy(), vec![Command::DeleteView { id: "v1".into() }])
+            .unwrap();
+        assert!(m.view(&andy(), &"v2".into()).unwrap().children.is_empty());
+        m.undo(&andy()).unwrap();
+        assert_eq!(m.view(&andy(), &"v2".into()).unwrap(), &overview);
+        assert_eq!(m.visible_views(&andy()).count(), 2);
     }
 
     struct SecretOnly;

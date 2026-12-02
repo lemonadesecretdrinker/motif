@@ -4,8 +4,11 @@
 //! ```text
 //! model/
 //!   motif.json              manifest: model id and name, metamodel packages, codecs
+//!   model.json              model-level details: purpose, folders, specialisations
 //!   elements/<id>.json      one file per element
 //!   relationships/<id>.json one file per relationship
+//!   views/<id>.json         one file per view, with its shapes and lines
+//!   assets/<path>           images, byte for byte
 //! ```
 //!
 //! Objects are written and read through an [`ObjectCodec`]. Milestone 1 ships
@@ -14,16 +17,21 @@
 
 use motif_meta::ConceptKind;
 use motif_model::security::{Actor, SecurityLabel};
+use motif_model::view::{ModelMeta, View};
 use motif_model::{Command, Concept, Model, ModelError};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 pub const MANIFEST: &str = "motif.json";
 pub const FORMAT_VERSION: u32 = 1;
 const ELEMENTS: &str = "elements";
 const RELATIONSHIPS: &str = "relationships";
+const VIEWS: &str = "views";
+const ASSETS: &str = "assets";
+const META: &str = "model.json";
 
 #[derive(Debug, thiserror::Error)]
 pub enum FormatError {
@@ -136,16 +144,11 @@ impl Store {
 
     /// Write every object the actor can read. Files for objects that no
     /// longer exist are removed, so the folder mirrors the model exactly.
-    pub fn save(
-        &self,
-        model: &Model,
-        actor: &Actor,
-        meta: &ModelInfo,
-        dir: &Path,
-    ) -> Result<(), FormatError> {
+    pub fn save(&self, model: &Model, actor: &Actor, dir: &Path) -> Result<(), FormatError> {
+        let meta = model.meta();
         let mut used_codecs = BTreeSet::new();
         let mut written: HashSet<PathBuf> = HashSet::new();
-        for sub in [ELEMENTS, RELATIONSHIPS] {
+        for sub in [ELEMENTS, RELATIONSHIPS, VIEWS, ASSETS] {
             mkdir(&dir.join(sub))?;
         }
         for c in model.visible(actor) {
@@ -165,13 +168,30 @@ impl Store {
             used_codecs.insert(codec.id().to_string());
             written.insert(path);
         }
-        for sub in [ELEMENTS, RELATIONSHIPS] {
-            for entry in read_dir(&dir.join(sub))? {
+        // Views are plain JSON for now; a sealing codec for labelled views
+        // arrives with ZTDF.
+        for v in model.visible_views(actor) {
+            let path = dir.join(VIEWS).join(format!("{}.json", file_stem(&v.id.0)));
+            write_if_changed(&path, &to_json(&path, v)?)?;
+            written.insert(path);
+        }
+        for (rel, bytes) in model.images() {
+            let path = dir.join(ASSETS).join(rel);
+            if let Some(parent) = path.parent() {
+                mkdir(parent)?;
+            }
+            write_if_changed(&path, bytes)?;
+            written.insert(path);
+        }
+        for sub in [ELEMENTS, RELATIONSHIPS, VIEWS, ASSETS] {
+            for entry in walk(&dir.join(sub))? {
                 if !written.contains(&entry) {
                     fs::remove_file(&entry).map_err(|e| io(&entry, e))?;
                 }
             }
         }
+        let mpath = dir.join(META);
+        write_if_changed(&mpath, &to_json(&mpath, meta)?)?;
         let manifest = Manifest {
             format: FORMAT_VERSION,
             id: meta.id.clone(),
@@ -186,20 +206,13 @@ impl Store {
                 .collect(),
             codecs: used_codecs,
         };
-        let mut bytes =
-            serde_json::to_vec_pretty(&manifest).map_err(|e| json(&dir.join(MANIFEST), e))?;
-        bytes.push(b'\n');
-        write_if_changed(&dir.join(MANIFEST), &bytes)
+        let path = dir.join(MANIFEST);
+        write_if_changed(&path, &to_json(&path, &manifest)?)
     }
 
     /// Load a model folder into an empty model. Every object passes the same
     /// validation and policy checks as an interactive edit.
-    pub fn load(
-        &self,
-        model: &mut Model,
-        actor: &Actor,
-        dir: &Path,
-    ) -> Result<ModelInfo, FormatError> {
+    pub fn load(&self, model: &mut Model, actor: &Actor, dir: &Path) -> Result<(), FormatError> {
         let mpath = dir.join(MANIFEST);
         if !mpath.exists() {
             return Err(FormatError::NotAModel(dir.to_path_buf()));
@@ -261,16 +274,42 @@ impl Store {
                 ));
             }
         }
-        let commands = ordered
+        let mut commands: Vec<Command> = ordered
             .into_iter()
             .map(|c| Command::Create(Box::new(c)))
             .collect();
+        for path in read_dir(&dir.join(VIEWS))? {
+            let v: View = serde_json::from_slice(&read(&path)?).map_err(|e| json(&path, e))?;
+            commands.push(Command::CreateView(Box::new(v)));
+        }
+        let assets = dir.join(ASSETS);
+        for path in walk(&assets)? {
+            let rel = path
+                .strip_prefix(&assets)
+                .expect("walked under assets")
+                .components()
+                .map(|c| c.as_os_str().to_string_lossy())
+                .collect::<Vec<_>>()
+                .join("/");
+            let bytes: Arc<[u8]> = read(&path)?.into();
+            commands.push(Command::SetImage {
+                path: rel,
+                bytes: Some(bytes),
+            });
+        }
+        let mpath = dir.join(META);
+        let mut meta: ModelMeta = if mpath.exists() {
+            serde_json::from_slice(&read(&mpath)?).map_err(|e| json(&mpath, e))?
+        } else {
+            ModelMeta::default()
+        };
+        // The manifest is authoritative for identity.
+        meta.id = manifest.id;
+        meta.name = manifest.name;
+        commands.push(Command::SetMeta(Box::new(meta)));
         model.apply(actor, commands)?;
         model.clear_history();
-        Ok(ModelInfo {
-            id: manifest.id,
-            name: manifest.name,
-        })
+        Ok(())
     }
 
     fn decode(&self, path: &Path) -> Result<Concept, FormatError> {
@@ -286,18 +325,14 @@ impl Store {
     }
 }
 
-/// Model-level details stored in the manifest.
-#[derive(Clone, Debug, PartialEq)]
-pub struct ModelInfo {
-    pub id: String,
-    pub name: String,
-}
-
-/// Which folder a concept kind lives in.
-pub fn folder_for(kind: ConceptKind) -> &'static str {
+/// Which folder objects of a kind live in. Shapes and lines live inside
+/// their view's file.
+pub fn folder_for(kind: ConceptKind) -> Option<&'static str> {
     match kind {
-        ConceptKind::Element => ELEMENTS,
-        ConceptKind::Relationship => RELATIONSHIPS,
+        ConceptKind::Element => Some(ELEMENTS),
+        ConceptKind::Relationship => Some(RELATIONSHIPS),
+        ConceptKind::Diagram => Some(VIEWS),
+        ConceptKind::DiagramObject | ConceptKind::DiagramConnection => None,
     }
 }
 
@@ -328,6 +363,27 @@ fn json(path: &Path, source: serde_json::Error) -> FormatError {
         path: path.to_path_buf(),
         source,
     }
+}
+
+fn to_json<T: Serialize>(path: &Path, value: &T) -> Result<Vec<u8>, FormatError> {
+    let mut out = serde_json::to_vec_pretty(value).map_err(|e| json(path, e))?;
+    out.push(b'\n');
+    Ok(out)
+}
+
+/// Every file under `path`, recursively, sorted.
+fn walk(path: &Path) -> Result<Vec<PathBuf>, FormatError> {
+    let mut out = read_dir(path)?;
+    if path.is_dir() {
+        for entry in fs::read_dir(path).map_err(|e| io(path, e))? {
+            let p = entry.map_err(|e| io(path, e))?.path();
+            if p.is_dir() {
+                out.extend(walk(&p)?);
+            }
+        }
+    }
+    out.sort();
+    Ok(out)
 }
 
 fn mkdir(path: &Path) -> Result<(), FormatError> {
@@ -364,13 +420,12 @@ mod tests {
     use super::*;
     use motif_archimate::t;
     use motif_meta::{Registry, Value};
+    use motif_model::view::{Folder, ViewObject};
     use motif_model::Property;
-    use std::sync::Arc;
+    use std::collections::BTreeMap;
 
     fn registry() -> Arc<Registry> {
-        let mut r = Registry::new();
-        r.register(motif_archimate::package()).unwrap();
-        Arc::new(r)
+        Arc::new(motif_archimate::registry())
     }
 
     fn sample(actor: &Actor) -> Model {
@@ -396,14 +451,48 @@ mod tests {
             access.id.clone(),
         )
         .with_id("rel-2");
-        m.apply(
-            actor,
-            [app, data, access, note, assoc]
-                .into_iter()
-                .map(|c| Command::Create(Box::new(c)))
-                .collect(),
-        )
-        .unwrap();
+        let mut view = View::new("view-1", t("ArchimateDiagramModel"), "Applications");
+        view.children.push(ViewObject {
+            id: "shape-1".into(),
+            ty: t("DiagramObject"),
+            name: String::new(),
+            bounds: None,
+            concept: Some(data.id.clone()),
+            view_ref: None,
+            style: BTreeMap::from([("fillColor".into(), "#ffffb5".into())]),
+            texts: BTreeMap::new(),
+            properties: vec![],
+            features: vec![],
+            children: vec![],
+            connections: vec![],
+        });
+        let meta = ModelMeta {
+            id: "m1".into(),
+            name: "Sample".into(),
+            purpose: "Testing".into(),
+            folders: vec![Folder {
+                id: "f1".into(),
+                name: "Business".into(),
+                kind: Some("business".into()),
+                documentation: String::new(),
+                properties: vec![],
+                features: vec![],
+                folders: vec![],
+                items: vec!["actor-1".into()],
+            }],
+            ..Default::default()
+        };
+        let mut commands: Vec<Command> = [app, data, access, note, assoc]
+            .into_iter()
+            .map(|c| Command::Create(Box::new(c)))
+            .collect();
+        commands.push(Command::CreateView(Box::new(view)));
+        commands.push(Command::SetMeta(Box::new(meta)));
+        commands.push(Command::SetImage {
+            path: "images/logo.png".into(),
+            bytes: Some(Arc::from(&b"\x89PNG fake"[..])),
+        });
+        m.apply(actor, commands).unwrap();
         m
     }
 
@@ -412,24 +501,24 @@ mod tests {
         let actor = Actor::person("andy");
         let m = sample(&actor);
         let dir = tempfile::tempdir().unwrap();
-        let info = ModelInfo {
-            id: "m1".into(),
-            name: "Sample".into(),
-        };
-        Store::default()
-            .save(&m, &actor, &info, dir.path())
-            .unwrap();
+        Store::default().save(&m, &actor, dir.path()).unwrap();
         assert!(dir.path().join("elements/app%2F1.json").exists());
+        assert!(dir.path().join("views/view-1.json").exists());
+        assert!(dir.path().join("assets/images/logo.png").exists());
 
         let mut loaded = Model::new(registry());
-        let got = Store::default()
+        Store::default()
             .load(&mut loaded, &actor, dir.path())
             .unwrap();
-        assert_eq!(got, info);
         assert_eq!(loaded.len(), m.len());
         for c in m.visible(&actor) {
             assert_eq!(loaded.get(&actor, &c.id).unwrap(), c);
         }
+        for v in m.visible_views(&actor) {
+            assert_eq!(loaded.view(&actor, &v.id).unwrap(), v);
+        }
+        assert_eq!(loaded.meta(), m.meta());
+        assert_eq!(loaded.images(), m.images());
         assert!(loaded.history().is_empty());
     }
 
@@ -438,38 +527,44 @@ mod tests {
         let actor = Actor::person("andy");
         let mut m = sample(&actor);
         let dir = tempfile::tempdir().unwrap();
-        let info = ModelInfo {
-            id: "m1".into(),
-            name: "Sample".into(),
-        };
         let store = Store::default();
-        store.save(&m, &actor, &info, dir.path()).unwrap();
+        store.save(&m, &actor, dir.path()).unwrap();
         let snapshot = |d: &Path| -> Vec<(PathBuf, Vec<u8>)> {
-            let mut v = vec![];
-            for sub in ["", ELEMENTS, RELATIONSHIPS] {
-                for p in read_dir(&d.join(sub)).unwrap() {
-                    v.push((p.clone(), fs::read(&p).unwrap()));
-                }
-            }
-            v
+            walk(d)
+                .unwrap()
+                .into_iter()
+                .map(|p| (p.clone(), fs::read(&p).unwrap()))
+                .collect()
         };
         let first = snapshot(dir.path());
-        store.save(&m, &actor, &info, dir.path()).unwrap();
+        store.save(&m, &actor, dir.path()).unwrap();
         assert_eq!(first, snapshot(dir.path()));
 
         m.apply(
             &actor,
-            vec![Command::Delete {
-                id: "data-1".into(),
-            }],
+            vec![
+                Command::Delete {
+                    id: "data-1".into(),
+                },
+                Command::DeleteView {
+                    id: "view-1".into(),
+                },
+                Command::SetImage {
+                    path: "images/logo.png".into(),
+                    bytes: None,
+                },
+            ],
         )
         .unwrap();
-        store.save(&m, &actor, &info, dir.path()).unwrap();
-        assert!(!dir.path().join("elements/data-1.json").exists());
-        assert!(
-            !dir.path().join("relationships/rel-1.json").exists(),
-            "cascaded relationship file left behind"
-        );
+        store.save(&m, &actor, dir.path()).unwrap();
+        for gone in [
+            "elements/data-1.json",
+            "relationships/rel-1.json",
+            "views/view-1.json",
+            "assets/images/logo.png",
+        ] {
+            assert!(!dir.path().join(gone).exists(), "{gone} left behind");
+        }
     }
 
     #[test]
@@ -477,15 +572,7 @@ mod tests {
         let actor = Actor::person("andy");
         let dir = tempfile::tempdir().unwrap();
         Store::default()
-            .save(
-                &sample(&actor),
-                &actor,
-                &ModelInfo {
-                    id: "m".into(),
-                    name: "m".into(),
-                },
-                dir.path(),
-            )
+            .save(&sample(&actor), &actor, dir.path())
             .unwrap();
         // Hand-edit a relationship into an illegal one.
         let p = dir.path().join("relationships/rel-1.json");
