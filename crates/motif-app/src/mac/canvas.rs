@@ -325,8 +325,8 @@ fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
         .aligned(align);
 
     // Try layouts from best to worst and take the first the name fits:
-    // beside the icon, below the icon, then the same with a smaller font,
-    // and last across the whole box with no icon. Words never split.
+    // beside the icon, below the icon, across the whole box without the icon,
+    // and only then a smaller font. Words never split.
     struct Fit {
         x: f64,
         width: f64,
@@ -375,16 +375,14 @@ fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
     };
     let mut chosen: Option<(&Fit, Style)> = None;
     'search: for f in &fits_icon {
-        for size in [base.size, base.size - 1.0] {
-            let st = Style { size, ..base };
-            if fits(f, st) {
-                chosen = Some((f, st));
-                break 'search;
-            }
+        if fits(f, base) {
+            chosen = Some((f, base));
+            break 'search;
         }
     }
     let (fit, st) = chosen.unwrap_or_else(|| {
-        let mut st = Style { size: 10.5, ..base };
+        // Without the icon, at the usual size if it fits; shrink last.
+        let mut st = base;
         while !fits(&across, st) && st.size > 9.0 {
             st.size -= 0.5;
         }
