@@ -1,0 +1,14 @@
+[package]
+name = "motif-model"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+indexmap.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+motif-archimate.workspace = true

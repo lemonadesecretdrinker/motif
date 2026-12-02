@@ -1,0 +1,32 @@
+# Motif
+
+An agentic, metamodel-driven architecture modelling tool for macOS, written in Rust.
+
+Every element is typed against a metamodel from the moment it is created. Metamodels are
+plug-ins: ArchiMate 3.2 comes first (built from [Archi](https://github.com/archimatetool/archi)'s
+own MIT-licensed data files), with C4, SysML v2, UML and NAF to follow.
+
+## Workspace
+
+| Crate | What it owns |
+| --- | --- |
+| `motif-meta` | The meta-metamodel: concept types, relationship rules, viewpoints, packages and the registry |
+| `motif-archimate` | The ArchiMate 3.2 package, read from Archi's `archimate.ecore`, `relationships.xml` and `viewpoints.xml` |
+| `motif-model` | The typed model core: command API, undo/redo, validation, security label slot and policy seam |
+
+Planned for milestone 1: `motif-format` (one file per object, `ObjectCodec` seam for ZTDF),
+`motif-layout` (`LayoutEngine` seam for ELK), `motif-archi` (lossless `.archimate` import/export),
+`motif-cli`, and `motif-app` (AppKit via objc2 with a wgpu/Metal canvas).
+
+## Building
+
+```sh
+cargo test --workspace
+```
+
+The core crates build and test on Linux and macOS. The app crate is macOS only.
+
+## Third-party data
+
+`crates/motif-archimate/data/` contains files from Archi, used under the MIT licence in
+`ARCHI-LICENSE.txt`; `ARCHI-COMMIT` records the Archi commit they were taken from.

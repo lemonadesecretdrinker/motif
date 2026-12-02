@@ -1,0 +1,9 @@
+[package]
+name = "motif-archimate"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+quick-xml.workspace = true
+indexmap.workspace = true
