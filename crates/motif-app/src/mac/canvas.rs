@@ -114,7 +114,7 @@ pub enum Feedback {
 /// relationship.
 pub fn connect_handle(r: &Rect) -> Point {
     Point {
-        x: r.x + r.w + 14.0,
+        x: r.x + r.w + 24.0,
         y: r.y + r.h / 2.0,
     }
 }

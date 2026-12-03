@@ -861,16 +861,16 @@ impl Delegate {
         let ui = ivars.ui.borrow();
         let Some(ui) = ui.as_ref() else { return };
         let mtm = self.mtm();
-        let w = r.w.max(140.0);
-        let frame = rect(
-            origin.x + (r.w - w) / 2.0,
-            origin.y + r.h / 2.0 - 12.0,
-            w,
-            24.0,
-        );
+        // The field covers the whole box, so the old label doesn't show
+        // through and the handles stay clear.
+        let frame = rect(origin.x + 2.0, origin.y + 2.0, r.w - 4.0, r.h - 4.0);
         let field = NSTextField::initWithFrame(NSTextField::alloc(mtm), frame);
         field.setStringValue(&NSString::from_str(&name));
         field.setAlignment(NSTextAlignment::Center);
+        field.setBezeled(false);
+        field.setDrawsBackground(true);
+        field.setBackgroundColor(Some(&ns(theme::WHITE)));
+        field.setFont(Some(&objc2_app_kit::NSFont::systemFontOfSize(13.0)));
         unsafe {
             field.setTarget(Some(self));
             field.setAction(Some(sel!(renameDone:)));

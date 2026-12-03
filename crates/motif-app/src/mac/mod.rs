@@ -401,6 +401,8 @@ impl Delegate {
                 button.setTitle(ns_string!("Describe"));
             }
             button.setToolTip(Some(tip));
+            button.setContentTintColor(Some(&theme::ns(theme::INK)));
+            item.setAutovalidates(false);
             item.setLabel(label);
             item.setView(Some(&button));
         } else if id == VALID_ID {
