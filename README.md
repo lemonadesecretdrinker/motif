@@ -18,7 +18,8 @@ own MIT-licensed data files), with C4, SysML v2, UML and NAF to follow.
 | `motif-render` | Views as a backend-neutral display list (boxes, lines, ArchiMate notation, Archi colours), drawn as deterministic SVG; the app canvas will draw the same list |
 | `motif-layout` | Automatic layout behind the `LayoutEngine` seam, using ELK's option names; ships a built-in layered layout until ELK is plugged in |
 | `motif-pack` | One `pack.json` manifest for image packs and report templates; image packs change how types look, never what they mean |
-| `motif-cli` | The `motif` command: `validate`, `import`, `export`, `svg` (with `--pack`) and `layout`, on Motif folders or `.archimate` files |
+| `motif-explore` | Relationship exploration behind Lens: per-element growth by lens and by meaning (needs / needed by), "via" links through hidden layers, impact downstream and upstream, shortest routes, and ArchiMate 3.2 derivation rules (DR 1-8, PDR 1-11) checked against the metamodel |
+| `motif-cli` | The `motif` command: `validate`, `import`, `export`, `svg` (with `--pack`), `layout`, `explore`, `impact` and `path`, on Motif folders or `.archimate` files |
 | `motif-ai` | Language-model providers for agents: Claude by default, on-premises models (Ollama, vLLM, LM Studio, llama.cpp) via the OpenAI-compatible API, MCP server config, label-aware send check |
 | `motif-app` | The macOS app (AppKit via objc2): open a Motif folder or `.archimate` file and browse its views. The canvas draws the same display list as SVG export, through AppKit drawing for now, ready to move to wgpu/Metal |
 
