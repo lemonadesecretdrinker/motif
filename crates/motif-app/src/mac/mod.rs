@@ -574,18 +574,20 @@ impl Delegate {
                 let model = ivars.model.borrow();
                 let canvas = ivars.canvas.borrow();
                 model.as_ref().and_then(|m| {
-                    canvas
+                    // An exact name wins over one that only contains it.
+                    let want = motif_explore::loose(&name);
+                    let mut found: Vec<(bool, ObjectId)> = canvas
                         .decor
                         .iter()
                         .filter(|(_, d)| d.kind == Kind::Element)
-                        .find(|(_, d)| {
-                            d.concept.as_ref().is_some_and(|c| {
-                                m.get(&actor(), c).is_ok_and(|c| {
-                                    c.name.to_lowercase().contains(&name.to_lowercase())
-                                })
-                            })
+                        .filter_map(|(id, d)| {
+                            let c = m.get(&actor(), d.concept.as_ref()?).ok()?;
+                            let have = motif_explore::loose(&c.name);
+                            have.contains(&want).then(|| (have != want, id.clone()))
                         })
-                        .map(|(id, _)| id.clone())
+                        .collect();
+                    found.sort();
+                    found.into_iter().next().map(|(_, id)| id)
                 })
             };
             if target.is_some() {
