@@ -556,6 +556,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "motif-edit"
+version = "0.1.0"
+dependencies = [
+ "motif-archi",
+ "motif-archimate",
+ "motif-format",
+ "motif-meta",
+ "motif-model",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
 name = "motif-explore"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,460 @@
+//! Editing a view. Each function checks the edit against the model and the
+//! metamodel and returns the commands that make it, for
+//! [`crate::Document::apply`] to run as one undo step.
+//!
+//! Positions are in view coordinates (as drawn), even for shapes nested in
+//! others; they are converted to Archi's parent-relative bounds here.
+
+use crate::EditError;
+use motif_meta::{ConceptKind, TypeRef};
+use motif_model::security::Actor;
+use motif_model::view::{Bounds, View, ViewConnection, ViewObject};
+use motif_model::{Command, Concept, Model, ObjectId};
+use std::collections::{BTreeMap, HashSet};
+
+/// Notation types for ArchiMate shapes and lines.
+pub const SHAPE: &str = "archimate:DiagramObject";
+pub const LINE: &str = "archimate:Connection";
+/// Archi's default element size.
+pub const DEFAULT_SIZE: (i32, i32) = (120, 55);
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Point {
+    pub x: f64,
+    pub y: f64,
+}
+
+/// A new element placed on a view.
+#[derive(Debug)]
+pub struct Placed {
+    pub commands: Vec<Command>,
+    pub element: ObjectId,
+    pub shape: ObjectId,
+}
+
+/// A relationship drawn between two shapes.
+#[derive(Debug)]
+pub struct Connected {
+    pub commands: Vec<Command>,
+    pub relationship: ObjectId,
+    pub line: ObjectId,
+    /// Whether the relationship was new (false when an existing one of the
+    /// same type between the same elements was drawn instead).
+    pub created: bool,
+}
+
+fn shape_type() -> TypeRef {
+    TypeRef::parse(SHAPE).expect("valid notation type")
+}
+
+fn line_type() -> TypeRef {
+    TypeRef::parse(LINE).expect("valid notation type")
+}
+
+/// Create an element of type `ty` and place it on `view` with its top-left
+/// corner at `at`, inside `parent` if given.
+pub fn add_element(
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    ty: &TypeRef,
+    name: &str,
+    at: Point,
+    parent: Option<&ObjectId>,
+) -> Result<Placed, EditError> {
+    model
+        .registry()
+        .instantiable(ty, ConceptKind::Element)
+        .map_err(|_| EditError::NotAnElementType(ty.to_string()))?;
+    let element = Concept::element(ty.clone(), name);
+    let id = element.id.clone();
+    let (mut commands, shape) = show_inner(model, actor, view, &id, at, parent, None)?;
+    commands.insert(0, Command::Create(Box::new(element)));
+    Ok(Placed {
+        commands,
+        element: id,
+        shape,
+    })
+}
+
+/// Place an element that is already in the model on `view`.
+pub fn show_element(
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    element: &ObjectId,
+    at: Point,
+    parent: Option<&ObjectId>,
+) -> Result<(Vec<Command>, ObjectId), EditError> {
+    let c = model.get(actor, element)?;
+    if c.endpoints.is_some() {
+        return Err(EditError::NoElement);
+    }
+    show_inner(model, actor, view, element, at, parent, None)
+}
+
+fn show_inner(
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    element: &ObjectId,
+    at: Point,
+    parent: Option<&ObjectId>,
+    size: Option<(i32, i32)>,
+) -> Result<(Vec<Command>, ObjectId), EditError> {
+    let mut v = model.view(actor, view)?.clone();
+    let (w, h) = size.unwrap_or(DEFAULT_SIZE);
+    let origin = match parent {
+        Some(p) => origin_of(&v, p).ok_or_else(|| EditError::NotOnView(p.clone()))?,
+        None => Point { x: 0.0, y: 0.0 },
+    };
+    let shape = ViewObject {
+        id: ObjectId::new(),
+        ty: shape_type(),
+        name: String::new(),
+        bounds: Some(Bounds {
+            x: Some((at.x - origin.x).round() as i32),
+            y: Some((at.y - origin.y).round() as i32),
+            width: Some(w),
+            height: Some(h),
+        }),
+        concept: Some(element.clone()),
+        view_ref: None,
+        style: BTreeMap::new(),
+        texts: BTreeMap::new(),
+        properties: vec![],
+        features: vec![],
+        children: vec![],
+        connections: vec![],
+    };
+    let id = shape.id.clone();
+    match parent {
+        Some(p) => find_mut(&mut v.children, p)
+            .ok_or_else(|| EditError::NotOnView(p.clone()))?
+            .children
+            .push(shape),
+        None => v.children.push(shape),
+    }
+    Ok((vec![Command::ReplaceView(Box::new(v))], id))
+}
+
+/// The relationship types ArchiMate allows from one element to another.
+pub fn legal_relations(
+    model: &Model,
+    actor: &Actor,
+    source: &ObjectId,
+    target: &ObjectId,
+) -> Result<Vec<TypeRef>, EditError> {
+    let s = model.get(actor, source)?;
+    let t = model.get(actor, target)?;
+    Ok(model.registry().allowed_relations(&s.ty, &t.ty))
+}
+
+/// The relationship types allowed between the elements two shapes show.
+pub fn legal_between_shapes(
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    source_shape: &ObjectId,
+    target_shape: &ObjectId,
+) -> Result<Vec<TypeRef>, EditError> {
+    let v = model.view(actor, view)?;
+    let (s, t) = (element_of(v, source_shape)?, element_of(v, target_shape)?);
+    legal_relations(model, actor, &s, &t)
+}
+
+fn element_of(v: &View, shape: &ObjectId) -> Result<ObjectId, EditError> {
+    v.objects()
+        .into_iter()
+        .find(|o| &o.id == shape)
+        .ok_or_else(|| EditError::NotOnView(shape.clone()))?
+        .concept
+        .clone()
+        .ok_or(EditError::NoElement)
+}
+
+/// Draw a relationship of type `relation` between two shapes, creating it
+/// unless one of that type already joins the two elements and isn't drawn
+/// on this view yet. Refused unless ArchiMate allows it.
+pub fn connect(
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    source_shape: &ObjectId,
+    target_shape: &ObjectId,
+    relation: &TypeRef,
+) -> Result<Connected, EditError> {
+    let v = model.view(actor, view)?;
+    let s = element_of(v, source_shape)?;
+    let t = element_of(v, target_shape)?;
+    let allowed = legal_relations(model, actor, &s, &t)?;
+    if !allowed.contains(relation) {
+        let name = |id: &ObjectId| {
+            model
+                .get(actor, id)
+                .map(|c| c.ty.local_name().to_string())
+                .unwrap_or_default()
+        };
+        return Err(EditError::NotAllowed {
+            relation: relation.local_name().to_string(),
+            source_type: name(&s),
+            target_type: name(&t),
+        });
+    }
+    let drawn: HashSet<&ObjectId> = v
+        .connections()
+        .into_iter()
+        .filter_map(|c| c.relationship.as_ref())
+        .collect();
+    let existing = model
+        .relationships_of(&s)
+        .filter(|r| &r.ty == relation)
+        .filter(|r| {
+            r.endpoints
+                .as_ref()
+                .is_some_and(|e| e.source == s && e.target == t)
+        })
+        .find(|r| !drawn.contains(&r.id))
+        .map(|r| r.id.clone());
+    let mut commands = vec![];
+    let (relationship, created) = match existing {
+        Some(id) => (id, false),
+        None => {
+            let r = Concept::relationship(relation.clone(), s, t);
+            let id = r.id.clone();
+            commands.push(Command::Create(Box::new(r)));
+            (id, true)
+        }
+    };
+    let (mut draw, line) = draw_line(
+        model,
+        actor,
+        view,
+        source_shape,
+        target_shape,
+        &relationship,
+    )?;
+    commands.append(&mut draw);
+    Ok(Connected {
+        commands,
+        relationship,
+        line,
+        created,
+    })
+}
+
+/// Draw an existing relationship between two shapes on a view.
+pub fn draw_line(
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    source_shape: &ObjectId,
+    target_shape: &ObjectId,
+    relationship: &ObjectId,
+) -> Result<(Vec<Command>, ObjectId), EditError> {
+    let mut v = model.view(actor, view)?.clone();
+    if !v.objects().iter().any(|o| &o.id == target_shape) {
+        return Err(EditError::NotOnView(target_shape.clone()));
+    }
+    let line = ViewConnection {
+        id: ObjectId::new(),
+        ty: line_type(),
+        name: String::new(),
+        source: source_shape.clone(),
+        target: target_shape.clone(),
+        relationship: Some(relationship.clone()),
+        bendpoints: vec![],
+        style: BTreeMap::new(),
+        texts: BTreeMap::new(),
+        properties: vec![],
+        features: vec![],
+        connections: vec![],
+    };
+    let id = line.id.clone();
+    find_mut(&mut v.children, source_shape)
+        .ok_or_else(|| EditError::NotOnView(source_shape.clone()))?
+        .connections
+        .push(line);
+    Ok((vec![Command::ReplaceView(Box::new(v))], id))
+}
+
+/// Move shapes by (dx, dy). Shapes inside a moved shape move with it, so
+/// only the outermost of the given shapes are shifted.
+pub fn move_shapes(
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    shapes: &[ObjectId],
+    dx: f64,
+    dy: f64,
+) -> Result<Vec<Command>, EditError> {
+    let mut v = model.view(actor, view)?.clone();
+    let wanted: HashSet<&ObjectId> = shapes.iter().collect();
+    fn shift(objs: &mut [ViewObject], wanted: &HashSet<&ObjectId>, dx: i32, dy: i32) -> usize {
+        let mut n = 0;
+        for o in objs {
+            if wanted.contains(&o.id) {
+                let b = o.bounds.get_or_insert_with(Bounds::default);
+                b.x = Some(b.x.unwrap_or(0) + dx);
+                b.y = Some(b.y.unwrap_or(0) + dy);
+                n += 1;
+            } else {
+                n += shift(&mut o.children, wanted, dx, dy);
+            }
+        }
+        n
+    }
+    let moved = shift(
+        &mut v.children,
+        &wanted,
+        dx.round() as i32,
+        dy.round() as i32,
+    );
+    if moved == 0 {
+        return match shapes.first() {
+            Some(id) => Err(EditError::NotOnView(id.clone())),
+            None => Ok(vec![]),
+        };
+    }
+    Ok(vec![Command::ReplaceView(Box::new(v))])
+}
+
+/// Set a shape's position (view coordinates) and size.
+pub fn set_bounds(
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    shape: &ObjectId,
+    at: Point,
+    width: f64,
+    height: f64,
+) -> Result<Vec<Command>, EditError> {
+    let mut v = model.view(actor, view)?.clone();
+    let parent_origin =
+        parent_origin_of(&v, shape).ok_or_else(|| EditError::NotOnView(shape.clone()))?;
+    let o = find_mut(&mut v.children, shape).ok_or_else(|| EditError::NotOnView(shape.clone()))?;
+    o.bounds = Some(Bounds {
+        x: Some((at.x - parent_origin.x).round() as i32),
+        y: Some((at.y - parent_origin.y).round() as i32),
+        width: Some(width.round().max(10.0) as i32),
+        height: Some(height.round().max(10.0) as i32),
+    });
+    Ok(vec![Command::ReplaceView(Box::new(v))])
+}
+
+/// Take shapes and lines off a view, leaving the model unchanged. A
+/// removed shape takes what it contains and the lines at it.
+pub fn remove_from_view(
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    ids: &[ObjectId],
+) -> Result<Vec<Command>, EditError> {
+    let mut v = model.view(actor, view)?.clone();
+    let gone: HashSet<ObjectId> = ids.iter().cloned().collect();
+    fn retain(objs: &mut Vec<ViewObject>, gone: &HashSet<ObjectId>) {
+        objs.retain(|o| !gone.contains(&o.id));
+        for o in objs.iter_mut() {
+            retain_lines(&mut o.connections, gone);
+            retain(&mut o.children, gone);
+        }
+    }
+    fn retain_lines(lines: &mut Vec<ViewConnection>, gone: &HashSet<ObjectId>) {
+        lines.retain(|l| !gone.contains(&l.id));
+        for l in lines.iter_mut() {
+            retain_lines(&mut l.connections, gone);
+        }
+    }
+    retain(&mut v.children, &gone);
+    // Then lines whose ends went with a removed shape.
+    v.strip(&HashSet::new());
+    Ok(vec![Command::ReplaceView(Box::new(v))])
+}
+
+/// Delete elements and relationships from the model. Their relationships
+/// and every shape and line showing them, on every view, go too.
+pub fn delete_from_model(concepts: &[ObjectId]) -> Vec<Command> {
+    concepts
+        .iter()
+        .map(|id| Command::Delete { id: id.clone() })
+        .collect()
+}
+
+/// Make a new, empty ArchiMate view.
+pub fn new_view(name: &str, viewpoint: Option<&str>) -> (Command, ObjectId) {
+    let mut v = View::new(
+        ObjectId::new(),
+        motif_archimate::t("ArchimateDiagramModel"),
+        name,
+    );
+    v.viewpoint = viewpoint.map(str::to_string);
+    let id = v.id.clone();
+    (Command::CreateView(Box::new(v)), id)
+}
+
+/// A shape's top-left corner and size in view coordinates.
+pub fn shape_rect(v: &View, shape: &ObjectId) -> Option<(Point, f64, f64)> {
+    let origin = origin_of(v, shape)?;
+    let o = v.objects().into_iter().find(|o| &o.id == shape)?;
+    let b = o.bounds.clone().unwrap_or_default();
+    Some((
+        origin,
+        b.width.filter(|w| *w > 0).unwrap_or(DEFAULT_SIZE.0) as f64,
+        b.height.filter(|h| *h > 0).unwrap_or(DEFAULT_SIZE.1) as f64,
+    ))
+}
+
+/// A shape's top-left corner in view coordinates.
+fn origin_of(v: &View, shape: &ObjectId) -> Option<Point> {
+    fn walk(objs: &[ViewObject], id: &ObjectId, base: Point) -> Option<Point> {
+        for o in objs {
+            let b = o.bounds.clone().unwrap_or_default();
+            let here = Point {
+                x: base.x + b.x.unwrap_or(0) as f64,
+                y: base.y + b.y.unwrap_or(0) as f64,
+            };
+            if &o.id == id {
+                return Some(here);
+            }
+            if let Some(p) = walk(&o.children, id, here) {
+                return Some(p);
+            }
+        }
+        None
+    }
+    walk(&v.children, shape, Point { x: 0.0, y: 0.0 })
+}
+
+/// The top-left corner of the shape containing `shape` (the view's origin
+/// for a top-level shape).
+fn parent_origin_of(v: &View, shape: &ObjectId) -> Option<Point> {
+    fn walk(objs: &[ViewObject], id: &ObjectId, base: Point) -> Option<Point> {
+        for o in objs {
+            if &o.id == id {
+                return Some(base);
+            }
+            let b = o.bounds.clone().unwrap_or_default();
+            let here = Point {
+                x: base.x + b.x.unwrap_or(0) as f64,
+                y: base.y + b.y.unwrap_or(0) as f64,
+            };
+            if let Some(p) = walk(&o.children, id, here) {
+                return Some(p);
+            }
+        }
+        None
+    }
+    walk(&v.children, shape, Point { x: 0.0, y: 0.0 })
+}
+
+fn find_mut<'a>(objs: &'a mut [ViewObject], id: &ObjectId) -> Option<&'a mut ViewObject> {
+    for o in objs {
+        if &o.id == id {
+            return Some(o);
+        }
+        if let Some(found) = find_mut(&mut o.children, id) {
+            return Some(found);
+        }
+    }
+    None
+}
