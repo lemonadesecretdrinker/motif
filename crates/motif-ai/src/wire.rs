@@ -20,9 +20,13 @@ const FALLBACK_MODELS: [&str; 4] = [
 
 fn agent() -> ureq::Agent {
     // Long timeout: agent turns on large models can run for minutes.
-    ureq::AgentBuilder::new()
-        .timeout(Duration::from_secs(600))
-        .build()
+    let builder = ureq::AgentBuilder::new().timeout(Duration::from_secs(600));
+    #[cfg(target_os = "macos")]
+    let builder = match native_tls::TlsConnector::new() {
+        Ok(tls) => builder.tls_connector(std::sync::Arc::new(tls)),
+        Err(_) => builder,
+    };
+    builder.build()
 }
 
 fn post(provider: &str, req: ureq::Request, body: &Json) -> Result<Json, AiError> {

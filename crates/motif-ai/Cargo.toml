@@ -10,4 +10,12 @@ motif-model.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+
+# On macOS, TLS goes through the system (Security.framework), which trusts
+# the same certificates as the rest of the Mac, corporate roots included.
+[target.'cfg(target_os = "macos")'.dependencies]
+ureq = { version = "2.12", default-features = false, features = ["json", "native-tls", "gzip"] }
+native-tls = "0.2"
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
 ureq = { version = "2.12", features = ["json"] }

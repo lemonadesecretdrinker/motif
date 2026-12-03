@@ -10,7 +10,7 @@ use objc2_app_kit::{
     NSLineJoinStyle, NSTextAlignment,
 };
 use objc2_foundation::{NSAffineTransform, NSPoint, NSRect, NSSize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// Space around the diagram.
 pub const PAD: f64 = 48.0;
@@ -86,17 +86,68 @@ pub struct CanvasState {
     pub selected: Option<ObjectId>,
     /// Where the scene's top-left sits in the view.
     pub offset: (f64, f64),
+    /// Keep the view's own origin fixed on the canvas (while editing), so
+    /// shapes don't jump as the diagram grows; otherwise centre it.
+    pub anchored: bool,
+    /// Shapes and lines of a draft under review, drawn as proposed.
+    pub ghost: HashSet<ObjectId>,
+    /// What an edit in progress looks like.
+    pub feedback: Feedback,
+}
+
+/// Drawn over the diagram while a shape is dragged, resized or connected.
+#[derive(Clone, Debug, Default)]
+pub enum Feedback {
+    #[default]
+    None,
+    /// Where the dragged or resized shapes will go.
+    Outlines(Vec<Rect>),
+    /// A connection being drawn, and the shape it would end on.
+    Rubber {
+        from: Point,
+        to: Point,
+        target: Option<Rect>,
+    },
+}
+
+/// The connect handle beside a selected element: drag from it to draw a
+/// relationship.
+pub fn connect_handle(r: &Rect) -> Point {
+    Point {
+        x: r.x + r.w + 14.0,
+        y: r.y + r.h / 2.0,
+    }
+}
+
+/// The resize handle at a selected shape's bottom-right corner.
+pub fn resize_handle(r: &Rect) -> Point {
+    Point {
+        x: r.x + r.w + 3.0,
+        y: r.y + r.h + 3.0,
+    }
 }
 
 impl CanvasState {
     /// Size the canvas to fill `visible` (in canvas units) and centre the
     /// diagram in it. Returns the canvas size.
     pub fn fit(&mut self, visible: NSSize) -> NSSize {
-        let (w, h) = self
-            .scene
-            .as_ref()
-            .map(|s| (s.bounds.w, s.bounds.h))
-            .unwrap_or((0.0, 0.0));
+        let b = self.scene.as_ref().map(|s| s.bounds).unwrap_or(Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 0.0,
+            h: 0.0,
+        });
+        if self.anchored {
+            // View (0, 0) sits at (PAD, PAD) unless something lies left of
+            // or above it.
+            let ox = PAD - b.x.min(0.0);
+            let oy = PAD - b.y.min(0.0);
+            self.offset = (ox + b.x, oy + b.y);
+            let fw = (ox + b.x + b.w + PAD).max(visible.width);
+            let fh = (oy + b.y + b.h + PAD).max(visible.height);
+            return NSSize::new(fw, fh);
+        }
+        let (w, h) = (b.w, b.h);
         let fw = (w + 2.0 * PAD).max(visible.width);
         // Extra room at the bottom so the floating zoom control never sits
         // on the diagram once scrolled to the end.
@@ -106,6 +157,20 @@ impl CanvasState {
             ((fh - h - BOTTOM_EXTRA) / 2.0).floor().max(PAD),
         );
         NSSize::new(fw, fh)
+    }
+
+    /// The rectangle of a shape in the scene.
+    pub fn rect_of(&self, id: &ObjectId) -> Option<Rect> {
+        self.scene.as_ref()?.items.iter().find_map(|i| match i {
+            Item::Box { id: b, rect, .. } if b == id => Some(*rect),
+            _ => None,
+        })
+    }
+
+    /// A point in scene coordinates, in the view.
+    pub fn to_view(&self, q: Point) -> NSPoint {
+        let (dx, dy) = self.origin();
+        NSPoint::new(q.x + dx, q.y + dy)
     }
 
     /// A point in the view, in scene coordinates.
@@ -246,6 +311,9 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
                         }
                     }
                 }
+                if state.ghost.contains(id) {
+                    proposed(r);
+                }
                 if state.selected.as_ref() == Some(id) {
                     selection = Some(*r);
                 }
@@ -261,7 +329,7 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
                 label,
             } => {
                 let selected = state.selected.as_ref() == Some(id);
-                let colour = if selected {
+                let colour = if selected || state.ghost.contains(id) {
                     theme::ACCENT
                 } else if *stroke == theme::BLACK {
                     theme::LINE
@@ -297,8 +365,87 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
     }
     if let Some(r) = selection {
         selection_ring(&r);
+        let element = state
+            .selected
+            .as_ref()
+            .and_then(|id| state.decor.get(id))
+            .is_some_and(|d| d.kind == Kind::Element && d.concept.is_some());
+        if state.anchored && element && state.lens.is_none() {
+            handle(connect_handle(&r));
+        }
     }
+    feedback(&state.feedback);
     NSGraphicsContext::restoreGraphicsState_class();
+}
+
+/// A drafted shape: washed and outlined with a dashed accent line.
+fn proposed(r: &Rect) {
+    let outline = rounded(
+        rect(r.x - 2.0, r.y - 2.0, r.w + 4.0, r.h + 4.0),
+        RADIUS + 2.0,
+    );
+    nsa(theme::WHITE, 0.3).setFill();
+    outline.fill();
+    outline.setLineWidth(1.6);
+    let dash: [f64; 2] = [5.0, 3.0];
+    unsafe { outline.setLineDash_count_phase(dash.as_ptr(), 2, 0.0) };
+    ns(theme::ACCENT).setStroke();
+    outline.stroke();
+}
+
+/// The connect handle: a small accent disc with an arrow.
+fn handle(c: Point) {
+    let disc = NSBezierPath::bezierPathWithOvalInRect(rect(c.x - 8.0, c.y - 8.0, 16.0, 16.0));
+    ns(theme::ACCENT).setFill();
+    disc.fill();
+    let arrow = NSBezierPath::bezierPath();
+    arrow.moveToPoint(p(c.x - 4.0, c.y));
+    arrow.lineToPoint(p(c.x + 4.0, c.y));
+    arrow.moveToPoint(p(c.x + 1.0, c.y - 3.0));
+    arrow.lineToPoint(p(c.x + 4.0, c.y));
+    arrow.lineToPoint(p(c.x + 1.0, c.y + 3.0));
+    arrow.setLineWidth(1.6);
+    arrow.setLineCapStyle(NSLineCapStyle::Round);
+    arrow.setLineJoinStyle(NSLineJoinStyle::Round);
+    ns(theme::WHITE).setStroke();
+    arrow.stroke();
+}
+
+fn feedback(f: &Feedback) {
+    let dash: [f64; 2] = [4.0, 3.0];
+    match f {
+        Feedback::None => {}
+        Feedback::Outlines(rects) => {
+            for r in rects {
+                let o = rounded(rect(r.x, r.y, r.w, r.h), RADIUS);
+                nsa(theme::ACCENT, 0.08).setFill();
+                o.fill();
+                o.setLineWidth(1.5);
+                unsafe { o.setLineDash_count_phase(dash.as_ptr(), 2, 0.0) };
+                ns(theme::ACCENT).setStroke();
+                o.stroke();
+            }
+        }
+        Feedback::Rubber { from, to, target } => {
+            if let Some(t) = target {
+                let o = rounded(
+                    rect(t.x - 3.0, t.y - 3.0, t.w + 6.0, t.h + 6.0),
+                    RADIUS + 3.0,
+                );
+                o.setLineWidth(2.0);
+                ns(theme::ACCENT).setStroke();
+                o.stroke();
+            }
+            let l = NSBezierPath::bezierPath();
+            l.moveToPoint(pt(*from));
+            l.lineToPoint(pt(*to));
+            l.setLineWidth(1.8);
+            unsafe { l.setLineDash_count_phase(dash.as_ptr(), 2, 0.0) };
+            ns(theme::ACCENT).setStroke();
+            l.stroke();
+            NSBezierPath::bezierPathWithOvalInRect(rect(to.x - 3.5, to.y - 3.5, 7.0, 7.0)).fill();
+        }
+    }
 }
 
 fn lens_under(lens: &LensOverlay) {

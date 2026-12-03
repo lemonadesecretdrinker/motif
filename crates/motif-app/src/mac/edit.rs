@@ -1,0 +1,1418 @@
+//! Editing in Model mode: adding typed elements, moving, resizing,
+//! connecting with relationships ArchiMate allows, renaming, removing,
+//! undo, saving, and reviewing a drafted change.
+//!
+//! Every change is built by `motif-edit` (or `motif-draft`) and applied as
+//! one undo step through the open [`Document`].
+
+use super::canvas::{self, Feedback, Kind};
+use super::draw::{self, fill_with_shadow, rect, rounded, Style, Weight};
+use super::theme::{self, ns};
+use super::{actor, Delegate};
+use motif_ai::{SecretRef, SecretStore};
+use motif_draft::Draft;
+use motif_edit::view::{self as edit_view, Point as ViewPoint};
+use motif_edit::{palette, Document, Origin};
+use motif_meta::TypeRef;
+use motif_model::{Command, ObjectId};
+use motif_render::{Item, Point, Rect};
+use objc2::rc::Retained;
+use objc2::runtime::AnyObject;
+use objc2::{msg_send, sel, DefinedClass, MainThreadOnly};
+use objc2_app_kit::{
+    NSAlert, NSAlertFirstButtonReturn, NSEventModifierFlags, NSMenu, NSMenuItem, NSModalResponseOK,
+    NSSavePanel, NSTextAlignment, NSTextField, NSView,
+};
+use objc2_foundation::{ns_string, NSPoint, NSRect, NSString};
+use std::path::PathBuf;
+use std::sync::mpsc::{channel, Receiver, TryRecvError};
+
+/// Height of the draft review bar.
+pub const BAR_H: f64 = 60.0;
+/// Most width the bar takes.
+pub const BAR_W: f64 = 760.0;
+
+/// A press on a shape becomes a move once dragged this far.
+const SLOP: f64 = 3.0;
+/// Positions snap to this grid.
+const SNAP: f64 = 10.0;
+
+#[derive(Default)]
+pub struct EditState {
+    /// The next click on the view places an element of this type.
+    pub placing: Option<TypeRef>,
+    pub gesture: Option<Gesture>,
+    /// Element types behind the add menu's items, by tag.
+    pub types: Vec<TypeRef>,
+    /// Relationship types behind the connect menu's items, by tag.
+    pub legal: Vec<TypeRef>,
+    /// The two shapes the connect menu is for.
+    pub connect: Option<(ObjectId, ObjectId)>,
+    /// Where the context menu was opened, in view coordinates.
+    pub menu_at: Option<Point>,
+    /// The element being renamed in place, and its field.
+    pub rename: Option<(ObjectId, Retained<NSTextField>)>,
+    /// A drafted change on the view, waiting for Keep or Discard.
+    pub review: bool,
+    /// A draft request running in the background.
+    pub job: Option<Receiver<Outcome>>,
+    /// The last thing described, to start from next time.
+    pub last_request: String,
+}
+
+impl EditState {
+    pub fn reset(&mut self) {
+        if let Some((_, field)) = self.rename.take() {
+            field.removeFromSuperview();
+        }
+        let last = std::mem::take(&mut self.last_request);
+        *self = EditState {
+            last_request: last,
+            ..EditState::default()
+        };
+    }
+}
+
+#[derive(Clone, Debug)]
+pub enum Gesture {
+    /// Pressed on a shape; becomes a move if dragged.
+    Press {
+        shape: ObjectId,
+        from: Point,
+    },
+    Move {
+        shape: ObjectId,
+        from: Point,
+        to: Point,
+    },
+    Resize {
+        shape: ObjectId,
+        rect: Rect,
+        to: Point,
+    },
+    Connect {
+        shape: ObjectId,
+        from: Point,
+    },
+}
+
+/// How a draft request ended.
+pub enum Outcome {
+    Draft(Draft),
+    /// The model asked a question instead of drafting.
+    Question(String),
+    Failed(String),
+}
+
+// ---------------------------------------------------------------------------
+// The draft review bar
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BarKey {
+    Keep,
+    Discard,
+    Cancel,
+    Answer,
+    Close,
+}
+
+#[derive(Default)]
+pub struct BarState {
+    pub title: String,
+    pub detail: String,
+    pub buttons: Vec<(String, BarKey)>,
+    /// Where the buttons were drawn.
+    pub hits: Vec<(NSRect, BarKey)>,
+}
+
+pub fn paint_bar(state: &mut BarState, bounds: NSRect) {
+    let (w, h) = (bounds.size.width, bounds.size.height);
+    let card = rounded(rect(6.0, 4.0, w - 12.0, h - 10.0), 12.0);
+    fill_with_shadow(&card, theme::WHITE, 0.16, 10.0, 2.0);
+    ns(theme::HAIRLINE).setStroke();
+    card.setLineWidth(1.0);
+    card.stroke();
+    draw::text(
+        "\u{2726}",
+        rect(18.0, 15.0, 20.0, 22.0),
+        Style::new(17.0, Weight::Regular, theme::ACCENT),
+    );
+
+    state.hits.clear();
+    let bst = Style::new(12.5, Weight::Semibold, theme::WHITE).aligned(NSTextAlignment::Center);
+    let mut right = w - 20.0;
+    for (i, (label, key)) in state.buttons.iter().enumerate().rev() {
+        let primary = i == state.buttons.len() - 1;
+        let bw = draw::width_of(label, bst) + 28.0;
+        let r = rect(right - bw, (h - 6.0) / 2.0 - 13.0, bw, 26.0);
+        let pill = rounded(r, 13.0);
+        if primary {
+            ns(theme::ACCENT).setFill();
+            pill.fill();
+        } else {
+            ns(theme::WHITE).setFill();
+            pill.fill();
+            ns(theme::HAIRLINE).setStroke();
+            pill.stroke();
+        }
+        let ink = if primary { theme::WHITE } else { theme::INK };
+        draw::text(
+            label,
+            rect(r.origin.x, r.origin.y + 5.0, bw, 16.0),
+            Style::new(12.5, Weight::Semibold, ink).aligned(NSTextAlignment::Center),
+        );
+        state.hits.push((r, *key));
+        right -= bw + 8.0;
+    }
+    let text_w = (right - 48.0).max(80.0);
+    draw::text(
+        &state.title,
+        rect(44.0, 12.0, text_w, 17.0),
+        Style::new(13.0, Weight::Semibold, theme::INK),
+    );
+    draw::text(
+        &state.detail,
+        rect(44.0, 30.0, text_w, 16.0),
+        Style::new(11.5, Weight::Regular, theme::INK2),
+    );
+}
+
+pub fn bar_hit(state: &BarState, at: NSPoint) -> Option<BarKey> {
+    state
+        .hits
+        .iter()
+        .find(|(r, _)| {
+            at.x >= r.origin.x
+                && at.x <= r.origin.x + r.size.width
+                && at.y >= r.origin.y
+                && at.y <= r.origin.y + r.size.height
+        })
+        .map(|(_, k)| *k)
+}
+
+// ---------------------------------------------------------------------------
+// The API key
+
+/// Looks keys up in the macOS keychain (with the `security` tool), then
+/// falls back to environment variables such as `ANTHROPIC_API_KEY`.
+pub struct KeychainSecrets;
+
+impl SecretStore for KeychainSecrets {
+    fn resolve(&self, secret: &SecretRef) -> Result<Option<String>, String> {
+        if let SecretRef::Keychain { service, account } = secret {
+            let out = std::process::Command::new("/usr/bin/security")
+                .args(["find-generic-password", "-s", service, "-a", account, "-w"])
+                .output();
+            if let Ok(out) = out {
+                let key = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                if out.status.success() && !key.is_empty() {
+                    return Ok(Some(key));
+                }
+            }
+        }
+        motif_ai::EnvSecrets.resolve(secret)
+    }
+}
+
+fn snap(v: f64) -> f64 {
+    (v / SNAP).round() * SNAP
+}
+
+fn dist(a: Point, b: Point) -> f64 {
+    ((a.x - b.x).powi(2) + (a.y - b.y).powi(2)).sqrt()
+}
+
+fn shifted(r: &Rect, dx: f64, dy: f64) -> Rect {
+    Rect {
+        x: r.x + dx,
+        y: r.y + dy,
+        ..*r
+    }
+}
+
+fn resized(r: &Rect, to: Point) -> Rect {
+    Rect {
+        w: snap((to.x - r.x).max(40.0)),
+        h: snap((to.y - r.y).max(30.0)),
+        ..*r
+    }
+}
+
+impl Delegate {
+    fn current_view(&self) -> Option<ObjectId> {
+        let ivars = self.ivars();
+        ivars
+            .current
+            .get()
+            .and_then(|i| ivars.views.borrow().get(i).cloned())
+    }
+
+    /// The selected shape or line on the canvas.
+    fn selected_item(&self) -> Option<ObjectId> {
+        self.ivars().canvas.borrow().selected.clone()
+    }
+
+    /// The topmost shape under a point that shows a model element.
+    fn element_box_at(&self, q: Point) -> Option<(ObjectId, Rect)> {
+        let c = self.ivars().canvas.borrow();
+        let scene = c.scene.as_ref()?;
+        scene.items.iter().rev().find_map(|i| match i {
+            Item::Box { id, rect: r, .. }
+                if q.x >= r.x && q.x <= r.x + r.w && q.y >= r.y && q.y <= r.y + r.h =>
+            {
+                let d = c.decor.get(id)?;
+                (d.concept.is_some() && d.view_ref.is_none()).then(|| (id.clone(), *r))
+            }
+            _ => None,
+        })
+    }
+
+    /// A group (or grouping) under a point, to nest a new element in.
+    fn container_at(&self, q: Point) -> Option<ObjectId> {
+        let c = self.ivars().canvas.borrow();
+        let scene = c.scene.as_ref()?;
+        scene.items.iter().rev().find_map(|i| match i {
+            Item::Box { id, rect: r, .. }
+                if q.x >= r.x && q.x <= r.x + r.w && q.y >= r.y && q.y <= r.y + r.h =>
+            {
+                let d = c.decor.get(id)?;
+                (d.kind == Kind::Group || d.icon == "Grouping").then(|| id.clone())
+            }
+            _ => None,
+        })
+    }
+
+    /// Apply one edit as an undo step and show the result. A draft under
+    /// review is kept once something else is edited.
+    pub(super) fn apply_edit(&self, commands: Vec<Command>, select: Option<ObjectId>) -> bool {
+        if commands.is_empty() {
+            return false;
+        }
+        self.settle_review(true);
+        let result = {
+            let mut doc = self.ivars().doc.borrow_mut();
+            let Some(doc) = doc.as_mut() else {
+                return false;
+            };
+            doc.apply(&actor(), commands)
+        };
+        match result {
+            Ok(()) => {
+                self.after_edit(select);
+                true
+            }
+            Err(e) => {
+                self.alert("That change could not be made", &e.to_string());
+                false
+            }
+        }
+    }
+
+    /// Redraw everything an edit may have changed, selecting `select` (or
+    /// keeping the selection if it is still on the view).
+    pub(super) fn after_edit(&self, select: Option<ObjectId>) {
+        let ivars = self.ivars();
+        let keep = select.or_else(|| self.selected_item());
+        self.sync_views();
+        self.show_location();
+        match ivars.current.get() {
+            Some(i) => {
+                self.render_view(i);
+            }
+            None => {
+                let first = (!ivars.views.borrow().is_empty()).then_some(0);
+                if let Some(i) = first {
+                    self.show_view(i);
+                    return;
+                }
+                ivars.canvas.borrow_mut().scene = None;
+            }
+        }
+        let still = keep.filter(|id| {
+            ivars.canvas.borrow().decor.contains_key(id) || ivars.lines.borrow().contains_key(id)
+        });
+        self.clicked(still, 1);
+    }
+
+    /// A press on the canvas in Model mode.
+    pub(super) fn edit_press(&self, at: NSPoint, clicks: isize) {
+        let ivars = self.ivars();
+        self.finish_rename(true);
+        if let Some(ui) = ivars.ui.borrow().as_ref() {
+            ui.window.makeFirstResponder(Some(&ui.canvas));
+        }
+        let q = ivars.canvas.borrow().to_scene(at);
+        let placing = ivars.edit.borrow_mut().placing.take();
+        if let Some(ty) = placing {
+            ivars.status.borrow_mut().hint = None;
+            self.place(&ty, q);
+            return;
+        }
+        // The selection's handles.
+        if let Some(sel) = self.selected_item() {
+            let (r, element) = {
+                let c = ivars.canvas.borrow();
+                let element = c
+                    .decor
+                    .get(&sel)
+                    .is_some_and(|d| d.kind == Kind::Element && d.concept.is_some());
+                (c.rect_of(&sel), element)
+            };
+            if let Some(r) = r {
+                if element && dist(q, canvas::connect_handle(&r)) <= 10.0 {
+                    let from = Point {
+                        x: r.x + r.w / 2.0,
+                        y: r.y + r.h / 2.0,
+                    };
+                    ivars.edit.borrow_mut().gesture = Some(Gesture::Connect { shape: sel, from });
+                    return;
+                }
+                if dist(q, canvas::resize_handle(&r)) <= 7.0 {
+                    ivars.edit.borrow_mut().gesture = Some(Gesture::Resize {
+                        shape: sel,
+                        rect: r,
+                        to: q,
+                    });
+                    return;
+                }
+            }
+        }
+        let hit = ivars.canvas.borrow().hit(at);
+        self.clicked(hit.clone(), clicks);
+        let Some(hit) = hit else { return };
+        let (is_box, renamable) = {
+            let c = ivars.canvas.borrow();
+            match c.decor.get(&hit) {
+                Some(d) => (true, d.concept.is_some() && d.view_ref.is_none()),
+                None => (c.rect_of(&hit).is_some(), false),
+            }
+        };
+        if clicks >= 2 {
+            if renamable {
+                self.start_rename(&hit);
+            }
+            return;
+        }
+        if is_box {
+            ivars.edit.borrow_mut().gesture = Some(Gesture::Press {
+                shape: hit,
+                from: q,
+            });
+        }
+    }
+
+    /// The mouse dragged to `at` on the canvas.
+    pub(super) fn edit_move(&self, at: NSPoint) {
+        let ivars = self.ivars();
+        if ivars.lens.borrow().is_some() {
+            return;
+        }
+        let q = ivars.canvas.borrow().to_scene(at);
+        let gesture = ivars.edit.borrow().gesture.clone();
+        let Some(gesture) = gesture else { return };
+        let (next, feedback) = match gesture {
+            Gesture::Press { shape, from } => {
+                if dist(q, from) < SLOP {
+                    return;
+                }
+                let r = ivars.canvas.borrow().rect_of(&shape);
+                let fb =
+                    r.map(|r| Feedback::Outlines(vec![shifted(&r, q.x - from.x, q.y - from.y)]));
+                (Gesture::Move { shape, from, to: q }, fb)
+            }
+            Gesture::Move { shape, from, .. } => {
+                let r = ivars.canvas.borrow().rect_of(&shape);
+                let (dx, dy) = (snap(q.x - from.x), snap(q.y - from.y));
+                let fb = r.map(|r| Feedback::Outlines(vec![shifted(&r, dx, dy)]));
+                (Gesture::Move { shape, from, to: q }, fb)
+            }
+            Gesture::Resize { shape, rect: r, .. } => (
+                Gesture::Resize {
+                    shape,
+                    rect: r,
+                    to: q,
+                },
+                Some(Feedback::Outlines(vec![resized(&r, q)])),
+            ),
+            Gesture::Connect { shape, from, .. } => {
+                let target = self
+                    .element_box_at(q)
+                    .filter(|(id, _)| *id != shape)
+                    .map(|(_, r)| r);
+                (
+                    Gesture::Connect { shape, from },
+                    Some(Feedback::Rubber {
+                        from,
+                        to: q,
+                        target,
+                    }),
+                )
+            }
+        };
+        ivars.edit.borrow_mut().gesture = Some(next);
+        ivars.canvas.borrow_mut().feedback = feedback.unwrap_or_default();
+        if let Some(ui) = ivars.ui.borrow().as_ref() {
+            ui.canvas.redraw();
+        }
+    }
+
+    /// The mouse was released at `at` on the canvas.
+    pub(super) fn edit_release(&self, at: NSPoint) {
+        let ivars = self.ivars();
+        let gesture = ivars.edit.borrow_mut().gesture.take();
+        ivars.canvas.borrow_mut().feedback = Feedback::None;
+        let Some(gesture) = gesture else { return };
+        let Some(view) = self.current_view() else {
+            return;
+        };
+        let q = ivars.canvas.borrow().to_scene(at);
+        let a = actor();
+        let built = {
+            let doc = ivars.doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let model = doc.model();
+            match &gesture {
+                Gesture::Press { .. } => None,
+                Gesture::Move { shape, from, to } => {
+                    let (dx, dy) = (snap(to.x - from.x), snap(to.y - from.y));
+                    (dx != 0.0 || dy != 0.0).then(|| {
+                        edit_view::move_shapes(
+                            model,
+                            &a,
+                            &view,
+                            std::slice::from_ref(shape),
+                            dx,
+                            dy,
+                        )
+                    })
+                }
+                Gesture::Resize { shape, rect: r, to } => {
+                    let n = resized(r, *to);
+                    Some(edit_view::set_bounds(
+                        model,
+                        &a,
+                        &view,
+                        shape,
+                        ViewPoint { x: r.x, y: r.y },
+                        n.w,
+                        n.h,
+                    ))
+                }
+                Gesture::Connect { .. } => None,
+            }
+        };
+        if let Gesture::Connect { shape, .. } = gesture {
+            if let Some(ui) = ivars.ui.borrow().as_ref() {
+                ui.canvas.redraw();
+            }
+            let target = self.element_box_at(q).filter(|(id, _)| *id != shape);
+            match target {
+                Some((t, _)) => self.offer_relationships(&view, &shape, &t, at),
+                None => {
+                    // Released on empty space or itself: nothing to connect.
+                }
+            }
+            return;
+        }
+        match built {
+            Some(Ok(cmds)) => {
+                self.apply_edit(cmds, None);
+            }
+            Some(Err(e)) => self.alert("That change could not be made", &e.to_string()),
+            None => {
+                if let Some(ui) = ivars.ui.borrow().as_ref() {
+                    ui.canvas.redraw();
+                }
+            }
+        }
+    }
+
+    pub(super) fn cancel_gesture(&self) {
+        let ivars = self.ivars();
+        {
+            let mut e = ivars.edit.borrow_mut();
+            e.gesture = None;
+            e.placing = None;
+        }
+        ivars.status.borrow_mut().hint = None;
+        ivars.canvas.borrow_mut().feedback = Feedback::None;
+        if let Some(ui) = ivars.ui.borrow().as_ref() {
+            ui.canvas.redraw();
+            ui.status.redraw();
+        }
+    }
+
+    /// Pop up the relationship types ArchiMate allows between two shapes.
+    fn offer_relationships(&self, view: &ObjectId, s: &ObjectId, t: &ObjectId, at: NSPoint) {
+        let ivars = self.ivars();
+        let a = actor();
+        let (legal, names) = {
+            let doc = ivars.doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let model = doc.model();
+            let legal = edit_view::legal_between_shapes(model, &a, view, s, t).unwrap_or_default();
+            let name = |shape: &ObjectId| {
+                let c = ivars.canvas.borrow();
+                c.decor
+                    .get(shape)
+                    .and_then(|d| d.concept.as_ref())
+                    .and_then(|id| model.get(&a, id).ok())
+                    .map(|c| (c.name.clone(), theme::type_label(c.ty.local_name())))
+                    .unwrap_or_default()
+            };
+            (legal, (name(s), name(t)))
+        };
+        if legal.is_empty() {
+            self.alert(
+                "ArchiMate allows no relationship here",
+                &format!(
+                    "Nothing can go from {} ({}) to {} ({}).",
+                    (names.0).0,
+                    (names.0).1,
+                    (names.1).0,
+                    (names.1).1
+                ),
+            );
+            return;
+        }
+        let mtm = self.mtm();
+        let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Relationship"));
+        menu.setAutoenablesItems(false);
+        let title = format!("{} \u{2192} {}", (names.0).0, (names.1).0);
+        let head = NSMenuItem::new(mtm);
+        head.setTitle(&NSString::from_str(&title));
+        head.setEnabled(false);
+        menu.addItem(&head);
+        for (i, ty) in legal.iter().enumerate() {
+            let item = self.menu_item(&theme::relation_label(ty.local_name()), sel!(connectWith:));
+            item.setTag(i as isize);
+            menu.addItem(&item);
+        }
+        {
+            let mut e = ivars.edit.borrow_mut();
+            e.legal = legal;
+            e.connect = Some((s.clone(), t.clone()));
+        }
+        if let Some(ui) = ivars.ui.borrow().as_ref() {
+            menu.popUpMenuPositioningItem_atLocation_inView(None, at, Some(&ui.canvas));
+        }
+    }
+
+    /// The connect menu's choice.
+    pub(super) fn connect_with(&self, tag: isize) {
+        let ivars = self.ivars();
+        let (pair, ty) = {
+            let mut e = ivars.edit.borrow_mut();
+            (e.connect.take(), e.legal.get(tag as usize).cloned())
+        };
+        let (Some((s, t)), Some(ty), Some(view)) = (pair, ty, self.current_view()) else {
+            return;
+        };
+        let made = {
+            let doc = ivars.doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            edit_view::connect(doc.model(), &actor(), &view, &s, &t, &ty)
+        };
+        match made {
+            Ok(c) => {
+                self.apply_edit(c.commands, Some(c.line));
+            }
+            Err(e) => self.alert("That relationship could not be drawn", &e.to_string()),
+        }
+    }
+
+    /// Place a new element of type `ty` centred on `q`.
+    fn place(&self, ty: &TypeRef, q: Point) {
+        let Some(view) = self.current_view() else {
+            return;
+        };
+        let (w, h) = edit_view::DEFAULT_SIZE;
+        let at = ViewPoint {
+            x: snap(q.x - w as f64 / 2.0),
+            y: snap(q.y - h as f64 / 2.0),
+        };
+        let parent = self.container_at(q);
+        let name = theme::type_label(ty.local_name());
+        let made = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            edit_view::add_element(doc.model(), &actor(), &view, ty, &name, at, parent.as_ref())
+        };
+        match made {
+            Ok(placed) => {
+                let shape = placed.shape.clone();
+                if self.apply_edit(placed.commands, Some(shape.clone())) {
+                    self.start_rename(&shape);
+                }
+            }
+            Err(e) => self.alert("That element could not be added", &e.to_string()),
+        }
+    }
+
+    /// The add menu's choice: place at the context menu's point, or wait
+    /// for a click on the view.
+    pub(super) fn add_type(&self, tag: isize) {
+        let ivars = self.ivars();
+        let (ty, at) = {
+            let mut e = ivars.edit.borrow_mut();
+            (e.types.get(tag as usize).cloned(), e.menu_at.take())
+        };
+        let Some(ty) = ty else { return };
+        if self.current_view().is_none() || ivars.lens.borrow().is_some() {
+            return;
+        }
+        match at {
+            Some(q) => self.place(&ty, q),
+            None => {
+                ivars.status.borrow_mut().hint = Some(format!(
+                    "Click on the view to place a {}. Esc cancels.",
+                    theme::type_label(ty.local_name())
+                ));
+                ivars.edit.borrow_mut().placing = Some(ty);
+                if let Some(ui) = ivars.ui.borrow().as_ref() {
+                    ui.status.redraw();
+                    ui.window.makeFirstResponder(Some(&ui.canvas));
+                }
+            }
+        }
+    }
+
+    fn menu_item(&self, title: &str, action: objc2::runtime::Sel) -> Retained<NSMenuItem> {
+        let item = unsafe {
+            NSMenuItem::initWithTitle_action_keyEquivalent(
+                NSMenuItem::alloc(self.mtm()),
+                &NSString::from_str(title),
+                Some(action),
+                ns_string!(""),
+            )
+        };
+        unsafe { item.setTarget(Some(self)) };
+        item
+    }
+
+    /// Every element type, one submenu per ArchiMate layer.
+    pub(super) fn types_menu(&self) -> Retained<NSMenu> {
+        let mtm = self.mtm();
+        let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Add Element"));
+        let groups = {
+            let doc = self.ivars().doc.borrow();
+            match doc.as_ref() {
+                Some(d) => palette::element_types(d.model().registry()),
+                None => palette::element_types(&motif_archimate::registry()),
+            }
+        };
+        let mut types = vec![];
+        for g in groups {
+            let sub = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(g.name));
+            for ty in g.types {
+                let item =
+                    self.menu_item(&theme::type_label(ty.local_name()), sel!(addElementType:));
+                item.setTag(types.len() as isize);
+                sub.addItem(&item);
+                types.push(ty);
+            }
+            let holder = NSMenuItem::new(mtm);
+            holder.setTitle(&NSString::from_str(g.name));
+            holder.setSubmenu(Some(&sub));
+            menu.addItem(&holder);
+        }
+        self.ivars().edit.borrow_mut().types = types;
+        menu
+    }
+
+    /// The toolbar's add button.
+    pub(super) fn show_add_menu(&self, sender: &NSView) {
+        if self.ivars().lens.borrow().is_some() || self.current_view().is_none() {
+            return;
+        }
+        self.ivars().edit.borrow_mut().menu_at = None;
+        let menu = self.types_menu();
+        let at = NSPoint::new(0.0, sender.bounds().size.height + 4.0);
+        menu.popUpMenuPositioningItem_atLocation_inView(None, at, Some(sender));
+    }
+
+    /// The canvas's right-click menu.
+    pub(super) fn context_menu(&self, at: NSPoint) -> Option<Retained<NSMenu>> {
+        let ivars = self.ivars();
+        if ivars.lens.borrow().is_some() || self.current_view().is_none() {
+            return None;
+        }
+        self.finish_rename(true);
+        let q = ivars.canvas.borrow().to_scene(at);
+        let hit = ivars.canvas.borrow().hit(at);
+        self.clicked(hit.clone(), 1);
+        let mtm = self.mtm();
+        let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Canvas"));
+        let concept = self.selected_concept();
+        if let Some(hit) = &hit {
+            let shape = ivars.canvas.borrow().decor.contains_key(hit);
+            if concept.is_some() && shape {
+                menu.addItem(&self.menu_item("Rename", sel!(renameSelected:)));
+            }
+            if concept.is_some() {
+                menu.addItem(&self.menu_item("Explore in Lens", sel!(lensSelected:)));
+            }
+            menu.addItem(&NSMenuItem::separatorItem(mtm));
+            menu.addItem(&self.menu_item("Remove from View", sel!(deleteFromView:)));
+            if concept.is_some() {
+                menu.addItem(&self.menu_item("Delete from Model", sel!(deleteFromModel:)));
+            }
+            menu.addItem(&NSMenuItem::separatorItem(mtm));
+        }
+        let add = NSMenuItem::new(mtm);
+        add.setTitle(ns_string!("Add Element Here"));
+        add.setSubmenu(Some(&self.types_menu()));
+        menu.addItem(&add);
+        menu.addItem(&self.menu_item("Describe a Change\u{2026}", sel!(describeChange:)));
+        ivars.edit.borrow_mut().menu_at = Some(q);
+        Some(menu)
+    }
+
+    /// Keys on the canvas.
+    pub(super) fn canvas_key(&self, code: u16, flags: NSEventModifierFlags) -> bool {
+        if self.ivars().lens.borrow().is_some() {
+            return false;
+        }
+        match code {
+            // Delete and forward delete.
+            51 | 117 => {
+                if flags.contains(NSEventModifierFlags::Command) {
+                    self.delete_from_model();
+                } else {
+                    self.remove_from_view();
+                }
+                true
+            }
+            // Escape.
+            53 => {
+                self.cancel_gesture();
+                true
+            }
+            // Return renames the selection.
+            36 => {
+                self.rename_selected();
+                true
+            }
+            _ => false,
+        }
+    }
+
+    pub(super) fn remove_from_view(&self) {
+        let (Some(item), Some(view)) = (self.selected_item(), self.current_view()) else {
+            return;
+        };
+        let built = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            edit_view::remove_from_view(doc.model(), &actor(), &view, &[item])
+        };
+        match built {
+            Ok(cmds) => {
+                self.apply_edit(cmds, None);
+            }
+            Err(e) => self.alert("That could not be removed", &e.to_string()),
+        }
+    }
+
+    pub(super) fn delete_from_model(&self) {
+        let Some(concept) = self.selected_concept() else {
+            return;
+        };
+        self.apply_edit(edit_view::delete_from_model(&[concept]), None);
+    }
+
+    // -----------------------------------------------------------------------
+    // Renaming in place
+
+    pub(super) fn rename_selected(&self) {
+        if let Some(sel) = self.selected_item() {
+            let ok = self
+                .ivars()
+                .canvas
+                .borrow()
+                .decor
+                .get(&sel)
+                .is_some_and(|d| d.concept.is_some() && d.view_ref.is_none());
+            if ok {
+                self.start_rename(&sel);
+            }
+        }
+    }
+
+    fn start_rename(&self, shape: &ObjectId) {
+        let ivars = self.ivars();
+        self.finish_rename(true);
+        let (r, origin, concept) = {
+            let c = ivars.canvas.borrow();
+            let Some(r) = c.rect_of(shape) else { return };
+            let Some(concept) = c.decor.get(shape).and_then(|d| d.concept.clone()) else {
+                return;
+            };
+            (r, c.to_view(Point { x: r.x, y: r.y }), concept)
+        };
+        let name = {
+            let doc = ivars.doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            match doc.model().get(&actor(), &concept) {
+                Ok(c) => c.name.clone(),
+                Err(_) => return,
+            }
+        };
+        let ui = ivars.ui.borrow();
+        let Some(ui) = ui.as_ref() else { return };
+        let mtm = self.mtm();
+        let w = r.w.max(140.0);
+        let frame = rect(
+            origin.x + (r.w - w) / 2.0,
+            origin.y + r.h / 2.0 - 12.0,
+            w,
+            24.0,
+        );
+        let field = NSTextField::initWithFrame(NSTextField::alloc(mtm), frame);
+        field.setStringValue(&NSString::from_str(&name));
+        field.setAlignment(NSTextAlignment::Center);
+        unsafe {
+            field.setTarget(Some(self));
+            field.setAction(Some(sel!(renameDone:)));
+        }
+        ui.canvas.addSubview(&field);
+        ui.window.makeFirstResponder(Some(&field));
+        // SAFETY: the field is in the window and the sender may be nil.
+        unsafe { field.selectText(None) };
+        ivars.edit.borrow_mut().rename = Some((concept, field));
+    }
+
+    /// End renaming, keeping the typed name if `commit`. Returns whether a
+    /// rename was open.
+    pub(super) fn finish_rename(&self, commit: bool) -> bool {
+        let ivars = self.ivars();
+        let Some((concept, field)) = ivars.edit.borrow_mut().rename.take() else {
+            return false;
+        };
+        let name = field.stringValue().to_string().trim().to_string();
+        field.removeFromSuperview();
+        if let Some(ui) = ivars.ui.borrow().as_ref() {
+            ui.window.makeFirstResponder(Some(&ui.canvas));
+        }
+        if !commit || name.is_empty() {
+            return true;
+        }
+        let unchanged = {
+            let doc = ivars.doc.borrow();
+            doc.as_ref()
+                .and_then(|d| d.model().get(&actor(), &concept).ok())
+                .map_or(true, |c| c.name == name)
+        };
+        if !unchanged {
+            self.apply_edit(vec![Command::Rename { id: concept, name }], None);
+        }
+        true
+    }
+
+    // -----------------------------------------------------------------------
+    // Undo, saving
+
+    pub(super) fn undo_edit(&self, redo: bool) {
+        self.finish_rename(false);
+        self.cancel_gesture();
+        let reviewing = self.ivars().edit.borrow().review;
+        if reviewing {
+            // Undo while reviewing discards the draft; redo keeps it first.
+            self.settle_review(redo);
+            if !redo {
+                self.after_edit(None);
+                return;
+            }
+        }
+        let result = {
+            let mut doc = self.ivars().doc.borrow_mut();
+            let Some(doc) = doc.as_mut() else { return };
+            if redo {
+                if !doc.can_redo() {
+                    return;
+                }
+                doc.redo(&actor())
+            } else {
+                if !doc.can_undo() {
+                    return;
+                }
+                doc.undo(&actor())
+            }
+        };
+        match result {
+            Ok(()) => self.after_edit(None),
+            Err(e) => self.alert("That could not be undone", &e.to_string()),
+        }
+    }
+
+    /// Save to the model's folder, or ask where for a new model or an Archi
+    /// file.
+    pub(super) fn save(&self) {
+        self.finish_rename(true);
+        let folder = self
+            .ivars()
+            .doc
+            .borrow()
+            .as_ref()
+            .map(|d| matches!(d.origin(), Origin::Folder(_)));
+        match folder {
+            Some(true) => {
+                let result = {
+                    let mut doc = self.ivars().doc.borrow_mut();
+                    let Some(doc) = doc.as_mut() else { return };
+                    doc.save(&actor())
+                };
+                match result {
+                    Ok(_) => self.show_location(),
+                    Err(e) => self.alert("The model could not be saved", &e.to_string()),
+                }
+                self.fit_panels();
+            }
+            Some(false) => self.save_as(),
+            None => {}
+        }
+    }
+
+    fn model_name(&self) -> String {
+        let s = self.ivars().sidebar.borrow().model.clone();
+        if s.is_empty() {
+            "Untitled".into()
+        } else {
+            s
+        }
+    }
+
+    fn ask_path(&self, message: &str, name: &str, prompt: &str) -> Option<PathBuf> {
+        let panel = NSSavePanel::savePanel(self.mtm());
+        panel.setMessage(Some(&NSString::from_str(message)));
+        panel.setNameFieldStringValue(&NSString::from_str(name));
+        panel.setPrompt(Some(&NSString::from_str(prompt)));
+        panel.setCanCreateDirectories(true);
+        if panel.runModal() != NSModalResponseOK {
+            return None;
+        }
+        panel
+            .URL()
+            .and_then(|u| u.path())
+            .map(|p| PathBuf::from(p.to_string()))
+    }
+
+    /// Save as a Motif model folder, which later saves go to.
+    pub(super) fn save_as(&self) {
+        self.finish_rename(true);
+        let Some(dir) = self.ask_path(
+            "Motif saves a model as a folder of small files that Git can track.",
+            &self.model_name(),
+            "Save",
+        ) else {
+            return;
+        };
+        let result = {
+            let mut doc = self.ivars().doc.borrow_mut();
+            let Some(doc) = doc.as_mut() else { return };
+            doc.save_as(&actor(), &dir)
+        };
+        match result {
+            Ok(()) => self.show_location(),
+            Err(e) => self.alert("The model could not be saved", &e.to_string()),
+        }
+        self.fit_panels();
+    }
+
+    /// Write an Archi `.archimate` file.
+    pub(super) fn export_archi(&self) {
+        self.finish_rename(true);
+        let name = format!("{}.archimate", self.model_name());
+        let Some(mut file) = self.ask_path(
+            "Write the model as an Archi file. Motif keeps saving to its own folder.",
+            &name,
+            "Export",
+        ) else {
+            return;
+        };
+        if file.extension().map_or(true, |e| e != "archimate") {
+            file.set_extension("archimate");
+        }
+        let result = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            doc.export_archi(&actor(), &file)
+        };
+        if let Err(e) = result {
+            self.alert("The Archi file could not be written", &e.to_string());
+        }
+    }
+
+    /// A new, empty model.
+    pub(super) fn new_document(&self) {
+        let registry = std::sync::Arc::new(motif_archimate::registry());
+        match Document::new(registry, &actor(), "Untitled") {
+            Ok(doc) => self.install(doc),
+            Err(e) => self.alert("A new model could not be made", &e.to_string()),
+        }
+    }
+
+    pub(super) fn alert(&self, title: &str, detail: &str) {
+        let alert = NSAlert::new(self.mtm());
+        alert.setMessageText(&NSString::from_str(title));
+        alert.setInformativeText(&NSString::from_str(detail));
+        alert.runModal();
+    }
+
+    // -----------------------------------------------------------------------
+    // Describing a change
+
+    /// Ask what to change, then draft it in the background.
+    pub(super) fn describe_change(&self) {
+        let ivars = self.ivars();
+        self.finish_rename(true);
+        if ivars.edit.borrow().job.is_some() || ivars.lens.borrow().is_some() {
+            return;
+        }
+        let Some(view) = self.current_view() else {
+            return;
+        };
+        let mtm = self.mtm();
+        let alert = NSAlert::new(mtm);
+        alert.setMessageText(ns_string!("Describe a change"));
+        alert.setInformativeText(ns_string!(
+            "Claude drafts typed ArchiMate elements and relationships for this view. You review the draft before anything is kept."
+        ));
+        alert.addButtonWithTitle(ns_string!("Draft"));
+        alert.addButtonWithTitle(ns_string!("Cancel"));
+        let field =
+            NSTextField::initWithFrame(NSTextField::alloc(mtm), rect(0.0, 0.0, 440.0, 66.0));
+        field.setPlaceholderString(Some(ns_string!(
+            "For example: add a claims triage service that the call centre uses"
+        )));
+        field.setStringValue(&NSString::from_str(&ivars.edit.borrow().last_request));
+        alert.setAccessoryView(Some(&field));
+        alert.window().setInitialFirstResponder(Some(&field));
+        if alert.runModal() != NSAlertFirstButtonReturn {
+            return;
+        }
+        let text = field.stringValue().to_string().trim().to_string();
+        if text.is_empty() {
+            return;
+        }
+        ivars.edit.borrow_mut().last_request = text.clone();
+        self.settle_review(true);
+
+        let config = motif_ai::AiConfig::default();
+        let Some(provider_cfg) = config.default_provider().cloned() else {
+            return;
+        };
+        let provider = match motif_ai::connect(&provider_cfg, &KeychainSecrets) {
+            Ok(p) => p,
+            Err(motif_ai::AiError::MissingKey { .. }) => {
+                self.alert(
+                    "Motif needs an Anthropic API key",
+                    "Add it to your keychain in Terminal with\n\nsecurity add-generic-password -s motif.ai -a claude -w YOUR_KEY\n\nor set ANTHROPIC_API_KEY before starting Motif. Then describe the change again.",
+                );
+                return;
+            }
+            Err(e) => {
+                self.alert("Could not reach the AI provider", &e.to_string());
+                return;
+            }
+        };
+        let prepared = {
+            let doc = ivars.doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            motif_draft::prepare(&provider_cfg, doc.model(), &actor(), &view, &text)
+        };
+        let drafter = match prepared {
+            Ok(d) => d,
+            Err(e) => {
+                self.alert("Could not draft that", &e.to_string());
+                return;
+            }
+        };
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let outcome = match drafter.run(provider.as_ref()) {
+                Ok(d) => Outcome::Draft(d),
+                Err(motif_draft::DraftError::Answered(q)) => Outcome::Question(q),
+                Err(e) => Outcome::Failed(e.to_string()),
+            };
+            let _ = tx.send(outcome);
+        });
+        ivars.edit.borrow_mut().job = Some(rx);
+        self.set_bar(
+            &format!("Drafting \u{201c}{}\u{201d}\u{2026}", short(&text, 90)),
+            "Claude is choosing typed elements and relationships. This can take a minute.",
+            vec![("Cancel".into(), BarKey::Cancel)],
+        );
+        self.schedule_poll();
+    }
+
+    fn schedule_poll(&self) {
+        let none: Option<&AnyObject> = None;
+        let delay: f64 = 0.3;
+        unsafe {
+            let _: () = msg_send![
+                self,
+                performSelector: sel!(draftPoll:),
+                withObject: none,
+                afterDelay: delay
+            ];
+        }
+    }
+
+    /// Hooks for checking editing without a person at the screen:
+    /// `MOTIF_ADD=<type>` places an element right of the view's content and
+    /// opens its name for editing; `MOTIF_DRAFT=<words>` drafts a change
+    /// (waiting for the answer) and shows it for review.
+    pub(super) fn scripted_edit(&self) {
+        if let Ok(ty) = std::env::var("MOTIF_ADD") {
+            let q = {
+                let c = self.ivars().canvas.borrow();
+                c.scene
+                    .as_ref()
+                    .map(|s| Point {
+                        x: s.bounds.x + s.bounds.w + 80.0,
+                        y: s.bounds.y + 60.0,
+                    })
+                    .unwrap_or(Point { x: 100.0, y: 100.0 })
+            };
+            self.place(&motif_archimate::t(&ty), q);
+            if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+                let c = self.ivars().canvas.borrow();
+                if let Some(id) = c.selected.as_ref().and_then(|s| c.rect_of(s)) {
+                    let o = c.to_view(Point { x: id.x, y: id.y });
+                    ui.canvas
+                        .scrollRectToVisible(rect(o.x - 300.0, o.y - 200.0, 700.0, 500.0));
+                }
+            }
+        }
+        if let Ok(text) = std::env::var("MOTIF_DRAFT") {
+            let Some(view) = self.current_view() else {
+                return;
+            };
+            let config = motif_ai::AiConfig::default();
+            let Some(cfg) = config.default_provider().cloned() else {
+                return;
+            };
+            let outcome = match motif_ai::connect(&cfg, &KeychainSecrets) {
+                Err(e) => Outcome::Failed(e.to_string()),
+                Ok(provider) => {
+                    let prepared = {
+                        let doc = self.ivars().doc.borrow();
+                        let Some(doc) = doc.as_ref() else { return };
+                        motif_draft::prepare(&cfg, doc.model(), &actor(), &view, &text)
+                    };
+                    match prepared.and_then(|d| d.run(provider.as_ref())) {
+                        Ok(d) => Outcome::Draft(d),
+                        Err(motif_draft::DraftError::Answered(q)) => Outcome::Question(q),
+                        Err(e) => Outcome::Failed(e.to_string()),
+                    }
+                }
+            };
+            match &outcome {
+                Outcome::Draft(d) => eprintln!(
+                    "Motif: drafted {} elements, {} relationships; left out: {:?}",
+                    d.elements.len(),
+                    d.relationships.len(),
+                    d.dropped
+                ),
+                Outcome::Question(q) => eprintln!("Motif: the model asked: {q}"),
+                Outcome::Failed(e) => eprintln!("Motif: draft failed: {e}"),
+            }
+            let (tx, rx) = channel();
+            let _ = tx.send(outcome);
+            self.ivars().edit.borrow_mut().job = Some(rx);
+            self.draft_poll();
+        }
+    }
+
+    /// Check on the running draft.
+    pub(super) fn draft_poll(&self) {
+        let ivars = self.ivars();
+        let got = {
+            let e = ivars.edit.borrow();
+            match e.job.as_ref() {
+                None => return,
+                Some(rx) => rx.try_recv(),
+            }
+        };
+        let outcome = match got {
+            Err(TryRecvError::Empty) => {
+                self.schedule_poll();
+                return;
+            }
+            Err(TryRecvError::Disconnected) => Outcome::Failed("the request stopped".into()),
+            Ok(o) => o,
+        };
+        ivars.edit.borrow_mut().job = None;
+        match outcome {
+            Outcome::Draft(d) => self.review_draft(d),
+            Outcome::Question(q) => self.set_bar(
+                "Claude asks:",
+                &q,
+                vec![
+                    ("Close".into(), BarKey::Close),
+                    ("Answer\u{2026}".into(), BarKey::Answer),
+                ],
+            ),
+            Outcome::Failed(e) => self.set_bar(
+                "Could not draft that change",
+                &e,
+                vec![("Close".into(), BarKey::Close)],
+            ),
+        }
+    }
+
+    /// Put a draft on the view, marked as proposed, for Keep or Discard.
+    fn review_draft(&self, d: Draft) {
+        let ivars = self.ivars();
+        let Some(view) = self.current_view() else {
+            return;
+        };
+        let built = {
+            let doc = ivars.doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            motif_draft::preview(doc.model(), &actor(), &view, &d)
+        };
+        let preview = match built {
+            Ok(p) => p,
+            Err(e) => {
+                self.set_bar(
+                    "Could not place the draft",
+                    &e.to_string(),
+                    vec![("Close".into(), BarKey::Close)],
+                );
+                return;
+            }
+        };
+        let ghost: Vec<ObjectId> = preview
+            .shapes
+            .iter()
+            .chain(&preview.lines)
+            .cloned()
+            .collect();
+        let first = preview.shapes.first().cloned();
+        if !self.apply_edit(preview.commands, None) {
+            self.show_draft_bar(false);
+            return;
+        }
+        ivars.edit.borrow_mut().review = true;
+        ivars.canvas.borrow_mut().ghost = ghost.into_iter().collect();
+        let mut detail = format!(
+            "{} new element{}, {} relationship{}",
+            d.elements.len(),
+            if d.elements.len() == 1 { "" } else { "s" },
+            d.relationships.len(),
+            if d.relationships.len() == 1 { "" } else { "s" },
+        );
+        if !d.reused.is_empty() {
+            detail.push_str(&format!(", {} reused", d.reused.len()));
+        }
+        if !d.dropped.is_empty() {
+            detail.push_str(&format!(
+                ". Left out as not valid ArchiMate: {}",
+                d.dropped.join("; ")
+            ));
+        }
+        let title = if d.summary.is_empty() {
+            "Drafted change".to_string()
+        } else {
+            d.summary.clone()
+        };
+        self.set_bar(
+            &title,
+            &detail,
+            vec![
+                ("Discard".into(), BarKey::Discard),
+                ("Keep".into(), BarKey::Keep),
+            ],
+        );
+        // Bring the draft into sight.
+        if let (Some(first), Some(ui)) = (first, ivars.ui.borrow().as_ref()) {
+            let c = ivars.canvas.borrow();
+            if let Some(r) = c.rect_of(&first) {
+                let o = c.to_view(Point { x: r.x, y: r.y });
+                ui.canvas.scrollRectToVisible(rect(
+                    o.x - 60.0,
+                    o.y - 60.0,
+                    r.w + 400.0,
+                    r.h + 240.0,
+                ));
+            }
+            ui.canvas.redraw();
+        }
+    }
+
+    /// End a review: keep the draft (it is already applied) or undo it.
+    fn settle_review(&self, keep: bool) {
+        let ivars = self.ivars();
+        let reviewing = std::mem::take(&mut ivars.edit.borrow_mut().review);
+        if !reviewing {
+            return;
+        }
+        ivars.canvas.borrow_mut().ghost.clear();
+        self.show_draft_bar(false);
+        if !keep {
+            let undone = {
+                let mut doc = ivars.doc.borrow_mut();
+                doc.as_mut().map(|d| d.undo(&actor()))
+            };
+            if let Some(Err(e)) = undone {
+                self.alert("The draft could not be discarded", &e.to_string());
+            }
+        }
+    }
+
+    pub(super) fn bar_key(&self, key: BarKey) {
+        match key {
+            BarKey::Keep => {
+                self.settle_review(true);
+                if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+                    ui.canvas.redraw();
+                }
+            }
+            BarKey::Discard => {
+                self.settle_review(false);
+                self.after_edit(None);
+            }
+            BarKey::Cancel => {
+                self.ivars().edit.borrow_mut().job = None;
+                self.show_draft_bar(false);
+            }
+            BarKey::Close => self.show_draft_bar(false),
+            BarKey::Answer => {
+                self.show_draft_bar(false);
+                let mut e = self.ivars().edit.borrow_mut();
+                e.last_request.push_str("\n\n");
+                drop(e);
+                self.describe_change();
+            }
+        }
+    }
+
+    fn set_bar(&self, title: &str, detail: &str, buttons: Vec<(String, BarKey)>) {
+        {
+            let mut b = self.ivars().bar.borrow_mut();
+            b.title = title.to_string();
+            b.detail = detail.to_string();
+            b.buttons = buttons;
+        }
+        self.show_draft_bar(true);
+    }
+
+    pub(super) fn show_draft_bar(&self, show: bool) {
+        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+            ui.draft_bar.setHidden(!show);
+            ui.draft_bar.redraw();
+        }
+    }
+}
+
+fn short(s: &str, n: usize) -> String {
+    let one_line = s.split_whitespace().collect::<Vec<_>>().join(" ");
+    if one_line.chars().count() <= n {
+        one_line
+    } else {
+        let cut: String = one_line.chars().take(n).collect();
+        format!("{}\u{2026}", cut.trim_end())
+    }
+}

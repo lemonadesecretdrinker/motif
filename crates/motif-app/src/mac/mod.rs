@@ -4,6 +4,7 @@
 
 mod canvas;
 mod draw;
+mod edit;
 mod lens;
 mod painted;
 mod panels;
@@ -11,6 +12,7 @@ mod theme;
 
 use canvas::{CanvasState, Decor, Kind};
 use lens::LensUi;
+use motif_edit::Document;
 use motif_model::security::Actor;
 use motif_model::view::{View, ViewConnection, ViewObject};
 use motif_model::{Concept, Model, ObjectId};
@@ -20,11 +22,12 @@ use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
     NSAppearance, NSAppearanceNameAqua, NSApplication, NSApplicationActivationPolicy,
-    NSApplicationDelegate, NSAutoresizingMaskOptions, NSBackingStoreType, NSBitmapImageFileType,
-    NSBorderType, NSButton, NSCellImagePosition, NSImage, NSMenu, NSMenuItem, NSModalResponseOK,
-    NSOpenPanel, NSScrollView, NSScrollViewDidEndLiveMagnifyNotification, NSSegmentedControl,
-    NSToolbar, NSToolbarDelegate, NSToolbarDisplayMode, NSToolbarFlexibleSpaceItemIdentifier,
-    NSToolbarItem, NSWindow, NSWindowDelegate, NSWindowStyleMask, NSWindowToolbarStyle,
+    NSApplicationDelegate, NSAutoresizingMaskOptions, NSBackingStoreType, NSBezelStyle,
+    NSBitmapImageFileType, NSBorderType, NSButton, NSCellImagePosition, NSImage, NSMenu,
+    NSMenuItem, NSModalResponseOK, NSOpenPanel, NSScrollView,
+    NSScrollViewDidEndLiveMagnifyNotification, NSSegmentedControl, NSToolbar, NSToolbarDelegate,
+    NSToolbarDisplayMode, NSToolbarFlexibleSpaceItemIdentifier, NSToolbarItem, NSView, NSWindow,
+    NSWindowDelegate, NSWindowStyleMask, NSWindowToolbarStyle,
 };
 use objc2_foundation::{
     ns_string, NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSObject,
@@ -47,20 +50,6 @@ fn actor() -> Actor {
     Actor::person(std::env::var("USER").unwrap_or_else(|_| "motif".into()))
 }
 
-fn load(path: &Path) -> Result<Model, String> {
-    let registry = Arc::new(motif_archimate::registry());
-    if path.is_dir() {
-        let mut m = Model::new(registry);
-        motif_format::Store::default()
-            .load(&mut m, &actor(), path)
-            .map_err(|e| e.to_string())?;
-        Ok(m)
-    } else {
-        let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-        motif_archi::import(&bytes, registry, &actor()).map_err(|e| e.to_string())
-    }
-}
-
 fn rect(x: f64, y: f64, w: f64, h: f64) -> NSRect {
     NSRect::new(NSPoint::new(x, y), NSSize::new(w, h))
 }
@@ -79,11 +68,12 @@ struct Ui {
     status: Retained<Painted>,
     zoom: Retained<Painted>,
     lens_bar: Retained<Painted>,
+    draft_bar: Retained<Painted>,
 }
 
 pub struct DelegateIvars {
     path: RefCell<Option<PathBuf>>,
-    model: RefCell<Option<Model>>,
+    doc: RefCell<Option<Document>>,
     views: RefCell<Vec<ObjectId>>,
     current: Cell<Option<usize>>,
     /// Diagram connection → the relationship it shows.
@@ -101,6 +91,10 @@ pub struct DelegateIvars {
     hits: Rc<RefCell<Hits>>,
     /// The Lens session, while Lens is showing.
     lens: Rc<RefCell<Option<LensUi>>>,
+    /// Editing in progress: gestures, renaming, a draft under review.
+    edit: RefCell<edit::EditState>,
+    /// The draft review bar.
+    bar: Rc<RefCell<edit::BarState>>,
 }
 
 define_class!(
@@ -116,7 +110,7 @@ define_class!(
         #[unsafe(method(applicationDidFinishLaunching:))]
         fn did_finish_launching(&self, _n: &NSNotification) {
             self.build_window();
-            let path = self.ivars().path.borrow().clone();
+            let path = self.ivars().path.borrow_mut().take();
             match path {
                 Some(p) => self.open(p),
                 None => self.open_panel(),
@@ -215,6 +209,88 @@ define_class!(
             }
         }
 
+        #[unsafe(method(newDocument:))]
+        fn new_document_action(&self, _sender: Option<&AnyObject>) {
+            self.new_document();
+        }
+
+        #[unsafe(method(saveDocument:))]
+        fn save_document(&self, _sender: Option<&AnyObject>) {
+            self.save();
+        }
+
+        #[unsafe(method(saveDocumentAs:))]
+        fn save_document_as(&self, _sender: Option<&AnyObject>) {
+            self.save_as();
+        }
+
+        #[unsafe(method(exportArchi:))]
+        fn export_archi_action(&self, _sender: Option<&AnyObject>) {
+            self.export_archi();
+        }
+
+        #[unsafe(method(undoEdit:))]
+        fn undo_action(&self, _sender: Option<&AnyObject>) {
+            self.undo_edit(false);
+        }
+
+        #[unsafe(method(redoEdit:))]
+        fn redo_action(&self, _sender: Option<&AnyObject>) {
+            self.undo_edit(true);
+        }
+
+        #[unsafe(method(deleteFromView:))]
+        fn delete_from_view_action(&self, _sender: Option<&AnyObject>) {
+            self.remove_from_view();
+        }
+
+        #[unsafe(method(deleteFromModel:))]
+        fn delete_from_model_action(&self, _sender: Option<&AnyObject>) {
+            self.delete_from_model();
+        }
+
+        #[unsafe(method(renameSelected:))]
+        fn rename_action(&self, _sender: Option<&AnyObject>) {
+            self.rename_selected();
+        }
+
+        #[unsafe(method(lensSelected:))]
+        fn lens_action(&self, _sender: Option<&AnyObject>) {
+            let centre = self.selected_concept();
+            self.set_mode(1);
+            self.enter_lens(centre);
+        }
+
+        #[unsafe(method(addElementType:))]
+        fn add_element_type(&self, sender: &NSMenuItem) {
+            self.add_type(sender.tag());
+        }
+
+        #[unsafe(method(connectWith:))]
+        fn connect_with_action(&self, sender: &NSMenuItem) {
+            self.connect_with(sender.tag());
+        }
+
+        #[unsafe(method(renameDone:))]
+        fn rename_done(&self, _sender: Option<&AnyObject>) {
+            self.finish_rename(true);
+        }
+
+        #[unsafe(method(showAddMenu:))]
+        fn show_add_menu_action(&self, sender: &NSView) {
+            self.show_add_menu(sender);
+        }
+
+        #[unsafe(method(describeChange:))]
+        fn describe_change_action(&self, _sender: Option<&AnyObject>) {
+            self.describe_change();
+        }
+
+        #[unsafe(method(draftPoll:))]
+        fn draft_poll_action(&self, _sender: Option<&AnyObject>) {
+            self.draft_poll();
+        }
+
         #[unsafe(method(magnifyEnded:))]
         fn magnify_ended(&self, _n: &NSNotification) {
             self.refit();
@@ -225,19 +301,23 @@ define_class!(
 
 const MODE_ID: &str = "motif.mode";
 const VALID_ID: &str = "motif.valid";
+const ADD_ID: &str = "motif.add";
+const DRAFT_ID: &str = "motif.draft";
 
 fn toolbar_items() -> Retained<NSArray<NSString>> {
     let flex = unsafe { NSToolbarFlexibleSpaceItemIdentifier };
+    let add = NSString::from_str(ADD_ID);
+    let draft = NSString::from_str(DRAFT_ID);
     let mode = NSString::from_str(MODE_ID);
     let valid = NSString::from_str(VALID_ID);
-    NSArray::from_slice(&[flex, &*mode, flex, &*valid])
+    NSArray::from_slice(&[&*add, &*draft, flex, &*mode, flex, &*valid])
 }
 
 impl Delegate {
     fn new(mtm: MainThreadMarker, path: Option<PathBuf>) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(DelegateIvars {
             path: RefCell::new(path),
-            model: RefCell::new(None),
+            doc: RefCell::new(None),
             views: RefCell::new(vec![]),
             current: Cell::new(None),
             lines: RefCell::new(HashMap::new()),
@@ -251,6 +331,8 @@ impl Delegate {
             ticking: Cell::new(false),
             hits: Rc::default(),
             lens: Rc::default(),
+            edit: RefCell::default(),
+            bar: Rc::default(),
         });
         unsafe { msg_send![super(this), init] }
     }
@@ -284,6 +366,43 @@ impl Delegate {
             }
             item.setView(Some(&seg));
             *self.ivars().mode.borrow_mut() = Some(seg);
+        } else if id == ADD_ID || id == DRAFT_ID {
+            let add = id == ADD_ID;
+            let (symbol, label, tip, action) = if add {
+                (
+                    ns_string!("plus"),
+                    ns_string!("Add Element"),
+                    ns_string!("Add a typed ArchiMate element to this view"),
+                    sel!(showAddMenu:),
+                )
+            } else {
+                (
+                    ns_string!("sparkles"),
+                    ns_string!("Describe a Change"),
+                    ns_string!("Describe a change in words and review Claude's typed draft"),
+                    sel!(describeChange:),
+                )
+            };
+            let button = unsafe {
+                NSButton::buttonWithTitle_target_action(label, Some(self), Some(action), mtm)
+            };
+            button.setBezelStyle(NSBezelStyle::Toolbar);
+            if let Some(img) =
+                NSImage::imageWithSystemSymbolName_accessibilityDescription(symbol, Some(label))
+            {
+                button.setImage(Some(&img));
+                button.setImagePosition(if add {
+                    NSCellImagePosition::ImageOnly
+                } else {
+                    NSCellImagePosition::ImageLeft
+                });
+            }
+            if !add {
+                button.setTitle(ns_string!("Describe"));
+            }
+            button.setToolTip(Some(tip));
+            item.setLabel(label);
+            item.setView(Some(&button));
         } else if id == VALID_ID {
             let button = unsafe {
                 NSButton::buttonWithTitle_target_action(ns_string!("Valid"), None, None, mtm)
@@ -300,7 +419,7 @@ impl Delegate {
             button.setToolTip(Some(ns_string!(
                 "Every element and relationship conforms to the metamodel"
             )));
-            button.setHidden(self.ivars().model.borrow().is_none());
+            button.setHidden(self.ivars().doc.borrow().is_none());
             item.setView(Some(&button));
             *self.ivars().valid.borrow_mut() = Some(button);
         } else {
@@ -438,11 +557,31 @@ impl Delegate {
                     d.canvas_click(at, clicks);
                 }
             }));
-            let weak = weak.clone();
+            let drag = weak.clone();
             canvas.on_drag(Box::new(move |_, dx, dy| {
-                if let Some(d) = weak.load() {
+                if let Some(d) = drag.load() {
                     d.canvas_drag(dx, dy);
                 }
+            }));
+            let moved = weak.clone();
+            canvas.on_move(Box::new(move |_, at| {
+                if let Some(d) = moved.load() {
+                    d.edit_move(at);
+                }
+            }));
+            let released = weak.clone();
+            canvas.on_release(Box::new(move |_, at| {
+                if let Some(d) = released.load() {
+                    d.edit_release(at);
+                }
+            }));
+            let key = weak.clone();
+            canvas.on_key(Box::new(move |_, code, _, flags| {
+                key.load().is_some_and(|d| d.canvas_key(code, flags))
+            }));
+            let menu = weak.clone();
+            canvas.on_menu(Box::new(move |_, at| {
+                menu.load().and_then(|d| d.context_menu(at))
             }));
         }
         let scroll = NSScrollView::initWithFrame(
@@ -511,6 +650,42 @@ impl Delegate {
         lens_bar.setHidden(true);
         content.addSubview(&lens_bar);
 
+        // The draft review bar floats at the foot of the canvas.
+        let draft_bar = {
+            let state = self.ivars().bar.clone();
+            Painted::new(
+                mtm,
+                Box::new(move |v, _| edit::paint_bar(&mut state.borrow_mut(), v.bounds())),
+            )
+        };
+        {
+            let state = self.ivars().bar.clone();
+            let weak = weak.clone();
+            draft_bar.on_click(Box::new(move |_, at, _| {
+                let key = edit::bar_hit(&state.borrow(), at);
+                if let (Some(k), Some(d)) = (key, weak.load()) {
+                    d.bar_key(k);
+                }
+            }));
+        }
+        {
+            let room = w - SIDEBAR_W - INSPECTOR_W;
+            let bw = edit::BAR_W.min(room - 32.0);
+            draft_bar.setFrame(rect(
+                SIDEBAR_W + (room - bw) / 2.0,
+                STATUS_H + 12.0,
+                bw,
+                edit::BAR_H,
+            ));
+        }
+        draft_bar.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewMinXMargin
+                | NSAutoresizingMaskOptions::ViewMaxXMargin
+                | NSAutoresizingMaskOptions::ViewMaxYMargin,
+        );
+        draft_bar.setHidden(true);
+        content.addSubview(&draft_bar);
+
         // Zoom control.
         let zoom = {
             let state = self.ivars().status.clone();
@@ -550,6 +725,7 @@ impl Delegate {
             status,
             zoom,
             lens_bar,
+            draft_bar,
         });
         self.fit_panels();
         self.refit();
@@ -562,8 +738,8 @@ impl Delegate {
         let ivars = self.ivars();
         if let Ok(name) = std::env::var("MOTIF_VIEW") {
             let index = {
-                let model = ivars.model.borrow();
-                model.as_ref().and_then(|m| {
+                let model = ivars.doc.borrow();
+                model.as_ref().map(Document::model).and_then(|m| {
                     ivars.views.borrow().iter().position(|id| {
                         m.view(&actor(), id)
                             .is_ok_and(|v| v.name.eq_ignore_ascii_case(&name))
@@ -577,9 +753,9 @@ impl Delegate {
         }
         if let Ok(name) = std::env::var("MOTIF_SELECT") {
             let target = {
-                let model = ivars.model.borrow();
+                let model = ivars.doc.borrow();
                 let canvas = ivars.canvas.borrow();
-                model.as_ref().and_then(|m| {
+                model.as_ref().map(Document::model).and_then(|m| {
                     // An exact name wins over one that only contains it.
                     let want = motif_explore::loose(&name);
                     let mut found: Vec<(bool, ObjectId)> = canvas
@@ -602,6 +778,7 @@ impl Delegate {
                 eprintln!("Motif: MOTIF_SELECT: no element in this view named like {name:?}");
             }
         }
+        self.scripted_edit();
         self.scripted_lens();
         if let Ok(out) = std::env::var("MOTIF_SNAPSHOT") {
             if let Some(ui) = ivars.ui.borrow().as_ref() {
@@ -652,71 +829,29 @@ impl Delegate {
     }
 
     fn open(&self, path: PathBuf) {
-        let ivars = self.ivars();
-        let window = ivars.ui.borrow().as_ref().map(|u| u.window.clone());
-        let model = match load(&path) {
-            Ok(m) => m,
+        let registry = Arc::new(motif_archimate::registry());
+        match Document::open(&path, registry, &actor()) {
+            Ok(doc) => self.install(doc),
             Err(e) => {
-                if let Some(w) = &window {
+                if let Some(w) = self.ivars().ui.borrow().as_ref().map(|u| u.window.clone()) {
                     w.setTitle(ns_string!("Motif"));
                     w.setSubtitle(&NSString::from_str(&format!("Could not open: {e}")));
                 }
                 eprintln!("Motif: {}: {e}", path.display());
-                return;
             }
-        };
-        let a = actor();
-        let mut views: Vec<(String, String, ObjectId)> = model
-            .visible_views(&a)
-            .map(|v| (v.name.clone(), notation(v).to_string(), v.id.clone()))
-            .collect();
-        views.sort_by_key(|x| x.0.to_lowercase());
-
-        let file_name = path
-            .file_stem()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let name = if model.meta().name.is_empty() {
-            file_name
-        } else {
-            model.meta().name.clone()
-        };
-        let repo = repository(&path);
-        if let Some(w) = &window {
-            w.setTitle(&NSString::from_str(&name));
-            let subtitle = match &repo.branch {
-                Some(b) => format!("{} · branch {b}", repo.item),
-                None => format!("{} · not in Git", repo.item),
-            };
-            w.setSubtitle(&NSString::from_str(&subtitle));
         }
+    }
 
-        {
-            let mut s = ivars.sidebar.borrow_mut();
-            s.model = name;
-            s.views = views
-                .iter()
-                .map(|(n, k, _)| (n.clone(), k.clone()))
-                .collect();
-            s.selected = None;
-            let (layers, relationships) = layer_counts(&model, &a);
-            s.layers = layers;
-            s.relationships = relationships;
-            s.repository = vec![
-                (
-                    if path.is_dir() { "Folder" } else { "File" }.into(),
-                    repo.item.clone(),
-                ),
-                ("In".into(), repo.folder.clone()),
-                (
-                    "Branch".into(),
-                    repo.branch.clone().unwrap_or_else(|| "Not in Git".into()),
-                ),
-            ];
-        }
-        *ivars.views.borrow_mut() = views.into_iter().map(|(_, _, id)| id).collect();
-        *ivars.model.borrow_mut() = Some(model);
-        *ivars.path.borrow_mut() = Some(path);
+    /// Show a document: its views, where it lives, and its first view.
+    fn install(&self, doc: Document) {
+        let ivars = self.ivars();
+        *ivars.doc.borrow_mut() = Some(doc);
+        ivars.edit.borrow_mut().reset();
+        ivars.canvas.borrow_mut().ghost.clear();
+        self.show_draft_bar(false);
+        self.show_location();
+        ivars.current.set(None);
+        self.sync_views();
         ivars.status.borrow_mut().valid = Some(true);
         if let Some(b) = ivars.valid.borrow().as_ref() {
             b.setHidden(false);
@@ -735,53 +870,154 @@ impl Delegate {
         }
     }
 
-    fn show_view(&self, index: usize) {
-        self.leave_lens();
+    /// The window title and the sidebar's model name and location rows.
+    fn show_location(&self) {
+        let ivars = self.ivars();
+        let window = ivars.ui.borrow().as_ref().map(|u| u.window.clone());
+        let doc = ivars.doc.borrow();
+        let Some(doc) = doc.as_ref() else { return };
+        let path = match doc.origin() {
+            motif_edit::Origin::Folder(p) | motif_edit::Origin::Archi(p) => Some(p.clone()),
+            motif_edit::Origin::New => None,
+        };
+        let file_name = path
+            .as_ref()
+            .and_then(|p| p.file_stem())
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "Untitled".into());
+        let name = if doc.model().meta().name.is_empty() {
+            file_name
+        } else {
+            doc.model().meta().name.clone()
+        };
+        let mut s = ivars.sidebar.borrow_mut();
+        s.model = name.clone();
+        match &path {
+            Some(path) => {
+                let repo = repository(path);
+                if let Some(w) = &window {
+                    w.setTitle(&NSString::from_str(&name));
+                    let subtitle = match &repo.branch {
+                        Some(b) => format!("{} · branch {b}", repo.item),
+                        None => format!("{} · not in Git", repo.item),
+                    };
+                    w.setSubtitle(&NSString::from_str(&subtitle));
+                    w.setDocumentEdited(doc.is_dirty());
+                }
+                s.repository = vec![
+                    (
+                        if path.is_dir() { "Folder" } else { "File" }.into(),
+                        repo.item.clone(),
+                    ),
+                    ("In".into(), repo.folder.clone()),
+                    (
+                        "Branch".into(),
+                        repo.branch.clone().unwrap_or_else(|| "Not in Git".into()),
+                    ),
+                ];
+            }
+            None => {
+                if let Some(w) = &window {
+                    w.setTitle(&NSString::from_str(&name));
+                    w.setSubtitle(ns_string!("Not saved yet"));
+                    w.setDocumentEdited(doc.is_dirty());
+                }
+                s.repository = vec![("Folder".into(), "Not saved yet".into())];
+            }
+        }
+    }
+
+    /// Rebuild the view list and layer counts from the model, keeping the
+    /// current view if it is still there.
+    fn sync_views(&self) {
         let ivars = self.ivars();
         let a = actor();
+        let current = ivars
+            .current
+            .get()
+            .and_then(|i| ivars.views.borrow().get(i).cloned());
+        let doc = ivars.doc.borrow();
+        let Some(doc) = doc.as_ref() else { return };
+        let model = doc.model();
+        let mut views: Vec<(String, String, ObjectId)> = model
+            .visible_views(&a)
+            .map(|v| (v.name.clone(), notation(v).to_string(), v.id.clone()))
+            .collect();
+        views.sort_by_key(|x| x.0.to_lowercase());
+        let index = current.and_then(|c| views.iter().position(|(_, _, id)| *id == c));
         {
-            let model = ivars.model.borrow();
-            let Some(model) = model.as_ref() else { return };
-            let Some(id) = ivars.views.borrow().get(index).cloned() else {
-                return;
-            };
-            let Ok(view) = model.view(&a, &id) else {
-                return;
-            };
-            let scene = motif_render::scene(model, &a, &id).ok();
-            let (decor, lines) = decorate(model, &a, view);
-            let elements = decor.values().filter(|d| d.kind == Kind::Element).count();
-            let relationships = scene
-                .as_ref()
-                .map(|s| {
-                    s.items
-                        .iter()
-                        .filter(|i| matches!(i, Item::Line { .. }))
-                        .count()
-                })
-                .unwrap_or(0);
-            let viewpoint = view
-                .viewpoint
-                .as_ref()
-                .and_then(|vp| model.registry().viewpoint(view.ty.package(), vp))
-                .map(|vp| format!("{} viewpoint", vp.name))
-                .unwrap_or_else(|| format!("{} view", notation(view)));
-            ivars.status.borrow_mut().left = format!(
-                "{}   ·   {viewpoint}   ·   {elements} elements   ·   {relationships} relationships",
-                display_name(&view.name)
-            );
-            *ivars.inspector.borrow_mut() = view_blocks(model, view, elements, relationships);
-            let mut c = ivars.canvas.borrow_mut();
-            c.scene = scene;
-            c.decor = decor;
-            c.selected = None;
-            *ivars.lines.borrow_mut() = lines;
+            let mut s = ivars.sidebar.borrow_mut();
+            s.views = views
+                .iter()
+                .map(|(n, k, _)| (n.clone(), k.clone()))
+                .collect();
+            s.selected = index;
+            let (layers, relationships) = layer_counts(model, &a);
+            s.layers = layers;
+            s.relationships = relationships;
         }
+        *ivars.views.borrow_mut() = views.into_iter().map(|(_, _, id)| id).collect();
+        ivars.current.set(index);
+    }
+
+    fn show_view(&self, index: usize) {
+        self.leave_lens();
+        if !self.render_view(index) {
+            return;
+        }
+        let ivars = self.ivars();
+        ivars.canvas.borrow_mut().selected = None;
         ivars.current.set(Some(index));
         ivars.sidebar.borrow_mut().selected = Some(index);
         ivars.status.borrow_mut().selection = None;
         self.zoom(ZoomAction::FitWidth);
         self.refresh_all();
+    }
+
+    /// Draw view `index` on the canvas, with its status line and inspector,
+    /// leaving the selection and zoom alone.
+    fn render_view(&self, index: usize) -> bool {
+        let ivars = self.ivars();
+        let a = actor();
+        let model = ivars.doc.borrow();
+        let Some(model) = model.as_ref().map(Document::model) else {
+            return false;
+        };
+        let Some(id) = ivars.views.borrow().get(index).cloned() else {
+            return false;
+        };
+        let Ok(view) = model.view(&a, &id) else {
+            return false;
+        };
+        let scene = motif_render::scene(model, &a, &id).ok();
+        let (decor, lines) = decorate(model, &a, view);
+        let elements = decor.values().filter(|d| d.kind == Kind::Element).count();
+        let relationships = scene
+            .as_ref()
+            .map(|s| {
+                s.items
+                    .iter()
+                    .filter(|i| matches!(i, Item::Line { .. }))
+                    .count()
+            })
+            .unwrap_or(0);
+        let viewpoint = view
+            .viewpoint
+            .as_ref()
+            .and_then(|vp| model.registry().viewpoint(view.ty.package(), vp))
+            .map(|vp| format!("{} viewpoint", vp.name))
+            .unwrap_or_else(|| format!("{} view", notation(view)));
+        ivars.status.borrow_mut().left = format!(
+            "{}   ·   {viewpoint}   ·   {elements} elements   ·   {relationships} relationships",
+            display_name(&view.name)
+        );
+        *ivars.inspector.borrow_mut() = view_blocks(model, view, elements, relationships);
+        let mut c = ivars.canvas.borrow_mut();
+        c.scene = scene;
+        c.decor = decor;
+        c.anchored = true;
+        *ivars.lines.borrow_mut() = lines;
+        true
     }
 
     /// The canvas was clicked on `hit` (a shape or line id, or nothing).
@@ -813,8 +1049,10 @@ impl Delegate {
             }
         });
         let blocks = {
-            let model = ivars.model.borrow();
-            let Some(model) = model.as_ref() else { return };
+            let model = ivars.doc.borrow();
+            let Some(model) = model.as_ref().map(Document::model) else {
+                return;
+            };
             let a = actor();
             let selected = concept.as_ref().and_then(|id| model.get(&a, id).ok());
             ivars.status.borrow_mut().selection = selected.map(|c| {
@@ -983,17 +1221,19 @@ impl Delegate {
     fn enter_lens(&self, centre: Option<ObjectId>) {
         let ivars = self.ivars();
         let made = {
-            let model = ivars.model.borrow();
+            let model = ivars.doc.borrow();
             model
                 .as_ref()
-                .and_then(|m| LensUi::new(m, &actor(), centre.as_ref()))
+                .and_then(|m| LensUi::new(m.model(), &actor(), centre.as_ref()))
         };
         let Some(made) = made else {
             self.set_mode(0);
             return;
         };
         let was_on = ivars.lens.borrow().is_some();
+        self.cancel_gesture();
         *ivars.lens.borrow_mut() = Some(made);
+        ivars.canvas.borrow_mut().anchored = false;
         if !was_on {
             if let Some(ui) = ivars.ui.borrow().as_ref() {
                 ui.lens_bar.setHidden(false);
@@ -1054,8 +1294,10 @@ impl Delegate {
         {
             let lens = ivars.lens.borrow();
             let Some(l) = lens.as_ref() else { return };
-            let model = ivars.model.borrow();
-            let Some(model) = model.as_ref() else { return };
+            let model = ivars.doc.borrow();
+            let Some(model) = model.as_ref().map(Document::model) else {
+                return;
+            };
             let (scene, decor, overlay) = l.frame(model.registry());
             let mut c = ivars.canvas.borrow_mut();
             c.scene = Some(scene);
@@ -1078,8 +1320,10 @@ impl Delegate {
         let animating = {
             let lens = ivars.lens.borrow();
             let Some(l) = lens.as_ref() else { return };
-            let model = ivars.model.borrow();
-            let Some(model) = model.as_ref() else { return };
+            let model = ivars.doc.borrow();
+            let Some(model) = model.as_ref().map(Document::model) else {
+                return;
+            };
             let a = actor();
             *ivars.inspector.borrow_mut() = l.inspector(model, &a);
             let mut st = ivars.status.borrow_mut();
@@ -1126,8 +1370,7 @@ impl Delegate {
     fn canvas_click(&self, at: NSPoint, clicks: isize) {
         let ivars = self.ivars();
         if ivars.lens.borrow().is_none() {
-            let hit = ivars.canvas.borrow().hit(at);
-            self.clicked(hit, clicks);
+            self.edit_press(at, clicks);
             return;
         }
         let (badge, node) = {
@@ -1239,25 +1482,21 @@ impl Delegate {
             (name.clone(), l.to_view(&name))
         };
         let (name, view) = made;
-        let id = view.id.clone();
         let result = {
-            let mut model = ivars.model.borrow_mut();
-            let Some(model) = model.as_mut() else { return };
-            model.apply(
+            let mut doc = ivars.doc.borrow_mut();
+            let Some(doc) = doc.as_mut() else { return };
+            doc.apply(
                 &actor(),
                 vec![motif_model::Command::CreateView(Box::new(view))],
             )
         };
         let note = match result {
             Ok(()) => {
-                ivars.views.borrow_mut().push(id);
-                ivars
-                    .sidebar
-                    .borrow_mut()
-                    .views
-                    .push((name.clone(), "ArchiMate".into()));
+                self.sync_views();
+                self.show_location();
+                self.fit_panels();
                 format!(
-                    "Saved as the view \u{201c}{name}\u{201d}. It is in the sidebar; writing it to disk comes with editing."
+                    "Saved as the view \u{201c}{name}\u{201d}. It is in the sidebar; Save (\u{2318}S) writes it to disk."
                 )
             }
             Err(e) => format!("Could not save the view: {e}"),
@@ -1765,10 +2004,32 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
     let file_item = NSMenuItem::new(mtm);
     let file_menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("File"));
     file_menu.addItem(&mine(
+        ns_string!("New Model"),
+        Some(sel!(newDocument:)),
+        ns_string!("n"),
+    ));
+    file_menu.addItem(&mine(
         ns_string!("Open…"),
         Some(sel!(openDocument:)),
         ns_string!("o"),
     ));
+    file_menu.addItem(&NSMenuItem::separatorItem(mtm));
+    file_menu.addItem(&mine(
+        ns_string!("Save"),
+        Some(sel!(saveDocument:)),
+        ns_string!("s"),
+    ));
+    file_menu.addItem(&mine(
+        ns_string!("Save As…"),
+        Some(sel!(saveDocumentAs:)),
+        ns_string!("S"),
+    ));
+    file_menu.addItem(&mine(
+        ns_string!("Export Archi File…"),
+        Some(sel!(exportArchi:)),
+        ns_string!("E"),
+    ));
+    file_menu.addItem(&NSMenuItem::separatorItem(mtm));
     file_menu.addItem(&item(
         ns_string!("Close Window"),
         Some(sel!(performClose:)),
@@ -1776,6 +2037,61 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
     ));
     file_item.setSubmenu(Some(&file_menu));
     bar.addItem(&file_item);
+    // Edit menu. Cut, copy, paste and select all go to whichever text
+    // field is active; undo and redo change the model.
+    let edit_item = NSMenuItem::new(mtm);
+    let edit_menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Edit"));
+    edit_menu.addItem(&mine(
+        ns_string!("Undo"),
+        Some(sel!(undoEdit:)),
+        ns_string!("z"),
+    ));
+    edit_menu.addItem(&mine(
+        ns_string!("Redo"),
+        Some(sel!(redoEdit:)),
+        ns_string!("Z"),
+    ));
+    edit_menu.addItem(&NSMenuItem::separatorItem(mtm));
+    edit_menu.addItem(&item(ns_string!("Cut"), Some(sel!(cut:)), ns_string!("x")));
+    edit_menu.addItem(&item(
+        ns_string!("Copy"),
+        Some(sel!(copy:)),
+        ns_string!("c"),
+    ));
+    edit_menu.addItem(&item(
+        ns_string!("Paste"),
+        Some(sel!(paste:)),
+        ns_string!("v"),
+    ));
+    edit_menu.addItem(&item(
+        ns_string!("Select All"),
+        Some(sel!(selectAll:)),
+        ns_string!("a"),
+    ));
+    edit_menu.addItem(&NSMenuItem::separatorItem(mtm));
+    edit_menu.addItem(&mine(
+        ns_string!("Rename"),
+        Some(sel!(renameSelected:)),
+        ns_string!(""),
+    ));
+    edit_menu.addItem(&mine(
+        ns_string!("Remove from View"),
+        Some(sel!(deleteFromView:)),
+        ns_string!(""),
+    ));
+    edit_menu.addItem(&mine(
+        ns_string!("Delete from Model"),
+        Some(sel!(deleteFromModel:)),
+        ns_string!(""),
+    ));
+    edit_menu.addItem(&NSMenuItem::separatorItem(mtm));
+    edit_menu.addItem(&mine(
+        ns_string!("Describe a Change…"),
+        Some(sel!(describeChange:)),
+        ns_string!("k"),
+    ));
+    edit_item.setSubmenu(Some(&edit_menu));
+    bar.addItem(&edit_item);
     // View menu.
     let view_item = NSMenuItem::new(mtm);
     let view_menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("View"));
