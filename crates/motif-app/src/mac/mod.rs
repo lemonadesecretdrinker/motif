@@ -1265,7 +1265,8 @@ impl Delegate {
                 |what: &str, n: &str| eprintln!("Motif: {what}: no element named like {n:?}");
             if !name.is_empty() {
                 match l.find(&name) {
-                    Some(n) => l.session.focus(&l.graph, n),
+                    // A fresh session, so the trail starts here.
+                    Some(n) => l.session = motif_explore::Session::new(&l.graph, n),
                     None => warn("MOTIF_LENS", &name),
                 }
             }

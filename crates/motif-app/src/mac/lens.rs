@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 /// Element size in Lens.
 pub const BOX: BoxSize = BoxSize { w: 172.0, h: 50.0 };
 /// Height of the control bar above the canvas.
-pub const BAR_H: f64 = 82.0;
+pub const BAR_H: f64 = 114.0;
 const ANIMATION: Duration = Duration::from_millis(520);
 
 #[derive(Clone, Debug, PartialEq)]
@@ -229,11 +229,13 @@ impl LensUi {
         if let Some(n) = exact.first() {
             return Some(*n);
         }
-        let lower = name.to_lowercase();
-        (0..self.graph.len()).find(|n| {
-            let i = self.graph.node(*n);
-            !i.is_relationship && i.name.to_lowercase().contains(&lower)
-        })
+        let lower = motif_explore::loose(name);
+        (0..self.graph.len())
+            .filter(|n| {
+                let i = self.graph.node(*n);
+                !i.is_relationship && motif_explore::loose(&i.name).contains(&lower)
+            })
+            .max_by_key(|n| (self.graph.touching(*n).len(), std::cmp::Reverse(*n)))
     }
 
     pub fn status(&self) -> String {
@@ -264,9 +266,9 @@ impl LensUi {
             ),
         };
         let mut s = format!(
-            "{what}   ·   {} elements   ·   {} relationships",
-            self.session.shown.len(),
-            edges.len() - via
+            "{what}   ·   {}   ·   {}",
+            count(self.session.shown.len(), "element"),
+            count(edges.len() - via, "relationship")
         );
         if via > 0 {
             s.push_str(&format!("   ·   {via} through hidden layers"));
@@ -327,7 +329,7 @@ impl LensUi {
             });
         }
         b.push(Block::Buttons(vec![
-            ("What breaks if it fails".into(), "down".into()),
+            ("Impact if it fails".into(), "down".into()),
             ("What it relies on".into(), "up".into()),
         ]));
         if sel != s.centre {
@@ -401,6 +403,10 @@ fn swatch_of(l: Layer) -> Swatch {
     .swatch()
 }
 
+fn count(n: usize, what: &str) -> String {
+    format!("{n} {what}{}", if n == 1 { "" } else { "s" })
+}
+
 fn short(s: &str, n: usize) -> String {
     if s.chars().count() <= n {
         s.to_string()
@@ -469,6 +475,54 @@ fn segmented(options: &[&str], picked: usize, x: f64, y: f64) -> Vec<NSRect> {
         cx += w;
     }
     out
+}
+
+/// A control in the bar's lower rows.
+enum Ctl {
+    Seg(Vec<String>, usize, Vec<BarAction>),
+    Chip(String, bool, Option<Swatch>, BarAction),
+}
+
+impl Ctl {
+    fn width(&self) -> f64 {
+        let st = Style::new(12.0, Weight::Medium, theme::INK);
+        match self {
+            Ctl::Seg(opts, ..) => {
+                opts.iter()
+                    .map(|o| draw::width_of(o, st) + 22.0)
+                    .sum::<f64>()
+                    + 4.0
+            }
+            Ctl::Chip(name, _, sw, _) => {
+                draw::width_of(name, st) + 20.0 + if sw.is_some() { 14.0 } else { 0.0 }
+            }
+        }
+    }
+
+    /// Draw at `x` and return where it ends.
+    fn draw(self, x: f64, y: f64, hits: &mut Vec<(NSRect, BarAction)>) -> f64 {
+        match self {
+            Ctl::Seg(opts, picked, acts) => {
+                let refs: Vec<&str> = opts.iter().map(String::as_str).collect();
+                let segs = segmented(&refs, picked, x, y);
+                let end = segs.last().map(|r| r.origin.x + r.size.width).unwrap_or(x);
+                hits.extend(segs.into_iter().zip(acts));
+                end
+            }
+            Ctl::Chip(name, on, sw, act) => {
+                let r = chip(&name, x, y, on, sw);
+                hits.push((r, act));
+                r.origin.x + r.size.width
+            }
+        }
+    }
+}
+
+fn label_width(text: &str) -> f64 {
+    draw::width_of(
+        &text.to_uppercase(),
+        Style::new(10.0, Weight::Semibold, theme::INK3),
+    ) + 8.0
 }
 
 fn label(text: &str, x: f64, y: f64) -> f64 {
@@ -567,62 +621,82 @@ pub fn paint_bar(ui: &mut LensUi, bounds: NSRect) {
         hits.push((close, BarAction::Exit));
     }
 
-    // Row 2: layout, relationship groups, direction, layers.
-    let y2 = 46.0;
-    let mut x = label("Layout", PAD, y2);
-    let picked = match ui.arrangement {
-        Arrangement::Orbit => 0,
-        Arrangement::Layers => 1,
-    };
-    let segs = segmented(&["Orbit", "Layers"], picked, x, y2);
-    hits.push((segs[0], BarAction::Layout(Arrangement::Orbit)));
-    hits.push((segs[1], BarAction::Layout(Arrangement::Layers)));
-    x = segs[1].origin.x + segs[1].size.width + 18.0;
-
-    x = label("Show", x, y2);
-    for (name, l) in [
+    // Rows 2 and 3: layout, relationship groups, direction, layers. Each
+    // group moves to the next row whole when it does not fit, and layers
+    // always start the last row.
+    let layout = vec![Ctl::Seg(
+        vec!["Orbit".into(), "Layers".into()],
+        match ui.arrangement {
+            Arrangement::Orbit => 0,
+            Arrangement::Layers => 1,
+        },
+        vec![
+            BarAction::Layout(Arrangement::Orbit),
+            BarAction::Layout(Arrangement::Layers),
+        ],
+    )];
+    let show: Vec<Ctl> = [
         ("Dependency", Lens::DEPENDENCY),
         ("Structure", Lens::STRUCTURE),
         ("Behaviour", Lens::BEHAVIOUR),
         ("Association", Lens::ASSOCIATION),
-    ] {
-        let r = chip(name, x, y2, s.lens.contains(l), None);
-        hits.push((r, BarAction::Lens(l)));
-        x += r.size.width + 6.0;
-    }
-    x += 12.0;
-    x = label("Grow", x, y2);
-    let picked = match s.grow {
-        Grow::Both => 0,
-        Grow::Needs => 1,
-        Grow::NeededBy => 2,
-    };
-    let segs = segmented(
-        &["Both ways", "What it needs", "What needs it"],
-        picked,
-        x,
-        y2,
-    );
-    for (r, gw) in segs.iter().zip([Grow::Both, Grow::Needs, Grow::NeededBy]) {
-        hits.push((*r, BarAction::Grow(gw)));
-    }
-    x = segs[2].origin.x + segs[2].size.width + 18.0;
-
-    // Layers go on the second row while they fit, else under the trail's
-    // right-hand side is too busy, so they wrap to the start of a third
-    // strip drawn over the row's end.
-    x = label("Layers", x, y2);
-    for l in &ui.layers {
-        let sw = swatch_of(*l);
-        let on = !s.hidden.contains(l);
-        let est = Style::new(12.0, Weight::Medium, theme::INK);
-        let need = draw::width_of(l.name(), est) + 34.0;
-        if x + need > w - PAD {
-            break;
+    ]
+    .into_iter()
+    .map(|(name, l)| Ctl::Chip(name.into(), s.lens.contains(l), None, BarAction::Lens(l)))
+    .collect();
+    let grow = vec![Ctl::Seg(
+        vec!["Both ways".into(), "Needs".into(), "Needed by".into()],
+        match s.grow {
+            Grow::Both => 0,
+            Grow::Needs => 1,
+            Grow::NeededBy => 2,
+        },
+        vec![
+            BarAction::Grow(Grow::Both),
+            BarAction::Grow(Grow::Needs),
+            BarAction::Grow(Grow::NeededBy),
+        ],
+    )];
+    let layers: Vec<Ctl> = ui
+        .layers
+        .iter()
+        .map(|l| {
+            Ctl::Chip(
+                l.name().into(),
+                !s.hidden.contains(l),
+                Some(swatch_of(*l)),
+                BarAction::Layer(*l),
+            )
+        })
+        .collect();
+    let groups = [
+        ("Layout", layout, false),
+        ("Show", show, false),
+        ("Grow", grow, false),
+        ("Layers", layers, true),
+    ];
+    let rows = [46.0, 78.0];
+    let mut row = 0;
+    let mut x = PAD;
+    for (name, ctls, last_row) in groups {
+        if last_row && row == 0 {
+            row = 1;
+            x = PAD;
         }
-        let r = chip(l.name(), x, y2, on, Some(sw));
-        hits.push((r, BarAction::Layer(*l)));
-        x += r.size.width + 6.0;
+        let need = label_width(name) + ctls.iter().map(|c| c.width() + 6.0).sum::<f64>();
+        if x > PAD && x + need > w - PAD && row + 1 < rows.len() {
+            row += 1;
+            x = PAD;
+        }
+        let y = rows[row];
+        x = label(name, x, y);
+        for c in ctls {
+            if x + c.width() > w - PAD {
+                break;
+            }
+            x = c.draw(x, y, &mut hits) + 6.0;
+        }
+        x += 14.0;
     }
     ui.bar_hits = hits;
 }

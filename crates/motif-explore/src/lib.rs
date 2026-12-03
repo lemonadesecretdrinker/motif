@@ -519,11 +519,15 @@ impl Graph {
     }
 
     /// Elements (not relationships) with exactly this name, ignoring case.
+    /// Elements with this name, ignoring case and runs of spaces, best
+    /// connected first.
     pub fn named(&self, name: &str) -> Vec<Node> {
-        let n = name.to_lowercase();
-        (0..self.nodes.len())
-            .filter(|&i| !self.nodes[i].is_relationship && self.nodes[i].name.to_lowercase() == n)
-            .collect()
+        let n = loose(name);
+        let mut found: Vec<Node> = (0..self.nodes.len())
+            .filter(|&i| !self.nodes[i].is_relationship && loose(&self.nodes[i].name) == n)
+            .collect();
+        found.sort_by_key(|&i| (std::cmp::Reverse(self.touching(i).len()), i));
+        found
     }
 
     /// Whether `n` is outside every hidden layer.
@@ -774,4 +778,12 @@ impl Graph {
             .collect::<Vec<_>>()
             .join("; ")
     }
+}
+
+/// A name for matching: lower case, with runs of white space as one space.
+pub fn loose(s: &str) -> String {
+    s.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
 }
