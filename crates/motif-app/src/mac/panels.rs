@@ -463,6 +463,9 @@ pub struct StatusState {
     /// Shown on the zoom control, not the status bar.
     pub zoom: f64,
     pub valid: Option<bool>,
+    /// What to do next (e.g. "Click on the view to place..."), shown
+    /// instead of the view summary.
+    pub hint: Option<String>,
 }
 
 pub fn status(state: &StatusState, bounds: NSRect) {
@@ -470,9 +473,10 @@ pub fn status(state: &StatusState, bounds: NSRect) {
     fill_rect(bounds, theme::WINDOW);
     hairline(p(0.0, 0.5), p(w, 0.5), theme::HAIRLINE);
     let st = Style::new(11.5, Weight::Regular, theme::INK2);
-    let left = match &state.selection {
-        Some(sel) => format!("{}   ·   Selected: {sel}", state.left),
-        None => state.left.clone(),
+    let left = match (&state.hint, &state.selection) {
+        (Some(hint), _) => hint.clone(),
+        (None, Some(sel)) => format!("{}   ·   Selected: {sel}", state.left),
+        (None, None) => state.left.clone(),
     };
     draw::text(&left, rect(14.0, 5.0, w * 0.7, 16.0), st);
     // The zoom control sits at the right end.
