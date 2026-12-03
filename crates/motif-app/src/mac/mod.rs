@@ -432,10 +432,16 @@ impl Delegate {
             )
         };
         {
-            let weak = weak.clone();
+            let click = weak.clone();
             canvas.on_click(Box::new(move |_, at, clicks| {
-                if let Some(d) = weak.load() {
+                if let Some(d) = click.load() {
                     d.canvas_click(at, clicks);
+                }
+            }));
+            let weak = weak.clone();
+            canvas.on_drag(Box::new(move |_, dx, dy| {
+                if let Some(d) = weak.load() {
+                    d.canvas_drag(dx, dy);
                 }
             }));
         }
@@ -1161,6 +1167,19 @@ impl Delegate {
         self.show_lens(moved);
     }
 
+    /// Dragging turns the 3D picture.
+    fn canvas_drag(&self, dx: f64, dy: f64) {
+        let turned = self
+            .ivars()
+            .lens
+            .borrow_mut()
+            .as_mut()
+            .is_some_and(|l| l.turn(dx, dy));
+        if turned {
+            self.lens_frame();
+        }
+    }
+
     /// A button in the inspector.
     fn inspector_key(&self, key: &str) {
         if let Some(id) = key.strip_prefix("lens:") {
@@ -1252,6 +1271,7 @@ impl Delegate {
     /// `MOTIF_LENS=<element>` opens Lens for snapshots, with
     /// `MOTIF_LENS_LAYOUT=layers`, `MOTIF_LENS_HIDE=<layers>`,
     /// `MOTIF_LENS_GROW=<elements>`, `MOTIF_LENS_SELECT=<element>`,
+    /// `MOTIF_LENS_LAYOUT=3d` with `MOTIF_LENS_TURN=<yaw>,<pitch>`,
     /// `MOTIF_LENS_IMPACT=down|up` and `MOTIF_LENS_ROUTE=<element>`.
     fn scripted_lens(&self) {
         let Ok(name) = std::env::var("MOTIF_LENS") else {
@@ -1272,8 +1292,13 @@ impl Delegate {
                     None => warn("MOTIF_LENS", &name),
                 }
             }
-            if env("MOTIF_LENS_LAYOUT").is_some_and(|v| v.eq_ignore_ascii_case("layers")) {
-                l.arrangement = motif_explore::Arrangement::Layers;
+            match env("MOTIF_LENS_LAYOUT")
+                .map(|v| v.to_lowercase())
+                .as_deref()
+            {
+                Some("layers") => l.arrangement = motif_explore::Arrangement::Layers,
+                Some("3d") | Some("depth") => l.arrangement = motif_explore::Arrangement::Depth,
+                _ => {}
             }
             for part in env("MOTIF_LENS_HIDE").unwrap_or_default().split(',') {
                 if let Some(layer) = motif_explore::Layer::parse(part.trim()) {
@@ -1308,6 +1333,17 @@ impl Delegate {
                 key = Some(if d == "up" { "up" } else { "down" });
             }
             l.relayout(false);
+            // MOTIF_LENS_TURN=<yaw>,<pitch> in degrees, for 3D.
+            if let Some(t) = env("MOTIF_LENS_TURN") {
+                let v: Vec<f64> = t.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+                if let [yaw, pitch] = v[..] {
+                    l.set_camera(motif_render::lens::Camera {
+                        yaw: yaw.to_radians(),
+                        pitch: pitch.to_radians(),
+                        lift: 1.0,
+                    });
+                }
+            }
         }
         match key {
             Some(k) => self.inspector_key(k),

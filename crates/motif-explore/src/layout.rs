@@ -1,6 +1,8 @@
 //! Where Lens puts things. Orbit rings elements by distance from the centre;
-//! Layers stacks them by ArchiMate layer; a route is laid out as a spine.
-//! Coordinates are box centres, y growing downwards.
+//! Layers stacks them by ArchiMate layer; Depth lifts the orbit into 3D,
+//! one floor per layer; a route is laid out as a spine.
+//! Coordinates are box centres, y growing downwards. In Depth, `at` is the
+//! position on the element's floor and `levels` says how high each floor is.
 
 use crate::session::{ends, Mode, Session};
 use crate::{Graph, Layer, Node};
@@ -10,6 +12,9 @@ use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 pub enum Arrangement {
     Orbit,
     Layers,
+    /// The orbit in 3D: each layer is a floor, stacked with Motivation at
+    /// the top and Implementation at the bottom.
+    Depth,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -26,6 +31,19 @@ pub struct Placement {
     pub rings: Vec<(f64, f64)>,
     /// Layer bands, as (layer, centre y, band height).
     pub bands: Vec<(Layer, f64, f64)>,
+    /// In Depth, each shown layer's floor height, highest first.
+    pub levels: Vec<(Layer, f64)>,
+}
+
+impl Placement {
+    /// How high an element's floor is, in Depth.
+    pub fn height(&self, layer: Layer) -> f64 {
+        self.levels
+            .iter()
+            .find(|(l, _)| *l == layer)
+            .map(|(_, h)| *h)
+            .unwrap_or(0.0)
+    }
 }
 
 /// Rings are flattened a little so wide boxes fit a wide window.
@@ -33,10 +51,33 @@ const SQUASH: f64 = 0.82;
 
 pub fn place(g: &Graph, s: &Session, arrangement: Arrangement, size: BoxSize) -> Placement {
     match (&s.mode, arrangement) {
+        (Mode::Route { .. }, Arrangement::Depth) => lift(g, s, spine(s, size), size),
         (Mode::Route { .. }, _) => spine(s, size),
         (_, Arrangement::Layers) => layers(g, s, size),
         (_, Arrangement::Orbit) => orbit(g, s, size),
+        (_, Arrangement::Depth) => lift(g, s, orbit(g, s, size), size),
     }
+}
+
+/// Give each shown layer a floor, evenly spaced and centred on zero.
+fn lift(g: &Graph, s: &Session, mut p: Placement, size: BoxSize) -> Placement {
+    let mut present: Vec<Layer> = s.shown.iter().map(|n| g.node(*n).layer).collect();
+    present.sort();
+    present.dedup();
+    // Floors far enough apart that, seen at a slant, they hardly overlap.
+    let extent =
+        p.at.values()
+            .map(|(x, y)| x.abs().max(y.abs()))
+            .fold(0.0f64, f64::max);
+    let step = (size.h * 5.0).max(extent * 0.6);
+    let mid = (present.len() as f64 - 1.0) / 2.0;
+    p.levels = present
+        .into_iter()
+        .enumerate()
+        .map(|(i, l)| (l, (mid - i as f64) * step))
+        .collect();
+    p.bands.clear();
+    p
 }
 
 fn neighbours(g: &Graph, s: &Session) -> HashMap<Node, Vec<Node>> {
@@ -163,6 +204,7 @@ fn orbit(g: &Graph, s: &Session, size: BoxSize) -> Placement {
         at,
         rings: radii,
         bands: vec![],
+        levels: vec![],
     }
 }
 
@@ -254,6 +296,7 @@ fn layers(g: &Graph, s: &Session, size: BoxSize) -> Placement {
         at,
         rings: vec![],
         bands,
+        levels: vec![],
     }
 }
 
@@ -296,5 +339,6 @@ fn spine(s: &Session, size: BoxSize) -> Placement {
         at,
         rings: vec![],
         bands: vec![],
+        levels: vec![],
     }
 }

@@ -13,6 +13,7 @@ use motif_explore::{
 use motif_meta::Registry;
 use motif_model::security::Actor;
 use motif_model::{Model, ObjectId};
+use motif_render::lens::Camera;
 use motif_render::{Rect, Scene};
 use objc2_app_kit::NSTextAlignment;
 use objc2_foundation::{NSPoint, NSRect};
@@ -52,6 +53,10 @@ pub struct LensUi {
     /// Bounds of the finished layout, kept steady while things move.
     bounds: Option<Rect>,
     registry: Registry,
+    /// How the 3D picture is seen now, and where a turn is heading.
+    pub camera: Camera,
+    camera_from: Camera,
+    camera_to: Camera,
 }
 
 impl LensUi {
@@ -86,6 +91,9 @@ impl LensUi {
             note: None,
             bounds: None,
             registry: model.registry().clone(),
+            camera: Camera::FLAT,
+            camera_from: Camera::FLAT,
+            camera_to: Camera::TILTED,
         };
         ui.relayout(false);
         Some(ui)
@@ -121,15 +129,38 @@ impl LensUi {
             from.insert(n, start.unwrap_or(to));
         }
         self.from = from;
+        // Going into 3D unfolds the floors out of the flat picture.
+        if self.arrangement == Arrangement::Depth {
+            self.camera_from = if self.camera.lift > 0.0 {
+                self.camera
+            } else {
+                Camera::FLAT
+            };
+            if self.camera_to.lift == 0.0 {
+                self.camera_to = Camera::TILTED;
+            }
+        } else {
+            self.camera = Camera::FLAT;
+            self.camera_from = Camera::FLAT;
+        }
         self.bounds = None;
+        // Bounds come from the finished picture.
+        self.camera = self.camera_to;
         let final_scene = self.build(&self.target.at, &self.registry);
         self.bounds = Some(final_scene.0.bounds);
+        let depth = self.arrangement == Arrangement::Depth;
         if animate {
             self.started = Some(Instant::now());
             self.now = self.from.clone();
+            self.camera = if depth {
+                self.camera_from
+            } else {
+                Camera::FLAT
+            };
         } else {
             self.started = None;
             self.now = self.target.at.clone();
+            self.camera = if depth { self.camera_to } else { Camera::FLAT };
         }
     }
 
@@ -153,6 +184,9 @@ impl LensUi {
                 (*n, (a.0 + (to.0 - a.0) * e, a.1 + (to.1 - a.1) * e))
             })
             .collect();
+        if self.arrangement == Arrangement::Depth {
+            self.camera = self.camera_from.towards(self.camera_to, e);
+        }
         if k >= 1.0 {
             self.started = None;
         }
@@ -163,6 +197,25 @@ impl LensUi {
     pub fn settle(&mut self) {
         self.started = None;
         self.now = self.target.at.clone();
+        if self.arrangement == Arrangement::Depth {
+            self.camera = self.camera_to;
+        }
+    }
+
+    /// Turn the 3D picture by a mouse drag. Returns false outside 3D.
+    pub fn turn(&mut self, dx: f64, dy: f64) -> bool {
+        if self.arrangement != Arrangement::Depth || self.animating() {
+            return false;
+        }
+        self.camera = self.camera.turned(dx, dy);
+        self.camera_to = self.camera;
+        true
+    }
+
+    /// Set the 3D camera outright (for scripted snapshots).
+    pub fn set_camera(&mut self, c: Camera) {
+        self.camera = c;
+        self.camera_to = c;
     }
 
     /// A view of what is on screen, ready for `Command::CreateView`.
@@ -175,14 +228,26 @@ impl LensUi {
     }
 
     fn build(&self, at: &HashMap<Node, (f64, f64)>, registry: &Registry) -> (Scene, LensOverlay) {
-        let ls = motif_render::lens::scene(
-            &self.graph,
-            &self.session,
-            &self.target,
-            at,
-            (BOX.w, BOX.h),
-            registry,
-        );
+        let ls = if self.arrangement == Arrangement::Depth {
+            motif_render::lens::scene_3d(
+                &self.graph,
+                &self.session,
+                &self.target,
+                at,
+                (BOX.w, BOX.h),
+                registry,
+                self.camera,
+            )
+        } else {
+            motif_render::lens::scene(
+                &self.graph,
+                &self.session,
+                &self.target,
+                at,
+                (BOX.w, BOX.h),
+                registry,
+            )
+        };
         let mut scene = ls.scene;
         if let Some(b) = self.bounds {
             scene.bounds = b;
@@ -193,6 +258,7 @@ impl LensUi {
                 rings: ls.rings,
                 bands: ls.bands,
                 nodes: ls.nodes,
+                floors: ls.floors,
             },
         )
     }
@@ -625,14 +691,16 @@ pub fn paint_bar(ui: &mut LensUi, bounds: NSRect) {
     // group moves to the next row whole when it does not fit, and layers
     // always start the last row.
     let layout = vec![Ctl::Seg(
-        vec!["Orbit".into(), "Layers".into()],
+        vec!["Orbit".into(), "Layers".into(), "3D".into()],
         match ui.arrangement {
             Arrangement::Orbit => 0,
             Arrangement::Layers => 1,
+            Arrangement::Depth => 2,
         },
         vec![
             BarAction::Layout(Arrangement::Orbit),
             BarAction::Layout(Arrangement::Layers),
+            BarAction::Layout(Arrangement::Depth),
         ],
     )];
     let show: Vec<Ctl> = [

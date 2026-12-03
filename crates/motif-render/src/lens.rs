@@ -1,7 +1,7 @@
 //! Lens pictures: a [`Session`] laid out by a [`Placement`] as an ordinary
 //! [`Scene`] (so the app canvas and SVG export draw it like any view), plus
 //! what only Lens shows: "+N" badges, impact halos, orbit rings and layer
-//! bands.
+//! bands. In 3D ([`project`]), layers become floors seen in perspective.
 
 use crate::{n, notation, Align, Colour, Dash, Figure, Head, Item, Label, Point, Rect, Scene};
 use motif_explore::{session::ends, Edge, Graph, Layer, Mode, Node, Placement, Session};
@@ -56,6 +56,9 @@ pub struct LensScene {
     pub rings: Vec<(Point, f64, f64)>,
     /// Layer bands and their names.
     pub bands: Vec<(Rect, String)>,
+    /// In 3D, each layer's floor as a four-cornered outline, farthest
+    /// first.
+    pub floors: Vec<(Vec<Point>, Layer)>,
 }
 
 impl LensScene {
@@ -86,14 +89,43 @@ pub fn scene(
     size: (f64, f64),
     registry: &Registry,
 ) -> LensScene {
+    scene_in(g, s, placement, at, size, registry, None)
+}
+
+/// The 3D picture: `at` gives each element's place on its floor, as for
+/// [`scene`], and `camera` how it is seen.
+pub fn scene_3d(
+    g: &Graph,
+    s: &Session,
+    placement: &Placement,
+    at: &HashMap<Node, (f64, f64)>,
+    size: (f64, f64),
+    registry: &Registry,
+    camera: Camera,
+) -> LensScene {
+    let p = project(g, s, placement, at, size, camera);
+    scene_in(g, s, placement, &p.at.clone(), size, registry, Some(&p))
+}
+
+fn scene_in(
+    g: &Graph,
+    s: &Session,
+    placement: &Placement,
+    at: &HashMap<Node, (f64, f64)>,
+    size: (f64, f64),
+    registry: &Registry,
+    depth: Option<&Projected>,
+) -> LensScene {
     let (w, h) = size;
     let pos = |n: Node| at.get(&n).or(placement.at.get(&n)).copied();
+    let scale = |n: Node| depth.and_then(|d| d.scale.get(&n)).copied().unwrap_or(1.0);
     let rect_of = |n: Node| {
+        let k = scale(n);
         pos(n).map(|(x, y)| Rect {
-            x: x - w / 2.0,
-            y: y - h / 2.0,
-            w,
-            h,
+            x: x - w * k / 2.0,
+            y: y - h * k / 2.0,
+            w: w * k,
+            h: h * k,
         })
     };
     let highlighted = s.highlighted();
@@ -183,7 +215,12 @@ pub fn scene(
     }
 
     let mut nodes = vec![];
-    for &n in &s.shown {
+    // Farthest first, so nearer elements cover them.
+    let order: Vec<Node> = match depth {
+        Some(d) => d.order.clone(),
+        None => s.shown.iter().copied().collect(),
+    };
+    for n in order {
         let Some(r) = rect_of(n) else { continue };
         let info = g.node(n);
         let behaviour = registry.is_a(&info.ty, &motif_archimate::t("BehaviorElement"))
@@ -215,7 +252,7 @@ pub fn scene(
             label: Some(Label {
                 text: info.name.clone(),
                 colour: INK,
-                size: 12.0,
+                size: 12.0 * scale(n),
                 align: Align::Centre,
                 position: Align::Centre,
             }),
@@ -233,6 +270,19 @@ pub fn scene(
     }
 
     let origin = pos(s.centre).unwrap_or((0.0, 0.0));
+    if let Some(d) = depth {
+        return LensScene {
+            scene: Scene {
+                title: format!("Lens: {}", g.node(s.centre).name),
+                bounds: d.bounds,
+                items,
+            },
+            nodes,
+            rings: vec![],
+            bands: vec![],
+            floors: d.floors.clone(),
+        };
+    }
     let rings = if matches!(s.mode, Mode::Route { .. }) {
         vec![]
     } else {
@@ -304,6 +354,196 @@ pub fn scene(
         nodes,
         rings,
         bands,
+        floors: vec![],
+    }
+}
+
+impl LensScene {
+    /// Shrink the bounds to what is drawn (for export; the app keeps the
+    /// steady 3D bounds so turning does not jump).
+    pub fn fit_bounds(&mut self) {
+        let mut b = crate::extent(&self.scene.items);
+        for (pts, _) in &self.floors {
+            for p in pts {
+                b = union(
+                    b,
+                    Rect {
+                        x: p.x,
+                        y: p.y,
+                        w: 0.0,
+                        h: 0.0,
+                    },
+                );
+            }
+        }
+        self.scene.bounds = Rect {
+            x: b.x - 24.0,
+            y: b.y - 24.0,
+            w: b.w + 48.0,
+            h: b.h + 48.0,
+        };
+    }
+}
+
+/// How the 3D picture is seen.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Camera {
+    /// Turn about the vertical, in radians.
+    pub yaw: f64,
+    /// How far above the floors the eye is: 0 is level with them, a
+    /// quarter turn looks straight down.
+    pub pitch: f64,
+    /// 0 lays every floor flat on one another (the orbit seen from above);
+    /// 1 stacks them at full height.
+    pub lift: f64,
+}
+
+impl Camera {
+    /// Straight down with the floors together: looks like the flat orbit.
+    pub const FLAT: Camera = Camera {
+        yaw: 0.0,
+        pitch: std::f64::consts::FRAC_PI_2,
+        lift: 0.0,
+    };
+    /// The usual 3D view.
+    pub const TILTED: Camera = Camera {
+        yaw: -0.38,
+        pitch: 0.50,
+        lift: 1.0,
+    };
+
+    /// Part of the way from `self` to `to`.
+    pub fn towards(self, to: Camera, k: f64) -> Camera {
+        Camera {
+            yaw: self.yaw + (to.yaw - self.yaw) * k,
+            pitch: self.pitch + (to.pitch - self.pitch) * k,
+            lift: self.lift + (to.lift - self.lift) * k,
+        }
+    }
+
+    /// Turn by a drag of (dx, dy) points.
+    pub fn turned(self, dx: f64, dy: f64) -> Camera {
+        Camera {
+            yaw: self.yaw - dx * 0.008,
+            pitch: (self.pitch + dy * 0.008).clamp(0.08, std::f64::consts::FRAC_PI_2),
+            lift: self.lift,
+        }
+    }
+}
+
+/// Where the 3D picture puts things on the page.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Projected {
+    pub at: HashMap<Node, (f64, f64)>,
+    /// How much nearer (above 1) or farther (below 1) each element is.
+    pub scale: HashMap<Node, f64>,
+    /// Shown elements, farthest first.
+    pub order: Vec<Node>,
+    pub floors: Vec<(Vec<Point>, Layer)>,
+    /// The same whichever way the picture is turned, so it does not jump.
+    pub bounds: Rect,
+}
+
+/// Project the floors and elements into a perspective picture.
+pub fn project(
+    g: &Graph,
+    s: &Session,
+    placement: &Placement,
+    at: &HashMap<Node, (f64, f64)>,
+    size: (f64, f64),
+    cam: Camera,
+) -> Projected {
+    let pos = |n: Node| at.get(&n).or(placement.at.get(&n)).copied();
+    // Centre the floors on the shown elements.
+    let shown: Vec<Node> = s
+        .shown
+        .iter()
+        .copied()
+        .filter(|n| pos(*n).is_some())
+        .collect();
+    let (mut x0, mut x1, mut z0, mut z1) = (f64::MAX, f64::MIN, f64::MAX, f64::MIN);
+    for &n in &shown {
+        let (x, y) = pos(n).unwrap_or_default();
+        x0 = x0.min(x);
+        x1 = x1.max(x);
+        z0 = z0.min(y);
+        z1 = z1.max(y);
+    }
+    if shown.is_empty() {
+        (x0, x1, z0, z1) = (0.0, 0.0, 0.0, 0.0);
+    }
+    let pad = size.0 * 0.75;
+    let (x0, x1, z0, z1) = (x0 - pad, x1 + pad, z0 - pad, z1 + pad);
+    let (cx, cz) = ((x0 + x1) / 2.0, (z0 + z1) / 2.0);
+    // Height grows upwards; the page's y grows downwards.
+    // Seen from straight above, the floor reads like the flat orbit.
+    let world = |x: f64, z: f64, height: f64| (x - cx, -height * cam.lift, cz - z);
+    let top = placement.levels.first().map(|l| l.1.abs()).unwrap_or(0.0);
+    let radius = (((x1 - x0) / 2.0).powi(2) + ((z1 - z0) / 2.0).powi(2) + top * top)
+        .sqrt()
+        .max(200.0);
+    let eye = radius * 4.0;
+    let (sy, cy) = cam.yaw.sin_cos();
+    let (sp, cp) = cam.pitch.sin_cos();
+    // Returns page point and distance from the eye.
+    let view = |(x, y, z): (f64, f64, f64)| {
+        let x1 = x * cy - z * sy;
+        let z1 = x * sy + z * cy;
+        // Looking down by `pitch`: things at the back rise up the page.
+        let y2 = y * cp - z1 * sp;
+        let z2 = y * sp + z1 * cp;
+        let k = eye / (eye + z2);
+        (
+            Point {
+                x: x1 * k,
+                y: y2 * k,
+            },
+            k,
+            z2,
+        )
+    };
+    let mut at2 = HashMap::new();
+    let mut scale = HashMap::new();
+    let mut depth: Vec<(f64, Node)> = vec![];
+    for &n in &shown {
+        let (x, z) = pos(n).unwrap_or_default();
+        let (p, k, d) = view(world(x, z, placement.height(g.node(n).layer)));
+        at2.insert(n, (p.x, p.y));
+        scale.insert(n, k);
+        depth.push((d, n));
+    }
+    depth.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    let mut floors: Vec<(f64, Vec<Point>, Layer)> = placement
+        .levels
+        .iter()
+        .map(|(l, hgt)| {
+            let corners = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)];
+            let pts: Vec<(Point, f64)> = corners
+                .iter()
+                .map(|(x, z)| {
+                    let (p, _, d) = view(world(*x, *z, *hgt));
+                    (p, d)
+                })
+                .collect();
+            let d = pts.iter().map(|p| p.1).sum::<f64>() / 4.0;
+            (d, pts.into_iter().map(|p| p.0).collect(), *l)
+        })
+        .collect();
+    floors.sort_by(|a, b| b.0.total_cmp(&a.0));
+    // The picture fits in the circle the whole model sweeps when turned:
+    // a point `radius` out shows at most radius·eye/√(eye²−radius²) across.
+    let far = radius * eye / (eye * eye - radius * radius).sqrt() + size.0 * 0.6;
+    Projected {
+        at: at2,
+        scale,
+        order: depth.into_iter().map(|d| d.1).collect(),
+        floors: floors.into_iter().map(|f| (f.1, f.2)).collect(),
+        bounds: Rect {
+            x: -far,
+            y: -far,
+            w: 2.0 * far,
+            h: 2.0 * far,
+        },
     }
 }
 
@@ -325,6 +565,32 @@ fn union(a: Rect, b: Rect) -> Rect {
 pub fn svg(ls: &LensScene) -> String {
     let base = crate::svg(&ls.scene);
     let mut under = String::new();
+    for (pts, layer) in &ls.floors {
+        let d: Vec<String> = pts
+            .iter()
+            .map(|p| format!("{},{}", n(p.x), n(p.y)))
+            .collect();
+        let fill = floor_colour(*layer);
+        let _ = write!(
+            under,
+            r##"<polygon points="{}" fill="{}" fill-opacity="0.35" stroke="{}" stroke-opacity="0.8"/>"##,
+            d.join(" "),
+            fill.hex(),
+            fill.hex()
+        );
+        if let Some(p) = pts
+            .iter()
+            .min_by(|a, b| (a.x + a.y).total_cmp(&(b.x + b.y)))
+        {
+            let _ = write!(
+                under,
+                r##"<text x="{}" y="{}" font-size="11" font-weight="bold" fill="#6e6e73" letter-spacing="1">{}</text>"##,
+                n(p.x + 10.0),
+                n(p.y + 18.0),
+                crate::esc(&layer.name().to_uppercase())
+            );
+        }
+    }
     for (r, name) in &ls.bands {
         let _ = write!(
             under,
@@ -411,6 +677,19 @@ pub fn svg(ls: &LensScene) -> String {
         over,
         &base[end..]
     )
+}
+
+/// A floor's colour: the layer's own, a little stronger than its boxes.
+pub fn floor_colour(l: Layer) -> Colour {
+    match l {
+        Layer::Motivation => Colour(0xCC, 0xC4, 0xF2),
+        Layer::Strategy => Colour(0xF2, 0xD3, 0xA8),
+        Layer::Business => Colour(0xF5, 0xE3, 0x8C),
+        Layer::Application => Colour(0xA9, 0xD3, 0xF2),
+        Layer::Technology | Layer::Physical => Colour(0xB5, 0xE0, 0xA6),
+        Layer::Implementation => Colour(0xF2, 0xBF, 0xC8),
+        Layer::Other => Colour(0xD8, 0xD8, 0xDE),
+    }
 }
 
 /// Box size Lens uses for elements.

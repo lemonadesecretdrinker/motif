@@ -145,3 +145,25 @@ fn saves_as_a_valid_view() {
         "Explore: Policy Data Management"
     );
 }
+
+#[test]
+fn depth_stacks_layers_as_floors() {
+    let m = model();
+    let a = Actor::person("andy");
+    let g = Graph::new(&m.query(&a), m.registry());
+    let mut s = Session::new(&g, g.named("Mainframe")[0]);
+    s.impact(&g, g.named("Mainframe")[0], Flow::Downstream);
+    let flat = place(&g, &s, Arrangement::Orbit, SIZE);
+    let p = place(&g, &s, Arrangement::Depth, SIZE);
+    // Each floor keeps the orbit's places, so the picture can unfold.
+    assert_eq!(p.at, flat.at);
+    let order: Vec<Layer> = p.levels.iter().map(|l| l.0).collect();
+    assert_eq!(
+        order,
+        vec![Layer::Business, Layer::Application, Layer::Technology]
+    );
+    // Highest first, evenly spaced, centred on zero.
+    assert!(p.levels.windows(2).all(|w| w[0].1 > w[1].1));
+    assert!((p.levels[0].1 + p.levels[2].1).abs() < 1e-9);
+    assert!(p.height(Layer::Motivation) == 0.0);
+}

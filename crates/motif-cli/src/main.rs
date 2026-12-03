@@ -75,7 +75,7 @@ enum Command {
         /// Also draw the picture Lens shows, as an SVG file.
         #[arg(long)]
         svg: Option<PathBuf>,
-        /// Picture layout: orbit or layers.
+        /// Picture layout: orbit, layers or 3d.
         #[arg(long, default_value = "orbit")]
         layout: String,
     },
@@ -92,7 +92,7 @@ enum Command {
         /// Also draw the picture Lens shows, as an SVG file.
         #[arg(long)]
         svg: Option<PathBuf>,
-        /// Picture layout: orbit or layers.
+        /// Picture layout: orbit, layers or 3d.
         #[arg(long, default_value = "layers")]
         layout: String,
     },
@@ -467,11 +467,26 @@ fn draw_lens(
     let arrangement = match layout {
         "orbit" => motif_explore::Arrangement::Orbit,
         "layers" => motif_explore::Arrangement::Layers,
-        other => return Err(format!("--layout {other:?}: use orbit or layers")),
+        "3d" | "depth" => motif_explore::Arrangement::Depth,
+        other => return Err(format!("--layout {other:?}: use orbit, layers or 3d")),
     };
     let (w, h) = motif_render::lens::SIZE;
     let placement = motif_explore::place(g, s, arrangement, motif_explore::BoxSize { w, h });
-    let ls = motif_render::lens::scene(g, s, &placement, &Default::default(), (w, h), registry);
+    let ls = if arrangement == motif_explore::Arrangement::Depth {
+        let mut ls = motif_render::lens::scene_3d(
+            g,
+            s,
+            &placement,
+            &Default::default(),
+            (w, h),
+            registry,
+            motif_render::lens::Camera::TILTED,
+        );
+        ls.fit_bounds();
+        ls
+    } else {
+        motif_render::lens::scene(g, s, &placement, &Default::default(), (w, h), registry)
+    };
     std::fs::write(out, motif_render::lens::svg(&ls))
         .map_err(|e| format!("{}: {e}", out.display()))?;
     println!("drew {}", out.display());

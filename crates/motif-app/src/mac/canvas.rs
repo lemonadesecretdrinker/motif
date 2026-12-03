@@ -48,6 +48,8 @@ pub struct LensOverlay {
     pub rings: Vec<(Point, f64, f64)>,
     pub bands: Vec<(Rect, String)>,
     pub nodes: Vec<motif_render::lens::LensNode>,
+    /// In 3D, the layer floors, farthest first.
+    pub floors: Vec<(Vec<Point>, motif_explore::Layer)>,
 }
 
 impl LensOverlay {
@@ -300,6 +302,31 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
 }
 
 fn lens_under(lens: &LensOverlay) {
+    for (pts, layer) in &lens.floors {
+        if pts.len() < 3 {
+            continue;
+        }
+        let floor = NSBezierPath::bezierPath();
+        floor.moveToPoint(pt(pts[0]));
+        for q in &pts[1..] {
+            floor.lineToPoint(pt(*q));
+        }
+        floor.closePath();
+        let c = motif_render::lens::floor_colour(*layer);
+        nsa(c, 0.32).setFill();
+        floor.fill();
+        nsa(c, 0.9).setStroke();
+        floor.setLineWidth(1.0);
+        floor.stroke();
+        // The name sits inside the floor's left-most corner.
+        if let Some(q) = pts.iter().min_by(|a, b| a.x.total_cmp(&b.x)) {
+            draw::text(
+                &layer.name().to_uppercase(),
+                rect(q.x + 16.0, q.y - 7.0, 200.0, 14.0),
+                Style::new(10.5, Weight::Semibold, theme::INK2),
+            );
+        }
+    }
     for (r, name) in &lens.bands {
         let band = rounded(nsrect(r), 12.0);
         nsa(theme::GRID, 0.35).setFill();
