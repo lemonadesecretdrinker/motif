@@ -104,3 +104,30 @@ fn layout_rewrites_a_view_and_packs_change_pictures() {
         .unwrap()
         .contains("data:image/svg+xml;base64,"));
 }
+
+#[test]
+fn explore_impact_and_path() {
+    let m = data("Archisurance.archimate");
+    let (ok, out) = motif(&["explore", &m, "Policy Data Management"]);
+    assert!(ok && out.contains("8 elements shown"), "{out}");
+    let (ok, out) = motif(&[
+        "explore",
+        &m,
+        "Policy Data Management",
+        "--hide",
+        "technology",
+    ]);
+    assert!(
+        ok && out.contains("is linked through hidden Claim Files Service to"),
+        "{out}"
+    );
+    let (ok, out) = motif(&["impact", &m, "Mainframe"]);
+    assert!(ok && out.contains("is relied on by 31 elements"), "{out}");
+    let (ok, out) = motif(&["path", &m, "Insurant", "Mainframe"]);
+    assert!(
+        ok && out.contains("derived: Mainframe serves Insurant (potential"),
+        "{out}"
+    );
+    let (ok, out) = motif(&["explore", &m, "Customer"]);
+    assert!(!ok && out.contains("names 2 elements"), "{out}");
+}

@@ -53,6 +53,63 @@ enum Command {
         #[arg(long, default_value = "RIGHT")]
         direction: String,
     },
+    /// Show what is connected to an element, step by step, as Lens does.
+    Explore {
+        model: PathBuf,
+        /// The element, by id or name.
+        element: String,
+        /// How many steps out to grow.
+        #[arg(long, default_value_t = 1)]
+        depth: usize,
+        /// Relationship groups to follow: dependency, structure, behaviour,
+        /// association or all (comma-separated).
+        #[arg(long, default_value = "all")]
+        lens: String,
+        /// Grow both ways, or by meaning: needs (what it relies on) or
+        /// needed-by (what relies on it).
+        #[arg(long, default_value = "both")]
+        grow: String,
+        /// Layers to hide (repeatable); links through them are named.
+        #[arg(long = "hide")]
+        hide: Vec<String>,
+        /// Also draw the picture Lens shows, as an SVG file.
+        #[arg(long)]
+        svg: Option<PathBuf>,
+        /// Picture layout: orbit, layers or 3d.
+        #[arg(long, default_value = "orbit")]
+        layout: String,
+    },
+    /// Show what breaks if an element fails, or with --upstream what it relies on.
+    Impact {
+        model: PathBuf,
+        element: String,
+        #[arg(long)]
+        upstream: bool,
+        #[arg(long, default_value = "all")]
+        lens: String,
+        #[arg(long = "max-steps", default_value_t = 6)]
+        max_steps: usize,
+        /// Also draw the picture Lens shows, as an SVG file.
+        #[arg(long)]
+        svg: Option<PathBuf>,
+        /// Picture layout: orbit, layers or 3d.
+        #[arg(long, default_value = "layers")]
+        layout: String,
+    },
+    /// Show the shortest routes between two elements and what they imply.
+    Path {
+        model: PathBuf,
+        from: String,
+        to: String,
+        #[arg(long, default_value = "all")]
+        lens: String,
+        /// Most routes to list.
+        #[arg(long, default_value_t = 5)]
+        limit: usize,
+        /// Also draw the picture Lens shows, as an SVG file.
+        #[arg(long)]
+        svg: Option<PathBuf>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -209,8 +266,255 @@ fn run(cli: Cli) -> Result<()> {
                 .map_err(|e| format!("{}: {e}", folder.display()))?;
             println!("laid out {n} views in {}", folder.display());
         }
+        Command::Explore {
+            model,
+            element,
+            depth,
+            lens,
+            grow,
+            hide,
+            svg,
+            layout,
+        } => {
+            let m = load(&model, false)?;
+            let a = actor();
+            let g = motif_explore::Graph::new(&m.query(&a), m.registry());
+            let lens = motif_explore::Lens::parse(&lens)?;
+            let dir = match grow.as_str() {
+                "both" => motif_explore::Grow::Both,
+                "needs" => motif_explore::Grow::Needs,
+                "needed-by" => motif_explore::Grow::NeededBy,
+                other => return Err(format!("--grow {other:?}: use both, needs or needed-by")),
+            };
+            let hidden = hide
+                .iter()
+                .map(|h| motif_explore::Layer::parse(h).ok_or(format!("unknown layer {h:?}")))
+                .collect::<Result<std::collections::HashSet<_>>>()?;
+            let start = find(&g, &element)?;
+            println!("{}", label(&g, start));
+            let mut shown = std::collections::HashSet::from([start]);
+            let mut frontier = vec![start];
+            for step in 1..=depth.max(1) {
+                let mut next = vec![];
+                for &n in &frontier {
+                    for r in g.grow(n, lens, dir, &hidden) {
+                        if !shown.insert(r.node) {
+                            continue;
+                        }
+                        next.push(r.node);
+                        let how = if r.via.is_empty() {
+                            g.touching(n)
+                                .iter()
+                                .map(|&x| g.rel(x))
+                                .filter(|x| x.other(n) == r.node && lens.follows(x.kind))
+                                .map(|x| x.verb_from(n))
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        } else {
+                            format!(
+                                "is linked through hidden {} to",
+                                r.via
+                                    .iter()
+                                    .map(|v| g.node(*v).name.as_str())
+                                    .collect::<Vec<_>>()
+                                    .join(", ")
+                            )
+                        };
+                        let indent = "  ".repeat(step);
+                        let from = if step > 1 {
+                            format!("{} ", g.node(n).name)
+                        } else {
+                            String::new()
+                        };
+                        println!("{indent}{from}{how} {}", label(&g, r.node));
+                    }
+                }
+                frontier = next;
+            }
+            let more: usize = frontier
+                .iter()
+                .map(|&n| g.more(n, &shown, lens, dir, &hidden))
+                .sum();
+            println!(
+                "{} elements shown; {more} more one step further",
+                shown.len()
+            );
+            if let Some(out) = svg {
+                let mut sess = motif_explore::Session::new(&g, start);
+                sess.lens = lens;
+                sess.grow = dir;
+                sess.hidden = hidden;
+                sess.shown = shown.into_iter().collect();
+                draw_lens(&g, &sess, &layout, &out, m.registry())?;
+            }
+        }
+        Command::Impact {
+            model,
+            element,
+            upstream,
+            lens,
+            max_steps,
+            svg,
+            layout,
+        } => {
+            let m = load(&model, false)?;
+            let a = actor();
+            let g = motif_explore::Graph::new(&m.query(&a), m.registry());
+            let lens = motif_explore::Lens::parse(&lens)?;
+            let start = find(&g, &element)?;
+            let flow = if upstream {
+                motif_explore::Flow::Upstream
+            } else {
+                motif_explore::Flow::Downstream
+            };
+            let imp = g.impact(start, lens, flow, max_steps);
+            let hit = imp.affected(&g);
+            println!(
+                "{} {} {} elements:",
+                label(&g, start),
+                if upstream {
+                    "relies on"
+                } else {
+                    "is relied on by"
+                },
+                hit.len()
+            );
+            for n in hit {
+                println!(
+                    "  {} step{}  {}",
+                    imp.steps[&n],
+                    if imp.steps[&n] == 1 { " " } else { "s" },
+                    label(&g, n)
+                );
+                println!("           {}", g.describe(&imp.route_to(&g, n)));
+            }
+            if let Some(out) = svg {
+                let mut sess = motif_explore::Session::new(&g, start);
+                sess.lens = lens;
+                sess.impact(&g, start, flow);
+                draw_lens(&g, &sess, &layout, &out, m.registry())?;
+            }
+        }
+        Command::Path {
+            model,
+            from,
+            to,
+            lens,
+            limit,
+            svg,
+        } => {
+            let m = load(&model, false)?;
+            let a = actor();
+            let g = motif_explore::Graph::new(&m.query(&a), m.registry());
+            let lens = motif_explore::Lens::parse(&lens)?;
+            let (x, y) = (find(&g, &from)?, find(&g, &to)?);
+            let routes = g.routes(x, y, lens, 10, limit);
+            if routes.is_empty() {
+                return Err(format!(
+                    "no route from {} to {}",
+                    label(&g, x),
+                    label(&g, y)
+                ));
+            }
+            println!(
+                "{} shortest route{} of {} steps:",
+                routes.len(),
+                if routes.len() == 1 { "" } else { "s" },
+                routes[0].len()
+            );
+            for (i, r) in routes.iter().enumerate() {
+                println!("{}. {}", i + 1, g.describe(r));
+                match motif_explore::derive(&g, m.registry(), r) {
+                    Some(d) => println!(
+                        "   derived: {} {} {} ({}{})",
+                        g.node(d.source).name,
+                        d.kind.verb().0,
+                        g.node(d.target).name,
+                        match d.certainty {
+                            motif_explore::Certainty::Valid => "valid",
+                            motif_explore::Certainty::Potential => "potential",
+                        },
+                        if d.rules.is_empty() {
+                            String::new()
+                        } else {
+                            format!(", by {}", d.rules.join(", "))
+                        }
+                    ),
+                    None => {
+                        println!("   derived: nothing; the route only shows they are connected")
+                    }
+                }
+            }
+            if let Some(out) = svg {
+                let mut sess = motif_explore::Session::new(&g, x);
+                sess.lens = lens;
+                sess.route(&g, x, y);
+                draw_lens(&g, &sess, "orbit", &out, m.registry())?;
+            }
+        }
     }
     Ok(())
+}
+
+/// Draw a Lens picture as SVG.
+fn draw_lens(
+    g: &motif_explore::Graph,
+    s: &motif_explore::Session,
+    layout: &str,
+    out: &Path,
+    registry: &motif_meta::Registry,
+) -> Result<()> {
+    let arrangement = match layout {
+        "orbit" => motif_explore::Arrangement::Orbit,
+        "layers" => motif_explore::Arrangement::Layers,
+        "3d" | "depth" => motif_explore::Arrangement::Depth,
+        other => return Err(format!("--layout {other:?}: use orbit, layers or 3d")),
+    };
+    let (w, h) = motif_render::lens::SIZE;
+    let placement = motif_explore::place(g, s, arrangement, motif_explore::BoxSize { w, h });
+    let ls = if arrangement == motif_explore::Arrangement::Depth {
+        let mut ls = motif_render::lens::scene_3d(
+            g,
+            s,
+            &placement,
+            &Default::default(),
+            (w, h),
+            registry,
+            motif_render::lens::Camera::TILTED,
+        );
+        ls.fit_bounds();
+        ls
+    } else {
+        motif_render::lens::scene(g, s, &placement, &Default::default(), (w, h), registry)
+    };
+    std::fs::write(out, motif_render::lens::svg(&ls))
+        .map_err(|e| format!("{}: {e}", out.display()))?;
+    println!("drew {}", out.display());
+    Ok(())
+}
+
+/// An element by id, or by name when the name is unique.
+fn find(g: &motif_explore::Graph, s: &str) -> Result<motif_explore::Node> {
+    if let Some(n) = g.lookup(&motif_model::ObjectId::from(s)) {
+        return Ok(n);
+    }
+    match g.named(s).as_slice() {
+        [n] => Ok(*n),
+        [] => Err(format!("no element named {s:?}")),
+        many => Err(format!(
+            "{s:?} names {} elements; use an id: {}",
+            many.len(),
+            many.iter()
+                .map(|&n| format!("{} ({})", g.node(n).id, g.node(n).ty.local_name()))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )),
+    }
+}
+
+fn label(g: &motif_explore::Graph, n: motif_explore::Node) -> String {
+    let i = g.node(n);
+    format!("{} [{}]", i.name, i.ty.local_name())
 }
 
 /// A readable, safe file name for a view, with its id to keep names unique.

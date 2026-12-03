@@ -41,9 +41,47 @@ pub struct Decor {
     pub has_children: bool,
 }
 
+/// What Lens draws beyond the scene: rings and bands beneath it, halos,
+/// dimming and "+N" badges on top.
+#[derive(Default, Clone)]
+pub struct LensOverlay {
+    pub rings: Vec<(Point, f64, f64)>,
+    pub bands: Vec<(Rect, String)>,
+    pub nodes: Vec<motif_render::lens::LensNode>,
+    /// In 3D, the layer floors, farthest first.
+    pub floors: Vec<(Vec<Point>, motif_explore::Layer)>,
+}
+
+impl LensOverlay {
+    /// The element whose "+N" badge is under a scene point.
+    pub fn badge_at(&self, q: Point) -> Option<motif_explore::Node> {
+        self.nodes
+            .iter()
+            .rev()
+            .find(|n| {
+                let (c, r) = n.badge();
+                n.more > 0 && (q.x - c.x).powi(2) + (q.y - c.y).powi(2) <= (r + 3.0).powi(2)
+            })
+            .map(|n| n.node)
+    }
+
+    /// The element under a scene point.
+    pub fn node_at(&self, q: Point) -> Option<motif_explore::Node> {
+        self.nodes
+            .iter()
+            .rev()
+            .find(|n| {
+                let r = n.rect;
+                q.x >= r.x && q.x <= r.x + r.w && q.y >= r.y && q.y <= r.y + r.h
+            })
+            .map(|n| n.node)
+    }
+}
+
 #[derive(Default)]
 pub struct CanvasState {
     pub scene: Option<Scene>,
+    pub lens: Option<LensOverlay>,
     pub decor: HashMap<ObjectId, Decor>,
     pub selected: Option<ObjectId>,
     /// Where the scene's top-left sits in the view.
@@ -68,6 +106,15 @@ impl CanvasState {
             ((fh - h - BOTTOM_EXTRA) / 2.0).floor().max(PAD),
         );
         NSSize::new(fw, fh)
+    }
+
+    /// A point in the view, in scene coordinates.
+    pub fn to_scene(&self, at: NSPoint) -> Point {
+        let (dx, dy) = self.origin();
+        Point {
+            x: at.x - dx,
+            y: at.y - dy,
+        }
     }
 
     fn origin(&self) -> (f64, f64) {
@@ -145,6 +192,9 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
     shift.translateXBy_yBy(dx, dy);
     shift.concat();
 
+    if let Some(lens) = &state.lens {
+        lens_under(lens);
+    }
     // Group titles go on top of everything, so lines never cross them.
     let mut titles: Vec<(Rect, String, Swatch)> = vec![];
     let mut selection: Option<Rect> = None;
@@ -242,10 +292,96 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
     for (r, name, swatch) in titles {
         group_title(&r, &name, swatch);
     }
+    if let Some(lens) = &state.lens {
+        lens_over(lens);
+    }
     if let Some(r) = selection {
         selection_ring(&r);
     }
     NSGraphicsContext::restoreGraphicsState_class();
+}
+
+fn lens_under(lens: &LensOverlay) {
+    for (pts, layer) in &lens.floors {
+        if pts.len() < 3 {
+            continue;
+        }
+        let floor = NSBezierPath::bezierPath();
+        floor.moveToPoint(pt(pts[0]));
+        for q in &pts[1..] {
+            floor.lineToPoint(pt(*q));
+        }
+        floor.closePath();
+        let c = motif_render::lens::floor_colour(*layer);
+        nsa(c, 0.32).setFill();
+        floor.fill();
+        nsa(c, 0.9).setStroke();
+        floor.setLineWidth(1.0);
+        floor.stroke();
+        // The name sits inside the floor's left-most corner.
+        if let Some(q) = pts.iter().min_by(|a, b| a.x.total_cmp(&b.x)) {
+            draw::text(
+                &layer.name().to_uppercase(),
+                rect(q.x + 18.0, q.y - 9.0, 260.0, 20.0),
+                Style::new(15.0, Weight::Bold, theme::INK2),
+            );
+        }
+    }
+    for (r, name) in &lens.bands {
+        let band = rounded(nsrect(r), 12.0);
+        nsa(theme::GRID, 0.35).setFill();
+        band.fill();
+        draw::text(
+            &name.to_uppercase(),
+            rect(r.x + 14.0, r.y + 10.0, 200.0, 14.0),
+            Style::new(10.0, Weight::Semibold, theme::INK3),
+        );
+    }
+    for (c, rx, ry) in &lens.rings {
+        let ring =
+            NSBezierPath::bezierPathWithOvalInRect(rect(c.x - rx, c.y - ry, 2.0 * rx, 2.0 * ry));
+        ring.setLineWidth(1.0);
+        nsa(theme::GRID, 0.9).setStroke();
+        ring.stroke();
+    }
+}
+
+fn lens_over(lens: &LensOverlay) {
+    for n in &lens.nodes {
+        let r = n.rect;
+        if let Some(c) = n.halo {
+            let halo = rounded(
+                rect(r.x - 5.0, r.y - 5.0, r.w + 10.0, r.h + 10.0),
+                RADIUS + 5.0,
+            );
+            halo.setLineWidth(3.0);
+            ns(c).setStroke();
+            halo.stroke();
+        }
+        if n.centre {
+            let ring = rounded(nsrect(&r), RADIUS.min(r.h / 2.0));
+            ring.setLineWidth(2.2);
+            ns(theme::INK).setStroke();
+            ring.stroke();
+        }
+        if n.dim {
+            let veil = rounded(
+                rect(r.x - 1.0, r.y - 1.0, r.w + 2.0, r.h + 2.0),
+                RADIUS + 1.0,
+            );
+            nsa(theme::CANVAS, 0.72).setFill();
+            veil.fill();
+        }
+        if n.more > 0 {
+            let (c, rad) = n.badge();
+            let text = format!("+{}", n.more);
+            let st = Style::new(10.5, Weight::Bold, theme::WHITE).aligned(NSTextAlignment::Center);
+            let w = (draw::width_of(&text, st) + 10.0).max(2.0 * rad);
+            let pill = rounded(rect(c.x - w / 2.0, c.y - rad, w, 2.0 * rad), rad);
+            fill_with_shadow(&pill, theme::ACCENT, 0.18, 2.0, 1.0);
+            draw::text(&text, rect(c.x - w / 2.0, c.y - 7.0, w, 14.0), st);
+        }
+    }
 }
 
 fn grid(dirty: NSRect) {

@@ -19,6 +19,7 @@ motif-archi.workspace = true
 motif-render.workspace = true
 motif-layout.workspace = true
 motif-pack.workspace = true
+motif-explore.workspace = true
 clap = { version = "4", features = ["derive"] }
 
 [dev-dependencies]

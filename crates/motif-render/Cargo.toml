@@ -10,6 +10,7 @@ rust-version.workspace = true
 motif-meta.workspace = true
 motif-archimate.workspace = true
 motif-model.workspace = true
+motif-explore.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
