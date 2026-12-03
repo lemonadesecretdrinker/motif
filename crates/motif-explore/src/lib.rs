@@ -21,6 +21,8 @@
 //! what replaces it.
 
 pub mod derive;
+pub mod layout;
+pub mod session;
 
 use motif_meta::{Registry, TypeRef};
 use motif_model::query::Query;
@@ -28,6 +30,8 @@ use motif_model::ObjectId;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 pub use derive::{derive, Certainty, Derived};
+pub use layout::{place, Arrangement, BoxSize, Placement};
+pub use session::{Mode, Session};
 
 /// Index of a node in a [`Graph`].
 pub type Node = usize;

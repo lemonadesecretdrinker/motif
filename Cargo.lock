@@ -505,6 +505,7 @@ version = "0.1.0"
 dependencies = [
  "motif-archi",
  "motif-archimate",
+ "motif-explore",
  "motif-format",
  "motif-meta",
  "motif-model",
@@ -626,6 +627,7 @@ version = "0.1.0"
 dependencies = [
  "motif-archi",
  "motif-archimate",
+ "motif-explore",
  "motif-meta",
  "motif-model",
  "quick-xml",

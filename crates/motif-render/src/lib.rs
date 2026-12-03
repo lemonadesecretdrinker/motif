@@ -9,6 +9,8 @@
 //! Every box carries the type it shows, which is where image packs plug in:
 //! a pack can swap the figure for a type without touching the model.
 
+pub mod lens;
+
 use motif_meta::{Registry, TypeRef};
 use motif_model::security::Actor;
 use motif_model::view::{View, ViewConnection, ViewObject};
@@ -244,7 +246,7 @@ fn title(v: &View) -> String {
     v.name.clone()
 }
 
-fn extent(items: &[Item]) -> Rect {
+pub(crate) fn extent(items: &[Item]) -> Rect {
     let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
     let mut add = |p: Point| {
         x0 = x0.min(p.x);
@@ -552,22 +554,25 @@ pub fn midpoint(points: &[Point]) -> Point {
 
 /// ArchiMate's line notation: dash, source end, target end.
 fn relationship_style(r: &Concept) -> (Dash, Head, Head) {
+    let access = r.attributes.get("accessType").and_then(|v| match v {
+        motif_meta::Value::String(s) => Some(s.as_str()),
+        _ => Option::None,
+    });
+    let directed = r.attributes.get("directed") == Some(&motif_meta::Value::Boolean(true));
+    notation(r.ty.local_name(), access, directed)
+}
+
+/// ArchiMate's line notation for a relationship type: dash, source end,
+/// target end. `access` is the access type of an access relationship.
+pub fn notation(local_name: &str, access: Option<&str>, directed: bool) -> (Dash, Head, Head) {
     use Head::*;
-    let access = r
-        .attributes
-        .get("accessType")
-        .and_then(|v| match v {
-            motif_meta::Value::String(s) => Some(s.as_str()),
-            _ => Option::None,
-        })
-        .unwrap_or("write");
-    match r.ty.local_name() {
+    match local_name {
         "CompositionRelationship" => (Dash::Solid, FilledDiamond, None),
         "AggregationRelationship" => (Dash::Solid, HollowDiamond, None),
         "AssignmentRelationship" => (Dash::Solid, Dot, FilledArrow),
         "RealizationRelationship" => (Dash::Dashed, None, HollowTriangle),
         "ServingRelationship" => (Dash::Solid, None, OpenArrow),
-        "AccessRelationship" => match access {
+        "AccessRelationship" => match access.unwrap_or("write") {
             "read" => (Dash::Dotted, OpenArrow, None),
             "access" => (Dash::Dotted, None, None),
             "readwrite" => (Dash::Dotted, OpenArrow, OpenArrow),
@@ -577,16 +582,13 @@ fn relationship_style(r: &Concept) -> (Dash, Head, Head) {
         "TriggeringRelationship" => (Dash::Solid, None, FilledArrow),
         "FlowRelationship" => (Dash::Dashed, None, FilledArrow),
         "SpecializationRelationship" => (Dash::Solid, None, HollowTriangle),
-        "AssociationRelationship" => {
-            let directed = r.attributes.get("directed") == Some(&motif_meta::Value::Boolean(true));
-            (Dash::Solid, None, if directed { OpenArrow } else { None })
-        }
+        "AssociationRelationship" => (Dash::Solid, None, if directed { OpenArrow } else { None }),
         _ => (Dash::Solid, None, None),
     }
 }
 
 /// Archi's default fill colours by layer.
-fn layer_colour(registry: &Registry, ty: &TypeRef) -> Colour {
+pub fn layer_colour(registry: &Registry, ty: &TypeRef) -> Colour {
     let is = |n: &str| registry.is_a(ty, &motif_archimate::t(n));
     match ty.local_name() {
         "Location" => return Colour(251, 184, 117),
@@ -1059,7 +1061,7 @@ fn wrap(text: &str, width: f64, size: f64) -> Vec<String> {
 }
 
 /// A number for SVG: at most two decimals, no trailing zeros.
-fn n(v: f64) -> String {
+pub(crate) fn n(v: f64) -> String {
     let r = (v * 100.0).round() / 100.0;
     let s = format!("{r:.2}");
     let s = s.trim_end_matches('0').trim_end_matches('.');
@@ -1070,7 +1072,7 @@ fn n(v: f64) -> String {
     }
 }
 
-fn esc(t: &str) -> String {
+pub(crate) fn esc(t: &str) -> String {
     t.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")

@@ -72,6 +72,12 @@ enum Command {
         /// Layers to hide (repeatable); links through them are named.
         #[arg(long = "hide")]
         hide: Vec<String>,
+        /// Also draw the picture Lens shows, as an SVG file.
+        #[arg(long)]
+        svg: Option<PathBuf>,
+        /// Picture layout: orbit or layers.
+        #[arg(long, default_value = "orbit")]
+        layout: String,
     },
     /// Show what breaks if an element fails, or with --upstream what it relies on.
     Impact {
@@ -83,6 +89,12 @@ enum Command {
         lens: String,
         #[arg(long = "max-steps", default_value_t = 6)]
         max_steps: usize,
+        /// Also draw the picture Lens shows, as an SVG file.
+        #[arg(long)]
+        svg: Option<PathBuf>,
+        /// Picture layout: orbit or layers.
+        #[arg(long, default_value = "layers")]
+        layout: String,
     },
     /// Show the shortest routes between two elements and what they imply.
     Path {
@@ -94,6 +106,9 @@ enum Command {
         /// Most routes to list.
         #[arg(long, default_value_t = 5)]
         limit: usize,
+        /// Also draw the picture Lens shows, as an SVG file.
+        #[arg(long)]
+        svg: Option<PathBuf>,
     },
 }
 
@@ -258,6 +273,8 @@ fn run(cli: Cli) -> Result<()> {
             lens,
             grow,
             hide,
+            svg,
+            layout,
         } => {
             let m = load(&model, false)?;
             let a = actor();
@@ -322,6 +339,14 @@ fn run(cli: Cli) -> Result<()> {
                 "{} elements shown; {more} more one step further",
                 shown.len()
             );
+            if let Some(out) = svg {
+                let mut sess = motif_explore::Session::new(&g, start);
+                sess.lens = lens;
+                sess.grow = dir;
+                sess.hidden = hidden;
+                sess.shown = shown.into_iter().collect();
+                draw_lens(&g, &sess, &layout, &out, m.registry())?;
+            }
         }
         Command::Impact {
             model,
@@ -329,6 +354,8 @@ fn run(cli: Cli) -> Result<()> {
             upstream,
             lens,
             max_steps,
+            svg,
+            layout,
         } => {
             let m = load(&model, false)?;
             let a = actor();
@@ -361,6 +388,12 @@ fn run(cli: Cli) -> Result<()> {
                 );
                 println!("           {}", g.describe(&imp.route_to(&g, n)));
             }
+            if let Some(out) = svg {
+                let mut sess = motif_explore::Session::new(&g, start);
+                sess.lens = lens;
+                sess.impact(&g, start, flow);
+                draw_lens(&g, &sess, &layout, &out, m.registry())?;
+            }
         }
         Command::Path {
             model,
@@ -368,6 +401,7 @@ fn run(cli: Cli) -> Result<()> {
             to,
             lens,
             limit,
+            svg,
         } => {
             let m = load(&model, false)?;
             let a = actor();
@@ -411,8 +445,36 @@ fn run(cli: Cli) -> Result<()> {
                     }
                 }
             }
+            if let Some(out) = svg {
+                let mut sess = motif_explore::Session::new(&g, x);
+                sess.lens = lens;
+                sess.route(&g, x, y);
+                draw_lens(&g, &sess, "orbit", &out, m.registry())?;
+            }
         }
     }
+    Ok(())
+}
+
+/// Draw a Lens picture as SVG.
+fn draw_lens(
+    g: &motif_explore::Graph,
+    s: &motif_explore::Session,
+    layout: &str,
+    out: &Path,
+    registry: &motif_meta::Registry,
+) -> Result<()> {
+    let arrangement = match layout {
+        "orbit" => motif_explore::Arrangement::Orbit,
+        "layers" => motif_explore::Arrangement::Layers,
+        other => return Err(format!("--layout {other:?}: use orbit or layers")),
+    };
+    let (w, h) = motif_render::lens::SIZE;
+    let placement = motif_explore::place(g, s, arrangement, motif_explore::BoxSize { w, h });
+    let ls = motif_render::lens::scene(g, s, &placement, &Default::default(), (w, h), registry);
+    std::fs::write(out, motif_render::lens::svg(&ls))
+        .map_err(|e| format!("{}: {e}", out.display()))?;
+    println!("drew {}", out.display());
     Ok(())
 }
 
