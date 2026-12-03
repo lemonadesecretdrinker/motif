@@ -110,6 +110,20 @@ enum Command {
         #[arg(long)]
         svg: Option<PathBuf>,
     },
+    /// Describe a change in words; Claude (or the configured provider)
+    /// drafts typed elements and relationships, checked against ArchiMate.
+    /// Needs ANTHROPIC_API_KEY for Claude.
+    Draft {
+        model: PathBuf,
+        /// The change, e.g. "add a claims triage service used by the call centre".
+        request: String,
+        /// The view to add it to, by name or id (the first view otherwise).
+        #[arg(long)]
+        view: Option<String>,
+        /// Add the draft and save the model to this folder.
+        #[arg(long)]
+        save: Option<PathBuf>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -452,6 +466,87 @@ fn run(cli: Cli) -> Result<()> {
                 draw_lens(&g, &sess, "orbit", &out, m.registry())?;
             }
         }
+        Command::Draft {
+            model,
+            request,
+            view,
+            save,
+        } => draft(&model, &request, view.as_deref(), save.as_deref())?,
+    }
+    Ok(())
+}
+
+/// Draft a described change, print it, and save it if asked.
+fn draft(model: &Path, request: &str, view: Option<&str>, save: Option<&Path>) -> Result<()> {
+    let a = actor();
+    let mut doc = motif_edit::Document::open(model, registry(), &a)
+        .map_err(|e| format!("{}: {e}", model.display()))?;
+    let v = {
+        let m = doc.model();
+        let mut views = m.visible_views(&a);
+        match view {
+            Some(want) => views.find(|v| v.name == want || v.id.0 == want),
+            None => views.next(),
+        }
+        .map(|v| v.id.clone())
+        .ok_or_else(|| format!("no view {:?}", view.unwrap_or("at all")))?
+    };
+    let config = motif_ai::AiConfig::default();
+    let provider_cfg = config
+        .default_provider()
+        .ok_or("no default AI provider is configured")?;
+    let provider =
+        motif_ai::connect(provider_cfg, &motif_ai::EnvSecrets).map_err(|e| e.to_string())?;
+    let d = motif_draft::draft(
+        provider.as_ref(),
+        provider_cfg,
+        doc.model(),
+        &a,
+        &v,
+        request,
+    )
+    .map_err(|e| e.to_string())?;
+    let name_of = |r: &motif_draft::Ref| match r {
+        motif_draft::Ref::New(k) => d
+            .elements
+            .iter()
+            .find(|e| &e.key == k)
+            .map(|e| e.name.clone())
+            .unwrap_or_default(),
+        motif_draft::Ref::Existing(id) => doc
+            .model()
+            .get(&a, id)
+            .map(|c| format!("{} (existing)", c.name))
+            .unwrap_or_default(),
+    };
+    println!("{}", d.summary);
+    for e in &d.elements {
+        println!("  + {} [{}]", e.name, e.ty.local_name());
+    }
+    for (key, id) in &d.reused {
+        let name = doc
+            .model()
+            .get(&a, id)
+            .map(|c| c.name.clone())
+            .unwrap_or_default();
+        println!("  = {key}: reuses {name}");
+    }
+    for r in &d.relationships {
+        println!(
+            "  + {} --{}--> {}",
+            name_of(&r.source),
+            r.ty.local_name().trim_end_matches("Relationship"),
+            name_of(&r.target)
+        );
+    }
+    for p in &d.dropped {
+        println!("  left out: {p}");
+    }
+    if let Some(dir) = save {
+        let p = motif_draft::preview(doc.model(), &a, &v, &d).map_err(|e| e.to_string())?;
+        doc.apply(&a, p.commands).map_err(|e| e.to_string())?;
+        doc.save_as(&a, dir).map_err(|e| e.to_string())?;
+        println!("saved to {}", dir.display());
     }
     Ok(())
 }

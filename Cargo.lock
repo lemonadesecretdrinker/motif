@@ -543,8 +543,11 @@ name = "motif-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "motif-ai",
  "motif-archi",
  "motif-archimate",
+ "motif-draft",
+ "motif-edit",
  "motif-explore",
  "motif-format",
  "motif-layout",
@@ -553,6 +556,19 @@ dependencies = [
  "motif-pack",
  "motif-render",
  "tempfile",
+]
+
+[[package]]
+name = "motif-draft"
+version = "0.1.0"
+dependencies = [
+ "motif-ai",
+ "motif-archimate",
+ "motif-edit",
+ "motif-meta",
+ "motif-model",
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]

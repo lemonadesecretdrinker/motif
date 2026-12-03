@@ -1,0 +1,16 @@
+[package]
+name = "motif-draft"
+description = "Describe a change in words: a language model drafts typed elements and relationships, checked against the metamodel, for review before they are applied"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+motif-model.workspace = true
+motif-archimate.workspace = true
+motif-ai.workspace = true
+motif-edit.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
