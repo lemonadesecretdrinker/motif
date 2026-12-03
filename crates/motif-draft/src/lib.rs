@@ -29,6 +29,7 @@ use motif_model::view::View;
 use motif_model::{Command, Concept, Model, ObjectId};
 use serde_json::{json, Value as Json};
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 /// The one tool the model is offered.
 pub const TOOL: &str = "propose_change";
@@ -415,77 +416,110 @@ pub fn draft(
     view: &ObjectId,
     request: &str,
 ) -> Result<Draft, DraftError> {
+    prepare(config, model, actor, view, request)?.run(provider)
+}
+
+/// Everything a draft request needs, taken from the model up front so it
+/// can run on another thread while the app stays responsive.
+#[derive(Clone, Debug)]
+pub struct Drafter {
+    registry: Arc<Registry>,
+    known: Vec<Known>,
+    request: ChatRequest,
+}
+
+/// Gather the context for drafting `request` on `view`.
+pub fn prepare(
+    config: &ProviderConfig,
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    request: &str,
+) -> Result<Drafter, DraftError> {
     may_send(config, &[])?;
-    let registry = model.registry();
     let known = known_elements(model, actor, view, config);
-    let mut req = ChatRequest {
+    let request = ChatRequest {
         system: SYSTEM.into(),
         messages: vec![Message::user(format!(
             "{}\nThe change to draft:\n{}",
             context_text(model, actor, view, &known),
             request.trim()
         ))],
-        tools: vec![tool_spec(registry)],
+        tools: vec![tool_spec(model.registry())],
         max_tokens: MAX_TOKENS,
     };
-    for round in 0..=MAX_REPAIRS {
-        let resp = provider.send(&req)?;
-        match resp.stop {
-            StopReason::Refusal => return Err(DraftError::Refused),
-            StopReason::MaxTokens => return Err(DraftError::Truncated),
-            _ => {}
-        }
-        let calls: Vec<(&String, &Json)> = resp
-            .content
-            .iter()
-            .filter_map(|p| match p {
-                Part::ToolCall { id, name, input } if name == TOOL => Some((id, input)),
-                _ => None,
-            })
-            .collect();
-        let Some(&(call_id, input)) = calls.first() else {
-            let text = resp.text().trim().to_string();
-            return Err(DraftError::Answered(if text.is_empty() {
-                "the model proposed nothing".into()
-            } else {
-                text
-            }));
-        };
-        let (mut d, problems) = check(registry, &known, input);
-        if problems.is_empty() || round == MAX_REPAIRS {
-            if d.is_empty() {
-                return Err(DraftError::Invalid(problems));
+    Ok(Drafter {
+        registry: model.shared_registry(),
+        known,
+        request,
+    })
+}
+
+impl Drafter {
+    /// Talk to the provider until there is a checked draft.
+    pub fn run(&self, provider: &dyn ChatProvider) -> Result<Draft, DraftError> {
+        let registry = &*self.registry;
+        let known = &self.known;
+        let mut req = self.request.clone();
+        for round in 0..=MAX_REPAIRS {
+            let resp = provider.send(&req)?;
+            match resp.stop {
+                StopReason::Refusal => return Err(DraftError::Refused),
+                StopReason::MaxTokens => return Err(DraftError::Truncated),
+                _ => {}
             }
-            d.dropped = problems;
-            return Ok(d);
-        }
-        let mut results = vec![Part::ToolResult {
-            call_id: call_id.clone(),
-            content: format!(
-                "The proposal has problems:\n- {}\nCall {TOOL} again with the whole corrected proposal.",
-                problems.join("\n- ")
-            ),
-            is_error: true,
-        }];
-        // Every tool call needs a result, even ones that are not read.
-        for p in &resp.content {
-            if let Part::ToolCall { id, .. } = p {
-                if id != call_id {
-                    results.push(Part::ToolResult {
-                        call_id: id.clone(),
-                        content: "Only the first proposal is read.".into(),
-                        is_error: true,
-                    });
+            let calls: Vec<(&String, &Json)> = resp
+                .content
+                .iter()
+                .filter_map(|p| match p {
+                    Part::ToolCall { id, name, input } if name == TOOL => Some((id, input)),
+                    _ => None,
+                })
+                .collect();
+            let Some(&(call_id, input)) = calls.first() else {
+                let text = resp.text().trim().to_string();
+                return Err(DraftError::Answered(if text.is_empty() {
+                    "the model proposed nothing".into()
+                } else {
+                    text
+                }));
+            };
+            let (mut d, problems) = check(registry, known, input);
+            if problems.is_empty() || round == MAX_REPAIRS {
+                if d.is_empty() {
+                    return Err(DraftError::Invalid(problems));
+                }
+                d.dropped = problems;
+                return Ok(d);
+            }
+            let mut results = vec![Part::ToolResult {
+                call_id: call_id.clone(),
+                content: format!(
+                    "The proposal has problems:\n- {}\nCall {TOOL} again with the whole corrected proposal.",
+                    problems.join("\n- ")
+                ),
+                is_error: true,
+            }];
+            // Every tool call needs a result, even ones that are not read.
+            for p in &resp.content {
+                if let Part::ToolCall { id, .. } = p {
+                    if id != call_id {
+                        results.push(Part::ToolResult {
+                            call_id: id.clone(),
+                            content: "Only the first proposal is read.".into(),
+                            is_error: true,
+                        });
+                    }
                 }
             }
+            req.messages.push(Message::assistant(resp.content.clone()));
+            req.messages.push(Message {
+                role: Role::User,
+                content: results,
+            });
         }
-        req.messages.push(Message::assistant(resp.content.clone()));
-        req.messages.push(Message {
-            role: Role::User,
-            content: results,
-        });
+        unreachable!("the last round always returns")
     }
-    unreachable!("the last round always returns")
 }
 
 /// What adding a draft to a view takes, and what it adds.

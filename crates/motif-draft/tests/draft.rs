@@ -327,3 +327,12 @@ fn labelled_elements_stay_away_from_unlabelled_only_providers() {
     let known = known_elements(doc.model(), &a, &v, &claude());
     assert!(known.iter().all(|k| k.id != role));
 }
+
+#[test]
+fn a_prepared_draft_can_run_on_another_thread() {
+    fn send<T: Send + 'static>(_: &T) {}
+    let a = actor();
+    let (doc, v, _) = setup();
+    let prepared = motif_draft::prepare(&claude(), doc.model(), &a, &v, "x").unwrap();
+    send(&prepared);
+}
