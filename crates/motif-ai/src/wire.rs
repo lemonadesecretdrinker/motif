@@ -102,7 +102,13 @@ pub fn anthropic_body(model: &str, req: &ChatRequest) -> Json {
         body["tools"] = req
             .tools
             .iter()
-            .map(|t| json!({"name": t.name, "description": t.description, "input_schema": t.input_schema}))
+            .map(|t| {
+                let mut tool = json!({"name": t.name, "description": t.description, "input_schema": t.input_schema});
+                if t.strict {
+                    tool["strict"] = json!(true);
+                }
+                tool
+            })
             .collect();
     }
     if uses_fallbacks(model) {
@@ -346,6 +352,7 @@ mod tests {
                 name: "query".into(),
                 description: "Query the model".into(),
                 input_schema: json!({"type": "object", "properties": {"type": {"type": "string"}}, "required": ["type"]}),
+                strict: true,
             }],
             max_tokens: 16000,
         }
@@ -364,6 +371,7 @@ mod tests {
         assert_eq!(b["messages"][1]["content"][1]["type"], "tool_use");
         assert_eq!(b["messages"][2]["content"][0]["tool_use_id"], "c1");
         assert_eq!(b["tools"][0]["input_schema"]["required"][0], "type");
+        assert_eq!(b["tools"][0]["strict"], true);
         assert!(anthropic_body("claude-haiku-5-5", &request())
             .get("fallbacks")
             .is_none());

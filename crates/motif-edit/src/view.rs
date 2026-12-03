@@ -103,9 +103,22 @@ fn show_inner(
     size: Option<(i32, i32)>,
 ) -> Result<(Vec<Command>, ObjectId), EditError> {
     let mut v = model.view(actor, view)?.clone();
-    let (w, h) = size.unwrap_or(DEFAULT_SIZE);
+    let id = put_shape(&mut v, element, at, size.unwrap_or(DEFAULT_SIZE), parent)?;
+    Ok((vec![Command::ReplaceView(Box::new(v))], id))
+}
+
+/// Put a shape showing `element` on a view being built (for edits that
+/// stage several changes before making one command). `at` is in view
+/// coordinates.
+pub fn put_shape(
+    v: &mut View,
+    element: &ObjectId,
+    at: Point,
+    (w, h): (i32, i32),
+    parent: Option<&ObjectId>,
+) -> Result<ObjectId, EditError> {
     let origin = match parent {
-        Some(p) => origin_of(&v, p).ok_or_else(|| EditError::NotOnView(p.clone()))?,
+        Some(p) => origin_of(v, p).ok_or_else(|| EditError::NotOnView(p.clone()))?,
         None => Point { x: 0.0, y: 0.0 },
     };
     let shape = ViewObject {
@@ -135,7 +148,7 @@ fn show_inner(
             .push(shape),
         None => v.children.push(shape),
     }
-    Ok((vec![Command::ReplaceView(Box::new(v))], id))
+    Ok(id)
 }
 
 /// The relationship types ArchiMate allows from one element to another.
@@ -253,6 +266,18 @@ pub fn draw_line(
     relationship: &ObjectId,
 ) -> Result<(Vec<Command>, ObjectId), EditError> {
     let mut v = model.view(actor, view)?.clone();
+    let id = put_line(&mut v, source_shape, target_shape, relationship)?;
+    Ok((vec![Command::ReplaceView(Box::new(v))], id))
+}
+
+/// Put a line showing `relationship` between two shapes on a view being
+/// built. The relationship itself is not checked here.
+pub fn put_line(
+    v: &mut View,
+    source_shape: &ObjectId,
+    target_shape: &ObjectId,
+    relationship: &ObjectId,
+) -> Result<ObjectId, EditError> {
     if !v.objects().iter().any(|o| &o.id == target_shape) {
         return Err(EditError::NotOnView(target_shape.clone()));
     }
@@ -275,7 +300,7 @@ pub fn draw_line(
         .ok_or_else(|| EditError::NotOnView(source_shape.clone()))?
         .connections
         .push(line);
-    Ok((vec![Command::ReplaceView(Box::new(v))], id))
+    Ok(id)
 }
 
 /// Move shapes by (dx, dy). Shapes inside a moved shape move with it, so

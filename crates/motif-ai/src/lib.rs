@@ -73,6 +73,12 @@ pub struct ToolSpec {
     pub description: String,
     /// JSON Schema for the tool's input.
     pub input_schema: Json,
+    /// Ask the provider to guarantee the input matches the schema
+    /// (Claude's strict tool use). The schema must then set
+    /// `additionalProperties: false` and list every property as required.
+    /// Callers still validate: other providers ignore the flag.
+    #[serde(default)]
+    pub strict: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -167,9 +173,12 @@ impl SecretStore for EnvSecrets {
                         return Ok(Some(k));
                     }
                 }
-                Err(format!(
-                    "keychain item {service}/{account} needs the macOS keychain store"
-                ))
+                Err(if service == "motif.ai" && account == "claude" {
+                    "set ANTHROPIC_API_KEY, or add the key to the keychain as motif.ai/claude"
+                        .to_string()
+                } else {
+                    format!("keychain item {service}/{account} needs the macOS keychain store")
+                })
             }
         }
     }

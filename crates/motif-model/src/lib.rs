@@ -270,6 +270,12 @@ impl Model {
         &self.registry
     }
 
+    /// The registry, shared, for work that outlives a borrow of the model
+    /// (such as a request running on another thread).
+    pub fn shared_registry(&self) -> Arc<Registry> {
+        self.registry.clone()
+    }
+
     /// Read one object, subject to policy.
     pub fn get(&self, actor: &Actor, id: &ObjectId) -> Result<&Concept, ModelError> {
         let c = self
