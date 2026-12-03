@@ -144,10 +144,14 @@ impl LensUi {
             self.camera_from = Camera::FLAT;
         }
         self.bounds = None;
-        // Bounds come from the finished picture.
+        // Bounds come from the finished picture. In 3D they stay put while
+        // it turns, so a turn may run a little past the edge.
         self.camera = self.camera_to;
-        let final_scene = self.build(&self.target.at, &self.registry);
-        self.bounds = Some(final_scene.0.bounds);
+        let mut ls = self.lens_scene(&self.target.at, &self.registry);
+        if self.arrangement == Arrangement::Depth {
+            ls.fit_bounds();
+        }
+        self.bounds = Some(ls.scene.bounds);
         let depth = self.arrangement == Arrangement::Depth;
         if animate {
             self.started = Some(Instant::now());
@@ -228,7 +232,28 @@ impl LensUi {
     }
 
     fn build(&self, at: &HashMap<Node, (f64, f64)>, registry: &Registry) -> (Scene, LensOverlay) {
-        let ls = if self.arrangement == Arrangement::Depth {
+        let ls = self.lens_scene(at, registry);
+        let mut scene = ls.scene;
+        if let Some(b) = self.bounds {
+            scene.bounds = b;
+        }
+        (
+            scene,
+            LensOverlay {
+                rings: ls.rings,
+                bands: ls.bands,
+                nodes: ls.nodes,
+                floors: ls.floors,
+            },
+        )
+    }
+
+    fn lens_scene(
+        &self,
+        at: &HashMap<Node, (f64, f64)>,
+        registry: &Registry,
+    ) -> motif_render::lens::LensScene {
+        if self.arrangement == Arrangement::Depth {
             motif_render::lens::scene_3d(
                 &self.graph,
                 &self.session,
@@ -247,20 +272,7 @@ impl LensUi {
                 (BOX.w, BOX.h),
                 registry,
             )
-        };
-        let mut scene = ls.scene;
-        if let Some(b) = self.bounds {
-            scene.bounds = b;
         }
-        (
-            scene,
-            LensOverlay {
-                rings: ls.rings,
-                bands: ls.bands,
-                nodes: ls.nodes,
-                floors: ls.floors,
-            },
-        )
     }
 
     /// The picture as it stands now, with the app's look for each element.

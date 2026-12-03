@@ -155,8 +155,10 @@ fn depth_stacks_layers_as_floors() {
     s.impact(&g, g.named("Mainframe")[0], Flow::Downstream);
     let flat = place(&g, &s, Arrangement::Orbit, SIZE);
     let p = place(&g, &s, Arrangement::Depth, SIZE);
-    // Each floor keeps the orbit's places, so the picture can unfold.
-    assert_eq!(p.at, flat.at);
+    // Each floor keeps the orbit's arrangement, deepened front to back.
+    for (n, (x, _)) in &p.at {
+        assert_eq!(*x, flat.at[n].0);
+    }
     let order: Vec<Layer> = p.levels.iter().map(|l| l.0).collect();
     assert_eq!(
         order,

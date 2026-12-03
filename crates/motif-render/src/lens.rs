@@ -408,7 +408,7 @@ impl Camera {
     /// The usual 3D view.
     pub const TILTED: Camera = Camera {
         yaw: -0.38,
-        pitch: 0.50,
+        pitch: 0.46,
         lift: 1.0,
     };
 
@@ -472,7 +472,7 @@ pub fn project(
     if shown.is_empty() {
         (x0, x1, z0, z1) = (0.0, 0.0, 0.0, 0.0);
     }
-    let pad = size.0 * 0.75;
+    let pad = size.0 * 0.5;
     let (x0, x1, z0, z1) = (x0 - pad, x1 + pad, z0 - pad, z1 + pad);
     let (cx, cz) = ((x0 + x1) / 2.0, (z0 + z1) / 2.0);
     // Height grows upwards; the page's y grows downwards.
@@ -584,7 +584,7 @@ pub fn svg(ls: &LensScene) -> String {
         {
             let _ = write!(
                 under,
-                r##"<text x="{}" y="{}" font-size="11" font-weight="bold" fill="#6e6e73" letter-spacing="1">{}</text>"##,
+                r##"<text x="{}" y="{}" font-size="14" font-weight="bold" fill="#48484a" letter-spacing="1">{}</text>"##,
                 n(p.x + 10.0),
                 n(p.y + 18.0),
                 crate::esc(&layer.name().to_uppercase())

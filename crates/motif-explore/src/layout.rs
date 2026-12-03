@@ -64,12 +64,18 @@ fn lift(g: &Graph, s: &Session, mut p: Placement, size: BoxSize) -> Placement {
     let mut present: Vec<Layer> = s.shown.iter().map(|n| g.node(*n).layer).collect();
     present.sort();
     present.dedup();
+    // A floor is seen at a slant, which squeezes it front to back, so give
+    // the orbit back its full depth (and a little more).
+    for v in p.at.values_mut() {
+        v.1 *= 1.25 / SQUASH;
+    }
+    p.rings.clear();
     // Floors far enough apart that, seen at a slant, they hardly overlap.
     let extent =
         p.at.values()
             .map(|(x, y)| x.abs().max(y.abs()))
             .fold(0.0f64, f64::max);
-    let step = (size.h * 5.0).max(extent * 0.6);
+    let step = (size.h * 6.0).max(extent * 0.55);
     let mid = (present.len() as f64 - 1.0) / 2.0;
     p.levels = present
         .into_iter()

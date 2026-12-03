@@ -322,8 +322,8 @@ fn lens_under(lens: &LensOverlay) {
         if let Some(q) = pts.iter().min_by(|a, b| a.x.total_cmp(&b.x)) {
             draw::text(
                 &layer.name().to_uppercase(),
-                rect(q.x + 16.0, q.y - 7.0, 200.0, 14.0),
-                Style::new(10.5, Weight::Semibold, theme::INK2),
+                rect(q.x + 18.0, q.y - 9.0, 260.0, 20.0),
+                Style::new(15.0, Weight::Bold, theme::INK2),
             );
         }
     }
