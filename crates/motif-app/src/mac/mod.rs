@@ -2303,6 +2303,8 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
 
 pub fn run(path: Option<PathBuf>) {
     let mtm = MainThreadMarker::new().expect("the app starts on the main thread");
+    // The binary is `motif-app` (see Cargo.toml); the menu bar says Motif.
+    objc2_foundation::NSProcessInfo::processInfo().setProcessName(ns_string!("Motif"));
     let app = NSApplication::sharedApplication(mtm);
     app.setActivationPolicy(NSApplicationActivationPolicy::Regular);
     // The palette is designed for light mode; dark mode comes later.
