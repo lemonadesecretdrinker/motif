@@ -865,31 +865,22 @@ impl Delegate {
         self.scripted_pictures();
         self.scripted_edit();
         self.scripted_lens();
+        // MOTIF_SETTINGS=1 opens Settings; MOTIF_SETTINGS=<provider id>
+        // opens it on that provider. A snapshot is then of that window.
+        if let Ok(which) = std::env::var("MOTIF_SETTINGS") {
+            self.show_settings();
+            if let Some(c) = ivars.settings.borrow().as_ref() {
+                c.select(&which);
+            }
+        }
         if let Ok(out) = std::env::var("MOTIF_SNAPSHOT") {
-            if let Some(ui) = ivars.ui.borrow().as_ref() {
-                ui.window.displayIfNeeded();
-                // The frame view holds the toolbar too.
-                let content = ui.window.contentView().expect("content view");
-                // SAFETY: the content view is in the window, so its superview is the
-                // window's frame view and stays alive while we draw it.
-                let view = unsafe { content.superview() }.unwrap_or(content);
-                let bounds = view.bounds();
-                if let Some(rep) = view.bitmapImageRepForCachingDisplayInRect(bounds) {
-                    view.cacheDisplayInRect_toBitmapImageRep(bounds, &rep);
-                    let png = unsafe {
-                        rep.representationUsingType_properties(
-                            NSBitmapImageFileType::PNG,
-                            &NSDictionary::new(),
-                        )
-                    };
-                    match png {
-                        Some(data)
-                            if data.writeToFile_atomically(&NSString::from_str(&out), true) =>
-                        {
-                            eprintln!("Motif: saved {out}")
-                        }
-                        _ => eprintln!("Motif: could not save {out}"),
-                    }
+            let settings = ivars.settings.borrow().as_ref().and_then(|c| c.window());
+            let main = ivars.ui.borrow().as_ref().map(|ui| ui.window.clone());
+            if let Some(window) = settings.or(main) {
+                if snapshot(&window, &out) {
+                    eprintln!("Motif: saved {out}");
+                } else {
+                    eprintln!("Motif: could not save {out}");
                 }
             }
             NSApplication::sharedApplication(self.mtm()).terminate(None);
@@ -1705,6 +1696,24 @@ impl Delegate {
 }
 
 /// A scroll view holding one hand-drawn panel.
+/// Draw a window, title bar and toolbar included, into a PNG file.
+fn snapshot(window: &NSWindow, out: &str) -> bool {
+    window.displayIfNeeded();
+    let content = window.contentView().expect("content view");
+    // SAFETY: the content view is in the window, so its superview is the
+    // window's frame view and stays alive while we draw it.
+    let view = unsafe { content.superview() }.unwrap_or(content);
+    let bounds = view.bounds();
+    let Some(rep) = view.bitmapImageRepForCachingDisplayInRect(bounds) else {
+        return false;
+    };
+    view.cacheDisplayInRect_toBitmapImageRep(bounds, &rep);
+    let png = unsafe {
+        rep.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new())
+    };
+    png.is_some_and(|data| data.writeToFile_atomically(&NSString::from_str(out), true))
+}
+
 fn panel_scroll(
     mtm: MainThreadMarker,
     frame: NSRect,

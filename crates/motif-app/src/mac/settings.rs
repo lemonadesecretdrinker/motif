@@ -281,6 +281,29 @@ impl SettingsController {
         }
     }
 
+    pub fn window(&self) -> Option<Retained<NSWindow>> {
+        self.ivars()
+            .ui
+            .borrow()
+            .as_ref()
+            .map(|ui| ui.window.clone())
+    }
+
+    /// Show a provider by id (for scripted checks); `1` keeps the default.
+    pub fn select(&self, id: &str) {
+        let at = self
+            .ivars()
+            .config
+            .borrow()
+            .providers
+            .iter()
+            .position(|p| p.id == id);
+        if let Some(at) = at {
+            self.ivars().current.set(at);
+            self.refresh();
+        }
+    }
+
     fn reload(&self) {
         let ivars = self.ivars();
         let loaded = store::load();
