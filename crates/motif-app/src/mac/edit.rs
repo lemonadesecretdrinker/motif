@@ -879,6 +879,7 @@ impl Delegate {
                 holder.setTitle(ns_string!("Show This Shape As"));
                 holder.setSubmenu(Some(&sub));
                 menu.addItem(&holder);
+                menu.addItem(&self.menu_item("New Picture\u{2026}", sel!(newPicture:)));
             }
             menu.addItem(&NSMenuItem::separatorItem(mtm));
             menu.addItem(&self.menu_item("Remove from View", sel!(deleteFromView:)));

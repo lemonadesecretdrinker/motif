@@ -15,6 +15,10 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 thread_local! {
+    /// Each element's picture outside views (boards, cards, chips), by its
+    /// `data:` URI. Rebuilt when the document or its packs change.
+    static ELEMENTS: RefCell<HashMap<motif_model::ObjectId, String>> =
+        RefCell::new(HashMap::new());
     /// Images by their `data:` URI, decoded once. `None` when AppKit could
     /// not read the image, so it is drawn as a token instead.
     static IMAGES: RefCell<HashMap<String, Option<Retained<NSImage>>>> =
@@ -34,6 +38,64 @@ pub fn image(href: &str) -> Option<Retained<NSImage>> {
             })
             .clone()
     })
+}
+
+/// Work out every element's picture, for boards, cards and chips. Called
+/// when a document opens and after every change.
+pub fn index(model: &motif_model::Model, images: &motif_pack::Images) {
+    let a = super::actor();
+    let mut uris: HashMap<(String, String), String> = HashMap::new();
+    let mut found = HashMap::new();
+    for c in model.visible(&a) {
+        if model
+            .registry()
+            .instantiable(&c.ty, motif_meta::ConceptKind::Element)
+            .is_err()
+        {
+            continue;
+        }
+        let Some((source, href, _)) = motif_render::concept_picture(model, images, c) else {
+            continue;
+        };
+        // One copy of each URI, however many elements share the picture.
+        let href = match source {
+            motif_render::PictureSource::Pack { pack, file } => {
+                uris.entry((pack, file)).or_insert(href).clone()
+            }
+            motif_render::PictureSource::Model { .. } => href,
+        };
+        found.insert(c.id.clone(), href);
+    }
+    ELEMENTS.with(|e| *e.borrow_mut() = found);
+}
+
+/// Draw an element's picture in `at`, if it has one. Returns whether it
+/// drew, so callers can leave room only when there is a picture.
+pub fn badge(id: &motif_model::ObjectId, at: NSRect, draw_it: bool) -> bool {
+    let Some(img) = ELEMENTS
+        .with(|e| e.borrow().get(id).cloned())
+        .and_then(|h| image(&h))
+    else {
+        return false;
+    };
+    if draw_it {
+        unsafe {
+            img.drawInRect_fromRect_operation_fraction_respectFlipped_hints(
+                at,
+                NSRect::ZERO,
+                NSCompositingOperation::SourceOver,
+                1.0,
+                true,
+                None,
+            );
+        }
+    }
+    true
+}
+
+/// Whether an element has a picture to show.
+pub fn has_badge(id: &motif_model::ObjectId) -> bool {
+    ELEMENTS.with(|e| e.borrow().contains_key(id))
 }
 
 fn nsrect(r: &Rect) -> NSRect {

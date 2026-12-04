@@ -57,6 +57,13 @@ symbol by type and specialisation (Equipment specialised as Tank, Business Actor
 base), its hostile, neutral or unknown form through an `Affiliation` property, or exactly the symbol a `SIDC` property
 names, whatever its type.
 
+Packs grow as they are needed. Select an element and choose Edit ▸ New Picture… (or `motif art "a fuel tanker lorry"
+--type Equipment --specialisation Tanker --save`): the language model chosen in Settings, local or frontier, draws an SVG
+in the house style, the picture is cleaned (drawing only: no scripts, styles or outside links, by ArchiSense's rules) and,
+once you keep it, it joins the `my-pictures` pack in Motif's packs folder, tied to the element's type and
+specialisation. The pack is written in ArchiSense's format, so ArchiSense draws with it too. Elements also show their
+picture outside views: on guided pages, in the model workspace and on the strategy boards.
+
 ## Third-party data
 
 `crates/motif-archimate/data/` and `crates/motif-archi/tests/data/` contain files from Archi, used under the MIT licence in

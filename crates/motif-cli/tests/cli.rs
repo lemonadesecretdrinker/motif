@@ -186,3 +186,118 @@ fn explore_impact_and_path() {
     let (ok, out) = motif(&["explore", &m, "Customer"]);
     assert!(!ok && out.contains("names 2 elements"), "{out}");
 }
+
+/// Serve one canned OpenAI-style chat reply; returns the server's URL and
+/// the request it received.
+fn serve_reply(content: &str) -> (String, std::thread::JoinHandle<String>) {
+    use std::io::{BufRead, BufReader, Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let body = serde_json::json!({
+        "model": "local-artist",
+        "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": content}}]
+    })
+    .to_string();
+    let handle = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut reader = BufReader::new(stream.try_clone().unwrap());
+        let (mut len, mut seen) = (0usize, String::new());
+        loop {
+            let mut line = String::new();
+            reader.read_line(&mut line).unwrap();
+            if let Some(v) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                len = v.trim().parse().unwrap();
+            }
+            if line == "\r\n" {
+                break;
+            }
+        }
+        let mut req = vec![0; len];
+        reader.read_exact(&mut req).unwrap();
+        seen.push_str(&String::from_utf8_lossy(&req));
+        write!(
+            stream,
+            "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
+            body.len()
+        )
+        .unwrap();
+        seen
+    });
+    (url, handle)
+}
+
+#[test]
+fn art_is_drawn_by_a_model_and_joins_your_pack() {
+    let dir = tempfile::tempdir().unwrap();
+    let (url, server) = serve_reply(
+        "```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"10\" y=\"30\" width=\"44\" height=\"14\" rx=\"4\" fill=\"#6b7d4a\"/><script>x()</script></svg>\n```",
+    );
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_motif"))
+            .args(args)
+            .env("MOTIF_AI_CONFIG", dir.path().join("ai.json"))
+            .env("HOME", dir.path())
+            .env("XDG_DATA_HOME", dir.path())
+            .env_remove("MOTIF_PACKS")
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned()
+            + &String::from_utf8_lossy(&out.stderr);
+        (out.status.success(), text)
+    };
+    let (ok, out) = run(&[
+        "ai",
+        "add",
+        "ollama",
+        "--url",
+        &url,
+        "--model",
+        "local-artist",
+        "--default",
+    ]);
+    assert!(ok, "{out}");
+    let pack = dir.path().join("mine");
+    let preview = dir.path().join("p.svg");
+    let (ok, out) = run(&[
+        "art",
+        "an armoured bridge-laying vehicle",
+        "--type",
+        "Equipment",
+        "--specialisation",
+        "Bridge layer",
+        "--out",
+        preview.to_str().unwrap(),
+        "--save",
+        "--pack",
+        pack.to_str().unwrap(),
+    ]);
+    assert!(ok, "{out}");
+    assert!(
+        out.contains("added to") && out.contains("assets/bridge-layer.svg"),
+        "{out}"
+    );
+    let asked = server.join().unwrap();
+    assert!(
+        asked.contains("ArchiMate Equipment specialised as"),
+        "{asked}"
+    );
+    let svg = std::fs::read_to_string(&preview).unwrap();
+    assert!(svg.contains("<rect") && !svg.contains("script"));
+    // The pack is shared like any other, and lists its new rule.
+    let out = Command::new(env!("CARGO_BIN_EXE_motif"))
+        .args(["packs", "--all"])
+        .env("MOTIF_PACKS", pack.parent().unwrap())
+        .env("HOME", dir.path())
+        .env("XDG_DATA_HOME", dir.path())
+        .output()
+        .unwrap();
+    let out = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        out.contains("my-pictures  My pictures")
+            && out.contains("Equipment · Bridge layer: Bridge layer"),
+        "{out}"
+    );
+    // A type the metamodel does not have is refused before anything is sent.
+    let (ok, out) = run(&["art", "x", "--type", "Tent"]);
+    assert!(!ok && out.contains("--type"), "{out}");
+}

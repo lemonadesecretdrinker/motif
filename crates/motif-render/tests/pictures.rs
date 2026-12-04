@@ -242,3 +242,24 @@ fn archi_fill_images_are_kept() {
         other => panic!("{other:?}"),
     }
 }
+
+#[test]
+fn elements_have_pictures_outside_views() {
+    let (m, a) = archisurance();
+    let images = images(&m);
+    let concept = |name: &str| {
+        m.visible(&a)
+            .find(|c| c.name == name)
+            .unwrap_or_else(|| panic!("{name}"))
+            .clone()
+    };
+    let (source, href, _) = motif_render::concept_picture(&m, &images, &concept("Client")).unwrap();
+    assert_eq!(
+        source,
+        PictureSource::Pack {
+            pack: "everyday".into(),
+            file: "images/business-actor.svg".into()
+        }
+    );
+    assert!(href.starts_with("data:image/svg+xml;base64,"));
+}

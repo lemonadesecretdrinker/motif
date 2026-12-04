@@ -39,6 +39,9 @@
 //! }
 //! ```
 
+pub mod art;
+pub mod svg;
+
 use motif_meta::{Registry, TypeRef};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -329,16 +332,21 @@ pub fn shared_dirs() -> Vec<PathBuf> {
                 .collect()
         })
         .unwrap_or_default();
+    dirs.extend(own_packs_dir());
+    dirs
+}
+
+/// Motif's own packs folder, where the user's own pack
+/// ([`art::OWN_PACK`]) is kept and other packs can be linked in.
+pub fn own_packs_dir() -> Option<PathBuf> {
     let home = std::env::var_os("HOME").map(PathBuf::from);
-    let own = if cfg!(target_os = "macos") {
+    if cfg!(target_os = "macos") {
         home.map(|h| h.join("Library/Application Support/Motif/Packs"))
     } else {
         std::env::var_os("XDG_DATA_HOME")
             .map(|d| PathBuf::from(d).join("motif/packs"))
             .or_else(|| home.map(|h| h.join(".local/share/motif/packs")))
-    };
-    dirs.extend(own);
-    dirs
+    }
 }
 
 /// Every pack in the shared folders ([`shared_dirs`]). Packs that fail to

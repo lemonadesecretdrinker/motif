@@ -455,6 +455,9 @@ impl Delegate {
             let doc = self.ivars().doc.borrow();
             let mut s = self.ivars().guide.borrow_mut();
             s.provider = super::guided_partner::provider_name();
+            if let Some(d) = doc.as_ref() {
+                super::pictures::index(d.model(), &self.ivars().images.borrow());
+            }
             match doc.as_ref() {
                 Some(d) => s.sync(d.model(), &actor(), commit.as_deref()),
                 None => s.sync(

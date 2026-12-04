@@ -254,6 +254,49 @@ pub fn scene(model: &Model, actor: &Actor, view: &ObjectId) -> Result<Scene, Ren
     scene_with(model, actor, view, &Images::default())
 }
 
+/// The picture for an element wherever it is shown outside a view: on a
+/// board, a card, a chip in prose, a poster legend. In order: its
+/// specialisation's image from the model (as Archi draws it), then the
+/// narrowest rule in the packs. `None` when nothing matches.
+pub fn concept_picture(
+    model: &Model,
+    images: &Images,
+    c: &Concept,
+) -> Option<(PictureSource, String, Option<String>)> {
+    let spec = c
+        .specialisation
+        .as_ref()
+        .and_then(|id| model.meta().specialisations.iter().find(|s| &s.id == id));
+    if let Some(path) = spec.and_then(|s| s.image_path.clone()) {
+        if let Some(bytes) = model.images().get(&path) {
+            let href = motif_pack::data_uri(&path, bytes);
+            return Some((PictureSource::Model { path }, href, None));
+        }
+    }
+    let props: Vec<(&str, &str)> = c
+        .properties
+        .iter()
+        .map(|p| (p.key.as_str(), p.value.as_str()))
+        .collect();
+    let rule = images.picture(
+        &[],
+        &motif_pack::Query {
+            ty: &c.ty,
+            specialisation: spec.map(|s| s.name.as_str()),
+            properties: &props,
+        },
+    )?;
+    let href = images.data_uri(rule.pack, rule.file)?;
+    Some((
+        PictureSource::Pack {
+            pack: rule.pack.to_string(),
+            file: rule.file.to_string(),
+        },
+        href,
+        rule.caption.map(str::to_string),
+    ))
+}
+
 /// Lay out one view, drawing pictures from these image packs wherever the
 /// view, or a shape's own choice, asks for pictures.
 pub fn scene_with(

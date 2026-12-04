@@ -2,6 +2,7 @@
 //! Model workspace (tools strip, canvas, view drawer, Inspector / Layers /
 //! History dock) over a status bar, laid out as in the mockups.
 
+mod art;
 mod canvas;
 mod draw;
 mod edit;
@@ -428,6 +429,16 @@ define_class!(
         #[unsafe(method(describeChange:))]
         fn describe_change_action(&self, _sender: Option<&AnyObject>) {
             self.describe_change();
+        }
+
+        #[unsafe(method(newPicture:))]
+        fn new_picture_action(&self, _sender: Option<&AnyObject>) {
+            self.new_picture();
+        }
+
+        #[unsafe(method(artPoll:))]
+        fn art_poll_action(&self, _sender: Option<&AnyObject>) {
+            self.art_poll();
         }
 
         #[unsafe(method(importDocument:))]
@@ -1215,6 +1226,7 @@ impl Delegate {
             }
         }
         self.scripted_pictures();
+        self.scripted_art();
         self.scripted_edit();
         self.scripted_lens();
         self.scripted_guide();
@@ -1276,6 +1288,7 @@ impl Delegate {
     fn install(&self, doc: Document) {
         let ivars = self.ivars();
         *ivars.images.borrow_mut() = pictures::images_for(&doc);
+        pictures::index(doc.model(), &ivars.images.borrow());
         let baseline = {
             let a = actor();
             match doc.committed(&a) {
@@ -2955,6 +2968,11 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         ns_string!("Describe a Change…"),
         Some(sel!(describeChange:)),
         ns_string!("k"),
+    ));
+    edit_menu.addItem(&mine(
+        ns_string!("New Picture…"),
+        Some(sel!(newPicture:)),
+        ns_string!(""),
     ));
     edit_item.setSubmenu(Some(&edit_menu));
     bar.addItem(&edit_item);
