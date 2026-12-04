@@ -58,6 +58,14 @@ pub struct EditState {
     pub job: Option<Receiver<Outcome>>,
     /// The last thing described, to start from next time.
     pub last_request: String,
+    /// A document import under review.
+    pub importing: Option<super::import::Importing>,
+    /// A document import running in the background.
+    pub import_job: Option<Receiver<super::import::ImportMsg>>,
+    /// Whether the running import uses a language model, and why not if
+    /// one was wanted.
+    pub import_model: bool,
+    pub import_note: Option<String>,
 }
 
 impl EditState {
@@ -110,6 +118,8 @@ pub enum Outcome {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BarKey {
     Keep,
+    /// Leave out the import's least confident items.
+    DropWeak,
     Discard,
     Cancel,
     Answer,
@@ -798,6 +808,12 @@ impl Delegate {
     }
 
     pub(super) fn remove_from_view(&self) {
+        // While an import is under review, Delete leaves a proposed item out.
+        if let Some(c) = self.selected_concept() {
+            if self.leave_out(&c) {
+                return;
+            }
+        }
         let (Some(item), Some(view)) = (self.selected_item(), self.current_view()) else {
             return;
         };
@@ -818,6 +834,9 @@ impl Delegate {
         let Some(concept) = self.selected_concept() else {
             return;
         };
+        if self.leave_out(&concept) {
+            return;
+        }
         self.apply_edit(edit_view::delete_from_model(&[concept]), None);
     }
 
@@ -1066,7 +1085,10 @@ impl Delegate {
     pub(super) fn describe_change(&self) {
         let ivars = self.ivars();
         self.finish_rename(true);
-        if ivars.edit.borrow().job.is_some() || ivars.lens.borrow().is_some() {
+        if ivars.edit.borrow().job.is_some()
+            || ivars.edit.borrow().import_job.is_some()
+            || ivars.lens.borrow().is_some()
+        {
             return;
         }
         let Some(view) = self.current_view() else {
@@ -1146,7 +1168,7 @@ impl Delegate {
         self.schedule_poll();
     }
 
-    fn schedule_poll(&self) {
+    pub(super) fn schedule_poll(&self) {
         let none: Option<&AnyObject> = None;
         let delay: f64 = 0.3;
         unsafe {
@@ -1227,6 +1249,9 @@ impl Delegate {
 
     /// Check on the running draft.
     pub(super) fn draft_poll(&self) {
+        if self.import_poll() {
+            self.schedule_poll();
+        }
         let ivars = self.ivars();
         let got = {
             let e = ivars.edit.borrow();
@@ -1343,7 +1368,7 @@ impl Delegate {
     }
 
     /// End a review: keep the draft (it is already applied) or undo it.
-    fn settle_review(&self, keep: bool) {
+    pub(super) fn settle_review(&self, keep: bool) {
         let ivars = self.ivars();
         let reviewing = std::mem::take(&mut ivars.edit.borrow_mut().review);
         if !reviewing {
@@ -1351,6 +1376,7 @@ impl Delegate {
         }
         ivars.canvas.borrow_mut().ghost.clear();
         self.show_draft_bar(false);
+        let importing = ivars.edit.borrow_mut().importing.take();
         if !keep {
             let undone = {
                 let mut doc = ivars.doc.borrow_mut();
@@ -1359,6 +1385,8 @@ impl Delegate {
             if let Some(Err(e)) = undone {
                 self.alert("The draft could not be discarded", &e.to_string());
             }
+        } else if let Some(im) = importing {
+            self.kept_import(im);
         }
     }
 
@@ -1375,9 +1403,13 @@ impl Delegate {
                 self.after_edit(None);
             }
             BarKey::Cancel => {
-                self.ivars().edit.borrow_mut().job = None;
+                let mut e = self.ivars().edit.borrow_mut();
+                e.job = None;
+                e.import_job = None;
+                drop(e);
                 self.show_draft_bar(false);
             }
+            BarKey::DropWeak => self.leave_out_weak(),
             BarKey::Close => self.show_draft_bar(false),
             BarKey::Answer => {
                 self.show_draft_bar(false);
@@ -1389,7 +1421,7 @@ impl Delegate {
         }
     }
 
-    fn set_bar(&self, title: &str, detail: &str, buttons: Vec<(String, BarKey)>) {
+    pub(super) fn set_bar(&self, title: &str, detail: &str, buttons: Vec<(String, BarKey)>) {
         {
             let mut b = self.ivars().bar.borrow_mut();
             b.title = title.to_string();

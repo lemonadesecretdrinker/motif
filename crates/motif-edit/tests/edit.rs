@@ -340,3 +340,44 @@ fn palette_offers_every_concrete_element_type_by_layer() {
     }
     assert!(palette::relationship_types(&r).contains(&t("ServingRelationship")));
 }
+
+#[test]
+fn commit_saves_and_commits_only_the_model_folder() {
+    let a = actor();
+    let repo = tempfile::tempdir().unwrap();
+    let git = |args: &[&str]| {
+        let out = std::process::Command::new("git")
+            .arg("-C")
+            .arg(repo.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8_lossy(&out.stdout).to_string()
+    };
+    git(&["init", "-q"]);
+    git(&["config", "user.email", "test@example.com"]);
+    git(&["config", "user.name", "Test"]);
+    std::fs::write(repo.path().join("other.txt"), "not the model").unwrap();
+    let dir = repo.path().join("model");
+    let mut doc = Document::new(registry(), &a, "Committed").unwrap();
+    doc.save_as(&a, &dir).unwrap();
+    let id = doc.commit(&a, "Add the model").unwrap();
+    assert!(id.is_some());
+    assert!(!doc.is_dirty());
+    let files = git(&["show", "--name-only", "--format=%s", "HEAD"]);
+    assert!(files.starts_with("Add the model"));
+    assert!(files.contains("model/"));
+    assert!(!files.contains("other.txt"));
+    // Nothing new: nothing to commit.
+    assert_eq!(doc.commit(&a, "Again").unwrap(), None);
+    // Outside Git it only saves.
+    let plain = tempfile::tempdir().unwrap();
+    let mut doc = Document::new(registry(), &a, "Plain").unwrap();
+    doc.save_as(&a, plain.path()).unwrap();
+    assert_eq!(doc.commit(&a, "x").unwrap(), None);
+}

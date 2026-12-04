@@ -5,6 +5,7 @@
 mod canvas;
 mod draw;
 mod edit;
+mod import;
 mod lens;
 mod painted;
 mod panels;
@@ -284,6 +285,11 @@ define_class!(
         #[unsafe(method(describeChange:))]
         fn describe_change_action(&self, _sender: Option<&AnyObject>) {
             self.describe_change();
+        }
+
+        #[unsafe(method(importDocument:))]
+        fn import_document_action(&self, _sender: Option<&AnyObject>) {
+            self.import_document();
         }
 
         #[unsafe(method(draftPoll:))]
@@ -737,6 +743,7 @@ impl Delegate {
     /// `MOTIF_VIEW` picks a view by name, `MOTIF_SELECT` selects an element
     /// by name, and `MOTIF_SNAPSHOT=out.png` saves the window and quits.
     fn scripted_start(&self) {
+        self.scripted_import();
         let ivars = self.ivars();
         if let Ok(name) = std::env::var("MOTIF_VIEW") {
             let index = {
@@ -1070,7 +1077,7 @@ impl Delegate {
                 }
             });
             match selected {
-                Some(c) => concept_blocks(model, &a, c),
+                Some(c) => concept_blocks(model, &a, c, self.proposed(&c.id).is_some()),
                 None => {
                     let current = ivars.current.get();
                     let view = current
@@ -1427,6 +1434,10 @@ impl Delegate {
 
     /// A button in the inspector.
     fn inspector_key(&self, key: &str) {
+        if let Some(id) = key.strip_prefix("import-out:") {
+            self.leave_out(&ObjectId(id.to_string()));
+            return;
+        }
         if let Some(id) = key.strip_prefix("lens:") {
             self.enter_lens(Some(ObjectId(id.to_string())));
             return;
@@ -1847,7 +1858,7 @@ fn view_blocks(model: &Model, view: &View, elements: usize, relationships: usize
     b
 }
 
-fn concept_blocks(model: &Model, actor: &Actor, c: &Concept) -> Vec<Block> {
+fn concept_blocks(model: &Model, actor: &Actor, c: &Concept, proposed: bool) -> Vec<Block> {
     let registry = model.registry();
     let local = c.ty.local_name();
     let name_of = |id: &ObjectId| {
@@ -1893,7 +1904,13 @@ fn concept_blocks(model: &Model, actor: &Actor, c: &Concept) -> Vec<Block> {
     if let Some(class) = c.label.as_ref().and_then(|l| l.classification.clone()) {
         b.push(Block::Badge(class));
     }
-    if !is_relationship {
+    if proposed {
+        b.push(Block::Button {
+            label: "Leave Out of Import".into(),
+            key: format!("import-out:{}", c.id),
+            primary: false,
+        });
+    } else if !is_relationship {
         b.push(Block::Button {
             label: "Explore in Lens".into(),
             key: format!("lens:{}", c.id),
@@ -1912,7 +1929,35 @@ fn concept_blocks(model: &Model, actor: &Actor, c: &Concept) -> Vec<Block> {
         b.push(Block::Section("Documentation".into()));
         b.push(Block::Para(c.documentation.clone()));
     }
-    properties(&mut b, &c.properties);
+    // Where an imported item came from.
+    let prop = |k: &str| {
+        c.properties
+            .iter()
+            .find(|p| p.key == k)
+            .map(|p| p.value.clone())
+    };
+    let provenance = [
+        motif_ingest::apply::SOURCE,
+        motif_ingest::apply::SOURCE_TEXT,
+        motif_ingest::apply::CONFIDENCE,
+    ];
+    if let Some(quote) = prop(motif_ingest::apply::SOURCE_TEXT) {
+        b.push(Block::Section("Source".into()));
+        b.push(Block::Para(format!("\u{201c}{quote}\u{201d}")));
+        if let Some(at) = prop(motif_ingest::apply::SOURCE) {
+            b.push(Block::Muted(at));
+        }
+        if let Some(conf) = prop(motif_ingest::apply::CONFIDENCE) {
+            b.push(Block::Field("Confidence".into(), conf));
+        }
+    }
+    let rest: Vec<motif_model::Property> = c
+        .properties
+        .iter()
+        .filter(|p| !provenance.contains(&p.key.as_str()))
+        .cloned()
+        .collect();
+    properties(&mut b, &rest);
     if !is_relationship {
         b.push(Block::Section("Relationships".into()));
         let mut rels: Vec<Block> = model
@@ -2030,6 +2075,12 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         ns_string!("Export Archi File…"),
         Some(sel!(exportArchi:)),
         ns_string!("E"),
+    ));
+    file_menu.addItem(&NSMenuItem::separatorItem(mtm));
+    file_menu.addItem(&mine(
+        ns_string!("Import from Document…"),
+        Some(sel!(importDocument:)),
+        ns_string!("I"),
     ));
     file_menu.addItem(&NSMenuItem::separatorItem(mtm));
     file_menu.addItem(&item(
