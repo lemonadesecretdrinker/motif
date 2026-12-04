@@ -176,30 +176,70 @@ fn bpmn_round_trips_through_archimate_and_sysml() {
 }
 
 #[test]
-fn gateways_are_reported_not_dropped_silently() {
+fn gateways_become_junctions_and_keep_their_kind() {
     let r = registry();
     let actor = Actor::person("test");
     let t = motif_bpmn::t;
+    let gateway = |id: &str, name: &str, kind: &str| {
+        let mut g = Concept::element(t("Gateway"), name).with_id(id);
+        g.attributes
+            .insert("gatewayType".into(), Value::String(kind.into()));
+        g
+    };
+    let flow = |id: &str, s: &str, d: &str| {
+        Concept::relationship(t("SequenceFlow"), s.into(), d.into()).with_id(id)
+    };
     let m = build(
         &r,
         &actor,
         vec![
-            Concept::element(t("Task"), "Check").with_id("a"),
-            Concept::element(t("Gateway"), "Valid?").with_id("g"),
+            Concept::element(t("Task"), "Check claim").with_id("a"),
+            gateway("g1", "Valid?", "exclusive"),
+            gateway("g2", "Split", "parallel"),
             Concept::element(t("Task"), "Pay").with_id("b"),
-            Concept::relationship(t("SequenceFlow"), "a".into(), "g".into()).with_id("f1"),
-            Concept::relationship(t("SequenceFlow"), "g".into(), "b".into()).with_id("f2"),
+            Concept::element(t("Task"), "Notify").with_id("c"),
+            flow("f1", "a", "g1"),
+            flow("f2", "g1", "g2"),
+            flow("f3", "g2", "b"),
+            flow("f4", "g2", "c"),
         ],
     );
-    let out = translator(&r).translate(&m, &actor, "archimate");
-    println!("{}", out.report);
-    let hidden: Vec<_> = out
-        .report
-        .of_kind("not shown")
-        .map(|s| s.id.0.as_str())
-        .collect();
-    assert_eq!(hidden, ["g", "f1", "f2"]);
-    out.into_model(r, &actor).unwrap();
+    let archimate = round_trip(&r, &actor, &m, "archimate", "bpmn");
+    let junction = |id: &str| {
+        archimate
+            .visible(&actor)
+            .find(|c| c.id.0 == id)
+            .unwrap()
+            .clone()
+    };
+    // Parallel is an "and" junction; exclusive is the nearest ArchiMate
+    // has, "or", with the exact BPMN type kept for the way back.
+    assert_eq!(
+        junction("g2").attributes["type"],
+        Value::String("and".into())
+    );
+    assert_eq!(
+        junction("g1").attributes["type"],
+        Value::String("or".into())
+    );
+    assert!(junction("g1")
+        .properties
+        .iter()
+        .any(|p| p.key == "bpmn:gatewayType" && p.value == "exclusive"));
+    assert_eq!(junction("f2").ty.local_name(), "TriggeringRelationship");
+
+    let sysml = round_trip(&r, &actor, &m, "sysml", "bpmn");
+    let ty = |id: &str| {
+        sysml
+            .visible(&actor)
+            .find(|c| c.id.0 == id)
+            .unwrap()
+            .ty
+            .local_name()
+            .to_string()
+    };
+    assert_eq!(ty("g1"), "DecisionNode");
+    assert_eq!(ty("g2"), "ForkNode");
 }
 
 #[test]

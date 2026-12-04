@@ -5,7 +5,7 @@
 //! between definition and usage, so mode is left open.
 
 use crate::{t, PREFIX};
-use motif_meta::mapping::{Grade, Level, MappingTable, RelationMapping, TypeMapping};
+use motif_meta::mapping::{Grade, Level, MappingTable, RelationMapping, TypeMapping, ValueMapping};
 use motif_meta::TypeRef;
 
 fn core(n: &str) -> TypeRef {
@@ -424,10 +424,21 @@ pub fn mapping() -> MappingTable {
             note: note.into(),
         });
     }
-    m.unmapped.push((
-        t("Junction"),
-        "A connector, not a thing: its logic is kept on the relationships it joins".into(),
-    ));
+    m.elements.push(TypeMapping {
+        language_type: t("Junction"),
+        core: core("Junction"),
+        level: None,
+        mode: None,
+        grade: Exact,
+        when: None,
+        inbound_only: false,
+        note: String::new(),
+    });
+    m.values.extend([
+        ValueMapping::new(t("Junction"), "type", "and", "kind", "and"),
+        ValueMapping::new(t("Junction"), "type", "or", "kind", "or"),
+        ValueMapping::new(t("Junction"), "type", "or", "kind", "xor").inbound_only(),
+    ]);
     m
 }
 

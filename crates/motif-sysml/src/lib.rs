@@ -50,6 +50,10 @@ pub const ELEMENTS: &[(&str, &str, &str, bool)] = &[
     ("ActionDefinition", "action def", "Action", true),
     ("ActionUsage", "action", "Action", false),
     ("AcceptActionUsage", "action", "Action", false),
+    ("DecisionNode", "decide", "Action", false),
+    ("MergeNode", "merge", "Action", false),
+    ("ForkNode", "fork", "Action", false),
+    ("JoinNode", "join", "Action", false),
     ("StateDefinition", "state def", "State", true),
     ("StateUsage", "state", "State", false),
     (

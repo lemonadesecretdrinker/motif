@@ -1,6 +1,6 @@
 //! The baseline metamodel: the small core every modelling language hangs off.
 //!
-//! It has 39 concepts in eight areas, four foundation categories (things that
+//! It has 40 concepts in eight areas, four foundation categories (things that
 //! persist, things that happen, intentions, and situations), and 16 relation
 //! families. Languages such as ArchiMate and SysML v2 declare a
 //! [`MappingTable`](motif_meta::mapping::MappingTable) onto it, so any
@@ -11,7 +11,8 @@
 
 use indexmap::IndexMap;
 use motif_meta::{
-    ConceptKind, ConceptType, MetamodelPackage, RelationRule, RelationshipTable, TypeRef,
+    ConceptKind, ConceptType, MetamodelPackage, PropertyDef, RelationRule, RelationshipTable,
+    TypeRef, ValueType,
 };
 use std::sync::Arc;
 
@@ -77,7 +78,7 @@ const fn c(
     }
 }
 
-pub const CONCEPTS: [CoreConcept; 39] = [
+pub const CONCEPTS: [CoreConcept; 40] = [
     c(
         "Party",
         "Party",
@@ -345,6 +346,30 @@ pub const CONCEPTS: [CoreConcept; 39] = [
         INTENTION,
         "A choice made, with its options and what it cost",
     ),
+    c(
+        "Junction",
+        "Junction",
+        "behaviour",
+        PERDURANT,
+        "Where relationships split or join: all of them (and), one (xor) or some (or)",
+    ),
+];
+
+/// The kinds of junction, held in the core attribute `kind`.
+pub const JUNCTION_KINDS: [&str; 3] = ["and", "or", "xor"];
+
+/// Relation families that may pass through a junction.
+pub const THROUGH_JUNCTIONS: [&str; 10] = [
+    "Triggering",
+    "Flow",
+    "Serving",
+    "Realisation",
+    "Assignment",
+    "Access",
+    "Influence",
+    "Association",
+    "Aggregation",
+    "Composition",
 ];
 
 /// The abstract types above the concepts: (name, parent, meaning).
@@ -438,7 +463,17 @@ pub fn package() -> Arc<MetamodelPackage> {
                 } else {
                     vec![t(parent)]
                 },
-                properties: vec![],
+                properties: if name == "Junction" {
+                    vec![PropertyDef {
+                        name: "kind".into(),
+                        value_type: ValueType::Enum {
+                            literals: JUNCTION_KINDS.iter().map(|s| s.to_string()).collect(),
+                        },
+                        default: None,
+                    }]
+                } else {
+                    vec![]
+                },
             },
         );
     };
@@ -465,6 +500,10 @@ pub fn package() -> Arc<MetamodelPackage> {
     };
     for (f, s, tg) in RULES {
         allow(&mut rel, f, s, tg);
+    }
+    for f in THROUGH_JUNCTIONS {
+        allow(&mut rel, f, "Junction", ROOT);
+        allow(&mut rel, f, ROOT, "Junction");
     }
     // Specialisation and "defined by" only join a concept to itself.
     for c in &CONCEPTS {
@@ -543,8 +582,8 @@ mod tests {
     }
 
     #[test]
-    fn has_39_concepts_in_8_areas_and_16_families() {
-        assert_eq!(CONCEPTS.len(), 39);
+    fn has_40_concepts_in_8_areas_and_16_families() {
+        assert_eq!(CONCEPTS.len(), 40);
         for c in &CONCEPTS {
             assert!(AREAS.iter().any(|(a, _)| *a == c.area), "{}", c.name);
         }

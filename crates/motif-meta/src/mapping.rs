@@ -155,6 +155,49 @@ pub struct RelationMapping {
     pub note: String,
 }
 
+/// One attribute value's meaning in the core: BPMN's `gatewayType =
+/// parallel` is the core junction's `kind = and`. With an empty
+/// `attribute`, the language type itself implies the core value (a SysML
+/// fork node is an `and` junction).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ValueMapping {
+    pub language_type: TypeRef,
+    #[serde(default)]
+    pub attribute: String,
+    #[serde(default)]
+    pub value: String,
+    pub core_attribute: String,
+    pub core_value: String,
+    /// Used only when coming in from the core (several language values
+    /// share one core value, or the reverse).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub inbound_only: bool,
+}
+
+impl ValueMapping {
+    pub fn new(
+        ty: TypeRef,
+        attribute: &str,
+        value: &str,
+        core_attribute: &str,
+        core_value: &str,
+    ) -> Self {
+        ValueMapping {
+            language_type: ty,
+            attribute: attribute.into(),
+            value: value.into(),
+            core_attribute: core_attribute.into(),
+            core_value: core_value.into(),
+            inbound_only: false,
+        }
+    }
+
+    pub fn inbound_only(mut self) -> Self {
+        self.inbound_only = true;
+        self
+    }
+}
+
 /// Everything a language declares about how it maps to the core.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MappingTable {
@@ -165,6 +208,9 @@ pub struct MappingTable {
     /// Element types with deliberately no core counterpart, with the reason.
     #[serde(default)]
     pub unmapped: Vec<(TypeRef, String)>,
+    /// How attribute values carry across.
+    #[serde(default)]
+    pub values: Vec<ValueMapping>,
 }
 
 impl MappingTable {
@@ -209,6 +255,43 @@ impl MappingTable {
             self.relations.iter().filter(|m| &m.core == core).collect();
         v.sort_by_key(|m| m.grade);
         v
+    }
+
+    /// The core value for a language attribute value, if declared.
+    pub fn value_outbound(
+        &self,
+        ty: &TypeRef,
+        attribute: &str,
+        value: &str,
+    ) -> Option<&ValueMapping> {
+        self.values.iter().find(|v| {
+            &v.language_type == ty
+                && v.attribute == attribute
+                && v.value == value
+                && !v.inbound_only
+        })
+    }
+
+    /// The language attribute value for a core value on a type, if declared.
+    pub fn value_inbound(
+        &self,
+        ty: &TypeRef,
+        core_attribute: &str,
+        core_value: &str,
+    ) -> Option<&ValueMapping> {
+        self.values.iter().find(|v| {
+            &v.language_type == ty
+                && !v.attribute.is_empty()
+                && v.core_attribute == core_attribute
+                && v.core_value == core_value
+        })
+    }
+
+    /// Core values a language type implies just by being that type.
+    pub fn implied<'a>(&'a self, ty: &'a TypeRef) -> impl Iterator<Item = &'a ValueMapping> + 'a {
+        self.values
+            .iter()
+            .filter(move |v| &v.language_type == ty && v.attribute.is_empty())
     }
 
     pub fn is_unmapped(&self, ty: &TypeRef) -> bool {

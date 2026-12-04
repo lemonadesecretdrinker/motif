@@ -1,12 +1,11 @@
 //! How BPMN 2.0 lands on the Motif core.
 //!
 //! BPMN fixes behaviour precisely and structure loosely: a pool can be an
-//! organisation or a system, a lane a role or a department. Gateways are
-//! routing logic with no core concept, like ArchiMate junctions, so they are
-//! reported as not shown, and so are the sequence flows that touch them.
+//! organisation or a system, a lane a role or a department. Gateways are core
+//! junctions, and their type carries across as the junction's kind.
 
 use crate::{t, PREFIX};
-use motif_meta::mapping::{Grade, MappingTable, RelationMapping, TypeMapping};
+use motif_meta::mapping::{Grade, MappingTable, RelationMapping, TypeMapping, ValueMapping};
 use motif_meta::TypeRef;
 
 use Grade::*;
@@ -89,6 +88,7 @@ const ELEMENTS: &[(&str, &str, Grade, bool, &str)] = &[
         false,
         "A lane: a role or a department",
     ),
+    ("Gateway", "Junction", Exact, false, ""),
 ];
 
 /// (BPMN relationship, core relation, grade, inbound only, reversed, note)
@@ -150,10 +150,14 @@ pub fn mapping() -> MappingTable {
             note: note.into(),
         });
     }
-    m.unmapped.push((
-        t("Gateway"),
-        "Routing logic, not a thing: the core has no junction yet".into(),
-    ));
+    let g = || t("Gateway");
+    m.values.extend([
+        ValueMapping::new(g(), "gatewayType", "parallel", "kind", "and"),
+        ValueMapping::new(g(), "gatewayType", "exclusive", "kind", "xor"),
+        ValueMapping::new(g(), "gatewayType", "inclusive", "kind", "or"),
+        ValueMapping::new(g(), "gatewayType", "eventBased", "kind", "xor"),
+        ValueMapping::new(g(), "gatewayType", "complex", "kind", "or"),
+    ]);
     m
 }
 

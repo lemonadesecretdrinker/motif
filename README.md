@@ -13,7 +13,7 @@ own MIT-licensed data files), with C4, SysML v2, UML and NAF to follow.
 | `motif-meta` | The meta-metamodel: concept types, relationship rules, viewpoints, packages and the registry |
 | `motif-archimate` | The ArchiMate 3.2 package, read from Archi's `archimate.ecore`, `relationships.xml` and `viewpoints.xml` |
 | `motif-model` | The typed model core: command API, undo/redo, validation, security label slot and policy seam |
-| `motif-core` | The baseline metamodel every language hangs off: 39 concepts, 16 relation families, level and mode axes, OWL export (`core.ttl`) |
+| `motif-core` | The baseline metamodel every language hangs off: 40 concepts (with a junction), 16 relation families, level and mode axes, OWL export (`core.ttl`) |
 | `motif-sysml` | A SysML v2 package (the subset architecture work needs), its core mapping and textual notation output |
 | `motif-c4` | The C4 model (people, systems, containers, components, deployment), its core mapping and Structurizr DSL output |
 | `motif-bpmn` | A BPMN 2.0 package (processes, activities, events, gateways, data, pools and lanes) and its core mapping |

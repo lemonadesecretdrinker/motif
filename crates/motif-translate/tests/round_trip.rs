@@ -40,6 +40,10 @@ pub fn claims(r: &Arc<Registry>, actor: &Actor) -> Model {
     influence
         .attributes
         .insert("strength".into(), Value::String("++".into()));
+    let mut junction = el("Junction", "j", "");
+    junction
+        .attributes
+        .insert("type".into(), Value::String("or".into()));
     let mut customer = el("BusinessActor", "customer", "Customer");
     customer.documentation = "Anyone holding a policy".into();
     customer.properties.push(Property {
@@ -48,6 +52,7 @@ pub fn claims(r: &Arc<Registry>, actor: &Actor) -> Model {
     });
     let items = vec![
         customer,
+        junction,
         el("BusinessRole", "claimant", "Claimant"),
         el("BusinessProcess", "handle", "Handle claim"),
         el("BusinessObject", "claim", "Claim"),
@@ -60,6 +65,7 @@ pub fn claims(r: &Arc<Registry>, actor: &Actor) -> Model {
         el("Requirement", "settle", "Settle within 5 days"),
         el("Goal", "faster", "Faster claims"),
         el("Capability", "cap", "Claims management"),
+        el("BusinessProcess", "settle-step", "Settle claim"),
         rel("AssignmentRelationship", "r1", "customer", "claimant"),
         rel("AssignmentRelationship", "r2", "claimant", "handle"),
         rel("RealizationRelationship", "r3", "handle", "claims-svc"),
@@ -72,6 +78,8 @@ pub fn claims(r: &Arc<Registry>, actor: &Actor) -> Model {
         rel("CompositionRelationship", "r10", "system", "api"),
         rel("FlowRelationship", "r11", "register", "claims-svc"),
         rel("RealizationRelationship", "r12", "handle", "cap"),
+        rel("TriggeringRelationship", "r13", "handle", "j"),
+        rel("TriggeringRelationship", "r14", "j", "settle-step"),
     ];
     let mut m = Model::new(r.clone());
     m.apply(

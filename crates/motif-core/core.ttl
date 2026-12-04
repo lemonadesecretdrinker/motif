@@ -237,6 +237,11 @@ core:Decision a owl:Class ;
     rdfs:label "Decision" ;
     rdfs:comment "A choice made, with its options and what it cost" .
 
+core:Junction a owl:Class ;
+    rdfs:subClassOf core:Perdurant ;
+    rdfs:label "Junction" ;
+    rdfs:comment "Where relationships split or join: all of them (and), one (xor) or some (or)" .
+
 core:composition a owl:ObjectProperty ;
     rdfs:label "Composition" ;
     rdfs:comment "A is made of B; B cannot exist without A" .

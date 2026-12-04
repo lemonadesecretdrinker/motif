@@ -316,6 +316,17 @@ impl Translator {
 
     /// Core placement → the best target mapping.
     fn choose<'t>(&self, table: &'t MappingTable, p: &Placement) -> Option<&'t TypeMapping> {
+        self.choose_for(table, p, &[])
+    }
+
+    /// As [`Self::choose`], preferring a type whose implied values (a SysML
+    /// fork node is an `and` junction) match the element's core values.
+    fn choose_for<'t>(
+        &self,
+        table: &'t MappingTable,
+        p: &Placement,
+        values: &[(String, String)],
+    ) -> Option<&'t TypeMapping> {
         let want_mode = p.mode.unwrap_or(Mode::Usage);
         let cands = table.inbound(&p.core);
         cands
@@ -328,7 +339,12 @@ impl Translator {
                     (Some(_), None) | (None, Some(_)) => 1,
                     (None, None) => 0,
                 };
-                (mode_miss, level_miss, m.grade, *i)
+                let implied_miss = table.implied(&m.language_type).any(|v| {
+                    !values
+                        .iter()
+                        .any(|(a, b)| *a == v.core_attribute && *b == v.core_value)
+                }) as u8;
+                (mode_miss, implied_miss, level_miss, m.grade, *i)
             })
             .map(|(_, m)| m)
     }
@@ -349,7 +365,92 @@ impl Translator {
 
     /// Move attributes the target type lacks into prefixed properties, and
     /// bring back properties saved under the target's prefix.
+    /// The core attribute values an element carries: mapped from its
+    /// attributes, or implied by its type.
+    fn core_values(&self, c: &Concept) -> Vec<(String, String)> {
+        if c.ty.package() == motif_core::PREFIX {
+            return c
+                .attributes
+                .iter()
+                .map(|(k, v)| (k.clone(), value_text(v)))
+                .collect();
+        }
+        let Some(t) = self.tables.get(c.ty.package()) else {
+            return vec![];
+        };
+        let mut out: Vec<(String, String)> = c
+            .attributes
+            .iter()
+            .filter_map(|(k, v)| t.value_outbound(&c.ty, k, &value_text(v)))
+            .chain(t.implied(&c.ty))
+            .map(|v| (v.core_attribute.clone(), v.core_value.clone()))
+            .collect();
+        out.dedup();
+        out
+    }
+
+    /// Set a target attribute for each core value it can hold.
+    fn values_into(&self, values: &[(String, String)], out: &mut Concept, target: &str) {
+        for (ca, cv) in values {
+            let (k, v) = if target == motif_core::PREFIX {
+                (ca.clone(), cv.clone())
+            } else if let Some(m) = self
+                .tables
+                .get(target)
+                .and_then(|t| t.value_inbound(&out.ty, ca, cv))
+            {
+                (m.attribute.clone(), m.value.clone())
+            } else {
+                continue;
+            };
+            let v = Value::String(v);
+            if self.registry.check_value(&out.ty, &k, &v).is_ok() {
+                out.attributes.insert(k, v);
+            }
+        }
+    }
+
+    /// Would the way back give this attribute value again?
+    fn value_survives(&self, src: &Concept, k: &str, v: &str, out: &Concept, target: &str) -> bool {
+        let src_lang = src.ty.package();
+        let to_src = |ca: &str, cv: &str| -> Option<String> {
+            if src_lang == motif_core::PREFIX {
+                return (ca == k).then(|| cv.to_string());
+            }
+            self.tables
+                .get(src_lang)?
+                .value_inbound(&src.ty, ca, cv)
+                .map(|m| m.value.clone())
+        };
+        let core = if target == motif_core::PREFIX {
+            out.attributes.iter().find_map(|(ca, cv)| {
+                let cv = value_text(cv);
+                (to_src(ca, &cv).as_deref() == Some(v)).then_some(())
+            })
+        } else {
+            let Some(t) = self.tables.get(target) else {
+                return false;
+            };
+            out.attributes.iter().find_map(|(ta, tv)| {
+                let m = t.value_outbound(&out.ty, ta, &value_text(tv))?;
+                (to_src(&m.core_attribute, &m.core_value).as_deref() == Some(v)).then_some(())
+            })
+        };
+        core.is_some()
+    }
+
     fn carry(&self, src: &Concept, out: &mut Concept, target: &str) -> Vec<String> {
+        let values = self.core_values(src);
+        self.values_into(&values, out, target);
+        let value_mapped = |k: &str, v: &Value| {
+            let vt = value_text(v);
+            src.ty.package() == motif_core::PREFIX
+                || self
+                    .tables
+                    .get(src.ty.package())
+                    .and_then(|t| t.value_outbound(&src.ty, k, &vt))
+                    .is_some()
+        };
         let known: Vec<String> = self
             .registry
             .properties(&out.ty)
@@ -358,7 +459,18 @@ impl Translator {
             .collect();
         let mut residue = vec![];
         for (k, v) in &src.attributes {
-            if known.contains(k) && self.registry.check_value(&out.ty, k, v).is_ok() {
+            if value_mapped(k, v) && !out.attributes.contains_key(k) {
+                // Carried by meaning; keep the original only if the way back
+                // would not give it again.
+                if !self.value_survives(src, k, &value_text(v), out, target) {
+                    let key = format!("{}:{k}", src.ty.package());
+                    out.properties.push(Property {
+                        key: key.clone(),
+                        value: value_text(v),
+                    });
+                    residue.push(key);
+                }
+            } else if known.contains(k) && self.registry.check_value(&out.ty, k, v).is_ok() {
                 out.attributes.insert(k.clone(), v.clone());
             } else {
                 let key = format!("{}:{k}", src.ty.package());
@@ -473,8 +585,12 @@ impl Translator {
             // different one for the same core concept (a Contract is also
             // business information; a C4 container is also a component).
             let src_table = self.tables.get(c.ty.package());
-            let keep_type = src_table
-                .is_some_and(|t| self.choose(t, &p).map(|m| &m.language_type) != Some(&c.ty));
+            let src_values = self.core_values(c);
+            let keep_type = src_table.is_some_and(|t| {
+                self.choose_for(t, &p, &src_values)
+                    .map(|m| &m.language_type)
+                    != Some(&c.ty)
+            });
             let type_key = format!("{target}:type");
             let wanted = prop(&c.properties, &type_key).map(str::to_string);
             let mut consumed = consumed;
@@ -518,7 +634,8 @@ impl Translator {
                                 .find(|m| m.language_type.local_name() == w)
                         })
                 });
-                let Some(m) = restored.or_else(|| self.choose(table, &p)) else {
+                let values = self.core_values(c);
+                let Some(m) = restored.or_else(|| self.choose_for(table, &p, &values)) else {
                     let reason = format!("{target} has nothing for {}", p.core.local_name());
                     report
                         .steps

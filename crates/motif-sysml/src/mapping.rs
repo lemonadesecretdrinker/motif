@@ -8,7 +8,9 @@
 //! level, which travels as a property.
 
 use crate::{t, BEHAVIOUR_KEY, LAYER_KEY, PREFIX};
-use motif_meta::mapping::{Condition, Grade, MappingTable, Mode, RelationMapping, TypeMapping};
+use motif_meta::mapping::{
+    Condition, Grade, MappingTable, Mode, RelationMapping, TypeMapping, ValueMapping,
+};
 use motif_meta::TypeRef;
 
 use Grade::*;
@@ -428,6 +430,25 @@ pub fn mapping() -> MappingTable {
         "Reads or writes an item",
     );
     b.rel("Dependency", "LocatedAt", Close, true, "");
+    // Control nodes are junctions; which one says what kind.
+    for (ty, kind) in [
+        ("DecisionNode", "xor"),
+        ("ForkNode", "and"),
+        ("MergeNode", "xor"),
+        ("JoinNode", "and"),
+    ] {
+        b.el(
+            ty,
+            "Junction",
+            u,
+            Narrower,
+            None,
+            false,
+            "A control node in an action flow",
+        );
+        b.m.values
+            .push(ValueMapping::new(t(ty), "", "", "kind", kind));
+    }
     b.m
 }
 
