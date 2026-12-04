@@ -375,6 +375,19 @@ fn layout(
         // plateaus over the work that reaches them.
         let layered = matches!(def.id.as_str(), "ways" | "means" | "streams" | "transition");
         let mut in_row: HashMap<usize, usize> = HashMap::new();
+        let lower = |key: &&str| -> Result<bool, ModelError> {
+            Ok(matches!(
+                model.get(actor, &ids[key])?.ty.local_name(),
+                "Capability" | "WorkPackage" | "Deliverable"
+            ))
+        };
+        let mut upper: usize = 0;
+        for key in &mine {
+            if !lower(key)? {
+                upper += 1;
+            }
+        }
+        let top_rows = upper.div_ceil(4).max(1);
         for (i, key) in mine.iter().enumerate() {
             let (col, row) = if def.id == "canvas" {
                 let c = model.get(actor, &ids[key])?;
@@ -390,14 +403,12 @@ fn layout(
                 *c += 1;
                 ((*c - 1) as f64, row as f64)
             } else if layered {
-                let ty = model.get(actor, &ids[key])?.ty.local_name().to_string();
-                let r = usize::from(matches!(
-                    ty.as_str(),
-                    "Capability" | "WorkPackage" | "Deliverable"
-                ));
+                let r = usize::from(lower(key)?);
+                // Four to a row, the lower layer starting below the upper.
                 let c = in_row.entry(r).or_default();
                 *c += 1;
-                ((*c - 1) as f64, r as f64)
+                let (col, wrap) = ((*c - 1) % 4, (*c - 1) / 4);
+                (col as f64, (r * top_rows + wrap) as f64)
             } else {
                 ((i % per_row) as f64, (i / per_row) as f64)
             };
