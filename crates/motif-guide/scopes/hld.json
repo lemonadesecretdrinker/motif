@@ -1,0 +1,137 @@
+{
+  "id": "hld",
+  "name": "High-Level Design",
+  "method": "Motif HLD method (seeded from TARS template A)",
+  "levels": "L0 to L2",
+  "summary": "Need, concept and the product-free logical design. Feeds the Low-Level Design.",
+  "triggers": [
+    { "id": "data", "text": "Handles personal or financial data", "depth": 2 },
+    { "id": "cust", "text": "Customers use it directly", "depth": 2 },
+    { "id": "brown", "text": "Changes an existing system", "depth": 2 },
+    { "id": "part", "text": "Another organisation builds or runs part of it", "depth": 2 },
+    { "id": "harm", "text": "A failure could harm someone", "depth": 4 },
+    { "id": "exp", "text": "A quick experiment to learn something", "depth": 1 }
+  ],
+  "depths": [
+    { "depth": 1, "name": "D1 Sketch", "effort": "About 1 to 2 days" },
+    { "depth": 2, "name": "D2 Standard", "effort": "About 5 to 8 days" },
+    { "depth": 3, "name": "D3 Engineered", "effort": "About 15 to 25 days" },
+    { "depth": 4, "name": "D4 Assured", "effort": "About 30 days or more" }
+  ],
+  "sections": [
+    {
+      "id": "purpose",
+      "title": "Purpose and scope",
+      "level": "L0",
+      "surface": "prose",
+      "ask": {
+        "guided": "What problem is this solving, and for whom? Good enough: a boundary, not a list.",
+        "pro": "Answers: problem, beneficiary, boundary. Good enough: scope stated as a boundary."
+      },
+      "types": ["BusinessActor", "BusinessService", "Constraint", "Driver"]
+    },
+    {
+      "id": "stakeholders",
+      "title": "Stakeholders and concerns",
+      "level": "L0",
+      "surface": "concerns",
+      "ask": {
+        "guided": "Who cares about this, what do they need, and where does the design answer them?",
+        "pro": "Stakeholders, concerns (ISO/IEC/IEEE 42010), and the view addressing each. A concern with no view is a gap or is descoped."
+      },
+      "types": ["Stakeholder", "Assessment"]
+    },
+    {
+      "id": "goals",
+      "title": "Goals and outcomes",
+      "level": "L0",
+      "surface": "goals",
+      "ask": {
+        "guided": "What will be better, how will we measure it, and who owns the number?",
+        "pro": "Goals with outcome measures, baseline and target, each with an owner."
+      },
+      "types": ["Goal", "Outcome"]
+    },
+    {
+      "id": "requirements",
+      "title": "Requirements",
+      "level": "L0–L2",
+      "surface": "moscow",
+      "ask": {
+        "guided": "What must be true for it to work, and how will we know?",
+        "pro": "EARS requirements, MoSCoW priority, verification method on every Must."
+      },
+      "types": ["Requirement", "Constraint"]
+    },
+    {
+      "id": "roles",
+      "title": "Who does what",
+      "level": "L1",
+      "surface": "raci",
+      "ask": {
+        "guided": "For each activity: who does it, who answers for it, who is asked and who is told.",
+        "pro": "RACI: assignment relationships, Business Role to Business Process. Exactly one A per row."
+      },
+      "types": ["BusinessRole", "BusinessProcess", "BusinessActor"]
+    },
+    {
+      "id": "logical",
+      "title": "Logical architecture",
+      "level": "L2",
+      "surface": "diagram",
+      "guard": true,
+      "ask": {
+        "guided": "What are the parts and what does each do? No products yet: say what the thing must be, not what it is called.",
+        "pro": "Application cooperation, product-free. Guard rule: no products, versions, protocols, ports or addresses."
+      },
+      "types": ["ApplicationComponent", "ApplicationInterface", "ApplicationService", "DataObject", "ApplicationProcess"]
+    },
+    {
+      "id": "decisions",
+      "title": "Options and decisions",
+      "level": "L1",
+      "surface": "decisions",
+      "ask": {
+        "guided": "What did we choose, what else did we consider, and what did we give up?",
+        "pro": "Decision records: context, options, decision, consequences, trade."
+      },
+      "types": ["Assessment", "Principle"]
+    },
+    {
+      "id": "collaboration",
+      "title": "Collaboration statement",
+      "level": "L0",
+      "surface": "prose",
+      "owed": { "trigger": "part" },
+      "not_owed": "No partner organisation",
+      "ask": {
+        "guided": "Who else builds or runs part of this, and what does each side promise?",
+        "pro": "Partner obligations and interfaces, per ISO 44001 collaborative working."
+      },
+      "types": ["BusinessActor", "BusinessCollaboration", "Contract"]
+    },
+    {
+      "id": "safety",
+      "title": "Safety argument",
+      "level": "L2",
+      "surface": "prose",
+      "owed": { "depth": 4 },
+      "not_owed": "Nothing can harm anyone",
+      "ask": {
+        "guided": "How could this hurt someone, and why are we sure it won't?",
+        "pro": "Hazards, mitigations and the claim, argument and evidence that the residual risk is acceptable."
+      },
+      "types": ["Assessment", "Requirement", "Constraint"]
+    },
+    {
+      "id": "physical",
+      "title": "Physical architecture",
+      "level": "L3",
+      "surface": "diagram",
+      "owed": "never",
+      "not_owed": "Belongs in the LLD",
+      "ask": { "guided": "", "pro": "" },
+      "types": []
+    }
+  ]
+}

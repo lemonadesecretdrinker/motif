@@ -1,0 +1,361 @@
+//! A design held in a model: which scope it follows, at what depth, and its
+//! sections. Everything lives in the model itself, so it travels through
+//! Git and through Archi unchanged:
+//!
+//! - the scope, depth, ticked triggers, brief and version are model
+//!   properties (`motif:scope`, `motif:depth`, `motif:triggers`,
+//!   `motif:brief`, `motif:version`);
+//! - each owed section is an ArchiMate view with `motif:section` naming
+//!   it; its prose is the view's documentation, and the elements it holds
+//!   are the elements on the view;
+//! - every element carries `motif:status` (placeholder, proposed or
+//!   confirmed), and may carry `motif:owner` and `motif:evidence`. An
+//!   element with no status is proposed: blank is not yes.
+
+use crate::pack::{Planned, ScopePack};
+use motif_meta::Registry;
+use motif_model::security::Actor;
+use motif_model::view::{View, ViewObject};
+use motif_model::{Command, Concept, Model, ObjectId, Property};
+use std::collections::BTreeSet;
+
+pub const SCOPE: &str = "motif:scope";
+pub const DEPTH: &str = "motif:depth";
+pub const TRIGGERS: &str = "motif:triggers";
+pub const BRIEF: &str = "motif:brief";
+pub const VERSION: &str = "motif:version";
+pub const SECTION: &str = "motif:section";
+pub const STATUS: &str = "motif:status";
+pub const OWNER: &str = "motif:owner";
+pub const EVIDENCE: &str = "motif:evidence";
+/// MoSCoW priority of a requirement.
+pub const PRIORITY: &str = "motif:priority";
+/// How a requirement will be verified (test, analysis, inspection,
+/// demonstration).
+pub const VERIFY: &str = "motif:verify";
+/// A goal's measure, baseline and target.
+pub const MEASURE: &str = "motif:measure";
+pub const BASELINE: &str = "motif:baseline";
+pub const TARGET: &str = "motif:target";
+/// R, A, C or I on an assignment from a role to an activity.
+pub const RACI: &str = "motif:raci";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Status {
+    /// Named but not filled in: someone still owes the answer.
+    Placeholder,
+    /// Written down, not yet agreed.
+    Proposed,
+    /// Agreed by its owner.
+    Confirmed,
+}
+
+impl Status {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Status::Placeholder => "placeholder",
+            Status::Proposed => "proposed",
+            Status::Confirmed => "confirmed",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Status> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "placeholder" => Some(Status::Placeholder),
+            "proposed" => Some(Status::Proposed),
+            "confirmed" => Some(Status::Confirmed),
+            _ => None,
+        }
+    }
+
+    /// An element's status; none recorded means proposed.
+    pub fn of(c: &Concept) -> Status {
+        prop(&c.properties, STATUS)
+            .and_then(Status::parse)
+            .unwrap_or(Status::Proposed)
+    }
+}
+
+/// The first value of a property.
+pub fn prop<'a>(props: &'a [Property], key: &str) -> Option<&'a str> {
+    props
+        .iter()
+        .find(|p| p.key == key)
+        .map(|p| p.value.as_str())
+        .filter(|v| !v.trim().is_empty())
+}
+
+/// Properties with `key` set to `value` (or removed when `value` is empty),
+/// keeping the rest in order.
+pub fn with_prop(props: &[Property], key: &str, value: &str) -> Vec<Property> {
+    let mut out: Vec<Property> = props.to_vec();
+    match out.iter().position(|p| p.key == key) {
+        Some(i) if value.is_empty() => {
+            out.remove(i);
+        }
+        Some(i) => out[i].value = value.to_string(),
+        None if value.is_empty() => {}
+        None => out.push(Property {
+            key: key.to_string(),
+            value: value.to_string(),
+        }),
+    }
+    out
+}
+
+/// The command that sets one property on an element.
+pub fn set_prop(c: &Concept, key: &str, value: &str) -> Command {
+    Command::SetProperties {
+        id: c.id.clone(),
+        properties: with_prop(&c.properties, key, value),
+    }
+}
+
+/// The design a model holds, if it follows a scope.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Design {
+    pub scope: String,
+    pub depth: u8,
+    pub triggers: Vec<String>,
+    pub brief: String,
+    pub version: String,
+}
+
+impl Design {
+    pub fn read(model: &Model) -> Option<Design> {
+        let p = &model.meta().properties;
+        let scope = prop(p, SCOPE)?.to_string();
+        Some(Design {
+            scope,
+            depth: prop(p, DEPTH)
+                .and_then(|d| d.trim_start_matches(['D', 'd']).parse().ok())
+                .unwrap_or(1),
+            triggers: prop(p, TRIGGERS)
+                .map(|t| {
+                    t.split(',')
+                        .map(|s| s.trim().to_string())
+                        .filter(|s| !s.is_empty())
+                        .collect()
+                })
+                .unwrap_or_default(),
+            brief: prop(p, BRIEF).unwrap_or_default().to_string(),
+            version: prop(p, VERSION).unwrap_or("0.1").to_string(),
+        })
+    }
+}
+
+/// One section of a design as the model holds it.
+#[derive(Clone, Debug)]
+pub struct Section<'a> {
+    pub plan: Planned<'a>,
+    /// The view holding it, once the design has one.
+    pub view: Option<&'a View>,
+    /// The elements on its view, in the order they were placed.
+    pub elements: Vec<&'a Concept>,
+}
+
+impl Section<'_> {
+    pub fn prose(&self) -> &str {
+        self.view.map(|v| v.documentation.as_str()).unwrap_or("")
+    }
+
+    pub fn confirmed(&self) -> usize {
+        self.elements
+            .iter()
+            .filter(|c| Status::of(c) == Status::Confirmed)
+            .count()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.prose().trim().is_empty() && self.elements.is_empty()
+    }
+}
+
+/// The view that holds a section, if any.
+pub fn section_view<'a>(model: &'a Model, actor: &'a Actor, id: &str) -> Option<&'a View> {
+    model
+        .visible_views(actor)
+        .find(|v| prop(&v.properties, SECTION) == Some(id))
+}
+
+/// Elements shown on a view, each once, in order.
+pub fn elements_on<'a>(model: &'a Model, actor: &Actor, view: &View) -> Vec<&'a Concept> {
+    fn walk(os: &[ViewObject], out: &mut Vec<ObjectId>) {
+        for o in os {
+            if let Some(c) = &o.concept {
+                if !out.contains(c) {
+                    out.push(c.clone());
+                }
+            }
+            walk(&o.children, out);
+        }
+    }
+    let mut ids = vec![];
+    walk(&view.children, &mut ids);
+    ids.iter()
+        .filter_map(|id| model.get(actor, id).ok())
+        .filter(|c| c.endpoints.is_none())
+        .collect()
+}
+
+/// Every section of the design, owed or not.
+pub fn sections<'a>(
+    model: &'a Model,
+    actor: &'a Actor,
+    pack: &'a ScopePack,
+    design: &Design,
+) -> Vec<Section<'a>> {
+    pack.plan(design.depth, &design.triggers)
+        .into_iter()
+        .map(|plan| {
+            let view = section_view(model, actor, &plan.def.id);
+            let elements = view
+                .map(|v| elements_on(model, actor, v))
+                .unwrap_or_default();
+            Section {
+                plan,
+                view,
+                elements,
+            }
+        })
+        .collect()
+}
+
+/// Elements in the design: those on any section view, each once.
+pub fn design_elements<'a>(sections: &[Section<'a>]) -> Vec<&'a Concept> {
+    let mut seen = BTreeSet::new();
+    let mut out = vec![];
+    for s in sections {
+        for c in &s.elements {
+            if seen.insert(c.id.clone()) {
+                out.push(*c);
+            }
+        }
+    }
+    out
+}
+
+/// How many design elements are confirmed, of how many.
+pub fn progress(sections: &[Section<'_>]) -> (usize, usize) {
+    let all = design_elements(sections);
+    let done = all
+        .iter()
+        .filter(|c| Status::of(c) == Status::Confirmed)
+        .count();
+    (done, all.len())
+}
+
+/// Start a design on a model: record the scope, depth, triggers and brief,
+/// and make a view for each owed section the model does not have yet. One
+/// undo step.
+pub fn start(
+    model: &Model,
+    actor: &Actor,
+    pack: &ScopePack,
+    title: &str,
+    brief: &str,
+    triggers: &[String],
+) -> Vec<Command> {
+    let depth = pack.depth_for(triggers.iter().map(String::as_str));
+    let mut meta = model.meta().clone();
+    if !title.trim().is_empty() {
+        meta.name = title.trim().to_string();
+    }
+    let mut props = meta.properties.clone();
+    props = with_prop(&props, SCOPE, &pack.id);
+    props = with_prop(&props, DEPTH, &format!("D{depth}"));
+    props = with_prop(&props, TRIGGERS, &triggers.join(","));
+    props = with_prop(&props, BRIEF, brief.trim());
+    if prop(&props, VERSION).is_none() {
+        props = with_prop(&props, VERSION, "0.1");
+    }
+    meta.properties = props;
+    let mut commands = vec![Command::SetMeta(Box::new(meta))];
+    for planned in pack.plan(depth, triggers) {
+        if !planned.owed() || section_view(model, actor, &planned.def.id).is_some() {
+            continue;
+        }
+        let mut v = View::new(
+            ObjectId::new(),
+            motif_archimate::t("ArchimateDiagramModel"),
+            format!(
+                "{}. {}",
+                planned.number.unwrap_or_default(),
+                planned.def.title
+            ),
+        );
+        v.properties = with_prop(&[], SECTION, &planned.def.id);
+        commands.push(Command::CreateView(Box::new(v)));
+    }
+    commands
+}
+
+/// The command that sets a section's prose.
+pub fn set_prose(view: &View, text: &str) -> Command {
+    let mut v = view.clone();
+    v.documentation = text.to_string();
+    Command::ReplaceView(Box::new(v))
+}
+
+/// The ArchiMate layer an element type belongs to, by name.
+pub fn layer(registry: &Registry, c: &Concept) -> &'static str {
+    let is = |n: &str| registry.is_a(&c.ty, &motif_archimate::t(n));
+    if is("StrategyElement") {
+        "Strategy"
+    } else if is("BusinessElement") {
+        "Business"
+    } else if is("ApplicationElement") {
+        "Application"
+    } else if is("TechnologyElement") || is("PhysicalElement") {
+        "Technology"
+    } else if is("MotivationElement") {
+        "Motivation"
+    } else if is("ImplementationMigrationElement") {
+        "Implementation"
+    } else {
+        "Other"
+    }
+}
+
+/// A plain word for what an element is, for Guided wording: "person"
+/// rather than "Business Actor".
+pub fn plain_word(ty: &str) -> &'static str {
+    match ty {
+        "BusinessActor" => "person",
+        "BusinessRole" => "role",
+        "BusinessCollaboration" => "team",
+        "BusinessService" | "ApplicationService" | "TechnologyService" => "service",
+        "BusinessProcess" | "ApplicationProcess" | "BusinessFunction" => "activity",
+        "BusinessObject" | "DataObject" | "Artifact" | "Contract" => "information",
+        "BusinessInterface" | "ApplicationInterface" => "screen",
+        "ApplicationComponent" => "part",
+        "Stakeholder" => "who",
+        "Assessment" => "concern",
+        "Goal" => "goal",
+        "Outcome" => "outcome",
+        "Driver" => "reason",
+        "Principle" => "principle",
+        "Requirement" => "need",
+        "Constraint" => "limit",
+        "Capability" => "capability",
+        "ValueStream" => "stage",
+        "CourseOfAction" => "plan",
+        "WorkPackage" => "work",
+        "Plateau" => "stage",
+        "Node" | "Device" | "SystemSoftware" => "kit",
+        "Location" => "place",
+        _ => "thing",
+    }
+}
+
+/// "ApplicationComponent" → "Application Component".
+pub fn type_label(local: &str) -> String {
+    let mut out = String::new();
+    for (i, ch) in local.chars().enumerate() {
+        if i > 0 && ch.is_uppercase() {
+            out.push(' ');
+        }
+        out.push(ch);
+    }
+    out
+}

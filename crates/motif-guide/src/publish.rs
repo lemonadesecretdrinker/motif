@@ -1,0 +1,357 @@
+//! Publish: the document, rendered from the model. Nothing is typed twice:
+//! prose, tables and the list of what is still open all come from the
+//! design's sections and elements. The app paints [`Doc`]; Markdown is one
+//! way out of it.
+
+use crate::design::{
+    self, prop, type_label, Design, Section, Status, BASELINE, MEASURE, OWNER, PRIORITY, RACI,
+    TARGET, VERIFY,
+};
+use crate::pack::{ScopePack, Surface};
+use motif_model::security::Actor;
+use motif_model::{Concept, Model, ObjectId};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Block {
+    Heading(String),
+    Para(String),
+    /// Shown when an owed section has nothing yet.
+    Missing(String),
+    Table {
+        head: Vec<String>,
+        rows: Vec<Vec<String>>,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Doc {
+    pub title: String,
+    /// Document control rows: (label, value).
+    pub control: Vec<(String, String)>,
+    pub blocks: Vec<Block>,
+    /// Everything not yet confirmed. Blank is not yes.
+    pub open: Vec<String>,
+}
+
+const OPEN: &str = "Open";
+
+fn cell(v: Option<&str>) -> String {
+    v.unwrap_or(OPEN).to_string()
+}
+
+/// Names of elements related to `c` that satisfy `pred`.
+fn related<'a>(
+    model: &'a Model,
+    actor: &Actor,
+    c: &ObjectId,
+    pred: impl Fn(&Concept) -> bool,
+) -> Vec<&'a Concept> {
+    model
+        .relationships_of(c)
+        .filter_map(|r| {
+            let e = r.endpoints.as_ref()?;
+            let other = if &e.source == c { &e.target } else { &e.source };
+            model.get(actor, other).ok()
+        })
+        .filter(|o| pred(o))
+        .collect()
+}
+
+fn table(model: &Model, actor: &Actor, s: &Section<'_>, sections: &[Section<'_>]) -> Option<Block> {
+    let els = &s.elements;
+    if els.is_empty() {
+        return None;
+    }
+    let is = |c: &Concept, n: &str| c.ty.local_name() == n;
+    let (head, rows): (Vec<&str>, Vec<Vec<String>>) = match s.plan.def.surface {
+        Surface::Prose => return None,
+        Surface::Concerns => {
+            let rows = els
+                .iter()
+                .filter(|c| is(c, "Assessment"))
+                .map(|concern| {
+                    let who = related(model, actor, &concern.id, |o| is(o, "Stakeholder"));
+                    let answered_by: Vec<String> = related(model, actor, &concern.id, |o| {
+                        !is(o, "Stakeholder") && !is(o, "Assessment")
+                    })
+                    .iter()
+                    .filter_map(|o| {
+                        sections
+                            .iter()
+                            .find(|x| x.elements.iter().any(|e| e.id == o.id))
+                            .map(|x| x.plan.def.title.clone())
+                    })
+                    .collect();
+                    vec![
+                        who.iter()
+                            .map(|w| w.name.clone())
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                        concern.name.clone(),
+                        if answered_by.is_empty() {
+                            "Not answered yet".into()
+                        } else {
+                            dedup(answered_by).join(", ")
+                        },
+                    ]
+                })
+                .collect();
+            (vec!["Stakeholder", "Concern", "Addressed in"], rows)
+        }
+        Surface::Goals => {
+            let rows = els
+                .iter()
+                .filter(|c| is(c, "Goal") || is(c, "Outcome"))
+                .map(|g| {
+                    let p = &g.properties;
+                    vec![
+                        g.name.clone(),
+                        cell(prop(p, MEASURE)),
+                        cell(prop(p, BASELINE)),
+                        cell(prop(p, TARGET)),
+                        cell(prop(p, OWNER)),
+                    ]
+                })
+                .collect();
+            (vec!["Goal", "Measure", "Now", "Target", "Owner"], rows)
+        }
+        Surface::Moscow => {
+            let rank = |c: &Concept| match prop(&c.properties, PRIORITY)
+                .unwrap_or("")
+                .to_ascii_lowercase()
+                .as_str()
+            {
+                "must" => 0,
+                "should" => 1,
+                "could" => 2,
+                "won't" | "wont" => 3,
+                _ => 4,
+            };
+            let mut reqs: Vec<&&Concept> = els.iter().filter(|c| is(c, "Requirement")).collect();
+            reqs.sort_by_key(|c| rank(c));
+            let rows = reqs
+                .iter()
+                .map(|r| {
+                    let p = &r.properties;
+                    let must = rank(r) == 0;
+                    vec![
+                        r.name.clone(),
+                        r.documentation.clone(),
+                        prop(p, PRIORITY).unwrap_or("Unranked").to_string(),
+                        match prop(p, VERIFY) {
+                            Some(v) => v.to_string(),
+                            None if must => OPEN.into(),
+                            None => String::new(),
+                        },
+                    ]
+                })
+                .collect();
+            (vec!["ID", "Requirement", "Priority", "Verified by"], rows)
+        }
+        Surface::Raci => {
+            let rows = els
+                .iter()
+                .filter(|c| is(c, "BusinessProcess") || is(c, "BusinessFunction"))
+                .map(|p| {
+                    let roles: Vec<String> = model
+                        .relationships_of(&p.id)
+                        .filter(|r| r.ty.local_name() == "AssignmentRelationship")
+                        .filter_map(|r| {
+                            let e = r.endpoints.as_ref()?;
+                            let role = model.get(actor, &e.source).ok()?;
+                            (e.target == p.id).then_some((role, r))
+                        })
+                        .map(|(c, r)| match prop(&r.properties, RACI) {
+                            Some(x) => format!("{} ({x})", c.name),
+                            None => c.name.clone(),
+                        })
+                        .collect();
+                    vec![
+                        p.name.clone(),
+                        if roles.is_empty() {
+                            "Nobody yet".into()
+                        } else {
+                            roles.join(", ")
+                        },
+                    ]
+                })
+                .collect();
+            (vec!["Activity", "Who"], rows)
+        }
+        Surface::Diagram | Surface::Decisions => {
+            let rows = els
+                .iter()
+                .map(|c| {
+                    vec![
+                        c.name.clone(),
+                        type_label(c.ty.local_name()),
+                        Status::of(c).as_str().to_string(),
+                    ]
+                })
+                .collect();
+            (vec!["Name", "Type", "Status"], rows)
+        }
+    };
+    (!rows.is_empty()).then(|| Block::Table {
+        head: head.into_iter().map(str::to_string).collect(),
+        rows,
+    })
+}
+
+/// "Belongs in the LLD" → "belongs in the LLD".
+fn lower_first(s: &str) -> String {
+    let mut c = s.chars();
+    match c.next() {
+        Some(f) => f.to_lowercase().chain(c).collect(),
+        None => String::new(),
+    }
+}
+
+fn dedup(mut v: Vec<String>) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    v.retain(|x| seen.insert(x.clone()));
+    v
+}
+
+/// The design's document. `commit` is the model commit it was rendered
+/// from, if it is in Git.
+pub fn document(
+    model: &Model,
+    actor: &Actor,
+    pack: &ScopePack,
+    design: &Design,
+    commit: Option<&str>,
+) -> Doc {
+    let sections = design::sections(model, actor, pack, design);
+    let (done, all) = design::progress(&sections);
+    let depth = pack
+        .depth(design.depth)
+        .map(|d| d.name.clone())
+        .unwrap_or_else(|| format!("D{}", design.depth));
+    let not_owed: Vec<String> = sections
+        .iter()
+        .filter(|s| !s.plan.owed())
+        .map(|s| {
+            format!(
+                "{} ({})",
+                s.plan.def.title,
+                lower_first(&s.plan.def.not_owed)
+            )
+        })
+        .collect();
+    let mut control = vec![
+        ("Version".to_string(), format!("{} draft", design.version)),
+        (
+            "Model commit".to_string(),
+            commit.unwrap_or("Not committed yet").to_string(),
+        ),
+        (
+            "Tailoring".to_string(),
+            if not_owed.is_empty() {
+                format!("{depth}.")
+            } else {
+                format!("{depth}. Not included: {}.", not_owed.join("; "))
+            },
+        ),
+        (
+            "Confirmed".to_string(),
+            format!("{done} of {all} model items"),
+        ),
+    ];
+    if !model.meta().purpose.trim().is_empty() {
+        control.insert(0, ("Purpose".into(), model.meta().purpose.clone()));
+    }
+    let mut blocks = vec![];
+    for s in sections.iter().filter(|s| s.plan.owed()) {
+        let n = s.plan.number.unwrap_or_default();
+        blocks.push(Block::Heading(format!("{n}. {}", s.plan.def.title)));
+        if s.is_empty() {
+            blocks.push(Block::Missing("Open: not written yet.".into()));
+            continue;
+        }
+        for para in s
+            .prose()
+            .split("\n\n")
+            .map(str::trim)
+            .filter(|p| !p.is_empty())
+        {
+            blocks.push(Block::Para(para.to_string()));
+        }
+        if let Some(t) = table(model, actor, s, &sections) {
+            blocks.push(t);
+        } else if s.prose().trim().is_empty() {
+            let names: Vec<String> = s.elements.iter().map(|c| c.name.clone()).collect();
+            blocks.push(Block::Para(names.join(", ")));
+        }
+    }
+    let open = design::design_elements(&sections)
+        .into_iter()
+        .filter(|c| Status::of(c) != Status::Confirmed)
+        .map(|c| {
+            format!(
+                "{} ({}) is {}",
+                c.name,
+                type_label(c.ty.local_name()),
+                Status::of(c).as_str()
+            )
+        })
+        .collect();
+    let title = if model.meta().name.is_empty() {
+        pack.name.clone()
+    } else {
+        format!("{}: {}", model.meta().name, pack.name)
+    };
+    Doc {
+        title,
+        control,
+        blocks,
+        open,
+    }
+}
+
+fn md_cell(s: &str) -> String {
+    s.replace('|', "\\|").replace('\n', " ")
+}
+
+impl Doc {
+    pub fn to_markdown(&self) -> String {
+        let mut out = format!("# {}\n\n| | |\n|---|---|\n", self.title);
+        for (k, v) in &self.control {
+            out.push_str(&format!("| {} | {} |\n", md_cell(k), md_cell(v)));
+        }
+        for b in &self.blocks {
+            out.push('\n');
+            match b {
+                Block::Heading(h) => out.push_str(&format!("## {h}\n")),
+                Block::Para(p) => out.push_str(&format!("{p}\n")),
+                Block::Missing(m) => out.push_str(&format!("*{m}*\n")),
+                Block::Table { head, rows } => {
+                    out.push_str(&format!(
+                        "| {} |\n|{}|\n",
+                        head.iter()
+                            .map(|h| md_cell(h))
+                            .collect::<Vec<_>>()
+                            .join(" | "),
+                        head.iter().map(|_| "---").collect::<Vec<_>>().join("|")
+                    ));
+                    for r in rows {
+                        out.push_str(&format!(
+                            "| {} |\n",
+                            r.iter().map(|c| md_cell(c)).collect::<Vec<_>>().join(" | ")
+                        ));
+                    }
+                }
+            }
+        }
+        if !self.open.is_empty() {
+            out.push_str(&format!(
+                "\n## Still open ({}). Blank is not yes.\n\n",
+                self.open.len()
+            ));
+            for o in &self.open {
+                out.push_str(&format!("- {o}\n"));
+            }
+        }
+        out
+    }
+}

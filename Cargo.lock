@@ -864,6 +864,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "motif-guide"
+version = "0.1.0"
+dependencies = [
+ "motif-archi",
+ "motif-archimate",
+ "motif-edit",
+ "motif-meta",
+ "motif-model",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "motif-ingest"
 version = "0.1.0"
 dependencies = [
