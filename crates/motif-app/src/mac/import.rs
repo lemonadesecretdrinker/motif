@@ -403,15 +403,15 @@ impl Delegate {
                 parts.push(format!("{} by the model", count(&[Origin::Model])));
             }
             if !p.matched.is_empty() {
-                parts.push(format!("{} matched to the model", p.matched.len()));
+                parts.push(format!("{} matched", p.matched.len()));
             }
             if im.gaps > 0 {
-                parts.push(format!("{} gaps (see view notes)", im.gaps));
+                parts.push(format!("{} gaps in view notes", im.gaps));
             }
             let mut detail = parts.join(" \u{b7} ");
             if let Some(note) = &im.without_model {
                 detail = format!("{note}. {detail}");
-            } else {
+            } else if p.matched.is_empty() {
                 detail.push_str(". Click an item for its source.");
             }
             let weak = p.lowest().is_some_and(|l| l < WEAK);
