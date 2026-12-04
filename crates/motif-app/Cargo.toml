@@ -21,6 +21,7 @@ motif-explore.workspace = true
 motif-edit.workspace = true
 motif-draft.workspace = true
 motif-ai.workspace = true
+motif-ingest.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

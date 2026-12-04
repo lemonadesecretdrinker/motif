@@ -44,6 +44,8 @@ pub enum EditError {
     NoElement,
     #[error("choose a folder to save to: the model was opened from {0}")]
     NeedsLocation(String),
+    #[error("git: {0}")]
+    Git(String),
 }
 
 /// Where a document was opened from.
@@ -214,6 +216,53 @@ impl Document {
         self.origin = Origin::Folder(dir.to_path_buf());
         self.saved = self.state();
         Ok(())
+    }
+
+    /// Save, and commit the model folder to Git with `message` if it is in
+    /// a Git work tree. Only the model folder is committed. Returns the new
+    /// commit's short id, or `None` when the folder is not in Git or
+    /// nothing changed.
+    pub fn commit(&mut self, actor: &Actor, message: &str) -> Result<Option<String>, EditError> {
+        let dir = self.save(actor)?;
+        let Some(repo) = motif_format::provenance::provenance(&dir) else {
+            return Ok(None);
+        };
+        let path = if repo.path.is_empty() {
+            ".".to_string()
+        } else {
+            repo.path.clone()
+        };
+        let git = |args: &[&str]| -> Result<std::process::Output, EditError> {
+            std::process::Command::new("git")
+                .arg("-C")
+                .arg(&repo.repository)
+                .args(args)
+                .output()
+                .map_err(|e| EditError::Git(e.to_string()))
+        };
+        let added = git(&["add", "-A", "--", &path])?;
+        if !added.status.success() {
+            return Err(EditError::Git(
+                String::from_utf8_lossy(&added.stderr).trim().to_string(),
+            ));
+        }
+        let staged = git(&["diff", "--cached", "--quiet", "--", &path])?;
+        if staged.status.success() {
+            return Ok(None);
+        }
+        let done = git(&["commit", "-q", "-m", message, "--", &path])?;
+        if !done.status.success() {
+            let err = String::from_utf8_lossy(&done.stderr).trim().to_string();
+            return Err(EditError::Git(if err.is_empty() {
+                String::from_utf8_lossy(&done.stdout).trim().to_string()
+            } else {
+                err
+            }));
+        }
+        let head = git(&["rev-parse", "--short", "HEAD"])?;
+        Ok(Some(
+            String::from_utf8_lossy(&head.stdout).trim().to_string(),
+        ))
     }
 
     /// Write the model as an Archi `.archimate` file. This doesn't change

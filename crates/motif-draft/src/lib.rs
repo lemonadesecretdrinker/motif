@@ -539,34 +539,43 @@ pub struct Preview {
 const GAP_X: f64 = 40.0;
 const GAP_Y: f64 = 45.0;
 const MARGIN: f64 = 40.0;
+/// A layer's row wraps after this many shapes.
+pub const ROW_MAX: usize = 8;
 
-/// The commands that add `draft` to `view`: new elements and the existing
-/// ones it uses but the view lacks are placed below the view's content, one
-/// row per ArchiMate layer, and every relationship is drawn.
-pub fn preview(
-    model: &Model,
-    actor: &Actor,
-    view: &ObjectId,
-    draft: &Draft,
-) -> Result<Preview, DraftError> {
-    let registry = model.registry();
-    let mut v: View = model.view(actor, view)?.clone();
-    let mut commands = vec![];
-    let mut out = Preview {
+/// The model side of adding a draft: the concepts it creates, and the
+/// concept behind each of its ends and relationships.
+#[derive(Debug)]
+pub struct Plan {
+    /// `Create` commands for the new elements and relationships.
+    pub commands: Vec<Command>,
+    /// Each end in the draft: its concept and type.
+    pub ids: HashMap<Ref, (ObjectId, TypeRef)>,
+    /// The new elements, by draft key.
+    pub elements: Vec<(String, ObjectId)>,
+    /// New relationships (an identical existing one is reused, not listed).
+    pub relationships: Vec<ObjectId>,
+    /// The relationship concept for each of the draft's relationships, in
+    /// order, new or reused.
+    pub relationship_of: Vec<ObjectId>,
+}
+
+/// Plan the concepts `draft` creates. An identical relationship already in
+/// the model is reused.
+pub fn plan(model: &Model, actor: &Actor, draft: &Draft) -> Result<Plan, DraftError> {
+    let mut out = Plan {
         commands: vec![],
+        ids: HashMap::new(),
         elements: vec![],
         relationships: vec![],
-        shapes: vec![],
-        lines: vec![],
+        relationship_of: vec![],
     };
-
-    let mut ids: HashMap<Ref, (ObjectId, TypeRef)> = HashMap::new();
     for e in &draft.elements {
         let mut c = Concept::element(e.ty.clone(), e.name.clone());
         c.documentation = e.documentation.clone();
-        ids.insert(Ref::New(e.key.clone()), (c.id.clone(), e.ty.clone()));
+        out.ids
+            .insert(Ref::New(e.key.clone()), (c.id.clone(), e.ty.clone()));
         out.elements.push((e.key.clone(), c.id.clone()));
-        commands.push(Command::Create(Box::new(c)));
+        out.commands.push(Command::Create(Box::new(c)));
     }
     for r in draft
         .relationships
@@ -575,9 +584,58 @@ pub fn preview(
     {
         if let Ref::Existing(id) = r {
             let ty = model.get(actor, id)?.ty.clone();
-            ids.insert(r.clone(), (id.clone(), ty));
+            out.ids.insert(r.clone(), (id.clone(), ty));
         }
     }
+    let mut made: HashMap<(TypeRef, ObjectId, ObjectId), ObjectId> = HashMap::new();
+    for r in &draft.relationships {
+        let (s, _) = &out.ids[&r.source];
+        let (t, _) = &out.ids[&r.target];
+        let key = (r.ty.clone(), s.clone(), t.clone());
+        let existing = made.get(&key).cloned().or_else(|| {
+            model
+                .relationships_of(s)
+                .find(|c| {
+                    c.ty == r.ty
+                        && c.endpoints
+                            .as_ref()
+                            .is_some_and(|e| &e.source == s && &e.target == t)
+                })
+                .map(|c| c.id.clone())
+        });
+        let rel = match existing {
+            Some(id) => id,
+            None => {
+                let mut c = Concept::relationship(r.ty.clone(), s.clone(), t.clone());
+                c.name = r.name.clone();
+                let id = c.id.clone();
+                out.relationships.push(id.clone());
+                out.commands.push(Command::Create(Box::new(c)));
+                made.insert(key, id.clone());
+                id
+            }
+        };
+        out.relationship_of.push(rel);
+    }
+    Ok(out)
+}
+
+/// Draw part of a planned draft on `v`: the elements in `elements` (and
+/// any end of a drawn relationship the view lacks) below the view's
+/// content, one row per ArchiMate layer, and the draft's relationships
+/// whose ends are both on the view. With `elements` empty, the whole draft
+/// is drawn. Returns the shapes and lines added.
+pub fn place(
+    registry: &Registry,
+    v: &mut View,
+    plan: &Plan,
+    draft: &Draft,
+    elements: &[ObjectId],
+) -> Result<(Vec<ObjectId>, Vec<ObjectId>), DraftError> {
+    let whole = elements.is_empty();
+    let wanted: HashSet<&ObjectId> = elements.iter().collect();
+    let mut shapes = vec![];
+    let mut lines = vec![];
 
     // Where each element is shown already.
     let mut shape_of: HashMap<ObjectId, ObjectId> = HashMap::new();
@@ -587,21 +645,25 @@ pub fn preview(
         }
     }
 
-    // Lay out what needs a shape: in draft order, one row per layer.
+    // What needs a shape: in draft order, one row per layer.
     let mut todo: Vec<(ObjectId, TypeRef)> = draft
         .elements
         .iter()
-        .map(|e| ids[&Ref::New(e.key.clone())].clone())
+        .map(|e| plan.ids[&Ref::New(e.key.clone())].clone())
+        .filter(|(id, _)| whole || wanted.contains(id))
         .collect();
-    for r in &draft.relationships {
-        for end in [&r.source, &r.target] {
-            let (id, ty) = &ids[end];
-            if !shape_of.contains_key(id) && !todo.iter().any(|(t, _)| t == id) {
-                todo.push((id.clone(), ty.clone()));
+    if whole {
+        for r in &draft.relationships {
+            for end in [&r.source, &r.target] {
+                let (id, ty) = &plan.ids[end];
+                if !shape_of.contains_key(id) && !todo.iter().any(|(t, _)| t == id) {
+                    todo.push((id.clone(), ty.clone()));
+                }
             }
         }
     }
-    let (left, bottom) = extent(&v);
+    todo.retain(|(id, _)| !shape_of.contains_key(id));
+    let (left, bottom) = extent(v);
     let order: Vec<&str> = palette::element_types(registry)
         .iter()
         .map(|g| g.name)
@@ -619,62 +681,182 @@ pub fn preview(
         }
     }
     rows.sort_by_key(|(r, _)| *r);
+    let mut rows = split_rows(rows, plan, draft);
+    order_rows(&mut rows, plan, draft);
     let (w, h) = view::DEFAULT_SIZE;
     let top = if bottom > 0.0 {
         bottom + MARGIN * 1.5
     } else {
         MARGIN
     };
-    for (row, (_, elements)) in rows.iter().enumerate() {
-        for (col, id) in elements.iter().enumerate() {
-            let at = Point {
-                x: left + col as f64 * (w as f64 + GAP_X),
-                y: top + row as f64 * (h as f64 + GAP_Y),
-            };
-            let shape = view::put_shape(&mut v, id, at, (w, h), None)?;
-            shape_of.insert(id.clone(), shape.clone());
-            out.shapes.push(shape);
+    // Rows are centred on the widest one.
+    let widest = rows
+        .iter()
+        .map(|(_, r)| r.len().min(ROW_MAX))
+        .max()
+        .unwrap_or(0);
+    let mut row = 0;
+    for (_, elements) in &rows {
+        for chunk in elements.chunks(ROW_MAX) {
+            let indent = (widest - chunk.len()) as f64 * (w as f64 + GAP_X) / 2.0;
+            for (col, id) in chunk.iter().enumerate() {
+                let at = Point {
+                    x: left + indent + col as f64 * (w as f64 + GAP_X),
+                    y: top + row as f64 * (h as f64 + GAP_Y),
+                };
+                let shape = view::put_shape(v, id, at, (w, h), None)?;
+                shape_of.insert(id.clone(), shape.clone());
+                shapes.push(shape);
+            }
+            row += 1;
         }
     }
 
-    // Relationships: reuse an identical one if the model has it.
-    let drawn: HashSet<ObjectId> = v
+    let mut drawn: HashSet<ObjectId> = v
         .connections()
         .iter()
         .filter_map(|c| c.relationship.clone())
         .collect();
-    for r in &draft.relationships {
-        let (s, _) = &ids[&r.source];
-        let (t, _) = &ids[&r.target];
-        let existing = model
-            .relationships_of(s)
-            .find(|c| {
-                c.ty == r.ty
-                    && c.endpoints
-                        .as_ref()
-                        .is_some_and(|e| &e.source == s && &e.target == t)
-            })
-            .map(|c| c.id.clone());
-        let rel = match existing {
-            Some(id) => id,
-            None => {
-                let mut c = Concept::relationship(r.ty.clone(), s.clone(), t.clone());
-                c.name = r.name.clone();
-                let id = c.id.clone();
-                out.relationships.push(id.clone());
-                commands.push(Command::Create(Box::new(c)));
-                id
-            }
+    for (r, rel) in draft.relationships.iter().zip(&plan.relationship_of) {
+        let (s, _) = &plan.ids[&r.source];
+        let (t, _) = &plan.ids[&r.target];
+        let (Some(ss), Some(ts)) = (shape_of.get(s), shape_of.get(t)) else {
+            continue;
         };
-        if drawn.contains(&rel) {
+        if !drawn.insert(rel.clone()) {
             continue;
         }
-        let line = view::put_line(&mut v, &shape_of[s], &shape_of[t], &rel)?;
-        out.lines.push(line);
+        lines.push(view::put_line(v, ss, ts, rel)?);
     }
+    Ok((shapes, lines))
+}
+
+/// Split a layer's row where its elements relate to each other, so those
+/// lines run between rows instead of through the boxes beside them: what a
+/// relationship points to sits above where it starts (a served component
+/// above the one serving it).
+fn split_rows(
+    rows: Vec<(usize, Vec<ObjectId>)>,
+    plan: &Plan,
+    draft: &Draft,
+) -> Vec<(usize, Vec<ObjectId>)> {
+    let edges: Vec<(&ObjectId, &ObjectId)> = draft
+        .relationships
+        .iter()
+        .filter_map(|r| Some((&plan.ids.get(&r.source)?.0, &plan.ids.get(&r.target)?.0)))
+        .collect();
+    let mut out = vec![];
+    for (rank, ids) in rows {
+        let mut level: HashMap<&ObjectId, usize> = ids.iter().map(|i| (i, 0)).collect();
+        // Longest path, bounded so cycles end.
+        for _ in 0..ids.len() {
+            let mut changed = false;
+            for (s, t) in &edges {
+                if let (Some(&ls), Some(&lt)) = (level.get(s), level.get(t)) {
+                    if lt < ls + 1 && ls + 1 < ids.len() {
+                        level.insert(t, ls + 1);
+                        changed = true;
+                    }
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+        let top = level.values().copied().max().unwrap_or(0);
+        for l in (0..=top).rev() {
+            let sub: Vec<ObjectId> = ids.iter().filter(|i| level[i] == l).cloned().collect();
+            if !sub.is_empty() {
+                out.push((rank, sub));
+            }
+        }
+    }
+    out
+}
+
+/// Order each row so connected elements sit near each other and lines
+/// cross less: a few sweeps of the barycentre heuristic, each element moved
+/// towards the mean position of its neighbours in other rows.
+fn order_rows(rows: &mut [(usize, Vec<ObjectId>)], plan: &Plan, draft: &Draft) {
+    let mut links: HashMap<&ObjectId, Vec<&ObjectId>> = HashMap::new();
+    for r in &draft.relationships {
+        let (Some((s, _)), Some((t, _))) = (plan.ids.get(&r.source), plan.ids.get(&r.target))
+        else {
+            continue;
+        };
+        links.entry(s).or_default().push(t);
+        links.entry(t).or_default().push(s);
+    }
+    let n = rows.len();
+    for sweep in 0..6 {
+        // Where everything is now, as a fraction across its row.
+        let mut at: HashMap<ObjectId, f64> = HashMap::new();
+        for (_, ids) in rows.iter() {
+            let len = ids.len().max(1) as f64;
+            for (i, id) in ids.iter().enumerate() {
+                at.insert(id.clone(), (i as f64 + 0.5) / len);
+            }
+        }
+        let order: Vec<usize> = if sweep % 2 == 0 {
+            (0..n).collect()
+        } else {
+            (0..n).rev().collect()
+        };
+        for ri in order {
+            let ids = &mut rows[ri].1;
+            let mut keyed: Vec<(f64, usize, ObjectId)> = ids
+                .iter()
+                .enumerate()
+                .map(|(i, id)| {
+                    let own = (i as f64 + 0.5) / ids.len().max(1) as f64;
+                    let ns: Vec<f64> = links
+                        .get(id)
+                        .map(|v| {
+                            v.iter()
+                                .filter(|o| !ids.contains(o))
+                                .filter_map(|o| at.get(*o).copied())
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    let key = if ns.is_empty() {
+                        own
+                    } else {
+                        ns.iter().sum::<f64>() / ns.len() as f64
+                    };
+                    (key, i, id.clone())
+                })
+                .collect();
+            keyed.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+            *ids = keyed.into_iter().map(|(_, _, id)| id).collect();
+            let len = ids.len().max(1) as f64;
+            for (i, id) in ids.iter().enumerate() {
+                at.insert(id.clone(), (i as f64 + 0.5) / len);
+            }
+        }
+    }
+}
+
+/// The commands that add `draft` to `view`: new elements and the existing
+/// ones it uses but the view lacks are placed below the view's content, one
+/// row per ArchiMate layer, and every relationship is drawn.
+pub fn preview(
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    draft: &Draft,
+) -> Result<Preview, DraftError> {
+    let mut v: View = model.view(actor, view)?.clone();
+    let plan = plan(model, actor, draft)?;
+    let (shapes, lines) = place(model.registry(), &mut v, &plan, draft, &[])?;
+    let mut commands = plan.commands;
     commands.push(Command::ReplaceView(Box::new(v)));
-    out.commands = commands;
-    Ok(out)
+    Ok(Preview {
+        commands,
+        elements: plan.elements,
+        relationships: plan.relationships,
+        shapes,
+        lines,
+    })
 }
 
 /// The left edge and bottom of a view's content (0, 0 when empty, with the
