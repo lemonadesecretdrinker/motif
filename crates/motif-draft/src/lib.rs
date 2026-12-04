@@ -540,7 +540,7 @@ const GAP_X: f64 = 40.0;
 const GAP_Y: f64 = 45.0;
 const MARGIN: f64 = 40.0;
 /// A layer's row wraps after this many shapes.
-pub const ROW_MAX: usize = 6;
+pub const ROW_MAX: usize = 8;
 
 /// The model side of adding a draft: the concepts it creates, and the
 /// concept behind each of its ends and relationships.
@@ -681,18 +681,27 @@ pub fn place(
         }
     }
     rows.sort_by_key(|(r, _)| *r);
+    let mut rows = split_rows(rows, plan, draft);
+    order_rows(&mut rows, plan, draft);
     let (w, h) = view::DEFAULT_SIZE;
     let top = if bottom > 0.0 {
         bottom + MARGIN * 1.5
     } else {
         MARGIN
     };
+    // Rows are centred on the widest one.
+    let widest = rows
+        .iter()
+        .map(|(_, r)| r.len().min(ROW_MAX))
+        .max()
+        .unwrap_or(0);
     let mut row = 0;
     for (_, elements) in &rows {
         for chunk in elements.chunks(ROW_MAX) {
+            let indent = (widest - chunk.len()) as f64 * (w as f64 + GAP_X) / 2.0;
             for (col, id) in chunk.iter().enumerate() {
                 let at = Point {
-                    x: left + col as f64 * (w as f64 + GAP_X),
+                    x: left + indent + col as f64 * (w as f64 + GAP_X),
                     y: top + row as f64 * (h as f64 + GAP_Y),
                 };
                 let shape = view::put_shape(v, id, at, (w, h), None)?;
@@ -720,6 +729,111 @@ pub fn place(
         lines.push(view::put_line(v, ss, ts, rel)?);
     }
     Ok((shapes, lines))
+}
+
+/// Split a layer's row where its elements relate to each other, so those
+/// lines run between rows instead of through the boxes beside them: what a
+/// relationship points to sits above where it starts (a served component
+/// above the one serving it).
+fn split_rows(
+    rows: Vec<(usize, Vec<ObjectId>)>,
+    plan: &Plan,
+    draft: &Draft,
+) -> Vec<(usize, Vec<ObjectId>)> {
+    let edges: Vec<(&ObjectId, &ObjectId)> = draft
+        .relationships
+        .iter()
+        .filter_map(|r| Some((&plan.ids.get(&r.source)?.0, &plan.ids.get(&r.target)?.0)))
+        .collect();
+    let mut out = vec![];
+    for (rank, ids) in rows {
+        let mut level: HashMap<&ObjectId, usize> = ids.iter().map(|i| (i, 0)).collect();
+        // Longest path, bounded so cycles end.
+        for _ in 0..ids.len() {
+            let mut changed = false;
+            for (s, t) in &edges {
+                if let (Some(&ls), Some(&lt)) = (level.get(s), level.get(t)) {
+                    if lt < ls + 1 && ls + 1 < ids.len() {
+                        level.insert(t, ls + 1);
+                        changed = true;
+                    }
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+        let top = level.values().copied().max().unwrap_or(0);
+        for l in (0..=top).rev() {
+            let sub: Vec<ObjectId> = ids.iter().filter(|i| level[i] == l).cloned().collect();
+            if !sub.is_empty() {
+                out.push((rank, sub));
+            }
+        }
+    }
+    out
+}
+
+/// Order each row so connected elements sit near each other and lines
+/// cross less: a few sweeps of the barycentre heuristic, each element moved
+/// towards the mean position of its neighbours in other rows.
+fn order_rows(rows: &mut [(usize, Vec<ObjectId>)], plan: &Plan, draft: &Draft) {
+    let mut links: HashMap<&ObjectId, Vec<&ObjectId>> = HashMap::new();
+    for r in &draft.relationships {
+        let (Some((s, _)), Some((t, _))) = (plan.ids.get(&r.source), plan.ids.get(&r.target))
+        else {
+            continue;
+        };
+        links.entry(s).or_default().push(t);
+        links.entry(t).or_default().push(s);
+    }
+    let n = rows.len();
+    for sweep in 0..6 {
+        // Where everything is now, as a fraction across its row.
+        let mut at: HashMap<ObjectId, f64> = HashMap::new();
+        for (_, ids) in rows.iter() {
+            let len = ids.len().max(1) as f64;
+            for (i, id) in ids.iter().enumerate() {
+                at.insert(id.clone(), (i as f64 + 0.5) / len);
+            }
+        }
+        let order: Vec<usize> = if sweep % 2 == 0 {
+            (0..n).collect()
+        } else {
+            (0..n).rev().collect()
+        };
+        for ri in order {
+            let ids = &mut rows[ri].1;
+            let mut keyed: Vec<(f64, usize, ObjectId)> = ids
+                .iter()
+                .enumerate()
+                .map(|(i, id)| {
+                    let own = (i as f64 + 0.5) / ids.len().max(1) as f64;
+                    let ns: Vec<f64> = links
+                        .get(id)
+                        .map(|v| {
+                            v.iter()
+                                .filter(|o| !ids.contains(o))
+                                .filter_map(|o| at.get(*o).copied())
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    let key = if ns.is_empty() {
+                        own
+                    } else {
+                        ns.iter().sum::<f64>() / ns.len() as f64
+                    };
+                    (key, i, id.clone())
+                })
+                .collect();
+            keyed.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+            *ids = keyed.into_iter().map(|(_, _, id)| id).collect();
+            let len = ids.len().max(1) as f64;
+            for (i, id) in ids.iter().enumerate() {
+                at.insert(id.clone(), (i as f64 + 0.5) / len);
+            }
+        }
+    }
 }
 
 /// The commands that add `draft` to `view`: new elements and the existing

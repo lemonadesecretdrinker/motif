@@ -144,6 +144,10 @@ fn rules_read_tables_lists_and_sentences_without_a_model() {
     }
     let engine = &p.elements[&element(&p, "Claims Engine").key];
     assert!(engine.confidence > 0.9, "{}", engine.summary());
+    // Its own row comes first among its sources.
+    assert!(engine.cites[0]
+        .quote
+        .starts_with("Claims Engine | Claims Operations"));
     let flow = p
         .draft
         .relationships

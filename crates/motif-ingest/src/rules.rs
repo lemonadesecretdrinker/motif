@@ -604,6 +604,12 @@ pub fn from_table(
             quote: row.join(" | "),
         };
         let subject = out.element(subject_ty.clone(), name, Origin::Table, 0.9, cite.clone());
+        // Its own row is its source, ahead of rows that only mention it.
+        let cites = &mut out.elements[subject].cites;
+        if let Some(i) = cites.iter().position(|c| c.quote == cite.quote) {
+            let own = cites.remove(i);
+            cites.insert(0, own);
+        }
         for (i, (header, col)) in mapping.columns.iter().enumerate() {
             let Some(value) = row.get(i).map(|v| v.trim()).filter(|v| !empty_value(v)) else {
                 continue;

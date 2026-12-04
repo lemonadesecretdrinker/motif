@@ -114,6 +114,8 @@ define_class!(
             let path = self.ivars().path.borrow_mut().take();
             match path {
                 Some(p) => self.open(p),
+                // A scripted import needs no model to start from.
+                None if std::env::var_os("MOTIF_IMPORT").is_some() => self.new_document(),
                 None => self.open_panel(),
             }
             let app = NSApplication::sharedApplication(self.mtm());

@@ -325,12 +325,42 @@ impl Delegate {
             e.review = true;
             e.importing = Some(im);
         }
-        ivars.canvas.borrow_mut().ghost = applied
-            .shapes
-            .iter()
-            .chain(&applied.lines)
-            .cloned()
-            .collect();
+        // Only what is proposed is drawn as proposed; elements already in
+        // the model look as they always do.
+        let ghost: Vec<ObjectId> = {
+            let doc = ivars.doc.borrow();
+            let e = ivars.edit.borrow();
+            let concepts = &e.importing.as_ref().expect("just set").concepts;
+            doc.as_ref()
+                .map(|d| {
+                    applied
+                        .views
+                        .iter()
+                        .filter_map(|v| d.model().view(&actor(), v).ok())
+                        .flat_map(|v| {
+                            let shapes = v
+                                .objects()
+                                .into_iter()
+                                .filter(|o| {
+                                    o.concept.as_ref().is_some_and(|c| concepts.contains_key(c))
+                                })
+                                .map(|o| o.id.clone());
+                            let lines = v
+                                .connections()
+                                .into_iter()
+                                .filter(|l| {
+                                    l.relationship
+                                        .as_ref()
+                                        .is_some_and(|c| concepts.contains_key(c))
+                                })
+                                .map(|l| l.id.clone());
+                            shapes.chain(lines).collect::<Vec<_>>()
+                        })
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        ivars.canvas.borrow_mut().ghost = ghost.into_iter().collect();
         self.sync_views();
         let overview = applied
             .views
@@ -370,19 +400,19 @@ impl Delegate {
                 count(&[Origin::Table, Origin::List, Origin::Sentence])
             )];
             if im.used_model {
-                parts.push(format!("{} by the language model", count(&[Origin::Model])));
+                parts.push(format!("{} by the model", count(&[Origin::Model])));
             }
             if !p.matched.is_empty() {
                 parts.push(format!("{} matched to the model", p.matched.len()));
             }
             if im.gaps > 0 {
-                parts.push(format!("{} gaps in the view\u{2019}s notes", im.gaps));
+                parts.push(format!("{} gaps (see view notes)", im.gaps));
             }
             let mut detail = parts.join(" \u{b7} ");
             if let Some(note) = &im.without_model {
                 detail = format!("{note}. {detail}");
             } else {
-                detail.push_str(". Select an item to see its source; Delete leaves it out.");
+                detail.push_str(". Click an item for its source.");
             }
             let weak = p.lowest().is_some_and(|l| l < WEAK);
             (title, detail, weak)
