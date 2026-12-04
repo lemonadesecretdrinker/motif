@@ -2,7 +2,7 @@ use motif_guide::checks::{fix_commands, CardKind};
 use motif_guide::design::{self, Design};
 use motif_guide::{catalogue, checks, document, sample::sample, scope_pack, Status};
 use motif_model::security::Actor;
-use motif_model::Model;
+use motif_model::{Command, Model};
 use std::sync::Arc;
 
 fn actor() -> Actor {
@@ -178,4 +178,97 @@ fn starting_twice_keeps_existing_sections() {
     t.push("part".into());
     let more = design::start(&m, &a, &hld, "", &d.brief, &t);
     assert_eq!(more.len(), 2);
+}
+
+#[test]
+fn surfaces_read_and_change_the_model() {
+    use motif_guide::surface;
+    let mut m = model();
+    let a = actor();
+    let hld = scope_pack("hld").unwrap();
+    let d = Design::read(&m).unwrap();
+    let secs = design::sections(&m, &a, &hld, &d);
+    let reqs = secs
+        .iter()
+        .find(|s| s.plan.def.id == "requirements")
+        .unwrap();
+    let cols = surface::moscow(reqs);
+    let names = |i: usize| cols[i].iter().map(|r| r.name.as_str()).collect::<Vec<_>>();
+    assert_eq!(names(0), ["R1", "R2", "R3"]);
+    assert_eq!(names(3), ["R6"]);
+    assert_eq!(cols[2][0].verify.as_deref(), Some("Demonstration"));
+
+    let roles = secs.iter().find(|s| s.plan.def.id == "roles").unwrap();
+    let grid = surface::raci(&m, roles);
+    assert_eq!(grid.roles.len(), 4);
+    let score = grid
+        .rows
+        .iter()
+        .find(|r| r.name == "Score fraud risk")
+        .unwrap();
+    assert_eq!(score.problem.as_deref(), Some("Nobody answers for it"));
+    let fraud = grid
+        .roles
+        .iter()
+        .position(|(_, n)| n == "Fraud analyst")
+        .unwrap();
+    assert_eq!(score.cells[fraud].as_deref(), Some("R"));
+    let finance = grid.roles[3].0.clone();
+    let score_id = score.id.clone();
+    let view = roles.view.unwrap().clone();
+    let goals = secs.iter().find(|s| s.plan.def.id == "goals").unwrap();
+    assert_eq!(surface::goals(goals).len(), 3);
+
+    // Moving R3 to Should, and checking R5 by test instead.
+    let r3 = m.visible(&a).find(|c| c.name == "R3").unwrap().clone();
+    let r5 = m.visible(&a).find(|c| c.name == "R5").unwrap().clone();
+    m.apply(
+        &a,
+        vec![surface::set_priority(&r3, 1), surface::next_verify(&r5)],
+    )
+    .unwrap();
+    // Finance: blank -> R (a new assignment, drawn on the view) -> A.
+    let cmds = surface::cycle_raci(&m, &a, &view, &finance, &score_id);
+    assert!(cmds.iter().any(|c| matches!(c, Command::ReplaceView(_))));
+    m.apply(&a, cmds).unwrap();
+    let view = m.view(&a, &view.id).unwrap().clone();
+    let cmds = surface::cycle_raci(&m, &a, &view, &finance, &score_id);
+    m.apply(&a, cmds).unwrap();
+
+    let secs = design::sections(&m, &a, &hld, &d);
+    let reqs = secs
+        .iter()
+        .find(|s| s.plan.def.id == "requirements")
+        .unwrap();
+    let cols = surface::moscow(reqs);
+    assert!(cols[1].iter().any(|r| r.name == "R3"));
+    assert_eq!(
+        cols[2].iter().find(|r| r.name == "R5").unwrap().verify,
+        None
+    );
+    let roles = secs.iter().find(|s| s.plan.def.id == "roles").unwrap();
+    let grid = surface::raci(&m, roles);
+    let score = grid
+        .rows
+        .iter()
+        .find(|r| r.name == "Score fraud risk")
+        .unwrap();
+    assert_eq!(score.cells[3].as_deref(), Some("A"));
+    assert_eq!(score.problem, None);
+    let view_id = roles.view.unwrap().id.clone();
+    // C, I, then blank removes the assignment.
+    for _ in 0..3 {
+        let view = m.view(&a, &view_id).unwrap().clone();
+        let cmds = surface::cycle_raci(&m, &a, &view, &finance, &score_id);
+        m.apply(&a, cmds).unwrap();
+    }
+    let secs = design::sections(&m, &a, &hld, &d);
+    let roles = secs.iter().find(|s| s.plan.def.id == "roles").unwrap();
+    let grid = surface::raci(&m, roles);
+    let score = grid
+        .rows
+        .iter()
+        .find(|r| r.name == "Score fraud risk")
+        .unwrap();
+    assert_eq!(score.cells[3], None);
 }

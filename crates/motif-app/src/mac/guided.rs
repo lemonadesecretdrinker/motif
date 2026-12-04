@@ -4,12 +4,14 @@
 //! borrows the document.
 
 use super::draw::{self, fill_rect, hairline, p, rect, rounded, Style, Weight};
+use super::guided_surface::{self as surfaces, Diagram};
 use super::theme::{self, ns, Layer};
 use motif_guide::checks::{Card, CardKind, Fix};
 use motif_guide::design::{self, prop, Design, Status, EVIDENCE, OWNER};
 use motif_guide::pack::{Catalogue, ScopePack, Surface};
 use motif_guide::prose::{guard_hits, pieces, Piece};
 use motif_guide::publish::{self, Block, Doc};
+use motif_guide::surface::{self, GoalCard, Raci, Req};
 use motif_model::security::Actor;
 use motif_model::{Concept, Model, ObjectId};
 use motif_render::Colour;
@@ -23,9 +25,9 @@ pub const ASK_H: f64 = 96.0;
 const SHEET_MAX: f64 = 760.0;
 const SHEET_PAD: f64 = 40.0;
 
-const WARN: Colour = Colour(0xB4, 0x53, 0x09);
-const WARN_TINT: Colour = Colour(0xFF, 0xF4, 0xE0);
-const BAD: Colour = Colour(0xB4, 0x23, 0x18);
+pub(super) const WARN: Colour = Colour(0xB4, 0x53, 0x09);
+pub(super) const WARN_TINT: Colour = Colour(0xFF, 0xF4, 0xE0);
+pub(super) const BAD: Colour = Colour(0xB4, 0x23, 0x18);
 const PAPER: Colour = theme::WHITE;
 const PANEL: Colour = Colour(0xF7, 0xF7, 0xF9);
 const TINT: Colour = Colour(0xE3, 0xEE, 0xFC);
@@ -79,6 +81,19 @@ pub enum Hit {
     OpenGallery,
     // Publish.
     ExportMarkdown,
+    // Surfaces.
+    /// A requirement card, and the MoSCoW column it is in.
+    ReqCard(ObjectId, usize),
+    MoscowColumn(usize),
+    /// Step how a requirement is checked.
+    Verify(ObjectId),
+    /// A RACI cell: role, activity.
+    RaciCell(ObjectId, ObjectId),
+    /// A goal's field: goal, property key.
+    GoalField(ObjectId, String),
+    /// Simple (false) or ArchiMate (true) for page diagrams.
+    DiagramStyle(bool),
+    OpenDiagram(String),
 }
 
 pub type Hits = Vec<(NSRect, Hit)>;
@@ -154,6 +169,18 @@ pub struct SectionInfo {
     pub elements: Vec<Chip>,
     pub table: Option<Block>,
     pub confirmed: usize,
+    /// The working surface, when the section has one.
+    pub work: Work,
+}
+
+/// What a section works with on the page, beyond its prose.
+#[derive(Clone, Debug)]
+pub enum Work {
+    Table,
+    Moscow([Vec<Req>; 5]),
+    Raci(Raci),
+    Goals(Vec<GoalCard>),
+    Diagram(Diagram),
 }
 
 /// The scope gallery.
@@ -205,6 +232,11 @@ pub struct GuideState {
     pub page_hits: Hits,
     pub partner_hits: Hits,
     pub gallery_hits: Hits,
+    /// Page diagrams in ArchiMate rather than Simple; unset follows the
+    /// wording (Pro shows ArchiMate).
+    pub archimate: Option<bool>,
+    /// A requirement card being dragged, and the pointer in page terms.
+    pub drag: Option<(ObjectId, NSPoint)>,
 }
 
 #[derive(Clone, Debug)]
@@ -277,7 +309,24 @@ impl GuideState {
                     }
                 }
             }
+            let work = match def.surface {
+                Surface::Moscow => Work::Moscow(surface::moscow(s)),
+                Surface::Raci => Work::Raci(surface::raci(model, s)),
+                Surface::Goals => Work::Goals(surface::goals(s)),
+                Surface::Diagram => match s.view {
+                    Some(v) => match motif_render::scene(model, actor, &v.id) {
+                        Ok(scene) => Work::Diagram(Diagram {
+                            decor: super::decorate(model, actor, v).0,
+                            scene,
+                        }),
+                        Err(_) => Work::Table,
+                    },
+                    None => Work::Table,
+                },
+                _ => Work::Table,
+            };
             self.sections.push(SectionInfo {
+                work,
                 id: def.id.clone(),
                 number: s.plan.number,
                 title: def.title.clone(),
@@ -1039,9 +1088,57 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
         }
         hits.push((lr, Hit::EditProse(s.id.clone())));
         y += 26.0;
-        if let Some(Block::Table { head, rows }) = &s.table {
-            y += table(head, rows, x, y, w, draw_it) + 8.0;
-        }
+        let sel = state.selected.as_ref().map(|c| c.id.clone());
+        let shown: Vec<ObjectId> = match &s.work {
+            Work::Table => {
+                if let Some(Block::Table { head, rows }) = &s.table {
+                    y += table(head, rows, x, y, w, draw_it) + 8.0;
+                }
+                vec![]
+            }
+            Work::Moscow(cols) => {
+                y += surfaces::moscow(
+                    cols,
+                    pro,
+                    sel.as_ref(),
+                    state.drag.as_ref(),
+                    x,
+                    y,
+                    w,
+                    draw_it,
+                    &mut hits,
+                ) + 6.0;
+                cols.iter().flatten().map(|r| r.id.clone()).collect()
+            }
+            Work::Raci(grid) => {
+                y += surfaces::raci(grid, pro, x, y, w, draw_it, &mut hits) + 6.0;
+                grid.roles
+                    .iter()
+                    .map(|(id, _)| id.clone())
+                    .chain(grid.rows.iter().map(|r| r.id.clone()))
+                    .collect()
+            }
+            Work::Goals(cards) => {
+                y += surfaces::goals(cards, pro, sel.as_ref(), x, y, w, draw_it, &mut hits) + 6.0;
+                cards.iter().map(|g| g.id.clone()).collect()
+            }
+            Work::Diagram(d) => {
+                let archimate = state.archimate.unwrap_or(pro);
+                y += surfaces::diagram(
+                    d,
+                    archimate,
+                    pro,
+                    &s.id,
+                    sel.as_ref(),
+                    x,
+                    y,
+                    w,
+                    draw_it,
+                    &mut hits,
+                ) + 6.0;
+                s.elements.iter().map(|c| c.id.clone()).collect()
+            }
+        };
         // Elements in the section that the prose does not name.
         let named: Vec<&ObjectId> = s
             .prose
@@ -1054,7 +1151,7 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
         let rest: Vec<Chip> = s
             .elements
             .iter()
-            .filter(|c| !named.contains(&&c.id))
+            .filter(|c| !named.contains(&&c.id) && !shown.contains(&c.id))
             .cloned()
             .collect();
         y += 4.0;

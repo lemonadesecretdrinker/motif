@@ -6,6 +6,7 @@ mod canvas;
 mod draw;
 mod edit;
 mod guided;
+mod guided_surface;
 mod guided_ui;
 mod import;
 mod lens;

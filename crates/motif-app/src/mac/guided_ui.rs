@@ -9,6 +9,7 @@ use motif_edit::view::Point;
 use motif_edit::{Document, Origin};
 use motif_guide::checks::Fix;
 use motif_guide::design::{self, Design, Status, STATUS};
+use motif_guide::surface;
 use motif_model::{Command, ObjectId};
 use objc2::rc::{Retained, Weak};
 use objc2::{sel, DefinedClass, MainThreadOnly};
@@ -93,12 +94,41 @@ impl Delegate {
         };
         {
             let s = state.clone();
-            let weak = weak.clone();
+            let click = weak.clone();
             page.on_click(Box::new(move |_, at, clicks| {
                 let h = guided::hit(&s.borrow().page_hits, at);
-                if let Some(d) = weak.load() {
+                // A requirement card can be dragged to another column.
+                if let Some(Hit::ReqCard(id, _)) = &h {
+                    s.borrow_mut().drag = Some((id.clone(), at));
+                }
+                if let Some(d) = click.load() {
                     d.guide_hit(h.unwrap_or(Hit::Deselect), clicks);
                 }
+            }));
+            let s = state.clone();
+            page.on_move(Box::new(move |v, at| {
+                let moving = {
+                    let mut st = s.borrow_mut();
+                    match st.drag.as_mut() {
+                        Some(d) => {
+                            d.1 = at;
+                            true
+                        }
+                        None => false,
+                    }
+                };
+                if moving {
+                    v.redraw();
+                }
+            }));
+            let s = state.clone();
+            let weak = weak.clone();
+            page.on_release(Box::new(move |v, at| {
+                let drag = s.borrow_mut().drag.take();
+                if let (Some((id, _)), Some(d)) = (drag, weak.load()) {
+                    d.drop_requirement(&id, at);
+                }
+                v.redraw();
             }));
         }
         let page_scroll = panel_scroll(
@@ -674,7 +704,154 @@ impl Delegate {
                 self.refresh_guide();
             }
             Hit::ExportMarkdown => self.export_markdown(),
+            Hit::ReqCard(id, _) => self.guide_hit(Hit::Chip(id), clicks),
+            Hit::MoscowColumn(_) => self.guide_hit(Hit::Deselect, clicks),
+            Hit::Verify(id) => {
+                let commands = {
+                    let doc = self.ivars().doc.borrow();
+                    let Some(doc) = doc.as_ref() else { return };
+                    match doc.model().get(&actor(), &id) {
+                        Ok(c) => vec![surface::next_verify(c)],
+                        Err(_) => vec![],
+                    }
+                };
+                self.apply_edit(commands, None);
+            }
+            Hit::RaciCell(role, activity) => self.cycle_raci(&role, &activity),
+            Hit::GoalField(id, key) => self.edit_goal_field(&id, &key),
+            Hit::DiagramStyle(archimate) => {
+                self.ivars().guide.borrow_mut().archimate = Some(archimate);
+                self.fit_guide();
+            }
+            Hit::OpenDiagram(section) => {
+                self.set_current_section(&section);
+                self.set_guide_mode(Mode::Model);
+            }
         }
+    }
+
+    /// A requirement card was dropped at `at` on the page: move it to the
+    /// column under it.
+    pub(super) fn drop_requirement(&self, id: &ObjectId, at: objc2_foundation::NSPoint) {
+        let (target, now) = {
+            let s = self.ivars().guide.borrow();
+            let target = s.page_hits.iter().rev().find_map(|(r, h)| match h {
+                Hit::MoscowColumn(c)
+                    if at.x >= r.origin.x
+                        && at.x <= r.origin.x + r.size.width
+                        && at.y >= r.origin.y
+                        && at.y <= r.origin.y + r.size.height =>
+                {
+                    Some(*c)
+                }
+                _ => None,
+            });
+            let now = s.sections.iter().find_map(|sec| match &sec.work {
+                guided::Work::Moscow(cols) => {
+                    cols.iter().position(|col| col.iter().any(|r| &r.id == id))
+                }
+                _ => None,
+            });
+            (target, now)
+        };
+        let Some(target) = target else { return };
+        if Some(target) == now {
+            return;
+        }
+        let commands = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            match doc.model().get(&actor(), id) {
+                Ok(c) => vec![surface::set_priority(c, target)],
+                Err(_) => vec![],
+            }
+        };
+        self.apply_edit(commands, None);
+    }
+
+    fn cycle_raci(&self, role: &ObjectId, activity: &ObjectId) {
+        let section = self
+            .ivars()
+            .guide
+            .borrow()
+            .sections
+            .iter()
+            .find_map(|sec| match &sec.work {
+                guided::Work::Raci(g) if g.rows.iter().any(|r| &r.id == activity) => {
+                    Some(sec.id.clone())
+                }
+                _ => None,
+            });
+        let Some(section) = section else { return };
+        let commands = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let a = actor();
+            let Some(view) = design::section_view(doc.model(), &a, &section) else {
+                return;
+            };
+            surface::cycle_raci(doc.model(), &a, view, role, activity)
+        };
+        if commands.is_empty() {
+            self.alert(
+                "That role cannot be assigned here",
+                "ArchiMate has no assignment between these two elements.",
+            );
+            return;
+        }
+        self.apply_edit(commands, None);
+    }
+
+    /// Ask for one of a goal's measures, owner or target.
+    fn edit_goal_field(&self, id: &ObjectId, key: &str) {
+        let (goal, current) = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let Ok(c) = doc.model().get(&actor(), id) else {
+                return;
+            };
+            (
+                c.name.clone(),
+                design::prop(&c.properties, key).unwrap_or("").to_string(),
+            )
+        };
+        let label = surface::GOAL_FIELDS
+            .iter()
+            .find(|(k, _)| *k == key)
+            .map(|(_, l)| *l)
+            .unwrap_or("Value");
+        let mtm = self.mtm();
+        let alert = NSAlert::new(mtm);
+        alert.setMessageText(&NSString::from_str(&format!("{goal}: {label}")));
+        alert.setInformativeText(&NSString::from_str(match label {
+            "Measure" => "What you will count to know the goal is met.",
+            "Now" => "Where the measure stands today.",
+            "Target" => "The value that means the goal is met.",
+            _ => "Who answers for this goal.",
+        }));
+        alert.addButtonWithTitle(ns_string!("Done"));
+        alert.addButtonWithTitle(ns_string!("Cancel"));
+        let field =
+            NSTextField::initWithFrame(NSTextField::alloc(mtm), rect(0.0, 0.0, 320.0, 24.0));
+        field.setStringValue(&NSString::from_str(&current));
+        alert.setAccessoryView(Some(&field));
+        alert.window().setInitialFirstResponder(Some(&field));
+        if alert.runModal() != NSAlertFirstButtonReturn {
+            return;
+        }
+        let value = field.stringValue().to_string().trim().to_string();
+        if value == current {
+            return;
+        }
+        let commands = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            match doc.model().get(&actor(), id) {
+                Ok(c) => vec![design::set_prop(c, key, &value)],
+                Err(_) => vec![],
+            }
+        };
+        self.apply_edit(commands, None);
     }
 
     fn set_current_section(&self, id: &str) {
