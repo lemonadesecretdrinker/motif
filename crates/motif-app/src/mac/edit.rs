@@ -315,6 +315,7 @@ impl Delegate {
                 let first = (!ivars.views.borrow().is_empty()).then_some(0);
                 if let Some(i) = first {
                     self.show_view(i);
+                    self.refresh_guide();
                     return;
                 }
                 ivars.canvas.borrow_mut().scene = None;
@@ -324,6 +325,7 @@ impl Delegate {
             ivars.canvas.borrow().decor.contains_key(id) || ivars.lines.borrow().contains_key(id)
         });
         self.clicked(still, 1);
+        self.refresh_guide();
     }
 
     /// A press on the canvas in Model mode.
@@ -1153,7 +1155,16 @@ impl Delegate {
             return;
         }
         let text = field.stringValue().to_string().trim().to_string();
-        if text.is_empty() {
+        self.draft_request(view, text);
+    }
+
+    /// Draft `text` onto `view` in the background, for review.
+    pub(super) fn draft_request(&self, view: ObjectId, text: String) {
+        let ivars = self.ivars();
+        if text.is_empty()
+            || ivars.edit.borrow().job.is_some()
+            || ivars.edit.borrow().import_job.is_some()
+        {
             return;
         }
         ivars.edit.borrow_mut().last_request = text.clone();

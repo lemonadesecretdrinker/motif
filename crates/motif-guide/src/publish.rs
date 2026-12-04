@@ -57,7 +57,14 @@ fn related<'a>(
         .collect()
 }
 
-fn table(model: &Model, actor: &Actor, s: &Section<'_>, sections: &[Section<'_>]) -> Option<Block> {
+/// The table a section shows for its elements, by its surface; none for
+/// prose sections.
+pub fn section_table(
+    model: &Model,
+    actor: &Actor,
+    s: &Section<'_>,
+    sections: &[Section<'_>],
+) -> Option<Block> {
     let els = &s.elements;
     if els.is_empty() {
         return None;
@@ -277,7 +284,7 @@ pub fn document(
         {
             blocks.push(Block::Para(para.to_string()));
         }
-        if let Some(t) = table(model, actor, s, &sections) {
+        if let Some(t) = section_table(model, actor, s, &sections) {
             blocks.push(t);
         } else if s.prose().trim().is_empty() {
             let names: Vec<String> = s.elements.iter().map(|c| c.name.clone()).collect();

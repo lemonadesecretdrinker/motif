@@ -1,0 +1,992 @@
+//! Guided design in the window: Write, Model and Publish, the scope gallery,
+//! and the clicks on them. Model is the diagram editor that was already
+//! here; Write and Publish lay the guided panes over it.
+
+use super::guided::{self, GuideState, Hit, Mode, ASK_H, PARTNER_W, SPINE_W};
+use super::painted::Painted;
+use super::{actor, panel_scroll, rect, theme, Delegate, STATUS_H};
+use motif_edit::view::Point;
+use motif_edit::{Document, Origin};
+use motif_guide::checks::Fix;
+use motif_guide::design::{self, Design, Status, STATUS};
+use motif_model::{Command, ObjectId};
+use objc2::rc::{Retained, Weak};
+use objc2::{sel, DefinedClass, MainThreadOnly};
+use objc2_app_kit::{
+    NSAlert, NSAlertFirstButtonReturn, NSAutoresizingMaskOptions, NSBezelStyle, NSButton, NSMenu,
+    NSMenuItem, NSModalResponseOK, NSSavePanel, NSScrollView, NSTextField, NSTextView, NSView,
+};
+use objc2_foundation::{ns_string, NSPoint, NSSize, NSString};
+use std::sync::Arc;
+
+/// The guided panes.
+pub struct GuideUi {
+    pub spine_scroll: Retained<NSScrollView>,
+    pub spine: Retained<Painted>,
+    pub page_scroll: Retained<NSScrollView>,
+    pub page: Retained<Painted>,
+    pub partner_scroll: Retained<NSScrollView>,
+    pub partner: Retained<Painted>,
+    pub ask: Retained<Painted>,
+    pub ask_field: Retained<NSTextField>,
+    pub _send: Retained<NSButton>,
+    pub gallery_scroll: Retained<NSScrollView>,
+    pub gallery: Retained<Painted>,
+    pub name_field: Retained<NSTextField>,
+    pub brief_field: Retained<NSTextField>,
+}
+
+impl Delegate {
+    /// Lay the guided panes over the window's content, above the status bar.
+    pub(super) fn build_guide(&self, content: &NSView) {
+        let mtm = self.mtm();
+        let size = content.frame().size;
+        let (w, h) = (size.width, size.height);
+        let weak = Weak::new(self);
+        let state = self.ivars().guide.clone();
+
+        let spine = {
+            let s = state.clone();
+            Painted::new(
+                mtm,
+                Box::new(move |v, _| {
+                    guided::spine(&mut s.borrow_mut(), v.bounds(), true);
+                }),
+            )
+        };
+        {
+            let s = state.clone();
+            let weak = weak.clone();
+            spine.on_click(Box::new(move |_, at, clicks| {
+                let h = guided::hit(&s.borrow().spine_hits, at);
+                if let (Some(h), Some(d)) = (h, weak.load()) {
+                    d.guide_hit(h, clicks);
+                }
+            }));
+        }
+        let spine_scroll = panel_scroll(
+            mtm,
+            rect(0.0, STATUS_H, SPINE_W, h - STATUS_H),
+            &spine,
+            theme::SIDEBAR,
+        );
+        spine_scroll.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewHeightSizable
+                | NSAutoresizingMaskOptions::ViewMaxXMargin,
+        );
+        content.addSubview(&spine_scroll);
+
+        let page = {
+            let s = state.clone();
+            Painted::new(
+                mtm,
+                Box::new(move |v, _| {
+                    let b = v.bounds();
+                    let mut st = s.borrow_mut();
+                    if st.mode == Mode::Publish {
+                        guided::publish_page(&mut st, b, b.size.height, true);
+                    } else {
+                        guided::page(&mut st, b, b.size.height, true);
+                    }
+                }),
+            )
+        };
+        {
+            let s = state.clone();
+            let weak = weak.clone();
+            page.on_click(Box::new(move |_, at, clicks| {
+                let h = guided::hit(&s.borrow().page_hits, at);
+                if let Some(d) = weak.load() {
+                    d.guide_hit(h.unwrap_or(Hit::Deselect), clicks);
+                }
+            }));
+        }
+        let page_scroll = panel_scroll(
+            mtm,
+            rect(SPINE_W, STATUS_H, w - SPINE_W - PARTNER_W, h - STATUS_H),
+            &page,
+            theme::WINDOW,
+        );
+        page_scroll.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewWidthSizable
+                | NSAutoresizingMaskOptions::ViewHeightSizable,
+        );
+        content.addSubview(&page_scroll);
+
+        let partner = {
+            let s = state.clone();
+            Painted::new(
+                mtm,
+                Box::new(move |v, _| {
+                    guided::partner(&mut s.borrow_mut(), v.bounds(), true);
+                }),
+            )
+        };
+        {
+            let s = state.clone();
+            let weak = weak.clone();
+            partner.on_click(Box::new(move |_, at, clicks| {
+                let h = guided::hit(&s.borrow().partner_hits, at);
+                if let (Some(h), Some(d)) = (h, weak.load()) {
+                    d.guide_hit(h, clicks);
+                }
+            }));
+        }
+        let partner_scroll = panel_scroll(
+            mtm,
+            rect(
+                w - PARTNER_W,
+                STATUS_H + ASK_H,
+                PARTNER_W,
+                h - STATUS_H - ASK_H,
+            ),
+            &partner,
+            theme::INSPECTOR,
+        );
+        partner_scroll.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewHeightSizable
+                | NSAutoresizingMaskOptions::ViewMinXMargin,
+        );
+        content.addSubview(&partner_scroll);
+
+        let ask = {
+            let s = state.clone();
+            Painted::new(
+                mtm,
+                Box::new(move |v, _| guided::ask_box(&s.borrow(), v.bounds())),
+            )
+        };
+        ask.setFrame(rect(w - PARTNER_W, STATUS_H, PARTNER_W, ASK_H));
+        ask.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewMinXMargin | NSAutoresizingMaskOptions::ViewMaxYMargin,
+        );
+        let ask_field = NSTextField::initWithFrame(
+            NSTextField::alloc(mtm),
+            rect(12.0, 32.0, PARTNER_W - 90.0, 26.0),
+        );
+        ask_field.setPlaceholderString(Some(ns_string!("Ask, or tell Motif what to add")));
+        unsafe {
+            ask_field.setTarget(Some(self));
+            ask_field.setAction(Some(sel!(guideSend:)));
+        }
+        ask.addSubview(&ask_field);
+        let send = unsafe {
+            NSButton::buttonWithTitle_target_action(
+                ns_string!("Send"),
+                Some(self),
+                Some(sel!(guideSend:)),
+                mtm,
+            )
+        };
+        send.setBezelStyle(NSBezelStyle::Push);
+        send.setFrame(rect(PARTNER_W - 72.0, 31.0, 62.0, 28.0));
+        send.setKeyEquivalent(ns_string!(""));
+        ask.addSubview(&send);
+        content.addSubview(&ask);
+
+        let gallery = {
+            let s = state.clone();
+            Painted::new(
+                mtm,
+                Box::new(move |v, _| {
+                    guided::gallery(&mut s.borrow_mut(), v.bounds(), true);
+                }),
+            )
+        };
+        {
+            let s = state.clone();
+            let weak = weak.clone();
+            gallery.on_click(Box::new(move |_, at, clicks| {
+                let h = guided::hit(&s.borrow().gallery_hits, at);
+                if let (Some(h), Some(d)) = (h, weak.load()) {
+                    d.guide_hit(h, clicks);
+                }
+            }));
+        }
+        let name_field =
+            NSTextField::initWithFrame(NSTextField::alloc(mtm), rect(0.0, 0.0, 200.0, 26.0));
+        name_field.setPlaceholderString(Some(ns_string!("ArchiSurance online claims")));
+        gallery.addSubview(&name_field);
+        let brief_field =
+            NSTextField::initWithFrame(NSTextField::alloc(mtm), rect(0.0, 0.0, 200.0, 58.0));
+        brief_field.setPlaceholderString(Some(ns_string!(
+            "Let customers file and track claims online, with photos, and get simple claims paid within two days."
+        )));
+        brief_field.setUsesSingleLineMode(false);
+        if let Some(cell) = brief_field.cell() {
+            cell.setWraps(true);
+            cell.setScrollable(false);
+        }
+        gallery.addSubview(&brief_field);
+        let gallery_scroll = panel_scroll(
+            mtm,
+            rect(0.0, STATUS_H, w, h - STATUS_H),
+            &gallery,
+            theme::WINDOW,
+        );
+        gallery_scroll.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewWidthSizable
+                | NSAutoresizingMaskOptions::ViewHeightSizable,
+        );
+        content.addSubview(&gallery_scroll);
+
+        *self.ivars().gui.borrow_mut() = Some(GuideUi {
+            spine_scroll,
+            spine,
+            page_scroll,
+            page,
+            partner_scroll,
+            partner,
+            ask,
+            ask_field,
+            _send: send,
+            gallery_scroll,
+            gallery,
+            name_field,
+            brief_field,
+        });
+        self.apply_guide_mode();
+    }
+
+    /// Size the guided panes' contents to fit, and redraw them.
+    pub(super) fn fit_guide(&self) {
+        let gui = self.ivars().gui.borrow();
+        let Some(g) = gui.as_ref() else { return };
+        let state = &self.ivars().guide;
+        let measure =
+            |scroll: &NSScrollView,
+             view: &Painted,
+             f: &dyn Fn(&mut GuideState, objc2_foundation::NSRect) -> f64| {
+                let size = scroll.contentView().bounds().size;
+                let h = f(
+                    &mut state.borrow_mut(),
+                    rect(0.0, 0.0, size.width, size.height),
+                );
+                view.setFrameSize(NSSize::new(size.width, h.max(size.height)));
+                view.redraw();
+            };
+        measure(&g.spine_scroll, &g.spine, &|s, b| {
+            guided::spine(s, b, false)
+        });
+        measure(&g.partner_scroll, &g.partner, &|s, b| {
+            guided::partner(s, b, false)
+        });
+        measure(&g.page_scroll, &g.page, &|s, b| {
+            // The sheet's height depends on its content: measure with room
+            // to spare, then use what it took.
+            if s.mode == Mode::Publish {
+                guided::publish_page(s, b, 100_000.0, false)
+            } else {
+                guided::page(s, b, 100_000.0, false)
+            }
+        });
+        measure(&g.gallery_scroll, &g.gallery, &|s, b| {
+            guided::gallery(s, b, false)
+        });
+        // Put the gallery's text fields where it drew room for them.
+        match state.borrow().gallery.fields {
+            Some((name, brief)) => {
+                g.name_field.setFrame(name);
+                g.brief_field.setFrame(brief);
+                g.name_field.setHidden(false);
+                g.brief_field.setHidden(false);
+            }
+            None => {
+                g.name_field.setHidden(true);
+                g.brief_field.setHidden(true);
+            }
+        }
+        g.ask.redraw();
+    }
+
+    /// Show the panes the mode needs.
+    pub(super) fn apply_guide_mode(&self) {
+        let (mode, gallery) = {
+            let s = self.ivars().guide.borrow();
+            (s.mode, s.gallery.open)
+        };
+        let guided = mode != Mode::Model;
+        if let Some(g) = self.ivars().gui.borrow().as_ref() {
+            for v in [&g.spine_scroll, &g.page_scroll, &g.partner_scroll] {
+                v.setHidden(!guided || gallery);
+            }
+            g.ask.setHidden(!guided || gallery || mode == Mode::Publish);
+            g.gallery_scroll.setHidden(!gallery);
+            g.page_scroll.scrollPoint(NSPoint::new(0.0, 0.0));
+        }
+        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+            ui.zoom.setHidden(guided || gallery);
+            if guided || gallery {
+                // Keys must not reach the diagram underneath.
+                ui.window.makeFirstResponder(None);
+            }
+        }
+        if let Some(seg) = self.ivars().guide_seg.borrow().as_ref() {
+            seg.setSelectedSegment(mode.index());
+        }
+        for item in self.ivars().model_only.borrow().iter() {
+            item.setEnabled(mode == Mode::Model && !gallery);
+        }
+        self.show_guide_status();
+        self.fit_guide();
+    }
+
+    pub(super) fn set_guide_mode(&self, mode: Mode) {
+        let previous = self.ivars().guide.borrow().mode;
+        {
+            let mut s = self.ivars().guide.borrow_mut();
+            s.mode = mode;
+            s.gallery.open = false;
+        }
+        if mode == Mode::Model && previous != Mode::Model {
+            // Every section is a view: Model opens on the one being written.
+            let current = self.ivars().guide.borrow().current.clone();
+            if let Some(view) = current.and_then(|id| self.section_view_index(&id)) {
+                if self.ivars().current.get() != Some(view) {
+                    self.show_view(view);
+                }
+            }
+        }
+        if mode != Mode::Model {
+            self.exit_lens();
+        }
+        if mode == Mode::Model {
+            // Put back the diagram's own status line and subtitle.
+            self.show_location();
+            if let Some(i) = self.ivars().current.get() {
+                self.render_view(i);
+            }
+            self.refresh_all();
+        }
+        self.apply_guide_mode();
+        self.refresh_guide();
+    }
+
+    fn section_view_index(&self, section: &str) -> Option<usize> {
+        let ivars = self.ivars();
+        let doc = ivars.doc.borrow();
+        let model = doc.as_ref()?.model();
+        let a = actor();
+        let id = design::section_view(model, &a, section)?.id.clone();
+        ivars.views.borrow().iter().position(|v| *v == id)
+    }
+
+    /// Re-read the design from the model after a change.
+    pub(super) fn refresh_guide(&self) {
+        let commit = self.ivars().doc.borrow().as_ref().and_then(|d| {
+            let folder = d.folder()?.to_path_buf();
+            motif_format::provenance(&folder)
+                .and_then(|p| p.commit)
+                .map(|c| c[..c.len().min(7)].to_string())
+        });
+        {
+            let doc = self.ivars().doc.borrow();
+            let mut s = self.ivars().guide.borrow_mut();
+            match doc.as_ref() {
+                Some(d) => s.sync(d.model(), &actor(), commit.as_deref()),
+                None => s.sync(
+                    &motif_model::Model::new(Arc::new(motif_archimate::registry())),
+                    &actor(),
+                    None,
+                ),
+            }
+        }
+        self.show_progress();
+        self.show_guide_status();
+        self.fit_guide();
+    }
+
+    fn show_progress(&self) {
+        let s = self.ivars().guide.borrow();
+        if let Some(b) = self.ivars().progress.borrow().as_ref() {
+            match &s.design {
+                Some(d) => {
+                    b.setHidden(false);
+                    b.setTitle(&NSString::from_str(&format!(
+                        "{} of {} confirmed",
+                        d.progress.0, d.progress.1
+                    )));
+                }
+                None => b.setHidden(true),
+            }
+        }
+    }
+
+    /// The status bar and window subtitle while writing or publishing.
+    fn show_guide_status(&self) {
+        let s = self.ivars().guide.borrow();
+        if s.mode == Mode::Model && !s.gallery.open {
+            return;
+        }
+        let ui = self.ivars().ui.borrow();
+        let Some(ui) = ui.as_ref() else { return };
+        {
+            let mut status = self.ivars().status.borrow_mut();
+            status.hint = None;
+            status.selection = None;
+            status.left = if s.gallery.open {
+                "Choose a scope to begin".into()
+            } else {
+                match &s.design {
+                    Some(d) => format!(
+                        "Checks: {} open   ·   {} of {} model items confirmed",
+                        s.open_checks(),
+                        d.progress.0,
+                        d.progress.1
+                    ),
+                    None => "This model has no design yet".into(),
+                }
+            };
+        }
+        if let Some(d) = &s.design {
+            let branch = self
+                .ivars()
+                .sidebar
+                .borrow()
+                .repository
+                .iter()
+                .find(|(k, _)| k == "Branch")
+                .map(|(_, v)| format!(" · branch {v}"))
+                .unwrap_or_default();
+            ui.window.setSubtitle(&NSString::from_str(&format!(
+                "{} · {}{branch}",
+                d.scope, d.depth
+            )));
+        }
+        ui.status.redraw();
+    }
+
+    /// Open the scope gallery over the window.
+    pub(super) fn open_gallery(&self) {
+        {
+            let mut s = self.ivars().guide.borrow_mut();
+            s.gallery.open = true;
+            // Start from the design's own answers when tailoring.
+            if let Some(d) = self
+                .ivars()
+                .doc
+                .borrow()
+                .as_ref()
+                .and_then(|d| Design::read(d.model()))
+            {
+                s.gallery.pick = d.scope.clone();
+                s.gallery.ticked = d.triggers.clone();
+            }
+        }
+        if let (Some(g), Some(doc)) = (
+            self.ivars().gui.borrow().as_ref(),
+            self.ivars().doc.borrow().as_ref(),
+        ) {
+            if let Some(d) = Design::read(doc.model()) {
+                g.name_field
+                    .setStringValue(&NSString::from_str(&doc.model().meta().name));
+                g.brief_field.setStringValue(&NSString::from_str(&d.brief));
+            }
+        }
+        self.apply_guide_mode();
+        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+            ui.window.setSubtitle(ns_string!("Choose a scope to begin"));
+        }
+    }
+
+    /// Open the worked sample design.
+    pub(super) fn open_sample(&self) {
+        let registry = Arc::new(motif_archimate::registry());
+        match motif_guide::sample::sample(registry, &actor()) {
+            Ok(model) => {
+                self.ivars().guide.borrow_mut().current = None;
+                self.install(Document::from_model(model, Origin::New));
+                self.set_guide_mode(Mode::Write);
+            }
+            Err(e) => self.alert("The sample could not be built", &e.to_string()),
+        }
+    }
+
+    /// Build the picked scope: on this model if it has no design yet,
+    /// otherwise as a new model.
+    fn build_design(&self) {
+        let (pack, ticked) = {
+            let s = self.ivars().guide.borrow();
+            (s.gallery.workable().cloned(), s.gallery.ticked.clone())
+        };
+        let Some(pack) = pack else { return };
+        let (name, brief) = match self.ivars().gui.borrow().as_ref() {
+            Some(g) => (
+                g.name_field.stringValue().to_string(),
+                g.brief_field.stringValue().to_string(),
+            ),
+            None => (String::new(), String::new()),
+        };
+        let reuse = self
+            .ivars()
+            .doc
+            .borrow()
+            .as_ref()
+            .is_some_and(|d| Design::read(d.model()).map_or(true, |x| x.scope == pack.id));
+        if !reuse {
+            let registry = Arc::new(motif_archimate::registry());
+            let title = if name.trim().is_empty() {
+                "Untitled design"
+            } else {
+                name.trim()
+            };
+            match Document::new(registry, &actor(), title) {
+                Ok(doc) => self.install(doc),
+                Err(e) => {
+                    self.alert("A new design could not be made", &e.to_string());
+                    return;
+                }
+            }
+        }
+        let commands = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let model = doc.model();
+            let a = actor();
+            let mut commands = design::start(model, &a, &pack, &name, &brief, &ticked);
+            // A brand-new model's empty first view is not part of the design.
+            if !reuse || matches!(doc.origin(), Origin::New) {
+                for v in model.visible_views(&a) {
+                    if v.children.is_empty()
+                        && v.name == "Default View"
+                        && design::prop(&v.properties, design::SECTION).is_none()
+                    {
+                        commands.push(Command::DeleteView { id: v.id.clone() });
+                    }
+                }
+            }
+            commands
+        };
+        if self.apply_edit(commands, None) {
+            {
+                let mut s = self.ivars().guide.borrow_mut();
+                s.current = None;
+            }
+            self.set_guide_mode(Mode::Write);
+        }
+    }
+
+    /// A click on a guided pane.
+    pub(super) fn guide_hit(&self, hit: Hit, clicks: isize) {
+        match hit {
+            Hit::Section(id) => self.go_to_section(&id),
+            Hit::Chip(id) => {
+                let chip = {
+                    let s = self.ivars().guide.borrow();
+                    s.sections
+                        .iter()
+                        .flat_map(|x| x.elements.iter())
+                        .find(|c| c.id == id)
+                        .cloned()
+                };
+                self.ivars().guide.borrow_mut().selected = chip;
+                self.fit_guide();
+            }
+            Hit::Deselect => {
+                self.ivars().guide.borrow_mut().selected = None;
+                self.fit_guide();
+            }
+            Hit::Action(card, action) => {
+                let fix = guided::action_fix(&self.ivars().guide.borrow(), card, action);
+                match fix {
+                    Some(Fix::GoTo(id)) => self.go_to_section(&id),
+                    Some(fix) => {
+                        let commands = {
+                            let doc = self.ivars().doc.borrow();
+                            let Some(doc) = doc.as_ref() else { return };
+                            motif_guide::checks::fix_commands(doc.model(), &actor(), &fix)
+                        };
+                        self.apply_edit(commands, None);
+                    }
+                    None => {}
+                }
+            }
+            Hit::SetStatus(id, status) => {
+                let commands = {
+                    let doc = self.ivars().doc.borrow();
+                    let Some(doc) = doc.as_ref() else { return };
+                    match doc.model().get(&actor(), &id) {
+                        Ok(c) => vec![design::set_prop(c, STATUS, status.as_str())],
+                        Err(_) => vec![],
+                    }
+                };
+                self.apply_edit(commands, None);
+            }
+            Hit::ShowInModel(id) => self.show_in_model(&id),
+            Hit::EditProse(id) => self.edit_prose(&id),
+            Hit::ProseArea(id) => {
+                if clicks >= 2 {
+                    self.edit_prose(&id);
+                } else {
+                    self.set_current_section(&id);
+                }
+            }
+            Hit::Add(id) => self.add_menu(&id),
+            Hit::Pick(id) => {
+                self.ivars().guide.borrow_mut().gallery.pick = id;
+                self.fit_guide();
+            }
+            Hit::Tick(t) => {
+                {
+                    let mut s = self.ivars().guide.borrow_mut();
+                    let ticked = &mut s.gallery.ticked;
+                    match ticked.iter().position(|x| *x == t) {
+                        Some(i) => {
+                            ticked.remove(i);
+                        }
+                        None => ticked.push(t),
+                    }
+                }
+                self.fit_guide();
+            }
+            Hit::Build => self.build_design(),
+            Hit::Sample => self.open_sample(),
+            Hit::OpenGallery => self.open_gallery(),
+            Hit::CloseGallery => {
+                self.ivars().guide.borrow_mut().gallery.open = false;
+                self.apply_guide_mode();
+                self.refresh_guide();
+            }
+            Hit::ExportMarkdown => self.export_markdown(),
+        }
+    }
+
+    fn set_current_section(&self, id: &str) {
+        self.ivars().guide.borrow_mut().current = Some(id.to_string());
+        if let Some(g) = self.ivars().gui.borrow().as_ref() {
+            g.spine.redraw();
+            g.ask.redraw();
+        }
+    }
+
+    /// Show a section: on the page in Write, its view in Model.
+    pub(super) fn go_to_section(&self, id: &str) {
+        self.set_current_section(id);
+        let mode = self.ivars().guide.borrow().mode;
+        if mode == Mode::Model {
+            if let Some(i) = self.section_view_index(id) {
+                self.show_view(i);
+            }
+            return;
+        }
+        if mode == Mode::Publish {
+            self.set_guide_mode(Mode::Write);
+        }
+        self.fit_guide();
+        let top = self
+            .ivars()
+            .guide
+            .borrow()
+            .tops
+            .iter()
+            .find(|(s, _)| s == id)
+            .map(|(_, y)| *y);
+        if let (Some(y), Some(g)) = (top, self.ivars().gui.borrow().as_ref()) {
+            g.page.scrollPoint(NSPoint::new(0.0, y));
+        }
+    }
+
+    /// Switch to Model on a view holding the element, and select it.
+    fn show_in_model(&self, id: &ObjectId) {
+        let index =
+            {
+                let ivars = self.ivars();
+                let doc = ivars.doc.borrow();
+                let Some(doc) = doc.as_ref() else { return };
+                let a = actor();
+                let holding: Vec<ObjectId> = doc
+                    .model()
+                    .visible_views(&a)
+                    .filter(|v| {
+                        design::elements_on(doc.model(), &a, v)
+                            .iter()
+                            .any(|c| &c.id == id)
+                    })
+                    .map(|v| v.id.clone())
+                    .collect();
+                let views = ivars.views.borrow();
+                // Prefer the current section's view.
+                let current =
+                    ivars.guide.borrow().current.as_ref().and_then(|s| {
+                        design::section_view(doc.model(), &a, s).map(|v| v.id.clone())
+                    });
+                current
+                    .filter(|c| holding.contains(c))
+                    .or_else(|| holding.first().cloned())
+                    .and_then(|v| views.iter().position(|x| *x == v))
+            };
+        {
+            let mut s = self.ivars().guide.borrow_mut();
+            s.mode = Mode::Model;
+            s.gallery.open = false;
+        }
+        self.exit_lens();
+        self.apply_guide_mode();
+        if let Some(i) = index {
+            self.show_view(i);
+            let shape = self
+                .ivars()
+                .canvas
+                .borrow()
+                .decor
+                .iter()
+                .find(|(_, d)| d.concept.as_ref() == Some(id))
+                .map(|(k, _)| k.clone());
+            if shape.is_some() {
+                self.clicked(shape, 1);
+            }
+        }
+        self.refresh_all();
+    }
+
+    /// Edit a section's prose in a sheet-like dialog.
+    fn edit_prose(&self, section: &str) {
+        self.set_current_section(section);
+        let (view, title, current) = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let a = actor();
+            let Some(v) = design::section_view(doc.model(), &a, section) else {
+                return;
+            };
+            (v.clone(), v.name.clone(), v.documentation.clone())
+        };
+        let mtm = self.mtm();
+        let alert = NSAlert::new(mtm);
+        alert.setMessageText(&NSString::from_str(&title));
+        alert.setInformativeText(ns_string!(
+            "Write it as you would say it. The name of any element in this section becomes a chip bound to it."
+        ));
+        alert.addButtonWithTitle(ns_string!("Done"));
+        alert.addButtonWithTitle(ns_string!("Cancel"));
+        let scroll =
+            NSScrollView::initWithFrame(NSScrollView::alloc(mtm), rect(0.0, 0.0, 520.0, 200.0));
+        scroll.setHasVerticalScroller(true);
+        scroll.setBorderType(objc2_app_kit::NSBorderType::BezelBorder);
+        let text = NSTextView::initWithFrame(NSTextView::alloc(mtm), rect(0.0, 0.0, 516.0, 200.0));
+        text.setString(&NSString::from_str(&current));
+        text.setRichText(false);
+        text.setFont(Some(&objc2_app_kit::NSFont::systemFontOfSize(14.0)));
+        text.setAutoresizingMask(NSAutoresizingMaskOptions::ViewWidthSizable);
+        scroll.setDocumentView(Some(&text));
+        alert.setAccessoryView(Some(&scroll));
+        alert.window().setInitialFirstResponder(Some(&text));
+        if alert.runModal() != NSAlertFirstButtonReturn {
+            return;
+        }
+        let new = text.string().to_string();
+        if new.trim() == current.trim() {
+            return;
+        }
+        self.apply_edit(vec![design::set_prose(&view, new.trim())], None);
+    }
+
+    /// The types a section usually holds, to add one.
+    fn add_menu(&self, section: &str) {
+        self.set_current_section(section);
+        let types: Vec<String> = {
+            let pack = self
+                .ivars()
+                .doc
+                .borrow()
+                .as_ref()
+                .and_then(|d| Design::read(d.model()))
+                .and_then(|d| motif_guide::scope_pack(&d.scope));
+            pack.and_then(|p| p.section(section).map(|s| s.types.clone()))
+                .unwrap_or_default()
+        };
+        if types.is_empty() {
+            return;
+        }
+        let pro = self.ivars().guide.borrow().pro;
+        let mtm = self.mtm();
+        let menu = NSMenu::new(mtm);
+        *self.ivars().add_types.borrow_mut() = types
+            .iter()
+            .map(|t| (section.to_string(), t.clone()))
+            .collect();
+        for (i, t) in types.iter().enumerate() {
+            let label = if pro {
+                design::type_label(t)
+            } else {
+                format!("{} ({})", design::plain_word(t), design::type_label(t))
+            };
+            let item = unsafe {
+                NSMenuItem::initWithTitle_action_keyEquivalent(
+                    NSMenuItem::alloc(mtm),
+                    &NSString::from_str(&label),
+                    Some(sel!(guideAddType:)),
+                    ns_string!(""),
+                )
+            };
+            unsafe { item.setTarget(Some(self)) };
+            item.setTag(i as isize);
+            menu.addItem(&item);
+        }
+        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+            let at = ui.window.mouseLocationOutsideOfEventStream();
+            if let Some(content) = ui.window.contentView() {
+                menu.popUpMenuPositioningItem_atLocation_inView(None, at, Some(&content));
+            }
+        }
+    }
+
+    /// Add an element of the chosen type to a section, asking its name.
+    pub(super) fn guide_add_type(&self, index: isize) {
+        let Some((section, ty)) = self.ivars().add_types.borrow().get(index as usize).cloned()
+        else {
+            return;
+        };
+        let mtm = self.mtm();
+        let alert = NSAlert::new(mtm);
+        alert.setMessageText(&NSString::from_str(&format!(
+            "New {}",
+            design::type_label(&ty)
+        )));
+        alert.setInformativeText(ns_string!(
+            "It is added to this section's view as proposed, until its owner confirms it."
+        ));
+        alert.addButtonWithTitle(ns_string!("Add"));
+        alert.addButtonWithTitle(ns_string!("Cancel"));
+        let field =
+            NSTextField::initWithFrame(NSTextField::alloc(mtm), rect(0.0, 0.0, 320.0, 24.0));
+        alert.setAccessoryView(Some(&field));
+        alert.window().setInitialFirstResponder(Some(&field));
+        if alert.runModal() != NSAlertFirstButtonReturn {
+            return;
+        }
+        let name = field.stringValue().to_string().trim().to_string();
+        if name.is_empty() {
+            return;
+        }
+        let made = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let model = doc.model();
+            let a = actor();
+            let Some(view) = design::section_view(model, &a, &section) else {
+                return;
+            };
+            let n = view.objects().len();
+            let at = Point {
+                x: 40.0 + (n % 4) as f64 * 180.0,
+                y: 40.0 + (n / 4) as f64 * 120.0,
+            };
+            motif_edit::view::add_element(
+                model,
+                &a,
+                &view.id,
+                &motif_archimate::t(&ty),
+                &name,
+                at,
+                None,
+            )
+        };
+        match made {
+            Ok(mut placed) => {
+                placed.commands.push(Command::SetProperties {
+                    id: placed.element.clone(),
+                    properties: design::with_prop(&[], STATUS, Status::Proposed.as_str()),
+                });
+                self.apply_edit(placed.commands, None);
+            }
+            Err(e) => self.alert("That could not be added", &e.to_string()),
+        }
+    }
+
+    /// Send the ask box: draft onto the current section's view, for review
+    /// in Model.
+    pub(super) fn guide_send(&self) {
+        let text = {
+            let g = self.ivars().gui.borrow();
+            let Some(g) = g.as_ref() else { return };
+            let t = g.ask_field.stringValue().to_string();
+            g.ask_field.setStringValue(ns_string!(""));
+            t.trim().to_string()
+        };
+        if text.is_empty() {
+            return;
+        }
+        let section = self.ivars().guide.borrow().current.clone();
+        let Some(index) = section.and_then(|s| self.section_view_index(&s)) else {
+            return;
+        };
+        self.set_guide_mode(Mode::Model);
+        self.show_view(index);
+        if let Some(view) = self.ivars().views.borrow().get(index).cloned() {
+            self.draft_request(view, text);
+        }
+    }
+
+    fn export_markdown(&self) {
+        let (md, name) = {
+            let s = self.ivars().guide.borrow();
+            let Some(doc) = s.doc.as_ref() else { return };
+            let name = s
+                .design
+                .as_ref()
+                .map(|d| d.title.clone())
+                .unwrap_or_else(|| "Design".into());
+            (doc.to_markdown(), name)
+        };
+        let panel = NSSavePanel::savePanel(self.mtm());
+        panel.setNameFieldStringValue(&NSString::from_str(&format!("{name}.md")));
+        if panel.runModal() != NSModalResponseOK {
+            return;
+        }
+        let Some(path) = panel.URL().and_then(|u| u.path()) else {
+            return;
+        };
+        if let Err(e) = std::fs::write(path.to_string(), md) {
+            self.alert("The document could not be written", &e.to_string());
+        }
+    }
+
+    /// Hooks for checking the guided window without a person at the
+    /// screen: `MOTIF_MODE=write|model|publish|gallery`, `MOTIF_PRO=1`,
+    /// `MOTIF_SECTION=<id>` scrolls to a section, `MOTIF_CHIP=<name>`
+    /// selects an element on the page, `MOTIF_PICK=<scope>` picks a scope
+    /// in the gallery.
+    pub(super) fn scripted_guide(&self) {
+        if std::env::var_os("MOTIF_PRO").is_some() {
+            self.set_pro(true);
+        }
+        match std::env::var("MOTIF_MODE").as_deref() {
+            Ok("write") => self.set_guide_mode(Mode::Write),
+            Ok("model") => self.set_guide_mode(Mode::Model),
+            Ok("publish") => self.set_guide_mode(Mode::Publish),
+            Ok("gallery") => self.open_gallery(),
+            _ => {}
+        }
+        if let Ok(pick) = std::env::var("MOTIF_PICK") {
+            self.ivars().guide.borrow_mut().gallery.pick = pick;
+            self.fit_guide();
+        }
+        if let Ok(name) = std::env::var("MOTIF_CHIP") {
+            let id = self
+                .ivars()
+                .guide
+                .borrow()
+                .sections
+                .iter()
+                .flat_map(|s| s.elements.iter())
+                .find(|c| c.name.eq_ignore_ascii_case(&name))
+                .map(|c| c.id.clone());
+            match id {
+                Some(id) => self.guide_hit(Hit::Chip(id), 1),
+                None => eprintln!("Motif: MOTIF_CHIP: no element named {name:?} in the design"),
+            }
+        }
+        if let Ok(section) = std::env::var("MOTIF_SECTION") {
+            self.go_to_section(&section);
+        }
+    }
+
+    pub(super) fn set_pro(&self, pro: bool) {
+        self.ivars().guide.borrow_mut().pro = pro;
+        if let Some(seg) = self.ivars().wording_seg.borrow().as_ref() {
+            seg.setSelectedSegment(pro as isize);
+        }
+        self.refresh_guide();
+    }
+}

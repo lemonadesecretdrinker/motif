@@ -5,6 +5,8 @@
 mod canvas;
 mod draw;
 mod edit;
+mod guided;
+mod guided_ui;
 mod import;
 mod lens;
 mod painted;
@@ -14,6 +16,8 @@ mod settings;
 mod theme;
 
 use canvas::{CanvasState, Decor, Kind};
+use guided::{GuideState, Mode};
+use guided_ui::GuideUi;
 use lens::LensUi;
 use motif_edit::Document;
 use motif_model::security::Actor;
@@ -26,7 +30,7 @@ use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadMarker, MainThr
 use objc2_app_kit::{
     NSAppearance, NSAppearanceNameAqua, NSApplication, NSApplicationActivationPolicy,
     NSApplicationDelegate, NSAutoresizingMaskOptions, NSBackingStoreType, NSBezelStyle,
-    NSBitmapImageFileType, NSBorderType, NSButton, NSCellImagePosition, NSImage, NSMenu,
+    NSBitmapImageFileType, NSBorderType, NSButton, NSCellImagePosition, NSControl, NSImage, NSMenu,
     NSMenuItem, NSModalResponseOK, NSOpenPanel, NSScrollView,
     NSScrollViewDidEndLiveMagnifyNotification, NSSegmentedControl, NSToolbar, NSToolbarDelegate,
     NSToolbarDisplayMode, NSToolbarFlexibleSpaceItemIdentifier, NSToolbarItem, NSView, NSWindow,
@@ -104,6 +108,19 @@ pub struct DelegateIvars {
     bar: Rc<RefCell<edit::BarState>>,
     /// The Settings window, once opened.
     settings: RefCell<Option<Retained<settings::SettingsController>>>,
+    /// Guided design: the gallery, Write and Publish.
+    guide: Rc<RefCell<GuideState>>,
+    gui: RefCell<Option<GuideUi>>,
+    /// Write / Model / Publish.
+    guide_seg: RefCell<Option<Retained<NSSegmentedControl>>>,
+    /// Guided / Pro wording.
+    wording_seg: RefCell<Option<Retained<NSSegmentedControl>>>,
+    /// "23 of 35 confirmed".
+    progress: RefCell<Option<Retained<NSButton>>>,
+    /// Toolbar controls that only work on a diagram.
+    model_only: RefCell<Vec<Retained<NSControl>>>,
+    /// (section, element type) behind each item of the guided Add menu.
+    add_types: RefCell<Vec<(String, String)>>,
 }
 
 define_class!(
@@ -123,8 +140,10 @@ define_class!(
             match path {
                 Some(p) => self.open(p),
                 // A scripted import needs no model to start from.
+                None if std::env::var_os("MOTIF_SAMPLE").is_some() => self.open_sample(),
                 None if std::env::var_os("MOTIF_IMPORT").is_some() => self.new_document(),
-                None => self.open_panel(),
+                // Guided design is the front door.
+                None => self.open_gallery(),
             }
             let app = NSApplication::sharedApplication(self.mtm());
             #[allow(deprecated)]
@@ -143,6 +162,7 @@ define_class!(
         fn window_did_resize(&self, _n: &NSNotification) {
             self.refit();
             self.fit_panels();
+            self.fit_guide();
         }
     }
 
@@ -230,6 +250,51 @@ define_class!(
             }
         }
 
+        #[unsafe(method(guideModeChanged:))]
+        fn guide_mode_changed(&self, sender: &NSSegmentedControl) {
+            self.set_guide_mode(Mode::from_index(sender.selectedSegment()));
+        }
+
+        #[unsafe(method(wordingChanged:))]
+        fn wording_changed(&self, sender: &NSSegmentedControl) {
+            self.set_pro(sender.selectedSegment() == 1);
+        }
+
+        #[unsafe(method(writeMode:))]
+        fn write_mode(&self, _sender: Option<&AnyObject>) {
+            self.set_guide_mode(Mode::Write);
+        }
+
+        #[unsafe(method(modelMode:))]
+        fn model_mode(&self, _sender: Option<&AnyObject>) {
+            self.set_guide_mode(Mode::Model);
+        }
+
+        #[unsafe(method(publishMode:))]
+        fn publish_mode(&self, _sender: Option<&AnyObject>) {
+            self.set_guide_mode(Mode::Publish);
+        }
+
+        #[unsafe(method(guideSend:))]
+        fn guide_send_action(&self, _sender: Option<&AnyObject>) {
+            self.guide_send();
+        }
+
+        #[unsafe(method(guideAddType:))]
+        fn guide_add_type_action(&self, sender: &NSMenuItem) {
+            self.guide_add_type(sender.tag());
+        }
+
+        #[unsafe(method(newDesign:))]
+        fn new_design_action(&self, _sender: Option<&AnyObject>) {
+            self.open_gallery();
+        }
+
+        #[unsafe(method(openSample:))]
+        fn open_sample_action(&self, _sender: Option<&AnyObject>) {
+            self.open_sample();
+        }
+
         #[unsafe(method(lensTick:))]
         fn lens_tick(&self, _sender: Option<&AnyObject>) {
             self.ivars().ticking.set(false);
@@ -293,6 +358,9 @@ define_class!(
         #[unsafe(method(lensSelected:))]
         fn lens_action(&self, _sender: Option<&AnyObject>) {
             let centre = self.selected_concept();
+            if self.ivars().guide.borrow().mode != Mode::Model {
+                self.set_guide_mode(Mode::Model);
+            }
             self.set_mode(1);
             self.enter_lens(centre);
         }
@@ -345,6 +413,9 @@ const VALID_ID: &str = "motif.valid";
 const ADD_ID: &str = "motif.add";
 const DRAFT_ID: &str = "motif.draft";
 const PICTURES_ID: &str = "motif.pictures";
+const GUIDE_ID: &str = "motif.guide";
+const WORDING_ID: &str = "motif.wording";
+const PROGRESS_ID: &str = "motif.progress";
 
 fn toolbar_items() -> Retained<NSArray<NSString>> {
     let flex = unsafe { NSToolbarFlexibleSpaceItemIdentifier };
@@ -353,7 +424,12 @@ fn toolbar_items() -> Retained<NSArray<NSString>> {
     let mode = NSString::from_str(MODE_ID);
     let pictures = NSString::from_str(PICTURES_ID);
     let valid = NSString::from_str(VALID_ID);
-    NSArray::from_slice(&[&*add, &*draft, flex, &*mode, flex, &*pictures, &*valid])
+    let guide = NSString::from_str(GUIDE_ID);
+    let wording = NSString::from_str(WORDING_ID);
+    let progress = NSString::from_str(PROGRESS_ID);
+    NSArray::from_slice(&[
+        &*add, &*draft, &*mode, &*pictures, flex, &*guide, flex, &*wording, &*progress, &*valid,
+    ])
 }
 
 impl Delegate {
@@ -390,6 +466,13 @@ impl Delegate {
             edit: RefCell::default(),
             bar: Rc::default(),
             settings: RefCell::new(None),
+            guide: Rc::default(),
+            gui: RefCell::new(None),
+            guide_seg: RefCell::new(None),
+            wording_seg: RefCell::new(None),
+            progress: RefCell::new(None),
+            model_only: RefCell::default(),
+            add_types: RefCell::default(),
         });
         unsafe { msg_send![super(this), init] }
     }
@@ -399,22 +482,15 @@ impl Delegate {
         let item = NSToolbarItem::initWithItemIdentifier(NSToolbarItem::alloc(mtm), id);
         let id = id.to_string();
         if id == MODE_ID {
+            // The diagram, or Lens exploring around it.
             let seg = NSSegmentedControl::new(mtm);
-            seg.setSegmentCount(3);
-            for (i, label) in ["Model", "Lens", "Present"].iter().enumerate() {
+            seg.setSegmentCount(2);
+            for (i, label) in ["Diagram", "Lens"].iter().enumerate() {
                 let i = i as isize;
                 seg.setLabel_forSegment(&NSString::from_str(label), i);
-                seg.setWidth_forSegment(74.0, i);
-                if i == 1 {
-                    seg.setToolTip_forSegment(
-                        Some(ns_string!("Explore how everything is related")),
-                        i,
-                    );
-                } else if i > 1 {
-                    seg.setEnabled_forSegment(false, i);
-                    seg.setToolTip_forSegment(Some(ns_string!("Coming in a later milestone")), i);
-                }
             }
+            seg.setToolTip_forSegment(Some(ns_string!("Edit the view as a diagram")), 0);
+            seg.setToolTip_forSegment(Some(ns_string!("Explore how everything is related")), 1);
             seg.setSelectedSegment(0);
             seg.sizeToFit();
             unsafe {
@@ -422,6 +498,11 @@ impl Delegate {
                 seg.setAction(Some(sel!(modeChanged:)));
             }
             item.setView(Some(&seg));
+            item.setLabel(ns_string!("Show"));
+            self.ivars()
+                .model_only
+                .borrow_mut()
+                .push(seg.clone().into_super());
             *self.ivars().mode.borrow_mut() = Some(seg);
         } else if id == PICTURES_ID {
             // How the view on the canvas is drawn. Pictures change the
@@ -446,7 +527,96 @@ impl Delegate {
             }
             item.setView(Some(&seg));
             item.setLabel(ns_string!("Show As"));
+            self.ivars()
+                .model_only
+                .borrow_mut()
+                .push(seg.clone().into_super());
             *self.ivars().pictures.borrow_mut() = Some(seg);
+        } else if id == GUIDE_ID || id == WORDING_ID {
+            let guide = id == GUIDE_ID;
+            let labels: &[&str] = if guide {
+                &["Write", "Model", "Publish"]
+            } else {
+                &["Guided", "Pro"]
+            };
+            let seg = NSSegmentedControl::new(mtm);
+            seg.setSegmentCount(labels.len() as isize);
+            for (i, label) in labels.iter().enumerate() {
+                seg.setLabel_forSegment(&NSString::from_str(label), i as isize);
+                if guide {
+                    seg.setWidth_forSegment(70.0, i as isize);
+                }
+            }
+            if guide {
+                seg.setToolTip_forSegment(
+                    Some(ns_string!(
+                        "Write the design: sections, prose and the partner (⌘1)"
+                    )),
+                    0,
+                );
+                seg.setToolTip_forSegment(
+                    Some(ns_string!(
+                        "Edit the model behind it: every section is a view (⌘2)"
+                    )),
+                    1,
+                );
+                seg.setToolTip_forSegment(
+                    Some(ns_string!("The document, rendered from the model (⌘3)")),
+                    2,
+                );
+            } else {
+                seg.setToolTip_forSegment(Some(ns_string!("Plain words")), 0);
+                seg.setToolTip_forSegment(
+                    Some(ns_string!("Method terms. The rigour is the same.")),
+                    1,
+                );
+            }
+            let selected = {
+                let s = self.ivars().guide.borrow();
+                if guide {
+                    s.mode.index()
+                } else {
+                    s.pro as isize
+                }
+            };
+            seg.setSelectedSegment(selected);
+            seg.sizeToFit();
+            unsafe {
+                seg.setTarget(Some(self));
+                seg.setAction(Some(if guide {
+                    sel!(guideModeChanged:)
+                } else {
+                    sel!(wordingChanged:)
+                }));
+            }
+            item.setView(Some(&seg));
+            item.setLabel(if guide {
+                ns_string!("Mode")
+            } else {
+                ns_string!("Wording")
+            });
+            if guide {
+                *self.ivars().guide_seg.borrow_mut() = Some(seg);
+            } else {
+                *self.ivars().wording_seg.borrow_mut() = Some(seg);
+            }
+        } else if id == PROGRESS_ID {
+            let button = unsafe {
+                NSButton::buttonWithTitle_target_action(
+                    ns_string!("0 of 0 confirmed"),
+                    None,
+                    None,
+                    mtm,
+                )
+            };
+            button.setBezelStyle(NSBezelStyle::Badge);
+            button.setToolTip(Some(ns_string!(
+                "Model items confirmed by their owners. Blank is not yes."
+            )));
+            button.setHidden(true);
+            item.setView(Some(&button));
+            item.setLabel(ns_string!("Confirmed"));
+            *self.ivars().progress.borrow_mut() = Some(button);
         } else if id == ADD_ID || id == DRAFT_ID {
             let add = id == ADD_ID;
             let (symbol, label, tip, action) = if add {
@@ -485,6 +655,10 @@ impl Delegate {
             button.setContentTintColor(Some(&theme::ns(theme::INK)));
             item.setAutovalidates(false);
             item.setLabel(label);
+            self.ivars()
+                .model_only
+                .borrow_mut()
+                .push(button.clone().into_super());
             item.setView(Some(&button));
         } else if id == VALID_ID {
             let button = unsafe {
@@ -810,6 +984,7 @@ impl Delegate {
             lens_bar,
             draft_bar,
         });
+        self.build_guide(&content);
         self.fit_panels();
         self.refit();
     }
@@ -865,6 +1040,7 @@ impl Delegate {
         self.scripted_pictures();
         self.scripted_edit();
         self.scripted_lens();
+        self.scripted_guide();
         // MOTIF_SETTINGS=1 opens Settings; MOTIF_SETTINGS=<provider id>
         // opens it on that provider. A snapshot is then of that window.
         if let Ok(which) = std::env::var("MOTIF_SETTINGS") {
@@ -945,6 +1121,19 @@ impl Delegate {
                 self.refresh_all();
             }
         }
+        // A design opens on its writing; a plain model on its diagrams.
+        let has_design = ivars
+            .doc
+            .borrow()
+            .as_ref()
+            .is_some_and(|d| motif_guide::Design::read(d.model()).is_some());
+        {
+            let mut g = ivars.guide.borrow_mut();
+            g.current = None;
+            g.selected = None;
+        }
+        self.refresh_guide();
+        self.set_guide_mode(if has_design { Mode::Write } else { Mode::Model });
     }
 
     /// The window title and the sidebar's model name and location rows.
@@ -2173,9 +2362,23 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
     let file_item = NSMenuItem::new(mtm);
     let file_menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("File"));
     file_menu.addItem(&mine(
-        ns_string!("New Model"),
+        ns_string!("New Design…"),
+        Some(sel!(newDesign:)),
+        ns_string!("n"),
+    ));
+    let empty = mine(
+        ns_string!("New Empty Model"),
         Some(sel!(newDocument:)),
         ns_string!("n"),
+    );
+    empty.setKeyEquivalentModifierMask(
+        objc2_app_kit::NSEventModifierFlags::Command | objc2_app_kit::NSEventModifierFlags::Option,
+    );
+    file_menu.addItem(&empty);
+    file_menu.addItem(&mine(
+        ns_string!("Open Sample Design"),
+        Some(sel!(openSample:)),
+        ns_string!(""),
     ));
     file_menu.addItem(&mine(
         ns_string!("Open…"),
@@ -2270,6 +2473,22 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
     // View menu.
     let view_item = NSMenuItem::new(mtm);
     let view_menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("View"));
+    view_menu.addItem(&mine(
+        ns_string!("Write"),
+        Some(sel!(writeMode:)),
+        ns_string!("1"),
+    ));
+    view_menu.addItem(&mine(
+        ns_string!("Model"),
+        Some(sel!(modelMode:)),
+        ns_string!("2"),
+    ));
+    view_menu.addItem(&mine(
+        ns_string!("Publish"),
+        Some(sel!(publishMode:)),
+        ns_string!("3"),
+    ));
+    view_menu.addItem(&NSMenuItem::separatorItem(mtm));
     view_menu.addItem(&mine(
         ns_string!("Zoom In"),
         Some(sel!(zoomIn:)),

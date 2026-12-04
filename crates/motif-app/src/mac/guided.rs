@@ -1,0 +1,1815 @@
+//! Guided design, painted: the scope gallery, the section spine, the living
+//! page, the design partner and the published document. The state here is
+//! a snapshot taken from the model after every change, so painting never
+//! borrows the document.
+
+use super::draw::{self, fill_rect, hairline, p, rect, rounded, Style, Weight};
+use super::theme::{self, ns, Layer};
+use motif_guide::checks::{Card, CardKind, Fix};
+use motif_guide::design::{self, prop, Design, Status, EVIDENCE, OWNER};
+use motif_guide::pack::{Catalogue, ScopePack, Surface};
+use motif_guide::prose::{guard_hits, pieces, Piece};
+use motif_guide::publish::{self, Block, Doc};
+use motif_model::security::Actor;
+use motif_model::{Concept, Model, ObjectId};
+use motif_render::Colour;
+use objc2_app_kit::NSTextAlignment;
+use objc2_foundation::{NSPoint, NSRect};
+
+pub const SPINE_W: f64 = 236.0;
+pub const PARTNER_W: f64 = 330.0;
+/// Height of the ask box at the foot of the partner.
+pub const ASK_H: f64 = 96.0;
+const SHEET_MAX: f64 = 760.0;
+const SHEET_PAD: f64 = 40.0;
+
+const WARN: Colour = Colour(0xB4, 0x53, 0x09);
+const WARN_TINT: Colour = Colour(0xFF, 0xF4, 0xE0);
+const BAD: Colour = Colour(0xB4, 0x23, 0x18);
+const PAPER: Colour = theme::WHITE;
+const PANEL: Colour = Colour(0xF7, 0xF7, 0xF9);
+const TINT: Colour = Colour(0xE3, 0xEE, 0xFC);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Mode {
+    #[default]
+    Write,
+    Model,
+    Publish,
+}
+
+impl Mode {
+    pub fn index(self) -> isize {
+        match self {
+            Mode::Write => 0,
+            Mode::Model => 1,
+            Mode::Publish => 2,
+        }
+    }
+
+    pub fn from_index(i: isize) -> Mode {
+        match i {
+            1 => Mode::Model,
+            2 => Mode::Publish,
+            _ => Mode::Write,
+        }
+    }
+}
+
+/// What a click on a guided surface asks for.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Hit {
+    Section(String),
+    Chip(ObjectId),
+    /// A partner card's action: card index, action index.
+    Action(usize, usize),
+    SetStatus(ObjectId, Status),
+    ShowInModel(ObjectId),
+    EditProse(String),
+    /// The prose itself: a double-click edits it.
+    ProseArea(String),
+    Add(String),
+    Deselect,
+    // Gallery.
+    Pick(String),
+    Tick(String),
+    Build,
+    Sample,
+    CloseGallery,
+    OpenGallery,
+    // Publish.
+    ExportMarkdown,
+}
+
+pub type Hits = Vec<(NSRect, Hit)>;
+
+pub fn hit(hits: &Hits, at: NSPoint) -> Option<Hit> {
+    hits.iter()
+        .rev()
+        .find(|(r, _)| {
+            at.x >= r.origin.x
+                && at.x <= r.origin.x + r.size.width
+                && at.y >= r.origin.y
+                && at.y <= r.origin.y + r.size.height
+        })
+        .map(|(_, h)| h.clone())
+}
+
+/// An element as the page shows it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Chip {
+    pub id: ObjectId,
+    pub name: String,
+    pub type_label: String,
+    pub plain: &'static str,
+    pub layer: Layer,
+    pub status: Status,
+    pub owner: Option<String>,
+    pub evidence: Option<String>,
+    pub documentation: String,
+}
+
+impl Chip {
+    fn of(model: &Model, c: &Concept) -> Chip {
+        Chip {
+            id: c.id.clone(),
+            name: c.name.clone(),
+            type_label: design::type_label(c.ty.local_name()),
+            plain: design::plain_word(c.ty.local_name()),
+            layer: Layer::of(model.registry(), &c.ty),
+            status: Status::of(c),
+            owner: prop(&c.properties, OWNER).map(str::to_string),
+            evidence: prop(&c.properties, EVIDENCE).map(str::to_string),
+            documentation: c.documentation.clone(),
+        }
+    }
+
+    fn label(&self, pro: bool) -> &str {
+        if pro {
+            &self.type_label
+        } else {
+            self.plain
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub enum Bit {
+    Text(String),
+    Chip(String, Chip),
+}
+
+#[derive(Clone, Debug)]
+pub struct SectionInfo {
+    pub id: String,
+    pub number: Option<usize>,
+    pub title: String,
+    pub level: String,
+    pub not_owed: String,
+    pub ask: (String, String),
+    pub surface: Surface,
+    pub has_view: bool,
+    pub prose: Vec<Bit>,
+    pub guard: Vec<String>,
+    pub elements: Vec<Chip>,
+    pub table: Option<Block>,
+    pub confirmed: usize,
+}
+
+/// The scope gallery.
+pub struct Gallery {
+    pub open: bool,
+    pub catalogue: Catalogue,
+    pub packs: Vec<ScopePack>,
+    pub pick: String,
+    pub ticked: Vec<String>,
+    /// Where the name and brief fields go, in gallery coordinates.
+    pub fields: Option<(NSRect, NSRect)>,
+}
+
+impl Default for Gallery {
+    fn default() -> Self {
+        Gallery {
+            open: false,
+            catalogue: motif_guide::catalogue(),
+            packs: motif_guide::pack::scope_packs(),
+            pick: "hld".into(),
+            ticked: vec!["data".into(), "cust".into(), "brown".into()],
+            fields: None,
+        }
+    }
+}
+
+impl Gallery {
+    pub fn workable(&self) -> Option<&ScopePack> {
+        self.packs.iter().find(|p| p.id == self.pick)
+    }
+}
+
+#[derive(Default)]
+pub struct GuideState {
+    pub mode: Mode,
+    pub pro: bool,
+    pub gallery: Gallery,
+    /// The design's own details, when the model holds one.
+    pub design: Option<DesignInfo>,
+    pub sections: Vec<SectionInfo>,
+    pub cards: Vec<Card>,
+    pub selected: Option<Chip>,
+    pub current: Option<String>,
+    pub doc: Option<Doc>,
+    pub owners: Vec<String>,
+    /// Where each section starts on the page, for scrolling to it.
+    pub tops: Vec<(String, f64)>,
+    pub spine_hits: Hits,
+    pub page_hits: Hits,
+    pub partner_hits: Hits,
+    pub gallery_hits: Hits,
+}
+
+#[derive(Clone, Debug)]
+pub struct DesignInfo {
+    pub title: String,
+    pub scope: String,
+    pub depth: String,
+    pub effort: String,
+    pub version: String,
+    pub progress: (usize, usize),
+}
+
+impl GuideState {
+    /// Take a fresh snapshot of the design in `model`.
+    pub fn sync(&mut self, model: &Model, actor: &Actor, commit: Option<&str>) {
+        self.sections.clear();
+        self.cards.clear();
+        self.doc = None;
+        self.owners.clear();
+        self.design = None;
+        let Some(d) = Design::read(model) else {
+            self.selected = None;
+            return;
+        };
+        let Some(pack) = motif_guide::scope_pack(&d.scope) else {
+            return;
+        };
+        let secs = design::sections(model, actor, &pack, &d);
+        let depth = pack.depth(d.depth);
+        self.design = Some(DesignInfo {
+            title: if model.meta().name.is_empty() {
+                "Untitled design".into()
+            } else {
+                model.meta().name.clone()
+            },
+            scope: pack.name.clone(),
+            depth: depth
+                .map(|x| x.name.clone())
+                .unwrap_or_else(|| format!("D{}", d.depth)),
+            effort: depth.map(|x| x.effort.clone()).unwrap_or_default(),
+            version: d.version.clone(),
+            progress: design::progress(&secs),
+        });
+        for s in &secs {
+            let def = s.plan.def;
+            let elements: Vec<Chip> = s.elements.iter().map(|c| Chip::of(model, c)).collect();
+            let prose = pieces(s.prose(), &s.elements)
+                .into_iter()
+                .map(|piece| match piece {
+                    Piece::Text(t) => Bit::Text(t),
+                    Piece::Chip { text, element } => {
+                        let chip = elements
+                            .iter()
+                            .find(|c| c.id == element)
+                            .cloned()
+                            .expect("chips come from the section's elements");
+                        Bit::Chip(text, chip)
+                    }
+                })
+                .collect();
+            let guard = if def.guard {
+                guard_hits(s.prose())
+            } else {
+                vec![]
+            };
+            for c in &elements {
+                if let Some(o) = &c.owner {
+                    if !self.owners.contains(o) {
+                        self.owners.push(o.clone());
+                    }
+                }
+            }
+            self.sections.push(SectionInfo {
+                id: def.id.clone(),
+                number: s.plan.number,
+                title: def.title.clone(),
+                level: def.level.clone(),
+                not_owed: def.not_owed.clone(),
+                ask: (def.ask.guided.clone(), def.ask.pro.clone()),
+                surface: def.surface,
+                has_view: s.view.is_some(),
+                prose,
+                guard,
+                confirmed: s.confirmed(),
+                table: publish::section_table(model, actor, s, &secs),
+                elements,
+            });
+        }
+        self.cards = motif_guide::checks(model, actor, &pack, &d, self.pro);
+        self.doc = Some(motif_guide::document(model, actor, &pack, &d, commit));
+        if let Some(sel) = &self.selected {
+            self.selected = model.get(actor, &sel.id).ok().map(|c| Chip::of(model, c));
+        }
+        if self.current.is_none() {
+            self.current = self
+                .sections
+                .iter()
+                .find(|s| s.number.is_some())
+                .map(|s| s.id.clone());
+        }
+    }
+
+    pub fn section(&self, id: &str) -> Option<&SectionInfo> {
+        self.sections.iter().find(|s| s.id == id)
+    }
+
+    pub fn open_checks(&self) -> usize {
+        self.cards.len()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Small pieces
+
+fn st(size: f64, weight: Weight, colour: Colour) -> Style {
+    Style::new(size, weight, colour)
+}
+
+fn button(label: &str, r: NSRect, primary: bool, draw_it: bool) {
+    if !draw_it {
+        return;
+    }
+    let path = rounded(r, 6.0);
+    if primary {
+        ns(theme::ACCENT).setFill();
+        path.fill();
+    } else {
+        ns(theme::WHITE).setFill();
+        path.fill();
+        ns(theme::HAIRLINE).setStroke();
+        path.setLineWidth(1.0);
+        path.stroke();
+    }
+    draw::text(
+        label,
+        rect(r.origin.x + 4.0, r.origin.y + 4.0, r.size.width - 8.0, 16.0),
+        st(
+            12.0,
+            Weight::Medium,
+            if primary { theme::WHITE } else { theme::INK },
+        )
+        .aligned(NSTextAlignment::Center),
+    );
+}
+
+fn button_w(label: &str) -> f64 {
+    draw::width_of(label, st(12.0, Weight::Medium, theme::INK)) + 22.0
+}
+
+/// A row of buttons from `x`, wrapping at `right`. Returns the height used.
+fn buttons(
+    labels: &[(String, Hit)],
+    x: f64,
+    y: f64,
+    right: f64,
+    draw_it: bool,
+    hits: &mut Hits,
+) -> f64 {
+    let (mut cx, mut cy) = (x, y);
+    for (i, (label, h)) in labels.iter().enumerate() {
+        let w = button_w(label);
+        if cx > x && cx + w > right {
+            cx = x;
+            cy += 30.0;
+        }
+        let r = rect(cx, cy, w, 24.0);
+        button(label, r, i == 0, draw_it);
+        hits.push((r, h.clone()));
+        cx += w + 6.0;
+    }
+    if labels.is_empty() {
+        0.0
+    } else {
+        cy - y + 24.0
+    }
+}
+
+fn level_tag(level: &str, right: f64, y: f64, draw_it: bool) -> f64 {
+    let s = st(10.5, Weight::Semibold, theme::INK2);
+    let w = draw::width_of(level, s) + 10.0;
+    if draw_it {
+        let r = rect(right - w, y, w, 16.0);
+        let path = rounded(r, 4.0);
+        ns(theme::HAIRLINE).setStroke();
+        path.setLineWidth(1.0);
+        path.stroke();
+        draw::text(level, rect(r.origin.x + 5.0, y + 1.0, w - 10.0, 14.0), s);
+    }
+    w
+}
+
+/// A progress ring: confirmed of all.
+fn ring(done: usize, all: usize, at: NSPoint) {
+    let r = 7.0;
+    let centre = p(at.x + 9.0, at.y + 9.0);
+    let track = objc2_app_kit::NSBezierPath::bezierPathWithOvalInRect(rect(
+        centre.x - r,
+        centre.y - r,
+        2.0 * r,
+        2.0 * r,
+    ));
+    ns(theme::HAIRLINE).setStroke();
+    track.setLineWidth(2.5);
+    track.stroke();
+    if all == 0 || done == 0 {
+        return;
+    }
+    let f = done as f64 / all as f64;
+    let arc = objc2_app_kit::NSBezierPath::bezierPath();
+    // Flipped view: clockwise from the top.
+    arc.appendBezierPathWithArcWithCenter_radius_startAngle_endAngle_clockwise(
+        centre,
+        r,
+        -90.0,
+        -90.0 + 360.0 * f,
+        false,
+    );
+    ns(if f >= 1.0 { theme::GOOD } else { theme::ACCENT }).setStroke();
+    arc.setLineWidth(2.5);
+    arc.stroke();
+}
+
+/// Paint one element chip at `at`. Returns its width.
+fn chip(text: &str, c: &Chip, pro: bool, at: NSPoint, size: f64, draw_it: bool) -> f64 {
+    let name_st = st(size, Weight::Medium, theme::INK);
+    let lab_st = st(size - 3.5, Weight::Medium, theme::INK2);
+    let label = c.label(pro);
+    let nw = draw::width_of(text, name_st);
+    let lw = draw::width_of(label, lab_st);
+    let w = nw + lw + 16.0;
+    if draw_it {
+        let h = name_st.line_height() + 2.0;
+        let r = rect(at.x, at.y, w, h);
+        let path = rounded(r, 5.0);
+        let sw = c.layer.swatch();
+        if c.status != Status::Placeholder {
+            ns(sw.fill).setFill();
+            path.fill();
+        }
+        ns(theme::shade(sw.border, 0.85)).setStroke();
+        path.setLineWidth(1.0);
+        match c.status {
+            Status::Proposed => {
+                let dash = [4.0, 3.0];
+                unsafe { path.setLineDash_count_phase(dash.as_ptr(), 2, 0.0) };
+            }
+            Status::Placeholder => {
+                let dash = [1.5, 2.0];
+                unsafe { path.setLineDash_count_phase(dash.as_ptr(), 2, 0.0) };
+            }
+            Status::Confirmed => {}
+        }
+        path.stroke();
+        let ink = if c.status == Status::Placeholder {
+            theme::INK2
+        } else {
+            theme::INK
+        };
+        draw::text(
+            text,
+            rect(at.x + 6.0, at.y + 1.0, nw + 2.0, h),
+            Style {
+                colour: ink,
+                ..name_st
+            },
+        );
+        draw::text(
+            label,
+            rect(
+                at.x + 10.0 + nw,
+                at.y + 1.0 + (size - lab_st.size) * 0.7,
+                lw + 2.0,
+                h,
+            ),
+            lab_st,
+        );
+    }
+    w
+}
+
+/// Lay out prose with chips, wrapping at `width`. Returns the height used.
+#[allow(clippy::too_many_arguments)]
+fn flow(
+    bits: &[Bit],
+    guard: &[String],
+    pro: bool,
+    x: f64,
+    y: f64,
+    width: f64,
+    size: f64,
+    draw_it: bool,
+    hits: &mut Hits,
+) -> f64 {
+    let text_st = st(size, Weight::Regular, theme::INK);
+    let line_h = (text_st.line_height() * 1.45).ceil();
+    let space = draw::width_of(" ", text_st);
+    let guard_words: Vec<String> = guard
+        .iter()
+        .flat_map(|g| {
+            g.split_whitespace()
+                .map(str::to_lowercase)
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    let (mut cx, mut cy) = (x, y);
+    let newline = |cx: &mut f64, cy: &mut f64| {
+        *cx = x;
+        *cy += line_h;
+    };
+    for bit in bits {
+        match bit {
+            Bit::Text(t) => {
+                for (pi, para) in t.split('\n').enumerate() {
+                    if pi > 0 {
+                        newline(&mut cx, &mut cy);
+                    }
+                    for (i, word) in para.split(' ').enumerate() {
+                        if i > 0 {
+                            cx += space;
+                        }
+                        if word.is_empty() {
+                            continue;
+                        }
+                        let w = draw::width_of(word, text_st);
+                        if cx > x && cx + w > x + width {
+                            newline(&mut cx, &mut cy);
+                        }
+                        let bare = word
+                            .trim_matches(|c: char| !c.is_alphanumeric())
+                            .to_lowercase();
+                        let marked = !bare.is_empty() && guard_words.contains(&bare);
+                        if draw_it {
+                            if marked {
+                                let r = rect(cx - 1.0, cy + 1.0, w + 2.0, text_st.line_height());
+                                fill_rect(r, WARN_TINT);
+                                hairline(
+                                    p(r.origin.x, r.origin.y + r.size.height),
+                                    p(r.origin.x + r.size.width, r.origin.y + r.size.height),
+                                    WARN,
+                                );
+                            }
+                            draw::text(
+                                word,
+                                rect(cx, cy + 2.0, w + 2.0, line_h),
+                                if marked {
+                                    st(size, Weight::Semibold, BAD)
+                                } else {
+                                    text_st
+                                },
+                            );
+                        }
+                        cx += w;
+                    }
+                }
+            }
+            Bit::Chip(text, c) => {
+                let w = chip(text, c, pro, p(0.0, 0.0), size, false);
+                if cx > x && cx + w > x + width {
+                    newline(&mut cx, &mut cy);
+                }
+                chip(text, c, pro, p(cx, cy), size, draw_it);
+                hits.push((
+                    rect(cx, cy, w, text_st.line_height() + 2.0),
+                    Hit::Chip(c.id.clone()),
+                ));
+                cx += w;
+            }
+        }
+    }
+    cy - y + line_h
+}
+
+/// Chips in a row, wrapping. Returns the height used.
+#[allow(clippy::too_many_arguments)]
+fn chip_row(
+    chips: &[Chip],
+    add: Option<&str>,
+    pro: bool,
+    x: f64,
+    y: f64,
+    width: f64,
+    draw_it: bool,
+    hits: &mut Hits,
+) -> f64 {
+    let size = 13.0;
+    let h = st(size, Weight::Medium, theme::INK).line_height() + 2.0;
+    let (mut cx, mut cy) = (x, y);
+    for c in chips {
+        let w = chip(&c.name, c, pro, p(0.0, 0.0), size, false);
+        if cx > x && cx + w > x + width {
+            cx = x;
+            cy += h + 6.0;
+        }
+        chip(&c.name, c, pro, p(cx, cy), size, draw_it);
+        hits.push((rect(cx, cy, w, h), Hit::Chip(c.id.clone())));
+        cx += w + 6.0;
+    }
+    if let Some(section) = add {
+        let label = "+ Add";
+        let s = st(12.5, Weight::Medium, theme::ACCENT);
+        let w = draw::width_of(label, s) + 14.0;
+        if cx > x && cx + w > x + width {
+            cx = x;
+            cy += h + 6.0;
+        }
+        let r = rect(cx, cy, w, h);
+        if draw_it {
+            let path = rounded(r, 5.0);
+            ns(theme::tint(theme::ACCENT, 0.6)).setStroke();
+            let dash = [3.0, 2.0];
+            unsafe { path.setLineDash_count_phase(dash.as_ptr(), 2, 0.0) };
+            path.setLineWidth(1.0);
+            path.stroke();
+            draw::text(label, rect(cx + 7.0, cy + 1.5, w - 10.0, h), s);
+        }
+        hits.push((r, Hit::Add(section.to_string())));
+    }
+    cy - y + h
+}
+
+/// A table, columns shared out by content. Returns the height used.
+fn table(head: &[String], rows: &[Vec<String>], x: f64, y: f64, width: f64, draw_it: bool) -> f64 {
+    let hs = st(12.0, Weight::Semibold, theme::INK2);
+    let cs = st(12.5, Weight::Regular, theme::INK).wrapped();
+    let open = st(12.5, Weight::Semibold, WARN).wrapped();
+    let n = head.len().max(1);
+    // Wider columns for longer text, within limits.
+    let mut weights: Vec<f64> = (0..n)
+        .map(|i| {
+            let longest = rows
+                .iter()
+                .filter_map(|r| r.get(i))
+                .map(|c| c.chars().count())
+                .max()
+                .unwrap_or(0)
+                .max(head.get(i).map(|h| h.chars().count()).unwrap_or(0));
+            (longest as f64).clamp(6.0, 60.0)
+        })
+        .collect();
+    let total: f64 = weights.iter().sum();
+    for w in &mut weights {
+        *w = *w / total * width;
+    }
+    let pad = 8.0;
+    let mut cy = y;
+    let mut cx = x;
+    for (i, h) in head.iter().enumerate() {
+        if draw_it {
+            draw::text(
+                h,
+                rect(cx + pad, cy + 4.0, weights[i] - 2.0 * pad, 16.0),
+                hs,
+            );
+        }
+        cx += weights[i];
+    }
+    cy += 24.0;
+    if draw_it {
+        hairline(p(x, cy), p(x + width, cy), theme::HAIRLINE);
+    }
+    for row in rows {
+        let mut row_h: f64 = 18.0;
+        for (i, c) in row.iter().enumerate().take(n) {
+            row_h = row_h.max(draw::measure(c, weights[i] - 2.0 * pad, cs).height);
+        }
+        let mut cx = x;
+        for (i, c) in row.iter().enumerate().take(n) {
+            if draw_it {
+                let style = if c == "Open" || c == "Not answered yet" || c == "Nobody yet" {
+                    open
+                } else {
+                    cs
+                };
+                draw::text(
+                    c,
+                    rect(cx + pad, cy + 6.0, weights[i] - 2.0 * pad, row_h + 2.0),
+                    style,
+                );
+            }
+            cx += weights[i];
+        }
+        cy += row_h + 12.0;
+        if draw_it {
+            hairline(p(x, cy), p(x + width, cy), theme::HAIRLINE);
+        }
+    }
+    cy - y
+}
+
+// ---------------------------------------------------------------------------
+// Spine
+
+/// Paint the section spine. Returns the height used.
+pub fn spine(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
+    let w = bounds.size.width;
+    let mut hits = std::mem::take(&mut state.spine_hits);
+    hits.clear();
+    if draw_it {
+        fill_rect(bounds, PANEL);
+        hairline(
+            p(w - 0.5, bounds.origin.y),
+            p(w - 0.5, bounds.origin.y + bounds.size.height),
+            theme::HAIRLINE,
+        );
+    }
+    let (x, inner) = (12.0, w - 24.0);
+    let mut y = 14.0;
+    let head = |t: &str, y: f64| {
+        if draw_it {
+            draw::text(
+                t,
+                rect(x + 4.0, y, inner, 14.0),
+                st(11.0, Weight::Semibold, theme::INK3),
+            );
+        }
+    };
+    let Some(d) = state.design.clone() else {
+        head("No design yet", y);
+        y += 22.0;
+        if draw_it {
+            draw::text(
+                "This model does not follow a scope yet. Pick one to start writing it as a design; every element stays as it is.",
+                rect(x + 4.0, y, inner - 4.0, 80.0),
+                st(12.0, Weight::Regular, theme::INK2).wrapped(),
+            );
+        }
+        y += 74.0;
+        let r = rect(x + 4.0, y, button_w("Choose a scope"), 24.0);
+        button("Choose a scope", r, true, draw_it);
+        hits.push((r, Hit::OpenGallery));
+        state.spine_hits = hits;
+        return y + 40.0;
+    };
+    head("Scope", y);
+    y += 20.0;
+    let box_r = rect(x, y, inner, 54.0);
+    if draw_it {
+        let path = rounded(box_r, 8.0);
+        ns(theme::WHITE).setFill();
+        path.fill();
+        ns(theme::HAIRLINE).setStroke();
+        path.setLineWidth(1.0);
+        path.stroke();
+        draw::text(
+            &d.depth,
+            rect(x + 10.0, y + 8.0, inner - 80.0, 18.0),
+            st(13.0, Weight::Semibold, theme::INK),
+        );
+        draw::text(
+            &format!("{} · {}", d.scope, d.effort),
+            rect(x + 10.0, y + 27.0, inner - 20.0, 30.0),
+            st(11.0, Weight::Regular, theme::INK2).wrapped(),
+        );
+    }
+    let tr = rect(x + inner - 62.0, y + 8.0, 52.0, 22.0);
+    button("Tailor", tr, false, draw_it);
+    hits.push((tr, Hit::OpenGallery));
+    y += 68.0;
+    head("Sections", y);
+    y += 22.0;
+    let pro = state.pro;
+    for s in &state.sections {
+        let owed = s.number.is_some();
+        let title = match s.number {
+            Some(n) => format!("{n}. {}", s.title),
+            None => s.title.clone(),
+        };
+        let title_w = inner - 30.0 - 44.0;
+        let ts = st(
+            12.5,
+            Weight::Medium,
+            if owed { theme::INK } else { theme::INK2 },
+        )
+        .wrapped();
+        let th = draw::measure(&title, title_w, ts).height.max(16.0);
+        let sub = if owed {
+            String::new()
+        } else {
+            format!("Not owed: {}", s.not_owed)
+        };
+        let sh = if sub.is_empty() {
+            0.0
+        } else {
+            draw::measure(
+                &sub,
+                title_w,
+                st(11.0, Weight::Regular, theme::INK3).wrapped(),
+            )
+            .height
+        };
+        let row_h = (th + sh + 12.0).max(30.0);
+        let r = rect(x, y, inner, row_h);
+        if draw_it {
+            if owed && state.current.as_deref() == Some(&s.id) {
+                ns(TINT).setFill();
+                rounded(r, 7.0).fill();
+            }
+            if owed {
+                ring(
+                    s.confirmed,
+                    s.elements.len(),
+                    p(x + 4.0, y + (row_h - 18.0) / 2.0),
+                );
+            }
+            draw::text(&title, rect(x + 30.0, y + 6.0, title_w, th + 2.0), ts);
+            if !owed {
+                let tw = draw::measure(&title, title_w, ts).width.min(title_w);
+                hairline(
+                    p(x + 30.0, y + 6.0 + th / 2.0 + 1.0),
+                    p(x + 30.0 + tw, y + 6.0 + th / 2.0 + 1.0),
+                    theme::INK2,
+                );
+                draw::text(
+                    &sub,
+                    rect(x + 30.0, y + 6.0 + th, title_w, sh + 2.0),
+                    st(11.0, Weight::Regular, theme::INK3).wrapped(),
+                );
+            } else {
+                level_tag(&s.level, x + inner - 4.0, y + (row_h - 16.0) / 2.0, true);
+            }
+        }
+        if owed {
+            hits.push((r, Hit::Section(s.id.clone())));
+        }
+        y += row_h + 2.0;
+    }
+    let _ = pro;
+    if !state.owners.is_empty() {
+        y += 14.0;
+        head("Owners", y);
+        y += 22.0;
+        for (i, o) in state.owners.iter().enumerate() {
+            if draw_it {
+                let colours = [
+                    theme::ACCENT,
+                    Colour(0x7C, 0x3A, 0xED),
+                    Colour(0x0F, 0x76, 0x6E),
+                    WARN,
+                ];
+                let c = colours[i % colours.len()];
+                let av = objc2_app_kit::NSBezierPath::bezierPathWithOvalInRect(rect(
+                    x + 4.0,
+                    y,
+                    20.0,
+                    20.0,
+                ));
+                ns(c).setFill();
+                av.fill();
+                let initials: String = o
+                    .split_whitespace()
+                    .filter_map(|w| w.chars().next())
+                    .take(2)
+                    .collect::<String>()
+                    .to_uppercase();
+                draw::text(
+                    &initials,
+                    rect(x + 4.0, y + 4.0, 20.0, 12.0),
+                    st(9.0, Weight::Semibold, theme::WHITE).aligned(NSTextAlignment::Center),
+                );
+                draw::text(
+                    o,
+                    rect(x + 32.0, y + 2.0, inner - 32.0, 16.0),
+                    st(12.0, Weight::Regular, theme::INK2),
+                );
+            }
+            y += 26.0;
+        }
+    }
+    state.spine_hits = hits;
+    y + 16.0
+}
+
+// ---------------------------------------------------------------------------
+// Page
+
+fn sheet_frame(bounds: NSRect) -> (f64, f64) {
+    let w = (bounds.size.width - 56.0).min(SHEET_MAX);
+    ((bounds.size.width - w) / 2.0, w)
+}
+
+fn sheet_top(x: f64, w: f64, top: f64, h: f64, draw_it: bool) {
+    if draw_it {
+        let r = rect(x, top, w, h);
+        let path = rounded(r, 10.0);
+        ns(PAPER).setFill();
+        path.fill();
+        ns(theme::HAIRLINE).setStroke();
+        path.setLineWidth(1.0);
+        path.stroke();
+    }
+}
+
+/// Paint the Write page (or measure it). Returns the height used.
+pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) -> f64 {
+    let mut hits = std::mem::take(&mut state.page_hits);
+    hits.clear();
+    if draw_it {
+        fill_rect(bounds, theme::WINDOW);
+    }
+    let (sx, sw) = sheet_frame(bounds);
+    let top = 24.0;
+    sheet_top(sx, sw, top, height - top - 40.0, draw_it);
+    let x = sx + SHEET_PAD;
+    let w = sw - 2.0 * SHEET_PAD;
+    let mut y = top + 30.0;
+    let pro = state.pro;
+    let Some(d) = state.design.clone() else {
+        state.page_hits = hits;
+        return 200.0;
+    };
+    let h1 = st(28.0, Weight::Bold, theme::INK).wrapped();
+    let th = draw::measure(&d.title, w, h1).height;
+    if draw_it {
+        draw::text(&d.title, rect(x, y, w, th + 4.0), h1);
+    }
+    y += th + 6.0;
+    if draw_it {
+        draw::text(
+            &format!(
+                "{} · v{} · {} · every name below is a model element",
+                d.scope, d.version, d.depth
+            ),
+            rect(x, y, w, 16.0),
+            st(12.5, Weight::Regular, theme::INK2),
+        );
+    }
+    y += 16.0;
+    state.tops.clear();
+    let sections = state.sections.clone();
+    for s in sections.iter().filter(|s| s.number.is_some()) {
+        y += 30.0;
+        state.tops.push((s.id.clone(), y - 16.0));
+        let title = format!("{}. {}", s.number.unwrap_or_default(), s.title);
+        let h2 = st(19.0, Weight::Bold, theme::INK);
+        if draw_it {
+            draw::text(&title, rect(x, y, w - 60.0, 24.0), h2);
+            let tw = draw::width_of(&title, h2);
+            level_tag(
+                &s.level,
+                x + tw
+                    + 10.0
+                    + draw::width_of(&s.level, st(10.5, Weight::Semibold, theme::INK2))
+                    + 10.0,
+                y + 5.0,
+                true,
+            );
+        }
+        y += 28.0;
+        let ask = if pro { &s.ask.1 } else { &s.ask.0 };
+        let ask_st = st(12.5, Weight::Regular, theme::INK2).wrapped();
+        let ah = draw::measure(ask, w - 12.0, ask_st).height;
+        if draw_it {
+            fill_rect(rect(x, y, 2.0, ah + 2.0), theme::HAIRLINE);
+            draw::text(ask, rect(x + 10.0, y, w - 12.0, ah + 2.0), ask_st);
+        }
+        y += ah + 12.0;
+        if !s.has_view {
+            if draw_it {
+                draw::text(
+                    "Your tailoring answers now owe this section.",
+                    rect(x, y, w, 18.0),
+                    st(13.5, Weight::Regular, theme::INK3),
+                );
+            }
+            y += 22.0;
+            continue;
+        }
+        let prose_top = y;
+        let has_prose = s.prose.iter().any(|b| match b {
+            Bit::Text(t) => !t.trim().is_empty(),
+            Bit::Chip(..) => true,
+        });
+        if has_prose {
+            let marked = !s.guard.is_empty();
+            let bar_x = x;
+            let fh = flow(
+                &s.prose,
+                &s.guard,
+                pro,
+                x + 12.0,
+                y,
+                w - 12.0,
+                14.5,
+                draw_it,
+                &mut hits,
+            );
+            if draw_it {
+                fill_rect(
+                    rect(bar_x, y + 2.0, 3.0, fh - 6.0),
+                    if marked {
+                        WARN
+                    } else {
+                        theme::tint(theme::ACCENT, 0.55)
+                    },
+                );
+            }
+            y += fh + 2.0;
+        } else if draw_it {
+            draw::text(
+                if s.surface == Surface::Prose {
+                    "Not written yet. Write it, and name elements as you go: each name becomes a chip."
+                } else {
+                    "Add a line of prose to introduce this section, if it helps the reader."
+                },
+                rect(x, y, w, 18.0),
+                st(13.5, Weight::Regular, theme::INK3),
+            );
+        }
+        if !has_prose {
+            y += 22.0;
+        }
+        // The prose area is where a double-click edits it.
+        hits.insert(
+            0,
+            (
+                rect(x, prose_top, w, y - prose_top),
+                Hit::ProseArea(s.id.clone()),
+            ),
+        );
+        // Write link.
+        let wl = if has_prose { "Edit text" } else { "Write" };
+        let ws = st(12.0, Weight::Medium, theme::ACCENT);
+        let lw = draw::width_of(wl, ws) + 4.0;
+        let lr = rect(x, y + 2.0, lw, 16.0);
+        if draw_it {
+            draw::text(wl, lr, ws);
+        }
+        hits.push((lr, Hit::EditProse(s.id.clone())));
+        y += 26.0;
+        if let Some(Block::Table { head, rows }) = &s.table {
+            y += table(head, rows, x, y, w, draw_it) + 8.0;
+        }
+        // Elements in the section that the prose does not name.
+        let named: Vec<&ObjectId> = s
+            .prose
+            .iter()
+            .filter_map(|b| match b {
+                Bit::Chip(_, c) => Some(&c.id),
+                Bit::Text(_) => None,
+            })
+            .collect();
+        let rest: Vec<Chip> = s
+            .elements
+            .iter()
+            .filter(|c| !named.contains(&&c.id))
+            .cloned()
+            .collect();
+        y += 4.0;
+        y += chip_row(&rest, Some(&s.id), pro, x, y, w, draw_it, &mut hits);
+    }
+    y += 40.0;
+    state.page_hits = hits;
+    y + 40.0
+}
+
+// ---------------------------------------------------------------------------
+// Publish
+
+pub fn publish_page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) -> f64 {
+    let mut hits = std::mem::take(&mut state.page_hits);
+    hits.clear();
+    if draw_it {
+        fill_rect(bounds, theme::WINDOW);
+    }
+    let (sx, sw) = sheet_frame(bounds);
+    // Output choices above the sheet.
+    let outs = [
+        ("Document", true),
+        ("Finance director brief", false),
+        ("Strategy poster", false),
+        ("Picture view", false),
+    ];
+    let ps = st(12.0, Weight::Regular, theme::INK2);
+    let total: f64 = outs
+        .iter()
+        .map(|(t, _)| draw::width_of(t, ps) + 26.0)
+        .sum::<f64>()
+        + 140.0;
+    let mut cx = (bounds.size.width - total) / 2.0;
+    let y0 = 18.0;
+    for (t, on) in outs {
+        let w = draw::width_of(t, ps) + 20.0;
+        if draw_it {
+            let r = rect(cx, y0, w, 24.0);
+            let path = rounded(r, 12.0);
+            ns(theme::WHITE).setFill();
+            path.fill();
+            ns(if on { theme::ACCENT } else { theme::HAIRLINE }).setStroke();
+            path.setLineWidth(1.0);
+            path.stroke();
+            draw::text(
+                t,
+                rect(cx + 10.0, y0 + 4.0, w - 20.0, 16.0),
+                Style {
+                    colour: if on { theme::ACCENT } else { theme::INK3 },
+                    ..ps
+                },
+            );
+        }
+        cx += w + 6.0;
+    }
+    let er = rect(cx + 8.0, y0, 128.0, 24.0);
+    button("Export Markdown…", er, true, draw_it);
+    hits.push((er, Hit::ExportMarkdown));
+    let top = y0 + 38.0;
+    sheet_top(sx, sw, top, height - top - 40.0, draw_it);
+    let x = sx + SHEET_PAD;
+    let w = sw - 2.0 * SHEET_PAD;
+    let mut y = top + 30.0;
+    let Some(doc) = state.doc.clone() else {
+        state.page_hits = hits;
+        return 200.0;
+    };
+    let h1 = st(24.0, Weight::Bold, theme::INK).wrapped();
+    let th = draw::measure(&doc.title, w, h1).height;
+    if draw_it {
+        draw::text(&doc.title, rect(x, y, w, th + 4.0), h1);
+    }
+    y += th + 14.0;
+    // Document control.
+    let ls = st(12.5, Weight::Regular, theme::INK2);
+    let vs = st(12.5, Weight::Regular, theme::INK).wrapped();
+    let lw = (w * 0.28).round();
+    for (k, v) in &doc.control {
+        let vh = draw::measure(v, w - lw - 16.0, vs).height.max(16.0);
+        if draw_it {
+            let r = rect(x, y, w, vh + 10.0);
+            ns(theme::HAIRLINE).setStroke();
+            objc2_app_kit::NSBezierPath::strokeRect(r);
+            hairline(p(x + lw, y), p(x + lw, y + vh + 10.0), theme::HAIRLINE);
+            draw::text(k, rect(x + 8.0, y + 5.0, lw - 12.0, 16.0), ls);
+            draw::text(v, rect(x + lw + 8.0, y + 5.0, w - lw - 16.0, vh + 2.0), vs);
+        }
+        y += vh + 10.0;
+    }
+    for b in &doc.blocks {
+        match b {
+            Block::Heading(h) => {
+                y += 22.0;
+                if draw_it {
+                    draw::text(h, rect(x, y, w, 22.0), st(17.0, Weight::Bold, theme::INK));
+                }
+                y += 28.0;
+            }
+            Block::Para(t) => {
+                let s = st(14.0, Weight::Regular, theme::INK).wrapped();
+                let h = draw::measure(t, w, s).height;
+                if draw_it {
+                    draw::text(t, rect(x, y, w, h + 4.0), s);
+                }
+                y += h + 10.0;
+            }
+            Block::Missing(t) => {
+                if draw_it {
+                    draw::text(t, rect(x, y, w, 18.0), st(14.0, Weight::Regular, WARN));
+                }
+                y += 24.0;
+            }
+            Block::Table { head, rows } => {
+                y += table(head, rows, x, y, w, draw_it) + 10.0;
+            }
+        }
+    }
+    if !doc.open.is_empty() {
+        y += 12.0;
+        let items: Vec<String> = doc
+            .open
+            .iter()
+            .take(10)
+            .cloned()
+            .chain((doc.open.len() > 10).then(|| format!("and {} more", doc.open.len() - 10)))
+            .collect();
+        let line = 19.0;
+        let h = 36.0 + items.len() as f64 * line;
+        if draw_it {
+            let r = rect(x, y, w, h);
+            ns(WARN_TINT).setFill();
+            rounded(r, 8.0).fill();
+            draw::text(
+                &format!("Still open ({}). Blank is not yes.", doc.open.len()),
+                rect(x + 14.0, y + 10.0, w - 28.0, 18.0),
+                st(13.0, Weight::Bold, theme::INK),
+            );
+            for (i, it) in items.iter().enumerate() {
+                let iy = y + 32.0 + i as f64 * line;
+                draw::text(
+                    "•",
+                    rect(x + 16.0, iy, 10.0, 16.0),
+                    st(13.0, Weight::Regular, theme::INK),
+                );
+                draw::text(
+                    it,
+                    rect(x + 30.0, iy, w - 44.0, 16.0),
+                    st(13.0, Weight::Regular, theme::INK),
+                );
+            }
+        }
+        y += h;
+    }
+    state.page_hits = hits;
+    y + 80.0
+}
+
+// ---------------------------------------------------------------------------
+// Partner
+
+/// Paint the design partner's cards. Returns the height used.
+pub fn partner(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
+    let w = bounds.size.width;
+    let mut hits = std::mem::take(&mut state.partner_hits);
+    hits.clear();
+    if draw_it {
+        fill_rect(bounds, PANEL);
+        hairline(
+            p(0.5, bounds.origin.y),
+            p(0.5, bounds.origin.y + bounds.size.height),
+            theme::HAIRLINE,
+        );
+    }
+    let x = 14.0;
+    let mut y = 12.0;
+    if draw_it {
+        draw::text(
+            "Design partner",
+            rect(x, y, w - 28.0, 18.0),
+            st(13.5, Weight::Bold, theme::INK),
+        );
+    }
+    y += 19.0;
+    let sub = if state.design.is_none() {
+        "Starts when you pick a scope".to_string()
+    } else {
+        let n = state.open_checks();
+        format!(
+            "{n} check{} open · rule-based until a model drafts with you",
+            if n == 1 { "" } else { "s" }
+        )
+    };
+    if draw_it {
+        draw::text(
+            &sub,
+            rect(x, y, w - 28.0, 16.0),
+            st(11.5, Weight::Regular, theme::INK2),
+        );
+    }
+    y += 22.0;
+    if draw_it {
+        hairline(p(0.0, y), p(w, y), theme::HAIRLINE);
+    }
+    y += 10.0;
+    let cx = 12.0;
+    let cw = w - 24.0;
+    let inner = cw - 24.0;
+    // The selected element first.
+    if let Some(c) = state.selected.clone() {
+        let lines = [
+            format!("{} · {}", c.type_label, c.status.as_str()),
+            match &c.owner {
+                Some(o) => format!("Owner: {o}"),
+                None => "No owner yet".into(),
+            },
+        ];
+        let doc_st = st(12.5, Weight::Regular, theme::INK2).wrapped();
+        let mut body = c.documentation.clone();
+        if let Some(e) = &c.evidence {
+            if !body.is_empty() {
+                body.push('\n');
+            }
+            body.push_str(&format!("Evidence: {e}"));
+        }
+        let bh = if body.is_empty() {
+            0.0
+        } else {
+            draw::measure(&body, inner, doc_st).height + 6.0
+        };
+        let mut acts: Vec<(String, Hit)> = vec![];
+        if c.status != Status::Confirmed {
+            acts.push((
+                "Confirm".into(),
+                Hit::SetStatus(c.id.clone(), Status::Confirmed),
+            ));
+        }
+        if c.status != Status::Proposed {
+            acts.push((
+                "Mark proposed".into(),
+                Hit::SetStatus(c.id.clone(), Status::Proposed),
+            ));
+        }
+        if c.status != Status::Placeholder {
+            acts.push((
+                "Placeholder".into(),
+                Hit::SetStatus(c.id.clone(), Status::Placeholder),
+            ));
+        }
+        acts.push(("Show in model".into(), Hit::ShowInModel(c.id.clone())));
+        let mut scratch = Hits::new();
+        let ah = buttons(&acts, 0.0, 0.0, inner, false, &mut scratch);
+        let ns_ = st(13.0, Weight::Semibold, theme::INK).wrapped();
+        let nh = draw::measure(&c.name, inner - 20.0, ns_).height;
+        let h = 10.0 + 16.0 + nh + 4.0 + 34.0 + bh + ah + 22.0;
+        let r = rect(cx, y, cw, h);
+        if draw_it {
+            let path = rounded(r, 8.0);
+            ns(PAPER).setFill();
+            path.fill();
+            ns(theme::tint(theme::ACCENT, 0.55)).setStroke();
+            path.setLineWidth(1.0);
+            path.stroke();
+            draw::text(
+                "Selected",
+                rect(cx + 12.0, y + 10.0, 100.0, 14.0),
+                st(11.0, Weight::Semibold, theme::ACCENT),
+            );
+            draw::text(
+                "×",
+                rect(cx + cw - 22.0, y + 6.0, 14.0, 16.0),
+                st(14.0, Weight::Regular, theme::INK3),
+            );
+            draw::text(
+                &c.name,
+                rect(cx + 12.0, y + 26.0, inner - 20.0, nh + 2.0),
+                ns_,
+            );
+            for (i, l) in lines.iter().enumerate() {
+                draw::text(
+                    l,
+                    rect(cx + 12.0, y + 30.0 + nh + i as f64 * 17.0, inner, 16.0),
+                    st(12.0, Weight::Regular, theme::INK2),
+                );
+            }
+            if !body.is_empty() {
+                draw::text(&body, rect(cx + 12.0, y + 66.0 + nh, inner, bh), doc_st);
+            }
+        }
+        hits.push((rect(cx + cw - 26.0, y + 4.0, 22.0, 22.0), Hit::Deselect));
+        buttons(
+            &acts,
+            cx + 12.0,
+            y + 70.0 + nh + bh,
+            cx + 12.0 + inner,
+            draw_it,
+            &mut hits,
+        );
+        y += h + 10.0;
+    }
+    let cards = state.cards.clone();
+    if cards.is_empty() && state.design.is_some() && draw_it {
+        draw::text(
+            "Nothing open. Every check passes.",
+            rect(cx, y + 4.0, cw, 16.0),
+            st(12.5, Weight::Regular, theme::INK2),
+        );
+        y += 24.0;
+    }
+    if state.design.is_none() && draw_it {
+        draw::text(
+            "Pick a scope and say what you are designing. I keep watch as you write: gaps, owners, the guard rule.",
+            rect(cx, y + 4.0, cw, 60.0),
+            st(12.5, Weight::Regular, theme::INK2).wrapped(),
+        );
+        y += 60.0;
+    }
+    for (ci, card) in cards.iter().enumerate() {
+        let title_st = st(13.0, Weight::Semibold, theme::INK).wrapped();
+        let body_st = st(12.5, Weight::Regular, theme::INK2).wrapped();
+        let th = draw::measure(&card.title, inner, title_st).height;
+        let bh = if card.body.is_empty() {
+            0.0
+        } else {
+            draw::measure(&card.body, inner, body_st).height + 4.0
+        };
+        let acts: Vec<(String, Hit)> = card
+            .actions
+            .iter()
+            .enumerate()
+            .map(|(ai, a)| (a.label.clone(), Hit::Action(ci, ai)))
+            .collect();
+        let mut scratch = Hits::new();
+        let ah = buttons(&acts, 0.0, 0.0, inner, false, &mut scratch);
+        let h = 10.0 + 18.0 + th + bh + if ah > 0.0 { ah + 10.0 } else { 0.0 } + 10.0;
+        if draw_it {
+            let r = rect(cx, y, cw, h);
+            let path = rounded(r, 8.0);
+            ns(PAPER).setFill();
+            path.fill();
+            ns(theme::HAIRLINE).setStroke();
+            path.setLineWidth(1.0);
+            path.stroke();
+            let kind_colour = match card.kind {
+                CardKind::Owner => theme::ACCENT,
+                _ => WARN,
+            };
+            draw::text(
+                card.kind.label(),
+                rect(cx + 12.0, y + 10.0, 100.0, 14.0),
+                st(11.0, Weight::Semibold, kind_colour),
+            );
+            if let Some(sec) = card.section.as_ref().and_then(|s| state.section(s)) {
+                let label = format!("§{} {}", sec.number.unwrap_or_default(), sec.title);
+                let ls = st(11.0, Weight::Regular, theme::INK3).aligned(NSTextAlignment::Right);
+                draw::text(&label, rect(cx + 100.0, y + 10.0, cw - 112.0, 14.0), ls);
+            }
+            draw::text(
+                &card.title,
+                rect(cx + 12.0, y + 28.0, inner, th + 2.0),
+                title_st,
+            );
+            if !card.body.is_empty() {
+                draw::text(
+                    &card.body,
+                    rect(cx + 12.0, y + 30.0 + th, inner, bh),
+                    body_st,
+                );
+            }
+        }
+        if let Some(sec) = &card.section {
+            hits.push((
+                rect(cx + 100.0, y + 6.0, cw - 108.0, 20.0),
+                Hit::Section(sec.clone()),
+            ));
+        }
+        buttons(
+            &acts,
+            cx + 12.0,
+            y + 30.0 + th + bh + 6.0,
+            cx + 12.0 + inner,
+            draw_it,
+            &mut hits,
+        );
+        y += h + 10.0;
+    }
+    state.partner_hits = hits;
+    y + 10.0
+}
+
+/// The fix behind a partner action.
+pub fn action_fix(state: &GuideState, card: usize, action: usize) -> Option<Fix> {
+    state
+        .cards
+        .get(card)?
+        .actions
+        .get(action)
+        .map(|a| a.fix.clone())
+}
+
+/// The label above the ask box.
+pub fn ask_label(state: &GuideState) -> String {
+    match state.current.as_ref().and_then(|c| state.section(c)) {
+        Some(s) => format!(
+            "Tell Motif what to add to §{} {}",
+            s.number.unwrap_or_default(),
+            s.title
+        ),
+        None => "Tell Motif what to change".into(),
+    }
+}
+
+pub fn ask_box(state: &GuideState, bounds: NSRect) {
+    fill_rect(bounds, PANEL);
+    hairline(p(0.0, 0.5), p(bounds.size.width, 0.5), theme::HAIRLINE);
+    hairline(p(0.5, 0.0), p(0.5, bounds.size.height), theme::HAIRLINE);
+    draw::text(
+        &ask_label(state),
+        rect(14.0, 10.0, bounds.size.width - 28.0, 16.0),
+        st(11.5, Weight::Medium, theme::INK2),
+    );
+    draw::text(
+        "Drafts typed elements onto that section for you to review, using the model in Settings.",
+        rect(14.0, 66.0, bounds.size.width - 28.0, 30.0),
+        st(10.5, Weight::Regular, theme::INK3).wrapped(),
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Gallery
+
+const CARD_H: f64 = 54.0;
+
+/// Paint the scope gallery. Returns the height used.
+pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
+    let mut hits = std::mem::take(&mut state.gallery_hits);
+    hits.clear();
+    let w = bounds.size.width;
+    if draw_it {
+        fill_rect(bounds, theme::WINDOW);
+    }
+    let x = 40.0;
+    let mut y = 28.0;
+    if draw_it {
+        draw::text(
+            "What are you designing?",
+            rect(x, y, w - 80.0, 30.0),
+            st(24.0, Weight::Bold, theme::INK),
+        );
+    }
+    y += 36.0;
+    let intro = "Pick a scope, say what it is for, and tick what is true. Motif works out the depth and the sections you owe. Scopes, methods and languages all come from packs, so this list grows.";
+    let is = st(13.0, Weight::Regular, theme::INK2).wrapped();
+    let left_w = ((w - 80.0) * 0.53).min(640.0);
+    let ih = draw::measure(intro, left_w, is).height;
+    if draw_it {
+        draw::text(intro, rect(x, y, left_w, ih + 2.0), is);
+    }
+    if state.design.is_some() {
+        let label = "Back to the design";
+        let r = rect(w - 40.0 - button_w(label), 30.0, button_w(label), 24.0);
+        button(label, r, false, draw_it);
+        hits.push((r, Hit::CloseGallery));
+    }
+    y += ih + 18.0;
+    let g = &state.gallery;
+    let col_gap = 10.0;
+    let card_w = (left_w - col_gap) / 2.0;
+    let mut gy = y;
+    for fam in &g.catalogue.families {
+        if draw_it {
+            let fs = st(12.5, Weight::Semibold, theme::INK);
+            draw::text(&fam.name, rect(x, gy, left_w, 16.0), fs);
+            if !fam.source.is_empty() {
+                let fw = draw::width_of(&fam.name, fs);
+                draw::text(
+                    &fam.source,
+                    rect(x + fw + 8.0, gy + 1.0, left_w - fw, 14.0),
+                    st(11.0, Weight::Regular, theme::INK3),
+                );
+            }
+        }
+        gy += 22.0;
+        for (i, card) in g.catalogue.family(&fam.id).enumerate() {
+            let (col, row) = (i % 2, i / 2);
+            let r = rect(
+                x + col as f64 * (card_w + col_gap),
+                gy + row as f64 * (CARD_H + 8.0),
+                card_w,
+                CARD_H,
+            );
+            if draw_it {
+                let path = rounded(r, 9.0);
+                ns(PAPER).setFill();
+                path.fill();
+                let picked = card.id == g.pick;
+                ns(if picked {
+                    theme::ACCENT
+                } else {
+                    theme::HAIRLINE
+                })
+                .setStroke();
+                path.setLineWidth(if picked { 2.0 } else { 1.0 });
+                path.stroke();
+                let works = g.packs.iter().any(|p| p.id == card.id);
+                let eyebrow = if works {
+                    format!("{} · ready", card.eyebrow)
+                } else {
+                    card.eyebrow.clone()
+                };
+                draw::text(
+                    &eyebrow,
+                    rect(r.origin.x + 12.0, r.origin.y + 9.0, card_w - 24.0, 14.0),
+                    st(
+                        11.0,
+                        Weight::Regular,
+                        if works { theme::ACCENT } else { theme::INK3 },
+                    ),
+                );
+                draw::text(
+                    &card.name,
+                    rect(r.origin.x + 12.0, r.origin.y + 26.0, card_w - 24.0, 18.0),
+                    st(13.5, Weight::Semibold, theme::INK),
+                );
+            }
+            hits.push((r, Hit::Pick(card.id.clone())));
+        }
+        let n = g.catalogue.family(&fam.id).count();
+        gy += n.div_ceil(2) as f64 * (CARD_H + 8.0) + 14.0;
+    }
+    // Detail column.
+    let dx = x + left_w + 28.0;
+    let dw = (w - dx - 40.0).max(280.0);
+    let mut dy = y;
+    let card = g.catalogue.card(&g.pick).cloned();
+    let pack = g.workable().cloned();
+    let ticked = g.ticked.clone();
+    let box_top = dy;
+    let pad = 16.0;
+    let iw = dw - 2.0 * pad;
+    let ix = dx + pad;
+    // Measure first, then paint the box behind.
+    let mut fields = None;
+    let body = |draw_it: bool, hits: &mut Hits, fields: &mut Option<(NSRect, NSRect)>| -> f64 {
+        let mut dy = box_top + pad;
+        let Some(card) = &card else { return 0.0 };
+        if draw_it {
+            draw::text(
+                &card.name,
+                rect(ix, dy, iw, 18.0),
+                st(14.0, Weight::Bold, theme::INK),
+            );
+        }
+        dy += 20.0;
+        if draw_it {
+            draw::text(
+                &format!("{} · {}", card.origin, card.eyebrow),
+                rect(ix, dy, iw, 16.0),
+                st(11.5, Weight::Regular, theme::INK3),
+            );
+        }
+        dy += 22.0;
+        let ss = st(13.0, Weight::Regular, theme::INK2).wrapped();
+        let sh = draw::measure(&card.summary, iw, ss).height;
+        if draw_it {
+            draw::text(&card.summary, rect(ix, dy, iw, sh + 2.0), ss);
+        }
+        dy += sh + 12.0;
+        let rows = [
+            ("Sections", card.sections.join(" · ")),
+            ("Uses", card.uses.join(" · ")),
+            ("Feeds", card.feeds.join(" · ")),
+        ];
+        let ls = st(12.5, Weight::Semibold, theme::INK2);
+        let vs = st(12.5, Weight::Regular, theme::INK).wrapped();
+        for (l, v) in rows {
+            let vh = draw::measure(&v, iw - 80.0, vs).height;
+            if draw_it {
+                draw::text(l, rect(ix, dy, 76.0, 16.0), ls);
+                draw::text(&v, rect(ix + 80.0, dy, iw - 80.0, vh + 2.0), vs);
+            }
+            dy += vh + 8.0;
+        }
+        // Packs, dashed if still to write.
+        if draw_it {
+            draw::text("Packs", rect(ix, dy + 2.0, 76.0, 16.0), ls);
+        }
+        let (mut px, mut py) = (ix + 80.0, dy);
+        let pks = st(11.5, Weight::Regular, theme::INK);
+        for pk in &card.packs {
+            let pw = draw::width_of(&pk.name, pks) + 14.0;
+            if px + pw > ix + iw {
+                px = ix + 80.0;
+                py += 24.0;
+            }
+            if draw_it {
+                let r = rect(px, py, pw, 20.0);
+                let path = rounded(r, 5.0);
+                ns(theme::HAIRLINE).setStroke();
+                if pk.to_write {
+                    let dash = [3.0, 2.0];
+                    unsafe { path.setLineDash_count_phase(dash.as_ptr(), 2, 0.0) };
+                }
+                path.setLineWidth(1.0);
+                path.stroke();
+                draw::text(
+                    &pk.name,
+                    rect(px + 7.0, py + 2.0, pw - 10.0, 16.0),
+                    Style {
+                        colour: if pk.to_write { theme::INK2 } else { theme::INK },
+                        ..pks
+                    },
+                );
+            }
+            px += pw + 5.0;
+        }
+        dy = py + 30.0;
+        if draw_it {
+            hairline(p(ix, dy), p(ix + iw, dy), theme::HAIRLINE);
+        }
+        dy += 14.0;
+        match &pack {
+            Some(pack) => {
+                // Name and brief: real text fields sit here.
+                if draw_it {
+                    draw::text("Name", rect(ix, dy, iw, 16.0), ls);
+                }
+                dy += 20.0;
+                let name_r = rect(ix, dy, iw, 26.0);
+                dy += 36.0;
+                if draw_it {
+                    draw::text("In a sentence or two", rect(ix, dy, iw, 16.0), ls);
+                }
+                dy += 20.0;
+                let brief_r = rect(ix, dy, iw, 58.0);
+                dy += 70.0;
+                *fields = Some((name_r, brief_r));
+                if draw_it {
+                    draw::text("Tick what is true", rect(ix, dy, iw, 16.0), ls);
+                }
+                dy += 22.0;
+                for t in &pack.triggers {
+                    let on = ticked.contains(&t.id);
+                    let r = rect(ix, dy, iw, 22.0);
+                    if draw_it {
+                        let b = rect(ix, dy + 3.0, 15.0, 15.0);
+                        let path = rounded(b, 4.0);
+                        ns(if on { theme::ACCENT } else { theme::WHITE }).setFill();
+                        path.fill();
+                        ns(if on { theme::ACCENT } else { theme::INK3 }).setStroke();
+                        path.setLineWidth(1.0);
+                        path.stroke();
+                        if on {
+                            draw::text(
+                                "✓",
+                                rect(ix + 2.0, dy + 2.0, 12.0, 14.0),
+                                st(11.0, Weight::Bold, theme::WHITE),
+                            );
+                        }
+                        draw::text(
+                            &t.text,
+                            rect(ix + 24.0, dy + 3.0, iw - 70.0, 16.0),
+                            st(13.0, Weight::Regular, theme::INK),
+                        );
+                        draw::text(
+                            &format!("D{}", t.depth),
+                            rect(ix + iw - 30.0, dy + 4.0, 30.0, 14.0),
+                            st(11.0, Weight::Regular, theme::INK3).aligned(NSTextAlignment::Right),
+                        );
+                    }
+                    hits.push((r, Hit::Tick(t.id.clone())));
+                    dy += 24.0;
+                }
+                dy += 8.0;
+                if draw_it {
+                    hairline(p(ix, dy), p(ix + iw, dy), theme::HAIRLINE);
+                }
+                dy += 12.0;
+                let depth = pack.depth_for(ticked.iter().map(String::as_str));
+                let owed = pack
+                    .plan(depth, &ticked)
+                    .iter()
+                    .filter(|s| s.owed())
+                    .count();
+                let dname = pack
+                    .depth(depth)
+                    .map(|d| d.name.clone())
+                    .unwrap_or_default();
+                let effort = pack
+                    .depth(depth)
+                    .map(|d| d.effort.clone())
+                    .unwrap_or_default();
+                if draw_it {
+                    draw::text(
+                        &dname,
+                        rect(ix, dy, iw - 150.0, 20.0),
+                        st(15.0, Weight::Bold, theme::INK),
+                    );
+                    draw::text(
+                        &format!("{effort} · {owed} sections owed"),
+                        rect(ix, dy + 21.0, iw - 150.0, 16.0),
+                        st(12.0, Weight::Regular, theme::INK2),
+                    );
+                }
+                let br = rect(ix + iw - 140.0, dy + 4.0, 140.0, 28.0);
+                button("Build the design", br, true, draw_it);
+                hits.push((br, Hit::Build));
+                dy += 48.0;
+                let sr = rect(ix, dy, button_w("Open the sample"), 24.0);
+                button("Open the sample", sr, false, draw_it);
+                hits.push((sr, Hit::Sample));
+                if draw_it {
+                    draw::text(
+                        "ArchiSurance online claims, part way through",
+                        rect(
+                            sr.origin.x + sr.size.width + 10.0,
+                            dy + 5.0,
+                            iw - sr.size.width - 10.0,
+                            16.0,
+                        ),
+                        st(11.5, Weight::Regular, theme::INK3),
+                    );
+                }
+                dy += 36.0;
+            }
+            None => {
+                if draw_it {
+                    draw::text(
+                        "Not built yet",
+                        rect(ix, dy, iw, 18.0),
+                        st(14.0, Weight::Bold, theme::INK),
+                    );
+                    draw::text(
+                        &format!(
+                            "Comes in {} of the build order. The High-Level Design works today.",
+                            motif_guide::pack::wave_name(card.wave)
+                        ),
+                        rect(ix, dy + 20.0, iw, 32.0),
+                        st(12.0, Weight::Regular, theme::INK2).wrapped(),
+                    );
+                }
+                dy += 56.0;
+            }
+        }
+        dy - box_top + 4.0
+    };
+    let bh = body(false, &mut Hits::new(), &mut fields);
+    if draw_it && card.is_some() {
+        let r = rect(dx, box_top, dw, bh);
+        let path = rounded(r, 10.0);
+        ns(PAPER).setFill();
+        path.fill();
+        ns(theme::HAIRLINE).setStroke();
+        path.setLineWidth(1.0);
+        path.stroke();
+    }
+    let mut f2 = None;
+    body(draw_it, &mut hits, &mut f2);
+    dy += bh;
+    state.gallery.fields = fields;
+    state.gallery_hits = hits;
+    gy.max(dy) + 30.0
+}

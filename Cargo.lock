@@ -759,6 +759,7 @@ dependencies = [
  "motif-edit",
  "motif-explore",
  "motif-format",
+ "motif-guide",
  "motif-ingest",
  "motif-meta",
  "motif-model",
