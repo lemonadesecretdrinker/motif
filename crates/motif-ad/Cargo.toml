@@ -1,0 +1,10 @@
+[package]
+name = "motif-ad"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+motif-model.workspace = true
+motif-core.workspace = true
+indexmap.workspace = true
