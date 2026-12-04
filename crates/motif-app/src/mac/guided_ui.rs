@@ -673,6 +673,15 @@ impl Delegate {
                 let fix = guided::action_fix(&self.ivars().guide.borrow(), card, action);
                 match fix {
                     Some(Fix::GoTo(id)) => self.go_to_section(&id),
+                    Some(Fix::AddScope(id)) => {
+                        self.guide_hit(Hit::AddScope, 1);
+                        let mut s = self.ivars().guide.borrow_mut();
+                        if s.gallery.packs.iter().any(|p| p.id == id) {
+                            s.gallery.pick = id;
+                        }
+                        drop(s);
+                        self.fit_guide();
+                    }
                     Some(fix) => {
                         let commands = {
                             let doc = self.ivars().doc.borrow();
@@ -806,6 +815,29 @@ impl Delegate {
             }
             Hit::RaciCell(role, activity) => self.cycle_raci(&role, &activity),
             Hit::GoalField(id, key) => self.edit_goal_field(&id, &key),
+            Hit::Level(id, target, level) => {
+                let commands = {
+                    let doc = self.ivars().doc.borrow();
+                    let Some(doc) = doc.as_ref() else { return };
+                    let key = if target {
+                        design::LEVEL_TARGET
+                    } else {
+                        design::LEVEL
+                    };
+                    match doc.model().get(&actor(), &id) {
+                        Ok(c) => {
+                            // Clicking the level it has already clears it.
+                            let now =
+                                design::prop(&c.properties, key).and_then(|v| v.parse::<u8>().ok());
+                            let level = if now == Some(level) { 0 } else { level };
+                            vec![surface::set_level(c, key, level)]
+                        }
+                        Err(_) => vec![],
+                    }
+                };
+                self.apply_edit(commands, None);
+            }
+            Hit::Relate(id) => self.relate_menu(&id),
             Hit::DiagramStyle(archimate) => {
                 self.ivars().guide.borrow_mut().archimate = Some(archimate);
                 self.fit_guide();
@@ -830,11 +862,22 @@ impl Delegate {
                 guided::Work::Moscow(cols) => cols
                     .iter()
                     .position(|col| col.iter().any(|r| &r.id == id))
-                    .map(|c| (sec.id.clone(), c, None)),
+                    .map(|c| (sec.id.clone(), c, Lanes::Moscow)),
                 guided::Work::Board(spec, cols) => cols
                     .iter()
                     .position(|col| col.iter().any(|k| &k.id == id))
-                    .map(|c| (sec.id.clone(), c, Some(*spec))),
+                    .map(|c| (sec.id.clone(), c, Lanes::Board(*spec))),
+                guided::Work::Plateaus(road) => road
+                    .work
+                    .iter()
+                    .position(|col| col.iter().any(|k| &k.id == id))
+                    .map(|c| {
+                        (
+                            sec.id.clone(),
+                            c,
+                            Lanes::Plateaus(road.plateaus.iter().map(|p| p.id.clone()).collect()),
+                        )
+                    }),
                 _ => None,
             }) else {
                 return;
@@ -860,9 +903,24 @@ impl Delegate {
         let commands = {
             let doc = self.ivars().doc.borrow();
             let Some(doc) = doc.as_ref() else { return };
-            match (doc.model().get(&actor(), id), board) {
-                (Ok(c), Some(spec)) => vec![surface::set_column(c, &spec, target)],
-                (Ok(c), None) => vec![surface::set_priority(c, target)],
+            let a = actor();
+            let model = doc.model();
+            match (model.get(&a, id), board) {
+                (Ok(c), Lanes::Board(spec)) => vec![surface::set_column(c, &spec, target)],
+                (Ok(c), Lanes::Moscow) => vec![surface::set_priority(c, target)],
+                // Work lands in a plateau by realising it.
+                (Ok(_), Lanes::Plateaus(plateaus)) => {
+                    let section = self.ivars().guide.borrow().sections.iter().find_map(|sec| {
+                        matches!(&sec.work, guided::Work::Plateaus(r) if r.work.iter().flatten().any(|k| &k.id == id))
+                            .then(|| sec.id.clone())
+                    });
+                    match section.and_then(|sec| design::section_view(model, &a, &sec)) {
+                        Some(view) => {
+                            surface::set_plateau(model, &a, view, id, plateaus.get(target))
+                        }
+                        None => vec![],
+                    }
+                }
                 (Err(_), _) => vec![],
             }
         };
@@ -1094,7 +1152,11 @@ impl Delegate {
                 .borrow()
                 .as_ref()
                 .and_then(|d| Design::read(d.model()))
-                .and_then(|d| motif_guide::scope_pack(&d.scope));
+                .map(|d| d.scopes())
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|id| motif_guide::scope_pack(id))
+                .find(|p| p.section(section).is_some());
             pack.and_then(|p| p.section(section).map(|s| s.types.clone()))
                 .unwrap_or_default()
         };
@@ -1132,6 +1194,130 @@ impl Delegate {
                 menu.popUpMenuPositioningItem_atLocation_inView(None, at, Some(&content));
             }
         }
+    }
+
+    /// Relate an element to any other in the design, whatever its scope:
+    /// a menu of scopes, their elements, and the relationships the
+    /// metamodel allows between the two, both ways.
+    fn relate_menu(&self, id: &ObjectId) {
+        let mtm = self.mtm();
+        let menu = NSMenu::new(mtm);
+        let mut choices: Vec<(ObjectId, ObjectId, motif_meta::TypeRef)> = vec![];
+        {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let model = doc.model();
+            let a = actor();
+            let Ok(me) = model.get(&a, id) else { return };
+            let Some(d) = Design::read(model) else { return };
+            for scope in d.scopes() {
+                let Some(pack) = motif_guide::scope_pack(&scope) else {
+                    continue;
+                };
+                let secs = design::sections(model, &a, &pack, &d);
+                let others: Vec<&motif_model::Concept> = design::design_elements(&secs)
+                    .into_iter()
+                    .filter(|c| c.id != *id)
+                    .collect();
+                if others.is_empty() {
+                    continue;
+                }
+                let sub = NSMenu::new(mtm);
+                for o in others {
+                    let links = design::allowed_links(model.registry(), me, o);
+                    if links.is_empty() {
+                        continue;
+                    }
+                    let inner = NSMenu::new(mtm);
+                    for (ty, forward) in links {
+                        let verb = design::relation_verb(ty.local_name(), forward);
+                        let label = format!("{} {verb} {}", me.name, o.name);
+                        let item = unsafe {
+                            NSMenuItem::initWithTitle_action_keyEquivalent(
+                                NSMenuItem::alloc(mtm),
+                                &NSString::from_str(&label),
+                                Some(sel!(guideRelate:)),
+                                ns_string!(""),
+                            )
+                        };
+                        unsafe { item.setTarget(Some(self)) };
+                        item.setTag(choices.len() as isize);
+                        inner.addItem(&item);
+                        let (s, t) = if forward {
+                            (id.clone(), o.id.clone())
+                        } else {
+                            (o.id.clone(), id.clone())
+                        };
+                        choices.push((s, t, ty));
+                    }
+                    let entry = NSMenuItem::new(mtm);
+                    entry.setTitle(&NSString::from_str(&format!(
+                        "{}  ({})",
+                        o.name,
+                        design::type_label(o.ty.local_name())
+                    )));
+                    entry.setSubmenu(Some(&inner));
+                    sub.addItem(&entry);
+                }
+                let entry = NSMenuItem::new(mtm);
+                entry.setTitle(&NSString::from_str(&pack.name));
+                entry.setSubmenu(Some(&sub));
+                menu.addItem(&entry);
+            }
+        }
+        if choices.is_empty() {
+            return;
+        }
+        *self.ivars().relate_choices.borrow_mut() = choices;
+        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+            let at = ui.window.mouseLocationOutsideOfEventStream();
+            if let Some(content) = ui.window.contentView() {
+                menu.popUpMenuPositioningItem_atLocation_inView(None, at, Some(&content));
+            }
+        }
+    }
+
+    /// Make the chosen relationship, drawn on every section view that
+    /// shows both ends.
+    pub(super) fn guide_relate(&self, index: isize) {
+        let Some((s, t, ty)) = self
+            .ivars()
+            .relate_choices
+            .borrow()
+            .get(index as usize)
+            .cloned()
+        else {
+            return;
+        };
+        let commands = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let model = doc.model();
+            let a = actor();
+            let shape = |v: &motif_model::view::View, c: &ObjectId| {
+                v.objects()
+                    .into_iter()
+                    .find(|o| o.concept.as_ref() == Some(c))
+                    .map(|o| o.id.clone())
+            };
+            // A view that shows both: draw it there; else the model alone.
+            let both = model.visible_views(&a).find_map(|v| {
+                design::prop(&v.properties, design::SECTION)?;
+                Some((v.id.clone(), shape(v, &s)?, shape(v, &t)?))
+            });
+            match both {
+                Some((view, ss, ts)) => {
+                    match motif_edit::view::connect(model, &a, &view, &ss, &ts, &ty) {
+                        Ok(done) => done.commands,
+                        Err(_) => vec![],
+                    }
+                }
+                None => vec![motif_model::Command::Create(Box::new(
+                    motif_model::Concept::relationship(ty, s, t),
+                ))],
+            }
+        };
+        self.apply_edit(commands, None);
     }
 
     /// Add an element of the chosen type to a section, asking its name.
@@ -1349,4 +1535,12 @@ impl Delegate {
         }
         self.refresh_guide();
     }
+}
+
+/// The lanes a dragged card moves between.
+enum Lanes {
+    Moscow,
+    Board(surface::Board),
+    /// The plateaus, in lane order.
+    Plateaus(Vec<ObjectId>),
 }

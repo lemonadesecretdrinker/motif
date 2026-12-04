@@ -5,10 +5,10 @@
 
 use super::canvas::{self, CanvasState, Decor};
 use super::draw::{self, fill_rect, hairline, p, rect, rounded, Style, Weight};
-use super::guided::{Hit, Hits, WARN, WARN_TINT};
+use super::guided::{chip, CanvasRow, Chip, Hit, Hits, WARN, WARN_TINT};
 use super::theme::{self, ns};
 use motif_guide::design::Status;
-use motif_guide::surface::{Board, BoardCard, GoalCard, Raci, Req, GOAL_FIELDS};
+use motif_guide::surface::{Board, BoardCard, CapRow, GoalCard, Plateaus, Raci, Req, GOAL_FIELDS};
 use motif_model::ObjectId;
 use motif_render::{Colour, Item, Point, Rect, Scene};
 use objc2_app_kit::{
@@ -242,15 +242,59 @@ pub fn board(
     draw_it: bool,
     hits: &mut Hits,
 ) -> f64 {
-    let placed = spec.columns.len();
+    let titles: Vec<String> = spec.columns.iter().map(|c| c.to_string()).collect();
+    let plain: Vec<String> = spec.plain.iter().map(|c| c.to_string()).collect();
+    let hint = format!(
+        "Drag a card to another column to change its {}.",
+        spec.title.to_lowercase()
+    );
+    lanes(
+        section,
+        &titles,
+        (!pro).then_some(plain.as_slice()),
+        &|c| board_ink(spec, c),
+        &hint,
+        cols,
+        selected,
+        drag,
+        x,
+        y,
+        w,
+        draw_it,
+        hits,
+    )
+}
+
+/// Cards in lanes, a lane per column and one more for cards not placed
+/// when there are any. Returns the height used.
+#[allow(clippy::too_many_arguments)]
+fn lanes(
+    section: &str,
+    titles: &[String],
+    plain: Option<&[String]>,
+    ink_of: &dyn Fn(usize) -> Colour,
+    hint: &str,
+    cols: &[Vec<BoardCard>],
+    selected: Option<&ObjectId>,
+    drag: Option<&(ObjectId, NSPoint)>,
+    x: f64,
+    y: f64,
+    w: f64,
+    draw_it: bool,
+    hits: &mut Hits,
+) -> f64 {
+    let placed = titles.len();
     let n = if cols.get(placed).is_some_and(|c| !c.is_empty()) {
         placed + 1
     } else {
         placed
     };
+    if n == 0 {
+        return 0.0;
+    }
     let gap = 10.0;
     let cw = (w - gap * (n as f64 - 1.0)) / n as f64;
-    let head_h = if pro { 24.0 } else { 40.0 };
+    let head_h = if plain.is_none() { 24.0 } else { 40.0 };
     let name_st = st(12.0, Weight::Medium, theme::INK).wrapped();
     let card_h =
         |c: &BoardCard| -> f64 { draw::measure(&c.name, cw - 28.0, name_st).height + 14.0 };
@@ -270,7 +314,7 @@ pub fn board(
     for (c, cards) in cols.iter().enumerate().take(n) {
         let cx = x + c as f64 * (cw + gap);
         let lane = rect(cx, y, cw, total);
-        let ink = board_ink(spec, c);
+        let ink = ink_of(c);
         if c < placed {
             hits.push((lane, Hit::MoscowColumn(section.to_string(), c)));
         }
@@ -282,16 +326,19 @@ pub fn board(
             };
             ns(fill).setFill();
             rounded(lane, 8.0).fill();
-            let title = spec.columns.get(c).copied().unwrap_or("Not placed");
+            let title = titles.get(c).map(String::as_str).unwrap_or("Not placed");
             draw::text(
                 &format!("{}  ·  {}", title.to_uppercase(), cards.len()),
                 rect(cx + 10.0, y + 7.0, cw - 20.0, 14.0),
                 st(10.5, Weight::Bold, ink),
             );
-            if !pro {
-                let plain = spec.plain.get(c).copied().unwrap_or("Drag into a column");
+            if let Some(plain) = plain {
+                let words = plain
+                    .get(c)
+                    .map(String::as_str)
+                    .unwrap_or("Drag into a column");
                 draw::text(
-                    plain,
+                    words,
                     rect(cx + 10.0, y + 22.0, cw - 20.0, 14.0),
                     st(11.0, Weight::Regular, theme::INK3),
                 );
@@ -327,12 +374,8 @@ pub fn board(
         }
     }
     if draw_it {
-        let hint = format!(
-            "Drag a card to another column to change its {}.",
-            spec.title.to_lowercase()
-        );
         draw::text(
-            &hint,
+            hint,
             rect(x, y + total + 6.0, w, 16.0),
             st(11.5, Weight::Regular, theme::INK3),
         );
@@ -785,4 +828,493 @@ fn simple(d: &Diagram, pro: bool, selected: Option<&ObjectId>, k: f64, ox: f64, 
             st(10.5, Weight::Regular, theme::INK2).aligned(NSTextAlignment::Center),
         );
     }
+}
+
+// ---------------------------------------------------------------------------
+// Value streams
+
+/// Stages as chevrons across, the capabilities each needs stacked below.
+#[allow(clippy::too_many_arguments)]
+pub fn streams(
+    stages: &[(Chip, Vec<Chip>)],
+    loose: &[Chip],
+    pro: bool,
+    selected: Option<&ObjectId>,
+    x: f64,
+    y: f64,
+    w: f64,
+    draw_it: bool,
+    hits: &mut Hits,
+) -> f64 {
+    let n = stages.len();
+    let mut h = 0.0;
+    if n > 0 {
+        let gap = 6.0;
+        let cw = (w - gap * (n as f64 - 1.0)) / n as f64;
+        let tip = 12.0;
+        let name_st = st(12.5, Weight::Semibold, theme::INK).wrapped();
+        let head = stages
+            .iter()
+            .map(|(s, _)| draw::measure(&s.name, cw - tip * 2.0 - 12.0, name_st).height)
+            .fold(16.0, f64::max)
+            + 18.0;
+        let cap_st = st(12.0, Weight::Medium, theme::INK).wrapped();
+        let mut tallest: f64 = 0.0;
+        for (i, (stage, caps)) in stages.iter().enumerate() {
+            let cx = x + i as f64 * (cw + gap);
+            let r = rect(cx, y, cw, head);
+            hits.push((r, Hit::Chip(stage.id.clone())));
+            if draw_it {
+                let path = NSBezierPath::bezierPath();
+                let notch = if i == 0 { 0.0 } else { tip };
+                path.moveToPoint(p(cx, y));
+                path.lineToPoint(p(cx + cw - tip, y));
+                path.lineToPoint(p(cx + cw, y + head / 2.0));
+                path.lineToPoint(p(cx + cw - tip, y + head));
+                path.lineToPoint(p(cx, y + head));
+                path.lineToPoint(p(cx + notch, y + head / 2.0));
+                path.closePath();
+                let sw = stage.layer.swatch();
+                ns(sw.fill).setFill();
+                path.fill();
+                let on = selected == Some(&stage.id);
+                ns(if on { theme::ACCENT } else { sw.border }).setStroke();
+                path.setLineWidth(if on { 2.0 } else { 1.0 });
+                path.stroke();
+                draw::text(
+                    &stage.name,
+                    rect(
+                        cx + notch + 8.0,
+                        y + 9.0,
+                        cw - tip * 2.0 - 12.0,
+                        head - 12.0,
+                    ),
+                    name_st,
+                );
+            }
+            let mut cy = y + head + 8.0;
+            for c in caps {
+                let ch = draw::measure(&c.name, cw - 16.0, cap_st).height + 12.0;
+                let r = rect(cx, cy, cw - tip * 0.5, ch);
+                hits.push((r, Hit::Chip(c.id.clone())));
+                if draw_it {
+                    let sw = c.layer.swatch();
+                    let path = rounded(r, 5.0);
+                    ns(sw.fill).setFill();
+                    path.fill();
+                    let on = selected == Some(&c.id);
+                    ns(if on { theme::ACCENT } else { sw.border }).setStroke();
+                    path.setLineWidth(if on { 2.0 } else { 1.0 });
+                    if c.status == Status::Proposed {
+                        let dash = [4.0, 3.0];
+                        unsafe { path.setLineDash_count_phase(dash.as_ptr(), 2, 0.0) };
+                    }
+                    path.stroke();
+                    draw::text(
+                        &c.name,
+                        rect(cx + 7.0, cy + 5.0, cw - 16.0, ch - 6.0),
+                        cap_st,
+                    );
+                }
+                cy += ch + 5.0;
+            }
+            if caps.is_empty() && draw_it {
+                draw::text(
+                    if pro {
+                        "No capability serves it"
+                    } else {
+                        "Nothing needed yet"
+                    },
+                    rect(cx + 4.0, cy, cw - 8.0, 16.0),
+                    st(11.5, Weight::Regular, WARN),
+                );
+                cy += 20.0;
+            }
+            tallest = tallest.max(cy - y);
+        }
+        h = tallest + 4.0;
+    }
+    if !loose.is_empty() {
+        let label = if pro {
+            "Capabilities serving no stage"
+        } else {
+            "Abilities no stage needs yet"
+        };
+        if draw_it {
+            draw::text(
+                label,
+                rect(x, y + h + 4.0, w, 15.0),
+                st(11.5, Weight::Semibold, theme::INK2),
+            );
+        }
+        h += 22.0;
+        h += chip_rows(loose, pro, selected, x, y + h, w, draw_it, hits);
+    }
+    if draw_it {
+        draw::text(
+            if pro {
+                "Relate a capability to a stage with Relate to… to show it under the stage."
+            } else {
+                "Select an ability, then Relate to… a stage to put it under that stage."
+            },
+            rect(x, y + h + 6.0, w, 16.0),
+            st(11.5, Weight::Regular, theme::INK3),
+        );
+    }
+    h + 26.0
+}
+
+/// Chips wrapping in rows. Returns the height used.
+#[allow(clippy::too_many_arguments)]
+fn chip_rows(
+    chips: &[Chip],
+    pro: bool,
+    selected: Option<&ObjectId>,
+    x: f64,
+    y: f64,
+    w: f64,
+    draw_it: bool,
+    hits: &mut Hits,
+) -> f64 {
+    if chips.is_empty() {
+        return 0.0;
+    }
+    let size = 12.5;
+    let lh = st(size, Weight::Medium, theme::INK).line_height() + 2.0;
+    let (mut cx, mut cy) = (x, y);
+    for c in chips {
+        let cw = chip(&c.name, c, pro, p(0.0, 0.0), size, false);
+        if cx > x && cx + cw > x + w {
+            cx = x;
+            cy += lh + 5.0;
+        }
+        chip(&c.name, c, pro, p(cx, cy), size, draw_it);
+        if draw_it && selected == Some(&c.id) {
+            let ring = rounded(rect(cx - 2.0, cy - 2.0, cw + 4.0, lh + 4.0), 6.0);
+            ns(theme::ACCENT).setStroke();
+            ring.setLineWidth(1.5);
+            ring.stroke();
+        }
+        hits.push((rect(cx, cy, cw, lh), Hit::Chip(c.id.clone())));
+        cx += cw + 5.0;
+    }
+    cy - y + lh
+}
+
+// ---------------------------------------------------------------------------
+// Capability heat map
+
+const HEAT: [Colour; 5] = [
+    Colour(0xE5, 0x48, 0x4D),
+    Colour(0xF7, 0x6B, 0x15),
+    Colour(0xF5, 0xB7, 0x2D),
+    Colour(0x8B, 0xC3, 0x4A),
+    Colour(0x30, 0xA4, 0x6C),
+];
+
+/// Capabilities down, five steps today and target across, and the gap.
+#[allow(clippy::too_many_arguments)]
+pub fn heatmap(
+    rows: &[CapRow],
+    pro: bool,
+    selected: Option<&ObjectId>,
+    x: f64,
+    y: f64,
+    w: f64,
+    draw_it: bool,
+    hits: &mut Hits,
+) -> f64 {
+    let step = 16.0;
+    let scale = step * 5.0 + 4.0 * 3.0;
+    let name_w = (w * 0.3).max(150.0);
+    let today_x = x + name_w + 8.0;
+    let target_x = today_x + scale + 22.0;
+    let gap_x = target_x + scale + 22.0;
+    let gap_w = x + w - gap_x;
+    let head = st(11.0, Weight::Semibold, theme::INK2);
+    if draw_it {
+        draw::text(
+            if pro { "Capability" } else { "Ability" },
+            rect(x, y, name_w, 14.0),
+            head,
+        );
+        draw::text("Today", rect(today_x, y, scale, 14.0), head);
+        draw::text(
+            if pro { "Target" } else { "Must be" },
+            rect(target_x, y, scale, 14.0),
+            head,
+        );
+        draw::text(
+            if pro {
+                "Gap and what closes it"
+            } else {
+                "Gap, and the work that closes it"
+            },
+            rect(gap_x, y, gap_w, 14.0),
+            head,
+        );
+    }
+    let mut cy = y + 22.0;
+    let name_st = st(12.5, Weight::Medium, theme::INK).wrapped();
+    let gap_st = st(11.5, Weight::Regular, theme::INK2).wrapped();
+    for r in rows {
+        let gap_text = match r.gap() {
+            0 if r.today.is_some() && r.target.is_some() => "No gap".to_string(),
+            0 => "Score it to see the gap".to_string(),
+            n if !r.closed_by.is_empty() => format!("+{n}  ·  {}", r.closed_by.join(", ")),
+            n => match &r.accepted {
+                Some(why) => format!("+{n}  ·  accepted: {why}"),
+                None => format!("+{n}  ·  nothing closes it yet"),
+            },
+        };
+        let rh = draw::measure(&r.name, name_w - 4.0, name_st)
+            .height
+            .max(draw::measure(&gap_text, gap_w, gap_st).height)
+            .max(step)
+            + 12.0;
+        if draw_it {
+            hairline(p(x, cy - 4.0), p(x + w, cy - 4.0), theme::HAIRLINE);
+            if selected == Some(&r.id) {
+                ns(theme::tint(theme::ACCENT, 0.92)).setFill();
+                rounded(rect(x - 4.0, cy - 3.0, w + 8.0, rh - 2.0), 4.0).fill();
+            }
+            draw::text(&r.name, rect(x, cy + 1.0, name_w - 4.0, rh), name_st);
+        }
+        hits.push((rect(x, cy - 3.0, name_w, rh - 2.0), Hit::Chip(r.id.clone())));
+        for (target, sx, level) in [(false, today_x, r.today), (true, target_x, r.target)] {
+            for i in 0..5u8 {
+                let bx = sx + i as f64 * (step + 3.0);
+                let b = rect(bx, cy + 1.0, step, step);
+                let lit = level.is_some_and(|l| i < l);
+                hits.push((b, Hit::Level(r.id.clone(), target, i + 1)));
+                if draw_it {
+                    let path = rounded(b, 3.0);
+                    if lit {
+                        let c = HEAT[level.unwrap_or(1) as usize - 1];
+                        ns(if target { theme::tint(c, 0.35) } else { c }).setFill();
+                        path.fill();
+                    } else {
+                        ns(Colour(0xEE, 0xEE, 0xF1)).setFill();
+                        path.fill();
+                    }
+                    if target && lit {
+                        ns(HEAT[level.unwrap_or(1) as usize - 1]).setStroke();
+                        path.setLineWidth(1.0);
+                        path.stroke();
+                    }
+                }
+            }
+        }
+        if draw_it {
+            let ink = if r.open() {
+                WARN
+            } else if r.gap() > 0 {
+                theme::INK
+            } else {
+                theme::INK3
+            };
+            draw::text(
+                &gap_text,
+                rect(gap_x, cy + 1.0, gap_w, rh),
+                Style {
+                    colour: ink,
+                    ..gap_st
+                },
+            );
+        }
+        cy += rh;
+    }
+    if draw_it {
+        hairline(p(x, cy - 4.0), p(x + w, cy - 4.0), theme::HAIRLINE);
+        draw::text(
+            "Click a square to set the level. Pale squares are the target.",
+            rect(x, cy + 4.0, w, 16.0),
+            st(11.5, Weight::Regular, theme::INK3),
+        );
+    }
+    cy - y + 26.0
+}
+
+// ---------------------------------------------------------------------------
+// Operating model canvas
+
+/// Each part of how we work: today and target, as chips.
+#[allow(clippy::too_many_arguments)]
+pub fn canvas(
+    rows: &[CanvasRow],
+    pro: bool,
+    selected: Option<&ObjectId>,
+    x: f64,
+    y: f64,
+    w: f64,
+    draw_it: bool,
+    hits: &mut Hits,
+) -> f64 {
+    let part_w = (w * 0.22).max(130.0);
+    let today_w = (w - part_w) * 0.36;
+    let tx = x + part_w + 10.0;
+    let gx = tx + today_w + 10.0;
+    let target_w = x + w - gx;
+    let head = st(11.0, Weight::Semibold, theme::INK2);
+    if draw_it {
+        draw::text(
+            if pro {
+                "Dimension"
+            } else {
+                "Part of how we work"
+            },
+            rect(x, y, part_w, 14.0),
+            head,
+        );
+        draw::text("Today", rect(tx, y, today_w, 14.0), head);
+        draw::text("Target", rect(gx, y, target_w, 14.0), head);
+    }
+    let mut cy = y + 24.0;
+    let name_st = st(12.5, Weight::Semibold, theme::INK).wrapped();
+    let plain_st = st(11.0, Weight::Regular, theme::INK3).wrapped();
+    let note_st = st(12.0, Weight::Regular, theme::INK2).wrapped();
+    for r in rows {
+        let mut scratch = Hits::new();
+        let nh = draw::measure(r.name, part_w - 4.0, name_st).height
+            + if pro {
+                0.0
+            } else {
+                draw::measure(r.plain, part_w - 4.0, plain_st).height + 2.0
+            };
+        let note_h = r
+            .note
+            .as_ref()
+            .map(|n| draw::measure(n, today_w, note_st).height + 4.0)
+            .unwrap_or(0.0);
+        let th = note_h + chip_rows(&r.today, pro, None, 0.0, 0.0, today_w, false, &mut scratch);
+        let gh = chip_rows(
+            &r.target,
+            pro,
+            None,
+            0.0,
+            0.0,
+            target_w,
+            false,
+            &mut scratch,
+        );
+        let empty_h = 16.0;
+        let rh = nh.max(th.max(empty_h)).max(gh.max(empty_h)) + 16.0;
+        if draw_it {
+            hairline(p(x, cy - 6.0), p(x + w, cy - 6.0), theme::HAIRLINE);
+            draw::text(r.name, rect(x, cy, part_w - 4.0, nh + 2.0), name_st);
+            if !pro {
+                let ph = draw::measure(r.name, part_w - 4.0, name_st).height;
+                draw::text(r.plain, rect(x, cy + ph + 2.0, part_w - 4.0, nh), plain_st);
+            }
+            if let Some(n) = &r.note {
+                draw::text(n, rect(tx, cy, today_w, note_h), note_st);
+            }
+            if r.today.is_empty() && r.note.is_none() {
+                draw::text(
+                    "Not described",
+                    rect(tx, cy, today_w, 16.0),
+                    st(12.0, Weight::Regular, theme::INK3),
+                );
+            }
+            if r.target.is_empty() {
+                draw::text(
+                    "Not designed yet",
+                    rect(gx, cy, target_w, 16.0),
+                    st(12.0, Weight::Medium, WARN),
+                );
+            }
+        }
+        chip_rows(
+            &r.today,
+            pro,
+            selected,
+            tx,
+            cy + note_h,
+            today_w,
+            draw_it,
+            hits,
+        );
+        chip_rows(&r.target, pro, selected, gx, cy, target_w, draw_it, hits);
+        cy += rh;
+    }
+    if draw_it {
+        hairline(p(x, cy - 6.0), p(x + w, cy - 6.0), theme::HAIRLINE);
+    }
+    cy - y + 4.0
+}
+
+// ---------------------------------------------------------------------------
+// Transition roadmap
+
+/// Plateaus as lanes, each holding the work that realises it.
+#[allow(clippy::too_many_arguments)]
+pub fn plateaus(
+    section: &str,
+    road: &Plateaus,
+    pro: bool,
+    selected: Option<&ObjectId>,
+    drag: Option<&(ObjectId, NSPoint)>,
+    x: f64,
+    y: f64,
+    w: f64,
+    draw_it: bool,
+    hits: &mut Hits,
+) -> f64 {
+    if road.plateaus.is_empty() {
+        if draw_it {
+            draw::text(
+                "No plateaus yet. Add one for today, one for the target, and any steps between.",
+                rect(x, y, w, 16.0),
+                st(12.5, Weight::Regular, theme::INK3),
+            );
+        }
+        return 24.0;
+    }
+    let titles: Vec<String> = road.plateaus.iter().map(|p| p.name.clone()).collect();
+    let n = titles.len();
+    let ink = move |c: usize| {
+        if c >= n {
+            Colour(0x8E, 0x8E, 0x93)
+        } else if c + 1 == n {
+            theme::GOOD
+        } else if c == 0 {
+            Colour(0x6E, 0x6E, 0x73)
+        } else {
+            theme::ACCENT
+        }
+    };
+    // The plateau names are lanes; clicking one selects the plateau.
+    let gap = 10.0;
+    let lanes_n = if road.work.get(n).is_some_and(|c| !c.is_empty()) {
+        n + 1
+    } else {
+        n
+    };
+    let cw = (w - gap * (lanes_n as f64 - 1.0)) / lanes_n as f64;
+    let h = lanes(
+        section,
+        &titles,
+        None,
+        &ink,
+        if pro {
+            "Drag a work package to the plateau it realises."
+        } else {
+            "Drag each piece of work to the step it gets us to."
+        },
+        &road.work,
+        selected,
+        drag,
+        x,
+        y,
+        w,
+        draw_it,
+        hits,
+    );
+    for (c, p) in road.plateaus.iter().enumerate() {
+        hits.push((
+            rect(x + c as f64 * (cw + gap), y, cw, 22.0),
+            Hit::Chip(p.id.clone()),
+        ));
+    }
+    h
 }

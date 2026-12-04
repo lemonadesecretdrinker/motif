@@ -11,7 +11,7 @@ use motif_guide::design::{self, prop, Design, Status, EVIDENCE, OWNER};
 use motif_guide::pack::{Catalogue, ScopePack, Surface};
 use motif_guide::prose::{guard_hits, pieces, Piece};
 use motif_guide::publish::{self, Block, Doc};
-use motif_guide::surface::{self, Board, BoardCard, GoalCard, Raci, Req};
+use motif_guide::surface::{self, Board, BoardCard, CapRow, GoalCard, Plateaus, Raci, Req};
 use motif_model::security::Actor;
 use motif_model::{Concept, Model, ObjectId};
 use motif_render::Colour;
@@ -93,6 +93,10 @@ pub enum Hit {
     RaciCell(ObjectId, ObjectId),
     /// A goal's field: goal, property key.
     GoalField(ObjectId, String),
+    /// A capability's level: capability, in the target (else today), level.
+    Level(ObjectId, bool, u8),
+    /// Relate an element to another in the design.
+    Relate(ObjectId),
     /// Simple (false) or ArchiMate (true) for page diagrams.
     DiagramStyle(bool),
     OpenDiagram(String),
@@ -140,11 +144,14 @@ pub struct Chip {
     pub owner: Option<String>,
     pub evidence: Option<String>,
     pub documentation: String,
+    /// What it is linked to: (verb, other element).
+    pub links: Vec<(String, String)>,
 }
 
 impl Chip {
-    fn of(model: &Model, c: &Concept) -> Chip {
+    fn of(model: &Model, actor: &Actor, c: &Concept) -> Chip {
         Chip {
+            links: design::links(model, actor, &c.id),
             id: c.id.clone(),
             name: c.name.clone(),
             type_label: design::type_label(c.ty.local_name()),
@@ -157,7 +164,7 @@ impl Chip {
         }
     }
 
-    fn label(&self, pro: bool) -> &str {
+    pub(super) fn label(&self, pro: bool) -> &str {
         if pro {
             &self.type_label
         } else {
@@ -202,6 +209,21 @@ pub enum Work {
     Goals(Vec<GoalCard>),
     Diagram(Diagram),
     Board(Board, Vec<Vec<BoardCard>>),
+    /// Stages, each with the capabilities it needs; capabilities with no stage.
+    Streams(Vec<(Chip, Vec<Chip>)>, Vec<Chip>),
+    Heatmap(Vec<CapRow>),
+    Canvas(Vec<CanvasRow>),
+    Plateaus(Plateaus),
+}
+
+/// One part of the operating model canvas, as chips.
+#[derive(Clone, Debug)]
+pub struct CanvasRow {
+    pub name: &'static str,
+    pub plain: &'static str,
+    pub note: Option<String>,
+    pub today: Vec<Chip>,
+    pub target: Vec<Chip>,
 }
 
 /// The scope gallery.
@@ -355,7 +377,11 @@ impl GuideState {
         });
         for s in &secs {
             let def = s.plan.def;
-            let elements: Vec<Chip> = s.elements.iter().map(|c| Chip::of(model, c)).collect();
+            let elements: Vec<Chip> = s
+                .elements
+                .iter()
+                .map(|c| Chip::of(model, actor, c))
+                .collect();
             let prose = pieces(s.prose(), &s.elements)
                 .into_iter()
                 .map(|piece| match piece {
@@ -403,6 +429,43 @@ impl GuideState {
                     Some(b) => Work::Board(b, surface::board(s, &b)),
                     None => Work::Table,
                 },
+                Surface::ValueStreams => {
+                    let chip = |id: &ObjectId| elements.iter().find(|c| &c.id == id).cloned();
+                    let (stages, loose) = surface::value_streams(model, s);
+                    Work::Streams(
+                        stages
+                            .iter()
+                            .filter_map(|st| {
+                                Some((
+                                    chip(&st.id)?,
+                                    st.capabilities.iter().filter_map(chip).collect(),
+                                ))
+                            })
+                            .collect(),
+                        loose.iter().filter_map(chip).collect(),
+                    )
+                }
+                Surface::Heatmap => Work::Heatmap(surface::heatmap(model, actor, s)),
+                Surface::Canvas => {
+                    let chips = |ids: &[ObjectId]| -> Vec<Chip> {
+                        ids.iter()
+                            .filter_map(|id| elements.iter().find(|c| &c.id == id).cloned())
+                            .collect()
+                    };
+                    Work::Canvas(
+                        surface::canvas(s)
+                            .iter()
+                            .map(|r| CanvasRow {
+                                name: r.name,
+                                plain: r.plain,
+                                note: r.note.clone(),
+                                today: chips(&r.today),
+                                target: chips(&r.target),
+                            })
+                            .collect(),
+                    )
+                }
+                Surface::Plateaus => Work::Plateaus(surface::plateaus(model, s)),
                 Surface::Diagram => match s.view {
                     Some(v) => match motif_render::scene(model, actor, &v.id) {
                         Ok(scene) => Work::Diagram(Diagram {
@@ -448,7 +511,10 @@ impl GuideState {
         }
         self.doc = Some(doc);
         if let Some(sel) = &self.selected {
-            self.selected = model.get(actor, &sel.id).ok().map(|c| Chip::of(model, c));
+            self.selected = model
+                .get(actor, &sel.id)
+                .ok()
+                .map(|c| Chip::of(model, actor, c));
         }
         if self.current.is_none() {
             self.current = self
@@ -580,7 +646,7 @@ fn ring(done: usize, all: usize, at: NSPoint) {
 }
 
 /// Paint one element chip at `at`. Returns its width.
-fn chip(text: &str, c: &Chip, pro: bool, at: NSPoint, size: f64, draw_it: bool) -> f64 {
+pub(super) fn chip(text: &str, c: &Chip, pro: bool, at: NSPoint, size: f64, draw_it: bool) -> f64 {
     let name_st = st(size, Weight::Medium, theme::INK);
     let lab_st = st(size - 3.5, Weight::Medium, theme::INK2);
     let label = c.label(pro);
@@ -1303,6 +1369,50 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
                 ) + 6.0;
                 cols.iter().flatten().map(|k| k.id.clone()).collect()
             }
+            Work::Streams(stages, loose) => {
+                y += surfaces::streams(
+                    stages,
+                    loose,
+                    pro,
+                    sel.as_ref(),
+                    x,
+                    y,
+                    w,
+                    draw_it,
+                    &mut hits,
+                ) + 6.0;
+                s.elements.iter().map(|c| c.id.clone()).collect()
+            }
+            Work::Heatmap(rows) => {
+                y += surfaces::heatmap(rows, pro, sel.as_ref(), x, y, w, draw_it, &mut hits) + 6.0;
+                rows.iter().map(|r| r.id.clone()).collect()
+            }
+            Work::Canvas(rows) => {
+                y += surfaces::canvas(rows, pro, sel.as_ref(), x, y, w, draw_it, &mut hits) + 6.0;
+                rows.iter()
+                    .flat_map(|r| r.today.iter().chain(r.target.iter()))
+                    .map(|c| c.id.clone())
+                    .collect()
+            }
+            Work::Plateaus(road) => {
+                y += surfaces::plateaus(
+                    &s.id,
+                    road,
+                    pro,
+                    sel.as_ref(),
+                    state.drag.as_ref(),
+                    x,
+                    y,
+                    w,
+                    draw_it,
+                    &mut hits,
+                ) + 6.0;
+                road.plateaus
+                    .iter()
+                    .chain(road.work.iter().flatten())
+                    .map(|k| k.id.clone())
+                    .collect()
+            }
             Work::Diagram(d) => {
                 let archimate = state.archimate.unwrap_or(pro);
                 y += surfaces::diagram(
@@ -1638,6 +1748,16 @@ pub fn partner(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
             }
             body.push_str(&format!("Evidence: {e}"));
         }
+        // What it is linked to, in any scope: the model is one.
+        for (i, (verb, other)) in c.links.iter().take(8).enumerate() {
+            if !body.is_empty() || i > 0 {
+                body.push('\n');
+            }
+            body.push_str(&format!("→ {verb} {other}"));
+        }
+        if c.links.len() > 8 {
+            body.push_str(&format!("\n…and {} more", c.links.len() - 8));
+        }
         let bh = if body.is_empty() {
             0.0
         } else {
@@ -1662,6 +1782,7 @@ pub fn partner(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
                 Hit::SetStatus(c.id.clone(), Status::Placeholder),
             ));
         }
+        acts.push(("Relate to…".into(), Hit::Relate(c.id.clone())));
         acts.push(("Show in model".into(), Hit::ShowInModel(c.id.clone())));
         let mut scratch = Hits::new();
         let ah = buttons(&acts, 0.0, 0.0, inner, false, &mut scratch);
@@ -1757,7 +1878,7 @@ pub fn partner(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
             path.setLineWidth(1.0);
             path.stroke();
             let kind_colour = match card.kind {
-                CardKind::Owner => theme::ACCENT,
+                CardKind::Owner | CardKind::Depends => theme::ACCENT,
                 _ => WARN,
             };
             draw::text(

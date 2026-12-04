@@ -133,6 +133,8 @@ pub struct DelegateIvars {
     model_only: RefCell<Vec<Retained<NSControl>>>,
     /// (section, element type) behind each item of the guided Add menu.
     add_types: RefCell<Vec<(String, String)>>,
+    /// Relationships offered by the Relate menu: source, target, type.
+    relate_choices: RefCell<Vec<(ObjectId, ObjectId, motif_meta::TypeRef)>>,
     /// The partner's background job (front door or drafting).
     partner_job: RefCell<guided_partner::PartnerJob>,
     /// What the Changes overlay compares with.
@@ -301,6 +303,11 @@ define_class!(
         #[unsafe(method(guideAddType:))]
         fn guide_add_type_action(&self, sender: &NSMenuItem) {
             self.guide_add_type(sender.tag());
+        }
+
+        #[unsafe(method(guideRelate:))]
+        fn guide_relate_action(&self, sender: &NSMenuItem) {
+            self.guide_relate(sender.tag());
         }
 
         #[unsafe(method(newDesign:))]
@@ -508,6 +515,7 @@ impl Delegate {
             progress: RefCell::new(None),
             model_only: RefCell::default(),
             add_types: RefCell::default(),
+            relate_choices: RefCell::default(),
             partner_job: RefCell::default(),
             baseline: RefCell::default(),
             reference: RefCell::default(),

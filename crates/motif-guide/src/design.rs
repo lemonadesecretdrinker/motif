@@ -436,3 +436,68 @@ pub fn type_label(local: &str) -> String {
     }
     out
 }
+
+/// How a relationship reads from one end: "realises" from the source,
+/// "realised by" from the target.
+pub fn relation_verb(local: &str, from_source: bool) -> &'static str {
+    let (fwd, back) = match local.trim_end_matches("Relationship") {
+        "Realization" => ("realises", "is realised by"),
+        "Serving" => ("serves", "is served by"),
+        "Influence" => ("influences", "is influenced by"),
+        "Assignment" => ("is assigned to", "has assigned"),
+        "Triggering" => ("triggers", "is triggered by"),
+        "Flow" => ("flows to", "receives flow from"),
+        "Composition" => ("is made up of", "is part of"),
+        "Aggregation" => ("groups", "is grouped in"),
+        "Access" => ("accesses", "is accessed by"),
+        "Specialization" => ("is a kind of", "is specialised by"),
+        _ => ("is related to", "is related to"),
+    };
+    if from_source {
+        fwd
+    } else {
+        back
+    }
+}
+
+/// What an element is linked to: (verb as read from `id`, the other
+/// element's name), elements only.
+pub fn links(model: &Model, actor: &Actor, id: &ObjectId) -> Vec<(String, String)> {
+    model
+        .relationships_of(id)
+        .filter_map(|r| {
+            let e = r.endpoints.as_ref()?;
+            let from_source = &e.source == id;
+            let other = if from_source { &e.target } else { &e.source };
+            let o = model.get(actor, other).ok()?;
+            o.endpoints.is_none().then(|| {
+                (
+                    relation_verb(r.ty.local_name(), from_source).to_string(),
+                    o.name.clone(),
+                )
+            })
+        })
+        .collect()
+}
+
+/// The relationships the metamodel allows between two elements, both ways:
+/// (relationship type, `a` is the source).
+pub fn allowed_links(
+    registry: &Registry,
+    a: &Concept,
+    b: &Concept,
+) -> Vec<(motif_meta::TypeRef, bool)> {
+    let mut out: Vec<(motif_meta::TypeRef, bool)> = registry
+        .allowed_relations(&a.ty, &b.ty)
+        .into_iter()
+        .map(|t| (t, true))
+        .collect();
+    for t in registry.allowed_relations(&b.ty, &a.ty) {
+        // Association reads the same both ways: offer it once.
+        if t.local_name() == "AssociationRelationship" && out.iter().any(|(x, _)| *x == t) {
+            continue;
+        }
+        out.push((t, false));
+    }
+    out
+}
