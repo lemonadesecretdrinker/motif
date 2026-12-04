@@ -741,6 +741,7 @@ version = "0.1.0"
 dependencies = [
  "motif-model",
  "native-tls",
+ "security-framework",
  "serde",
  "serde_json",
  "thiserror",

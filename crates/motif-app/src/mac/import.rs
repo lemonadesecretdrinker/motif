@@ -93,7 +93,7 @@ impl Delegate {
         }
         self.settle_review(true);
 
-        let config = motif_ai::AiConfig::default();
+        let config = motif_ai::store::load().config;
         let provider_cfg = config.default_provider().cloned();
         let marked_out = match (&source.marking, &provider_cfg) {
             (Some(m), Some(cfg)) => {
@@ -151,7 +151,7 @@ impl Delegate {
                 Ok(p) => Some((cfg, p)),
                 Err(motif_ai::AiError::MissingKey { .. }) => {
                     without_model = Some(format!(
-                        "{provider_name} was not used: Motif needs an API key (security add-generic-password -s motif.ai -a claude -w KEY)"
+                        "{provider_name} was not used: it needs an API key (add it in Motif ▸ Settings…)"
                     ));
                     None
                 }

@@ -47,8 +47,65 @@ fn post(provider: &str, req: ureq::Request, body: &Json) -> Result<Json, AiError
     }
 }
 
-fn join(base: &str, path: &str) -> String {
-    format!("{}{}", base.trim_end_matches('/'), path)
+/// Ask a provider which models it serves (`GET <api root>/models`). Both
+/// the Anthropic API and OpenAI-compatible servers (Ollama, LM Studio,
+/// llama.cpp, vLLM...) answer with `{"data": [{"id": ...}, ...]}`. Costs no
+/// tokens, so the settings window uses it to check a connection.
+pub fn list_models(config: &ProviderConfig, key: Option<&str>) -> Result<Vec<String>, AiError> {
+    let provider = config.id.as_str();
+    let mut req = agent()
+        .get(&format!("{}/models", config.api_root()))
+        .timeout(Duration::from_secs(20));
+    match (config.protocol, key) {
+        (Protocol::AnthropicMessages, Some(k)) => {
+            req = req
+                .set("x-api-key", k)
+                .set("anthropic-version", ANTHROPIC_VERSION)
+                .query("limit", "1000");
+        }
+        (Protocol::AnthropicMessages, None) => {
+            req = req.set("anthropic-version", ANTHROPIC_VERSION);
+        }
+        (Protocol::OpenAiChat, Some(k)) => req = req.set("authorization", &format!("Bearer {k}")),
+        (Protocol::OpenAiChat, None) => {}
+    }
+    let v: Json = match req.call() {
+        Ok(resp) => resp.into_json().map_err(|e| AiError::BadResponse {
+            provider: provider.into(),
+            reason: e.to_string(),
+        })?,
+        Err(ureq::Error::Status(status, resp)) => {
+            return Err(AiError::Http {
+                provider: provider.into(),
+                status,
+                body: resp.into_string().unwrap_or_default(),
+            })
+        }
+        Err(e) => {
+            return Err(AiError::Transport {
+                provider: provider.into(),
+                reason: e.to_string(),
+            })
+        }
+    };
+    parse_model_list(provider, &v)
+}
+
+pub fn parse_model_list(provider: &str, v: &Json) -> Result<Vec<String>, AiError> {
+    let list = v["data"]
+        .as_array()
+        .or_else(|| v["models"].as_array())
+        .ok_or_else(|| AiError::BadResponse {
+            provider: provider.into(),
+            reason: "no model list in the reply".into(),
+        })?;
+    let mut ids: Vec<String> = list
+        .iter()
+        .filter_map(|m| m["id"].as_str().or_else(|| m["name"].as_str()))
+        .map(|s| s.trim_start_matches("models/").to_string())
+        .collect();
+    ids.dedup();
+    Ok(ids)
 }
 
 // ---------------------------------------------------------------- Anthropic
@@ -171,7 +228,7 @@ impl ChatProvider for Anthropic {
     fn send(&self, request: &ChatRequest) -> Result<ChatResponse, AiError> {
         let body = anthropic_body(&self.config.model, request);
         let mut req = agent()
-            .post(&join(&self.config.base_url, "/v1/messages"))
+            .post(&format!("{}/messages", self.config.api_root()))
             .set("x-api-key", &self.key)
             .set("anthropic-version", ANTHROPIC_VERSION)
             .set("content-type", "application/json");
@@ -302,7 +359,7 @@ impl ChatProvider for OpenAiChat {
     fn send(&self, request: &ChatRequest) -> Result<ChatResponse, AiError> {
         let body = openai_body(&self.config.model, request);
         let mut req = agent()
-            .post(&join(&self.config.base_url, "/v1/chat/completions"))
+            .post(&format!("{}/chat/completions", self.config.api_root()))
             .set("content-type", "application/json");
         if let Some(k) = &self.key {
             req = req.set("authorization", &format!("Bearer {k}"));
@@ -464,6 +521,36 @@ mod tests {
         let seen = server.join().unwrap();
         assert!(seen.starts_with("POST /v1/chat/completions"));
         assert!(!seen.to_ascii_lowercase().contains("authorization"));
+    }
+
+    #[test]
+    fn a_check_lists_models_without_spending_tokens() {
+        let (url, server) =
+            serve_once(r#"{"object":"list","data":[{"id":"llama3.3:latest"},{"id":"qwen3:8b"}]}"#);
+        let mut p = crate::presets::preset("ollama").unwrap().provider("ollama");
+        p.base_url = url;
+        p.model = "llama3.3".into();
+        p.enabled = false; // checking works before the provider is switched on
+        let found = crate::check(&p, &EnvSecrets).unwrap();
+        assert_eq!(found.models, ["llama3.3:latest", "qwen3:8b"]);
+        assert!(found.model_found);
+        let seen = server.join().unwrap();
+        assert!(seen.starts_with("GET /v1/models"), "{seen}");
+
+        // Gemini-style paths and `models/` prefixes.
+        let (url, server) = serve_once(r#"{"data":[{"id":"models/gemini-x"}]}"#);
+        let mut g = crate::presets::preset("gemini").unwrap().provider("gemini");
+        g.base_url = url;
+        g.api_key = crate::SecretRef::Env {
+            name: "MOTIF_TEST_GEMINI_KEY".into(),
+        };
+        std::env::set_var("MOTIF_TEST_GEMINI_KEY", "k1");
+        let found = crate::check(&g, &EnvSecrets).unwrap();
+        assert_eq!(found.models, ["gemini-x"]);
+        assert!(!found.model_found);
+        let seen = server.join().unwrap().to_ascii_lowercase();
+        assert!(seen.starts_with("get /v1beta/openai/models"), "{seen}");
+        assert!(seen.contains("authorization: bearer k1"));
     }
 
     #[test]

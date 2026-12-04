@@ -16,6 +16,7 @@ thiserror.workspace = true
 [target.'cfg(target_os = "macos")'.dependencies]
 ureq = { version = "2.12", default-features = false, features = ["json", "native-tls", "gzip"] }
 native-tls = "0.2"
+security-framework = "3"
 
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 ureq = { version = "2.12", features = ["json"] }

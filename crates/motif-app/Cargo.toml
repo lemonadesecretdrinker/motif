@@ -6,8 +6,10 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
+# Not "Motif": on a case-insensitive Mac disk that is the same file as the
+# `motif` command, and whichever was built last would replace the other.
 [[bin]]
-name = "Motif"
+name = "motif-app"
 path = "src/main.rs"
 
 [dependencies]

@@ -8,12 +8,16 @@
 //! is not allowed to see it.
 
 pub mod config;
+mod keychain;
+pub mod presets;
+pub mod store;
 mod wire;
 
 pub use config::{
     AiConfig, DataCeiling, Hosting, McpServerConfig, McpTransport, Protocol, ProviderConfig,
     SecretRef,
 };
+pub use keychain::SystemSecrets;
 use motif_model::security::SecurityLabel;
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
@@ -152,6 +156,45 @@ pub trait ChatProvider: Send + Sync {
 /// tests and the CLI use [`EnvSecrets`].
 pub trait SecretStore: Send + Sync {
     fn resolve(&self, secret: &SecretRef) -> Result<Option<String>, String>;
+}
+
+/// A [`SecretStore`] that can also file keys away (the settings window's
+/// Keychain store). Only [`SecretRef::Keychain`] items can be written.
+pub trait SecretWriter: SecretStore {
+    fn store(&self, secret: &SecretRef, value: &str) -> Result<(), String>;
+    fn forget(&self, secret: &SecretRef) -> Result<(), String>;
+}
+
+/// What a connection check found.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Check {
+    /// The models the provider serves, as it named them.
+    pub models: Vec<String>,
+    /// Whether the configured model is among them.
+    pub model_found: bool,
+}
+
+/// Check a provider can be reached with its key, without spending tokens:
+/// list its models and look for the configured one. Works on disabled
+/// providers too, so a new one can be tried before it is switched on.
+pub fn check(config: &ProviderConfig, secrets: &dyn SecretStore) -> Result<Check, AiError> {
+    let key = secrets
+        .resolve(&config.api_key)
+        .map_err(|reason| AiError::MissingKey {
+            provider: config.id.clone(),
+            reason,
+        })?;
+    let models = wire::list_models(config, key.as_deref())?;
+    let want = config.model.trim();
+    // Ollama names carry a tag (`llama3.3:latest`); accept the bare name.
+    let model_found = !want.is_empty()
+        && models
+            .iter()
+            .any(|m| m == want || m.strip_suffix(":latest") == Some(want));
+    Ok(Check {
+        models,
+        model_found,
+    })
 }
 
 /// Reads environment variables; Keychain references are not available.

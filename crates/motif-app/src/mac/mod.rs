@@ -10,6 +10,7 @@ mod lens;
 mod painted;
 mod panels;
 mod pictures;
+mod settings;
 mod theme;
 
 use canvas::{CanvasState, Decor, Kind};
@@ -101,6 +102,8 @@ pub struct DelegateIvars {
     edit: RefCell<edit::EditState>,
     /// The draft review bar.
     bar: Rc<RefCell<edit::BarState>>,
+    /// The Settings window, once opened.
+    settings: RefCell<Option<Retained<settings::SettingsController>>>,
 }
 
 define_class!(
@@ -166,6 +169,11 @@ define_class!(
     }
 
     impl Delegate {
+        #[unsafe(method(showSettings:))]
+        fn show_settings_action(&self, _sender: Option<&AnyObject>) {
+            self.show_settings();
+        }
+
         #[unsafe(method(openDocument:))]
         fn open_document(&self, _sender: Option<&AnyObject>) {
             self.open_panel();
@@ -349,6 +357,17 @@ fn toolbar_items() -> Retained<NSArray<NSString>> {
 }
 
 impl Delegate {
+    /// Open Motif ▸ Settings…, where language models are attached.
+    pub(crate) fn show_settings(&self) {
+        let controller = self
+            .ivars()
+            .settings
+            .borrow_mut()
+            .get_or_insert_with(|| settings::SettingsController::new(self.mtm()))
+            .clone();
+        controller.show();
+    }
+
     fn new(mtm: MainThreadMarker, path: Option<PathBuf>) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(DelegateIvars {
             path: RefCell::new(path),
@@ -370,6 +389,7 @@ impl Delegate {
             lens: Rc::default(),
             edit: RefCell::default(),
             bar: Rc::default(),
+            settings: RefCell::new(None),
         });
         unsafe { msg_send![super(this), init] }
     }
@@ -845,31 +865,22 @@ impl Delegate {
         self.scripted_pictures();
         self.scripted_edit();
         self.scripted_lens();
+        // MOTIF_SETTINGS=1 opens Settings; MOTIF_SETTINGS=<provider id>
+        // opens it on that provider. A snapshot is then of that window.
+        if let Ok(which) = std::env::var("MOTIF_SETTINGS") {
+            self.show_settings();
+            if let Some(c) = ivars.settings.borrow().as_ref() {
+                c.select(&which);
+            }
+        }
         if let Ok(out) = std::env::var("MOTIF_SNAPSHOT") {
-            if let Some(ui) = ivars.ui.borrow().as_ref() {
-                ui.window.displayIfNeeded();
-                // The frame view holds the toolbar too.
-                let content = ui.window.contentView().expect("content view");
-                // SAFETY: the content view is in the window, so its superview is the
-                // window's frame view and stays alive while we draw it.
-                let view = unsafe { content.superview() }.unwrap_or(content);
-                let bounds = view.bounds();
-                if let Some(rep) = view.bitmapImageRepForCachingDisplayInRect(bounds) {
-                    view.cacheDisplayInRect_toBitmapImageRep(bounds, &rep);
-                    let png = unsafe {
-                        rep.representationUsingType_properties(
-                            NSBitmapImageFileType::PNG,
-                            &NSDictionary::new(),
-                        )
-                    };
-                    match png {
-                        Some(data)
-                            if data.writeToFile_atomically(&NSString::from_str(&out), true) =>
-                        {
-                            eprintln!("Motif: saved {out}")
-                        }
-                        _ => eprintln!("Motif: could not save {out}"),
-                    }
+            let settings = ivars.settings.borrow().as_ref().and_then(|c| c.window());
+            let main = ivars.ui.borrow().as_ref().map(|ui| ui.window.clone());
+            if let Some(window) = settings.or(main) {
+                if snapshot(&window, &out) {
+                    eprintln!("Motif: saved {out}");
+                } else {
+                    eprintln!("Motif: could not save {out}");
                 }
             }
             NSApplication::sharedApplication(self.mtm()).terminate(None);
@@ -1685,6 +1696,24 @@ impl Delegate {
 }
 
 /// A scroll view holding one hand-drawn panel.
+/// Draw a window, title bar and toolbar included, into a PNG file.
+fn snapshot(window: &NSWindow, out: &str) -> bool {
+    window.displayIfNeeded();
+    let content = window.contentView().expect("content view");
+    // SAFETY: the content view is in the window, so its superview is the
+    // window's frame view and stays alive while we draw it.
+    let view = unsafe { content.superview() }.unwrap_or(content);
+    let bounds = view.bounds();
+    let Some(rep) = view.bitmapImageRepForCachingDisplayInRect(bounds) else {
+        return false;
+    };
+    view.cacheDisplayInRect_toBitmapImageRep(bounds, &rep);
+    let png = unsafe {
+        rep.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new())
+    };
+    png.is_some_and(|data| data.writeToFile_atomically(&NSString::from_str(out), true))
+}
+
 fn panel_scroll(
     mtm: MainThreadMarker,
     frame: NSRect,
@@ -2127,6 +2156,12 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
     // App menu.
     let app_item = NSMenuItem::new(mtm);
     let app_menu = NSMenu::new(mtm);
+    app_menu.addItem(&mine(
+        ns_string!("Settings…"),
+        Some(sel!(showSettings:)),
+        ns_string!(","),
+    ));
+    app_menu.addItem(&NSMenuItem::separatorItem(mtm));
     app_menu.addItem(&item(
         ns_string!("Quit Motif"),
         Some(sel!(terminate:)),
@@ -2268,6 +2303,8 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
 
 pub fn run(path: Option<PathBuf>) {
     let mtm = MainThreadMarker::new().expect("the app starts on the main thread");
+    // The binary is `motif-app` (see Cargo.toml); the menu bar says Motif.
+    objc2_foundation::NSProcessInfo::processInfo().setProcessName(ns_string!("Motif"));
     let app = NSApplication::sharedApplication(mtm);
     app.setActivationPolicy(NSApplicationActivationPolicy::Regular);
     // The palette is designed for light mode; dark mode comes later.
