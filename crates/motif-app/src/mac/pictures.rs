@@ -1,0 +1,399 @@
+//! Pictures on the canvas: a view (or one shape) shown as pictures from
+//! image packs instead of ArchiMate figures. The scene decides where each
+//! picture goes; this draws it. Every picture still shows a typed element:
+//! a shape with no picture in its packs gets a token naming its type.
+
+use super::canvas::Decor;
+use super::draw::{self, rect, rounded, Style, Weight};
+use super::theme::{self, ns, nsa, Swatch};
+use motif_render::{Label, Picture, Rect};
+use objc2::rc::Retained;
+use objc2::{AnyThread, DefinedClass};
+use objc2_app_kit::{NSCompositingOperation, NSImage, NSTextAlignment};
+use objc2_foundation::{NSData, NSRect, NSSize};
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+thread_local! {
+    /// Images by their `data:` URI, decoded once. `None` when AppKit could
+    /// not read the image, so it is drawn as a token instead.
+    static IMAGES: RefCell<HashMap<String, Option<Retained<NSImage>>>> =
+        RefCell::new(HashMap::new());
+}
+
+/// The image for a picture, decoded and kept for next time.
+pub fn image(href: &str) -> Option<Retained<NSImage>> {
+    IMAGES.with(|cache| {
+        cache
+            .borrow_mut()
+            .entry(href.to_string())
+            .or_insert_with(|| {
+                let bytes = motif_pack::data_uri_bytes(href)?;
+                let data = NSData::with_bytes(&bytes);
+                NSImage::initWithData(NSImage::alloc(), &data)
+            })
+            .clone()
+    })
+}
+
+fn nsrect(r: &Rect) -> NSRect {
+    rect(r.x, r.y, r.w, r.h)
+}
+
+/// A picture, or a token naming the type when there is none.
+pub fn picture(p: &Picture, d: &Decor) {
+    let at = nsrect(&p.at);
+    match p.href.as_deref().and_then(image) {
+        Some(img) => unsafe {
+            img.drawInRect_fromRect_operation_fraction_respectFlipped_hints(
+                at,
+                NSRect::ZERO,
+                NSCompositingOperation::SourceOver,
+                1.0,
+                true,
+                None,
+            );
+        },
+        None => token(&p.at, d),
+    }
+}
+
+fn token(r: &Rect, d: &Decor) {
+    let inset = r.w * 0.08;
+    let body = rounded(
+        rect(
+            r.x + inset,
+            r.y + inset,
+            r.w - 2.0 * inset,
+            r.h - 2.0 * inset,
+        ),
+        r.w * 0.18,
+    );
+    ns(d.swatch.fill).setFill();
+    body.fill();
+    ns(d.swatch.border).setStroke();
+    body.setLineWidth(1.0);
+    body.stroke();
+    if !d.icon.is_empty() && r.w >= 40.0 {
+        draw::icon(
+            &d.icon,
+            draw::p(r.x + r.w / 2.0 - 9.0, r.y + r.h * 0.22),
+            0.75,
+            d.swatch.ink,
+        );
+    }
+    let st = Style::new(9.0, Weight::Medium, d.swatch.ink)
+        .wrapped()
+        .aligned(NSTextAlignment::Center);
+    draw::text(
+        &d.type_label,
+        rect(
+            r.x + inset + 2.0,
+            r.y + r.h * 0.5,
+            r.w - 2.0 * inset - 4.0,
+            r.h * 0.42,
+        ),
+        st,
+    );
+}
+
+/// A shape drawn as a picture, with its name underneath or beside it.
+pub fn shape(r: &Rect, p: &Picture, d: &Decor, label: Option<&Label>) {
+    picture(p, d);
+    let Some(name) = label.map(|l| l.text.as_str()).filter(|t| !t.is_empty()) else {
+        return;
+    };
+    let st = Style::new(11.5, Weight::Medium, theme::INK).wrapped();
+    if p.name_beside {
+        let x = p.at.x + p.at.w + 5.0;
+        let w = (r.x + r.w - x).max(40.0);
+        let h = draw::measure(name, w, st)
+            .height
+            .min(st.line_height() * 3.0);
+        draw::text(
+            name,
+            rect(x, p.at.y + p.at.h / 2.0 - h / 2.0, w, h + 2.0),
+            st,
+        );
+    } else {
+        let w = r.w.max(96.0);
+        let c = p.at.x + p.at.w / 2.0;
+        draw::text(
+            name,
+            rect(
+                c - w / 2.0,
+                p.at.y + p.at.h + 1.0,
+                w,
+                st.line_height() * 3.0,
+            ),
+            st.aligned(NSTextAlignment::Center),
+        );
+    }
+}
+
+/// A shape holding other shapes, in pictures: a soft region in its layer's
+/// colour, with its picture as a badge and its name beside the badge.
+pub fn region(r: &Rect, p: Option<&Picture>, swatch: Swatch, name: &str) {
+    let body = rounded(nsrect(r), 12.0);
+    nsa(swatch.fill, 0.35).setFill();
+    body.fill();
+    nsa(swatch.border, 0.6).setStroke();
+    body.setLineWidth(1.2);
+    body.stroke();
+    let st = Style::new(12.0, Weight::Semibold, theme::INK);
+    match p {
+        Some(p) => {
+            let d = Decor {
+                kind: super::canvas::Kind::Element,
+                icon: String::new(),
+                type_label: String::new(),
+                swatch,
+                concept: None,
+                view_ref: None,
+                has_children: true,
+            };
+            picture(p, &d);
+            let x = p.at.x + p.at.w + 3.0;
+            draw::text(
+                name,
+                rect(
+                    x,
+                    r.y - st.line_height() - 3.0,
+                    (r.w - 30.0).max(40.0),
+                    st.line_height(),
+                ),
+                st,
+            );
+        }
+        None => {
+            draw::text(
+                name,
+                rect(
+                    r.x + 12.0,
+                    r.y + 8.0,
+                    (r.w - 24.0).max(40.0),
+                    st.line_height(),
+                ),
+                st,
+            );
+        }
+    }
+}
+
+/// A picture for a menu item: the type's pack picture at menu size. A
+/// fresh image, so sizing it leaves the canvas's copy alone.
+pub fn menu_image(href: &str) -> Option<Retained<NSImage>> {
+    let bytes = motif_pack::data_uri_bytes(href)?;
+    let img = NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(&bytes))?;
+    img.setSize(NSSize::new(20.0, 20.0));
+    Some(img)
+}
+
+// ---------------------------------------------------------------------------
+// Switching views and shapes between ArchiMate and pictures
+
+use super::canvas::CanvasState;
+use super::panels::Block;
+use super::Delegate;
+use motif_edit::Document;
+use motif_model::view::{PictureChoice, Representation, View};
+use motif_model::{Command, ObjectId};
+use motif_render::{Item, Look, PictureSource};
+
+/// The packs a document can draw with: the built-in ones, then those in
+/// its folder's `packs/`. A pack that fails to load is reported and skipped.
+pub fn images_for(doc: &Document) -> motif_pack::Images {
+    let registry = doc.model().registry();
+    let mut packs = motif_pack::builtin(registry);
+    if let Some(folder) = doc.folder() {
+        for p in motif_pack::discover(&folder.join("packs"), registry) {
+            match p {
+                Ok(p) => packs.push(p),
+                Err(e) => eprintln!("Motif: image pack not loaded: {e}"),
+            }
+        }
+    }
+    motif_pack::Images::new(packs)
+}
+
+/// The inspector's "Pictures" section for a view: how it is shown and
+/// which packs it draws from. Each pack row turns that pack on or off.
+pub fn view_section(b: &mut Vec<Block>, view: &View, images: &motif_pack::Images) {
+    let pictures = view.representation == Representation::Pictures;
+    b.push(Block::Section("Pictures".into()));
+    b.push(Block::Field(
+        "Showing".into(),
+        if pictures { "Pictures" } else { "ArchiMate" }.into(),
+    ));
+    b.push(Block::Button {
+        label: if pictures {
+            "Show as ArchiMate".into()
+        } else {
+            "Show as Pictures".into()
+        },
+        key: "pictures".into(),
+        primary: false,
+    });
+    for p in images.packs() {
+        let on = view.packs.is_empty() || view.packs.iter().any(|id| id == p.id());
+        b.push(Block::Row {
+            label: p.manifest.name.clone(),
+            note: if on { "On".into() } else { "Off".into() },
+            key: format!("pack:{}", p.id()),
+        });
+    }
+    b.push(Block::Muted(
+        "Pictures change how elements look, never what they are. Later packs win.".into(),
+    ));
+}
+
+/// For a selected shape drawn as a picture: what the picture is and where
+/// it comes from.
+pub fn shape_section(
+    b: &mut Vec<Block>,
+    canvas: &CanvasState,
+    shape: &ObjectId,
+    images: &motif_pack::Images,
+) {
+    let Some(look) = canvas.scene.as_ref().and_then(|s| {
+        s.items.iter().find_map(|i| match i {
+            Item::Box { id, look, .. } if id == shape => Some(look),
+            _ => None,
+        })
+    }) else {
+        return;
+    };
+    let Some(p) = look.picture() else {
+        return;
+    };
+    b.push(Block::Section("Picture".into()));
+    let (shows, from) = match &p.source {
+        Some(PictureSource::Pack { pack, .. }) => (
+            p.caption.clone().unwrap_or_else(|| "Picture".into()),
+            images
+                .pack(pack)
+                .map(|p| p.manifest.name.clone())
+                .unwrap_or_else(|| pack.clone()),
+        ),
+        Some(PictureSource::Model { path }) => ("Image".into(), format!("This model ({path})")),
+        None => (
+            "Type token".into(),
+            "No pack has a picture for this type".into(),
+        ),
+    };
+    b.push(Block::Field("Shows".into(), shows));
+    b.push(Block::Field("From".into(), from));
+    if matches!(look, Look::Picture(_) | Look::Region(_)) {
+        b.push(Block::Muted(
+            "Right-click to show just this shape as ArchiMate or as a picture.".into(),
+        ));
+    }
+}
+
+impl Delegate {
+    /// Show the view on the canvas as pictures (`Some(true)`), as ArchiMate
+    /// (`Some(false)`), or the other way from now (`None`). One undo step.
+    pub(super) fn set_view_pictures(&self, pictures: Option<bool>) {
+        let Some(mut view) = self.current_view_clone() else {
+            return;
+        };
+        let now = view.representation == Representation::Pictures;
+        let want = pictures.unwrap_or(!now);
+        if want == now {
+            return;
+        }
+        view.representation = if want {
+            Representation::Pictures
+        } else {
+            Representation::Notation
+        };
+        self.apply_edit(vec![Command::ReplaceView(Box::new(view))], None);
+    }
+
+    /// Give the selected shape its own choice, or let it follow the view.
+    pub(super) fn set_shape_picture(&self, choice: Option<PictureChoice>) {
+        let Some(shape) = self.ivars().canvas.borrow().selected.clone() else {
+            return;
+        };
+        let Some(mut view) = self.current_view_clone() else {
+            return;
+        };
+        let Some(o) = view.object_mut(&shape) else {
+            return;
+        };
+        if o.picture == choice {
+            return;
+        }
+        o.picture = choice;
+        self.apply_edit(vec![Command::ReplaceView(Box::new(view))], Some(shape));
+    }
+
+    /// Turn one pack on or off for the view on the canvas.
+    pub(super) fn toggle_pack(&self, id: &str) {
+        let Some(mut view) = self.current_view_clone() else {
+            return;
+        };
+        let all: Vec<String> = self
+            .ivars()
+            .images
+            .borrow()
+            .packs()
+            .iter()
+            .map(|p| p.id().to_string())
+            .collect();
+        // An empty list means every pack; spell it out before changing it.
+        let mut on = if view.packs.is_empty() {
+            all.clone()
+        } else {
+            view.packs.clone()
+        };
+        match on.iter().position(|p| p == id) {
+            Some(i) => {
+                on.remove(i);
+            }
+            None => {
+                // Back in its installed place, so the order stays sensible.
+                on.push(id.to_string());
+                on.sort_by_key(|p| all.iter().position(|a| a == p).unwrap_or(usize::MAX));
+            }
+        }
+        view.packs = if on == all { vec![] } else { on };
+        self.apply_edit(vec![Command::ReplaceView(Box::new(view))], None);
+    }
+
+    fn current_view_clone(&self) -> Option<View> {
+        let id = self.current_view()?;
+        let doc = self.ivars().doc.borrow();
+        let doc = doc.as_ref()?;
+        doc.model().view(&super::actor(), &id).ok().cloned()
+    }
+
+    /// Whether the view on the canvas is shown as pictures.
+    pub(super) fn view_shows_pictures(&self) -> bool {
+        self.current_view_clone()
+            .is_some_and(|v| v.representation == Representation::Pictures)
+    }
+
+    /// The pack picture for a type, as the current view would draw it.
+    pub(super) fn type_picture(&self, ty: &motif_meta::TypeRef) -> Option<String> {
+        let view = self.current_view_clone()?;
+        let images = self.ivars().images.borrow();
+        let rule = images.picture(
+            &view.packs,
+            &motif_pack::Query {
+                ty,
+                specialisation: None,
+                properties: &[],
+            },
+        )?;
+        images.data_uri(rule.pack, rule.file)
+    }
+
+    /// `MOTIF_PICTURES=1` shows the view on the canvas as pictures, for
+    /// checking the look without a person at the screen.
+    pub(super) fn scripted_pictures(&self) {
+        if std::env::var("MOTIF_PICTURES").is_ok_and(|v| v == "1") {
+            self.set_view_pictures(Some(true));
+        }
+    }
+}

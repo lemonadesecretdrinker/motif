@@ -369,6 +369,31 @@ pub fn data_uri(name: &str, bytes: &[u8]) -> String {
     format!("data:{mime};base64,{}", base64(bytes))
 }
 
+/// The bytes of a base64 `data:` URI, as [`data_uri`] makes them.
+pub fn data_uri_bytes(uri: &str) -> Option<Vec<u8>> {
+    let (_, b64) = uri.strip_prefix("data:")?.split_once(";base64,")?;
+    let value = |c: u8| match c {
+        b'A'..=b'Z' => Some(c - b'A'),
+        b'a'..=b'z' => Some(c - b'a' + 26),
+        b'0'..=b'9' => Some(c - b'0' + 52),
+        b'+' => Some(62),
+        b'/' => Some(63),
+        _ => None,
+    };
+    let mut out = Vec::with_capacity(b64.len() / 4 * 3);
+    for chunk in b64.as_bytes().chunks(4) {
+        let pad = chunk.iter().filter(|&&c| c == b'=').count();
+        let mut n = 0u32;
+        for (i, &c) in chunk.iter().enumerate() {
+            let v = if c == b'=' { 0 } else { value(c)? };
+            n |= (v as u32) << (18 - 6 * i);
+        }
+        let bytes = [(n >> 16) as u8, (n >> 8) as u8, n as u8];
+        out.extend_from_slice(&bytes[..3 - pad.min(2)]);
+    }
+    Some(out)
+}
+
 fn base64(bytes: &[u8]) -> String {
     const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
@@ -556,5 +581,10 @@ mod tests {
         assert_eq!(base64(b"f"), "Zg==");
         assert_eq!(base64(b"fo"), "Zm8=");
         assert_eq!(base64(b"foobar"), "Zm9vYmFy");
+        for bytes in [&b""[..], b"f", b"fo", b"foo", b"<svg/>", &[0, 255, 7, 128]] {
+            let uri = data_uri("x.png", bytes);
+            assert_eq!(data_uri_bytes(&uri).as_deref(), Some(bytes));
+        }
+        assert_eq!(data_uri_bytes("data:image/png;base64,@@@@"), None);
     }
 }
