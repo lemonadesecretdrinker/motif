@@ -101,7 +101,7 @@ pub fn moscow(
     let text_st = st(12.0, Weight::Regular, theme::INK).wrapped();
     // Measure each column first so they share a height.
     let card_h = |r: &Req| -> f64 {
-        let t = draw::measure(&r.text, cw - 20.0, text_st).height;
+        let t = draw::measure(&r.text, cw - 28.0, text_st).height;
         22.0 + t + 30.0
     };
     let body: f64 = (0..n)
