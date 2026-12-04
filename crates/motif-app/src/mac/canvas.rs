@@ -648,23 +648,18 @@ fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
         );
         NSGraphicsContext::restoreGraphicsState_class();
     });
-    // The element morphs from its old shape to its new one, in place.
+    // The element morphs from its old shape to its new one, in place:
+    // the box itself is resized, so its name stays crisp.
     let r = lerp_rect(&hop.from, &to, e);
-    let halo = rounded(
-        rect(r.x - 7.0, r.y - 7.0, r.w + 14.0, r.h + 14.0),
-        RADIUS + 7.0,
-    );
-    nsa(theme::ACCENT, 0.14).setFill();
-    halo.fill();
+    halo_ring(&r, 1.0);
     let mut held = scene.clone();
-    held.items
-        .retain(|i| matches!(i, Item::Box { id, .. } if *id == hop.anchor));
-    NSGraphicsContext::saveGraphicsState_class();
-    let m = NSAffineTransform::transform();
-    m.translateXBy_yBy(r.x, r.y);
-    m.scaleXBy_yBy(r.w / to.w.max(1.0), r.h / to.h.max(1.0));
-    m.translateXBy_yBy(-to.x, -to.y);
-    m.concat();
+    held.items.retain_mut(|i| match i {
+        Item::Box { id, rect: b, .. } if *id == hop.anchor => {
+            *b = r;
+            true
+        }
+        _ => false,
+    });
     paint_items(
         &held,
         &state.decor,
@@ -673,7 +668,6 @@ fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
         &HashMap::new(),
         false,
     );
-    NSGraphicsContext::restoreGraphicsState_class();
     selection_ring(&r);
 }
 
@@ -713,12 +707,18 @@ fn landing_glow(state: &CanvasState, scene: &Scene, hop: &Hop) {
         nsa(theme::ACCENT, 0.9 * k).setStroke();
         path.stroke();
     }
+    halo_ring(&r, k);
+}
+
+/// A soft accent ring just outside a shape.
+fn halo_ring(r: &Rect, k: f64) {
     let halo = rounded(
-        rect(r.x - 7.0, r.y - 7.0, r.w + 14.0, r.h + 14.0),
-        RADIUS + 7.0,
+        rect(r.x - 5.0, r.y - 5.0, r.w + 10.0, r.h + 10.0),
+        RADIUS + 5.0,
     );
-    nsa(theme::ACCENT, 0.14 * k).setFill();
-    halo.fill();
+    halo.setLineWidth(6.0);
+    nsa(theme::ACCENT, 0.22 * k).setStroke();
+    halo.stroke();
 }
 
 /// A drafted shape: washed and outlined with a dashed accent line.

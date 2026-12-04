@@ -524,12 +524,25 @@ impl Delegate {
             if n < 2 {
                 return;
             }
-            showing[if dir > 0.0 {
+            let target = showing[if dir > 0.0 {
                 (pos + 1) % n
             } else {
                 (pos + n - 1) % n
-            }]
+            }];
+            // Slide by where the views sit in the stack, so wrapping round
+            // from the last view still moves the right way.
+            let here = depth(model, &actor(), &views[showing[pos]]);
+            let there = depth(model, &actor(), &views[target]);
+            let dir = if there.0 == here.0 {
+                dir
+            } else if there.0 > here.0 {
+                1.0
+            } else {
+                -1.0
+            };
+            (target, dir)
         };
+        let (target, dir) = target;
         self.hop_to(target, dir);
     }
 
