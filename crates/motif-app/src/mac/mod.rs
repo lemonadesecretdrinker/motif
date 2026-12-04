@@ -1330,10 +1330,10 @@ impl Delegate {
         ivars.canvas.borrow_mut().selected = None;
         ivars.current.set(Some(index));
         ivars.work.borrow_mut().current = Some(index);
-        self.reveal_card(index);
         ivars.status.borrow_mut().selection = None;
         self.zoom(ZoomAction::FitWidth);
         self.refresh_all();
+        self.reveal_card(index);
     }
 
     /// Draw view `index` on the canvas, with its status line and inspector,
@@ -1682,14 +1682,30 @@ impl Delegate {
         self.refresh_all();
     }
 
-    /// Scroll the drawer so view `index`'s card shows.
+    /// Scroll the drawer so view `index`'s card shows whole, snapping to
+    /// whole cards so none is cut at the left edge.
     fn reveal_card(&self, index: usize) {
-        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
-            let x = workspace::drawer_width(index);
-            ui.drawer
-                .scrollRectToVisible(rect(x - 170.0, 0.0, 180.0, DRAWER_H));
-            ui.drawer.redraw();
-        }
+        let ui = self.ivars().ui.borrow();
+        let Some(ui) = ui.as_ref() else { return };
+        let clip = ui.drawer_scroll.contentView();
+        let room = clip.bounds().size.width;
+        let now = clip.bounds().origin.x;
+        let pitch = workspace::drawer_width(1) - workspace::drawer_width(0);
+        let left = index as f64 * pitch;
+        let right = workspace::drawer_width(index + 1) + 4.0;
+        let x = if left < now {
+            left
+        } else if right > now + room {
+            ((right - room) / pitch).ceil() * pitch
+        } else {
+            now
+        };
+        let to = clip
+            .constrainBoundsRect(NSRect::new(NSPoint::new(x, 0.0), clip.bounds().size))
+            .origin;
+        clip.scrollToPoint(to);
+        ui.drawer_scroll.reflectScrolledClipView(&clip);
+        ui.drawer.redraw();
     }
 
     fn set_tab(&self, tab: Tab) {
