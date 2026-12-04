@@ -455,9 +455,6 @@ impl Delegate {
             let doc = self.ivars().doc.borrow();
             let mut s = self.ivars().guide.borrow_mut();
             s.provider = super::guided_partner::provider_name();
-            if let Some(d) = doc.as_ref() {
-                super::pictures::index(d.model(), &self.ivars().images.borrow());
-            }
             match doc.as_ref() {
                 Some(d) => s.sync(d.model(), &actor(), commit.as_deref()),
                 None => s.sync(
@@ -1480,7 +1477,6 @@ impl Delegate {
         // MOTIF_SCOPE=<id> shows another scope of the design,
         // MOTIF_ADD_SCOPE=1 opens the gallery to add one, and
         // MOTIF_PACK_BROWSER=<key> opens the packs browser on a pack.
-        // (MOTIF_PACKS is the list of shared picture pack folders.)
         if let Ok(scope) = std::env::var("MOTIF_SCOPE") {
             self.guide_hit(Hit::ScopeTab(scope), 1);
         }
