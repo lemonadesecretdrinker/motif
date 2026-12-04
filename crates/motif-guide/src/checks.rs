@@ -19,6 +19,8 @@ pub enum CardKind {
     Owner,
     /// The L2 guard rule.
     Guard,
+    /// Another scope this one builds on.
+    Depends,
 }
 
 impl CardKind {
@@ -28,6 +30,7 @@ impl CardKind {
             CardKind::Check => "Check",
             CardKind::Owner => "Owner",
             CardKind::Guard => "Guard rule",
+            CardKind::Depends => "Depends on",
         }
     }
 }
@@ -36,6 +39,8 @@ impl CardKind {
 pub enum Fix {
     /// Show the section.
     GoTo(String),
+    /// Add a scope to the design (the app opens it to start).
+    AddScope(String),
     /// Set a property on an element.
     Set {
         element: ObjectId,
@@ -63,7 +68,7 @@ pub struct Card {
 /// The commands a fix makes; none for fixes that only move the reader.
 pub fn fix_commands(model: &Model, actor: &Actor, fix: &Fix) -> Vec<Command> {
     match fix {
-        Fix::GoTo(_) => vec![],
+        Fix::GoTo(_) | Fix::AddScope(_) => vec![],
         Fix::Set {
             element,
             key,
@@ -83,6 +88,18 @@ fn goto(section: &Section<'_>, label: &str) -> Action {
     Action {
         label: label.to_string(),
         fix: Fix::GoTo(section.plan.def.id.clone()),
+    }
+}
+
+/// The scopes a scope builds on: (scope id, name, why).
+fn builds_on(scope: &str) -> Vec<(&'static str, &'static str, &'static str)> {
+    match scope {
+        "tom" => vec![(
+            "soap",
+            "Strategy",
+            "An operating model needs goals and a capability map to aim at. Adding the Strategy scope on this model gives it the full set, and the SWOT behind them.",
+        )],
+        _ => vec![],
     }
 }
 
@@ -111,6 +128,28 @@ pub fn checks(
             })
             .collect()
     };
+    // A scope that builds on another says so first.
+    for (needs, name, why) in builds_on(&pack.id) {
+        if !design.scopes().iter().any(|x| x == needs) {
+            cards.push(Card {
+                kind: CardKind::Depends,
+                section: sections
+                    .iter()
+                    .find(|s| s.plan.owed())
+                    .map(|s| s.plan.def.id.clone()),
+                title: format!(
+                    "A {} builds on a {}",
+                    pack.short_name(),
+                    name.to_lowercase()
+                ),
+                body: why.to_string(),
+                actions: vec![Action {
+                    label: format!("Add the {name} scope"),
+                    fix: Fix::AddScope(needs.to_string()),
+                }],
+            });
+        }
+    }
     for s in sections.iter().filter(|s| s.plan.owed()) {
         let def = s.plan.def;
         let n = s.plan.number.unwrap_or_default();
@@ -333,6 +372,101 @@ pub fn checks(
                             actions: vec![],
                         });
                     }
+                }
+            }
+            Surface::ValueStreams => {
+                let (stages, _) = crate::surface::value_streams(model, s);
+                for st in stages.iter().filter(|st| st.capabilities.is_empty()) {
+                    cards.push(Card {
+                        kind: CardKind::Gap,
+                        section: Some(def.id.clone()),
+                        title: format!("\"{}\" needs no capability yet", st.name),
+                        body: if pro {
+                            "Each stage is served by the capabilities it needs. Relate one to it."
+                                .into()
+                        } else {
+                            "What must we be able to do at this stage? Link the ability to it."
+                                .into()
+                        },
+                        actions: vec![],
+                    });
+                }
+            }
+            Surface::Heatmap => {
+                for r in crate::surface::heatmap(model, actor, s) {
+                    if r.today.is_none() || r.target.is_none() {
+                        cards.push(Card {
+                            kind: CardKind::Check,
+                            section: Some(def.id.clone()),
+                            title: format!(
+                                "\"{}\" has no level {}",
+                                r.name,
+                                if r.today.is_none() {
+                                    "today"
+                                } else {
+                                    "in the target"
+                                }
+                            ),
+                            body: "Score it from 1 to 5, so the gap can be seen.".into(),
+                            actions: vec![goto(s, "Go to it")],
+                        });
+                    } else if r.open() {
+                        let n = r.gap();
+                        let mut actions = vec![];
+                        if let Some(t) = sections
+                            .iter()
+                            .find(|x| x.plan.owed() && x.plan.def.surface == Surface::Plateaus)
+                        {
+                            actions.push(goto(t, "Add the work package"));
+                        }
+                        actions.push(Action {
+                            label: "Accept the gap".into(),
+                            fix: Fix::Set {
+                                element: r.id.clone(),
+                                key: crate::design::GAP_ACCEPTED.into(),
+                                value: "Accepted for now".into(),
+                            },
+                        });
+                        cards.push(Card {
+                            kind: CardKind::Gap,
+                            section: Some(def.id.clone()),
+                            title: format!(
+                                "{} must rise {} level{}, and no work closes the gap",
+                                r.name,
+                                n,
+                                if n == 1 { "" } else { "s" }
+                            ),
+                            body: "Every capability gap needs a work package, or a note that you accept it.".into(),
+                            actions,
+                        });
+                    }
+                }
+            }
+            Surface::Plateaus => {
+                let p = crate::surface::plateaus(model, s);
+                if p.plateaus.len() < 2 {
+                    cards.push(Card {
+                        kind: CardKind::Gap,
+                        section: Some(def.id.clone()),
+                        title: "The roadmap needs a start and an end".into(),
+                        body: "Add plateaus for today and the target, and any steps between."
+                            .into(),
+                        actions: vec![],
+                    });
+                }
+                let loose = p.work.last().map(Vec::len).unwrap_or(0);
+                if !p.plateaus.is_empty() && loose > 0 {
+                    cards.push(Card {
+                        kind: CardKind::Check,
+                        section: Some(def.id.clone()),
+                        title: format!(
+                            "{loose} piece{} of work land{} in no plateau",
+                            if loose == 1 { "" } else { "s" },
+                            if loose == 1 { "s" } else { "" }
+                        ),
+                        body: "Drag each to the step it lands in.".into(),
+                        actions: vec![goto(s, "Show me")],
+                    });
                 }
             }
             _ => {}

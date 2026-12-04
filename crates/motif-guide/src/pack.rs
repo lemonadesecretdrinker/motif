@@ -45,6 +45,14 @@ pub enum Surface {
     Swot,
     /// Work by horizon: now, next, later.
     Roadmap,
+    /// Value stream stages across, the capabilities each stage needs below.
+    ValueStreams,
+    /// Capabilities with their maturity today and in the target, and the gap.
+    Heatmap,
+    /// The operating model canvas: each part of how we work, today and target.
+    Canvas,
+    /// Work packages by the plateau they land in.
+    Plateaus,
 }
 
 /// When a section is owed.
@@ -252,9 +260,10 @@ pub fn catalogue() -> Catalogue {
 }
 
 /// The built-in scope packs as written: (id, JSON).
-pub const SCOPE_SOURCES: [(&str, &str); 2] = [
+pub const SCOPE_SOURCES: [(&str, &str); 3] = [
     ("hld", include_str!("../scopes/hld.json")),
     ("soap", include_str!("../scopes/soap.json")),
+    ("tom", include_str!("../scopes/tom.json")),
 ];
 
 /// The scope packs that can be worked today.

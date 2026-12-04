@@ -206,6 +206,107 @@ pub fn section_table(
                 .collect();
             (vec![spec.title, "Item"], rows)
         }
+        Surface::ValueStreams => {
+            let (stages, loose) = crate::surface::value_streams(model, s);
+            let name = |id: &ObjectId| {
+                els.iter()
+                    .find(|c| &c.id == id)
+                    .map(|c| c.name.clone())
+                    .unwrap_or_default()
+            };
+            let mut rows: Vec<Vec<String>> = stages
+                .iter()
+                .map(|st| {
+                    let caps: Vec<String> = st.capabilities.iter().map(name).collect();
+                    vec![
+                        st.name.clone(),
+                        if caps.is_empty() {
+                            "Nothing yet".into()
+                        } else {
+                            caps.join(", ")
+                        },
+                    ]
+                })
+                .collect();
+            if !loose.is_empty() {
+                let caps: Vec<String> = loose.iter().map(name).collect();
+                rows.push(vec!["No stage yet".into(), caps.join(", ")]);
+            }
+            (vec!["Stage", "Capabilities it needs"], rows)
+        }
+        Surface::Heatmap => {
+            let lv = |l: Option<u8>| l.map(|x| x.to_string()).unwrap_or_else(|| OPEN.into());
+            let rows = crate::surface::heatmap(model, actor, s)
+                .iter()
+                .map(|r| {
+                    vec![
+                        r.name.clone(),
+                        lv(r.today),
+                        lv(r.target),
+                        if r.gap() == 0 {
+                            String::new()
+                        } else if !r.closed_by.is_empty() {
+                            r.closed_by.join(", ")
+                        } else if let Some(why) = &r.accepted {
+                            format!("Accepted: {why}")
+                        } else {
+                            "Nothing closes it".into()
+                        },
+                    ]
+                })
+                .collect();
+            (vec!["Capability", "Today", "Target", "Closed by"], rows)
+        }
+        Surface::Canvas => {
+            let name = |id: &ObjectId| {
+                els.iter()
+                    .find(|c| &c.id == id)
+                    .map(|c| c.name.clone())
+                    .unwrap_or_default()
+            };
+            let rows = crate::surface::canvas(s)
+                .into_iter()
+                .filter(|r| !r.today.is_empty() || !r.target.is_empty() || r.note.is_some())
+                .map(|r| {
+                    let mut today: Vec<String> = r.today.iter().map(name).collect();
+                    if let Some(n) = &r.note {
+                        today.insert(0, n.clone());
+                    }
+                    let target: Vec<String> = r.target.iter().map(name).collect();
+                    vec![
+                        r.name.to_string(),
+                        if today.is_empty() {
+                            OPEN.into()
+                        } else {
+                            today.join(", ")
+                        },
+                        if target.is_empty() {
+                            OPEN.into()
+                        } else {
+                            target.join(", ")
+                        },
+                    ]
+                })
+                .collect();
+            (vec!["Part of how we work", "Today", "Target"], rows)
+        }
+        Surface::Plateaus => {
+            let p = crate::surface::plateaus(model, s);
+            let rows = p
+                .work
+                .iter()
+                .enumerate()
+                .flat_map(|(i, col)| {
+                    let label = p
+                        .plateaus
+                        .get(i)
+                        .map(|x| x.name.clone())
+                        .unwrap_or_else(|| "Not placed".into());
+                    col.iter().map(move |c| vec![label.clone(), c.name.clone()])
+                })
+                .collect();
+            (vec!["Lands in", "Work"], rows)
+        }
         Surface::Diagram | Surface::Decisions => {
             let rows = els
                 .iter()

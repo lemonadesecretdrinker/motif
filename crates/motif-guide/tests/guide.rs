@@ -389,7 +389,7 @@ fn strategy_joins_the_design_and_shares_its_goals() {
     let (mut m, a) = (model(), actor());
     let d = Design::read(&m).unwrap();
     assert_eq!(d.scope, "hld");
-    assert_eq!(d.scopes(), vec!["hld".to_string(), "soap".to_string()]);
+    assert_eq!(d.scopes(), ["hld", "soap", "tom"].map(String::from));
     let soap = scope_pack("soap").unwrap();
     assert_eq!(d.depth_in(&soap), 2);
     let secs = design::sections(&m, &a, &soap, &d);
@@ -457,4 +457,160 @@ fn the_library_lists_built_in_packs_and_the_gaps() {
     keys.sort();
     keys.dedup();
     assert_eq!(keys.len(), lib.len(), "keys are unique");
+}
+
+#[test]
+fn every_scope_type_and_sample_link_is_in_the_metamodel() {
+    use motif_meta::ConceptKind;
+    let registry = motif_archimate::registry();
+    for pack in motif_guide::pack::scope_packs() {
+        for s in &pack.sections {
+            for t in &s.types {
+                assert!(
+                    registry
+                        .instantiable(&motif_archimate::t(t), ConceptKind::Element)
+                        .is_ok(),
+                    "{}/{}: {t} is not an element type",
+                    pack.id,
+                    s.id
+                );
+            }
+        }
+    }
+    // Every relationship in the sample is one the language allows.
+    let (m, a) = (model(), actor());
+    for r in m.visible(&a).filter(|c| c.endpoints.is_some()) {
+        let e = r.endpoints.as_ref().unwrap();
+        let (s, t) = (m.get(&a, &e.source).unwrap(), m.get(&a, &e.target).unwrap());
+        assert!(
+            registry.allowed_relations(&s.ty, &t.ty).contains(&r.ty),
+            "{} {} {}",
+            s.name,
+            r.ty.local_name(),
+            t.name
+        );
+    }
+}
+
+#[test]
+fn tom_shares_the_strategy_and_reads_its_surfaces() {
+    use motif_guide::surface::{canvas, heatmap, plateaus, set_level, set_plateau, value_streams};
+    let (mut m, a) = (model(), actor());
+    let d = Design::read(&m).unwrap();
+    let tom = scope_pack("tom").unwrap();
+    assert_eq!(d.depth_in(&tom), 2);
+    let secs = design::sections(&m, &a, &tom, &d);
+    let ids: Vec<&str> = secs
+        .iter()
+        .filter(|s| s.view.is_some())
+        .map(|s| s.plan.def.id.as_str())
+        .collect();
+    assert_eq!(
+        ids,
+        ["drivers", "streams", "capabilities", "canvas", "transition"]
+    );
+    assert!(secs[0].view.unwrap().name.starts_with("TOM: "));
+
+    // The strategy's goals and capabilities are the TOM's.
+    let soap = scope_pack("soap").unwrap();
+    let strategy = design::sections(&m, &a, &soap, &d);
+    let cm = strategy[3]
+        .elements
+        .iter()
+        .find(|c| c.name == "Claims management")
+        .unwrap();
+    assert!(secs[2].elements.iter().any(|c| c.id == cm.id));
+    assert!(secs[0]
+        .elements
+        .iter()
+        .any(|c| c.name == "Digitise claim intake"));
+
+    let (stages, loose) = value_streams(&m, &secs[1]);
+    assert_eq!(stages.len(), 4);
+    assert!(stages.iter().all(|s| !s.capabilities.is_empty()));
+    assert!(loose.is_empty());
+
+    let heat = heatmap(&m, &a, &secs[2]);
+    let da = heat.iter().find(|r| r.name == "Damage assessment").unwrap();
+    assert_eq!((da.today, da.target, da.gap()), (Some(1), Some(4), 3));
+    assert!(da.open());
+    let cmr = heat.iter().find(|r| r.name == "Claims management").unwrap();
+    assert_eq!(cmr.closed_by, ["Claim portal pilot"]);
+
+    let rows = canvas(&secs[3]);
+    assert_eq!(rows.len(), 9);
+    assert_eq!(rows[0].target.len(), 4);
+    assert_eq!(rows[0].note.as_deref(), Some("Phone and post, nine days"));
+    assert_eq!(rows[1].today.len(), 1);
+    assert_eq!(rows[1].target.len(), 2);
+
+    let road = plateaus(&m, &secs[4]);
+    assert_eq!(road.plateaus.len(), 3);
+    assert_eq!(
+        road.work.iter().map(Vec::len).collect::<Vec<_>>(),
+        [0, 2, 3, 1]
+    );
+
+    let cards = checks::checks(&m, &a, &tom, &d, false);
+    assert!(!cards.iter().any(|c| c.kind == CardKind::Depends));
+    assert!(cards
+        .iter()
+        .any(|c| c.title.starts_with("Damage assessment must rise 3 levels")));
+    assert!(cards
+        .iter()
+        .any(|c| c.title == "1 piece of work lands in no plateau"));
+
+    // Dragging work onto a plateau is a realisation in the model.
+    let onboarding = road.work[3][0].id.clone();
+    let pilot = road.plateaus[1].id.clone();
+    let view = secs[4].view.unwrap().clone();
+    let cmds = set_plateau(&m, &a, &view, &onboarding, Some(&pilot));
+    m.apply(&a, cmds).unwrap();
+    let secs = design::sections(&m, &a, &tom, &d);
+    let road = plateaus(&m, &secs[4]);
+    assert_eq!(
+        road.work.iter().map(Vec::len).collect::<Vec<_>>(),
+        [0, 3, 3, 0]
+    );
+    // Moving it on drops the old link.
+    let target = road.plateaus[2].id.clone();
+    let view = secs[4].view.unwrap().clone();
+    let cmds = set_plateau(&m, &a, &view, &onboarding, Some(&target));
+    m.apply(&a, cmds).unwrap();
+    let secs = design::sections(&m, &a, &tom, &d);
+    let road = plateaus(&m, &secs[4]);
+    assert_eq!(
+        road.work.iter().map(Vec::len).collect::<Vec<_>>(),
+        [0, 2, 4, 0]
+    );
+
+    // Closing the gap: a level change shows at once.
+    let c = m.get(&a, &da.id).unwrap().clone();
+    m.apply(&a, vec![set_level(&c, design::LEVEL, 4)]).unwrap();
+    let secs = design::sections(&m, &a, &tom, &d);
+    assert_eq!(
+        heatmap(&m, &a, &secs[2])
+            .iter()
+            .find(|r| r.name == "Damage assessment")
+            .unwrap()
+            .gap(),
+        0
+    );
+}
+
+#[test]
+fn a_tom_without_a_strategy_asks_for_one() {
+    let a = actor();
+    let mut m = Model::new(Arc::new(motif_archimate::registry()));
+    let tom = scope_pack("tom").unwrap();
+    let start = design::start(&m, &a, &tom, "Claims TOM", "", &[]);
+    m.apply(&a, start).unwrap();
+    let d = Design::read(&m).unwrap();
+    let cards = checks::checks(&m, &a, &tom, &d, false);
+    let dep = cards.iter().find(|c| c.kind == CardKind::Depends).unwrap();
+    assert_eq!(dep.title, "A TOM builds on a strategy");
+    assert_eq!(
+        dep.actions[0].fix,
+        motif_guide::checks::Fix::AddScope("soap".into())
+    );
 }

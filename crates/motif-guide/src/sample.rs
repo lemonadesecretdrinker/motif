@@ -295,6 +295,7 @@ pub fn sample(registry: Arc<Registry>, actor: &Actor) -> Result<Model, ModelErro
     model.apply(actor, start)?;
     build(&mut model, actor, &pack)?;
     add_strategy(&mut model, actor)?;
+    add_tom(&mut model, actor)?;
     model.clear_history();
     Ok(model)
 }
@@ -368,12 +369,17 @@ fn layout(
         let per_row = if def.id == "logical" { 3 } else { 4 };
         // Ways and means read top down: what we do or have, then the
         // capabilities it builds.
-        let layered = matches!(def.id.as_str(), "ways" | "means");
+        // Value streams read stages over capabilities, and the roadmap
+        // plateaus over the work that reaches them.
+        let layered = matches!(def.id.as_str(), "ways" | "means" | "streams" | "transition");
         let mut in_row: HashMap<usize, usize> = HashMap::new();
         for (i, key) in mine.iter().enumerate() {
             let (col, row) = if layered {
                 let ty = model.get(actor, &ids[key])?.ty.local_name().to_string();
-                let r = usize::from(ty == "Capability");
+                let r = usize::from(matches!(
+                    ty.as_str(),
+                    "Capability" | "WorkPackage" | "Deliverable"
+                ));
                 let c = in_row.entry(r).or_default();
                 *c += 1;
                 ((*c - 1) as f64, r as f64)
@@ -406,6 +412,27 @@ fn layout(
         views.push(Command::ReplaceView(Box::new(v)));
     }
     model.apply(actor, views)
+}
+
+/// A relationship the metamodel allows between the two types. The sample
+/// never falls back to a looser link: a wrong kind here is a bug.
+fn legal(
+    model: &Model,
+    kind: &str,
+    source: &motif_meta::TypeRef,
+    target: &motif_meta::TypeRef,
+) -> motif_meta::TypeRef {
+    let ty = motif_archimate::t(&format!("{kind}Relationship"));
+    assert!(
+        model
+            .registry()
+            .allowed_relations(source, target)
+            .contains(&ty),
+        "{kind} is not allowed from {} to {}",
+        source.local_name(),
+        target.local_name()
+    );
+    ty
 }
 
 const VISION: &str = "We exist to put customers back on their feet quickly after a loss. Our vision is to be The insurer customers recommend after a claim, and we will get there by keeping to Make every claim simple, quick and fair.";
@@ -553,16 +580,17 @@ fn add_strategy(model: &mut Model, actor: &Actor) -> Result<(), ModelError> {
     // "Digital-first insurers winning younger customers" is left unanswered
     // on purpose, so the partner has a gap to point at.
     let links: &[(&str, &str, &str)] = &[
-        ("s3", "g1", "Association"),
-        ("s4", "e1", "Association"),
-        ("s8", "g3", "Association"),
+        ("s3", "g1", "Influence"),
+        ("s4", "e1", "Influence"),
+        ("s8", "g3", "Influence"),
         ("v2", "v1", "Influence"),
         ("w1", "e1", "Realization"),
         ("w1", "g1", "Realization"),
         ("w2", "e2", "Realization"),
-        ("w1", "w3", "Realization"),
-        ("w1", "w5", "Realization"),
-        ("w2", "w4", "Realization"),
+        // Capabilities realise the courses of action that build them.
+        ("w3", "w1", "Realization"),
+        ("w5", "w1", "Realization"),
+        ("w4", "w2", "Realization"),
         ("m1", "w3", "Assignment"),
         ("m2", "w3", "Assignment"),
         ("p1", "p3", "Realization"),
@@ -574,17 +602,7 @@ fn add_strategy(model: &mut Model, actor: &Actor) -> Result<(), ModelError> {
         let (Some(s), Some(t)) = (ids.get(s), ids.get(t)) else {
             continue;
         };
-        // Where the language does not allow the link, say only that the
-        // two are related.
-        let ty = motif_archimate::t(&format!("{kind}Relationship"));
-        let ty = {
-            let (st, tt) = (&ty_of[s], &ty_of[t]);
-            if model.registry().allowed_relations(st, tt).contains(&ty) {
-                ty
-            } else {
-                motif_archimate::t("AssociationRelationship")
-            }
-        };
+        let ty = legal(model, kind, &ty_of[s], &ty_of[t]);
         let r = Concept::relationship(ty, s.clone(), t.clone());
         rels.push(r.id.clone());
         commands.push(Command::Create(Box::new(r)));
@@ -607,4 +625,295 @@ fn add_strategy(model: &mut Model, actor: &Actor) -> Result<(), ModelError> {
         "vision" => VISION,
         _ => "",
     })
+}
+
+const DRIVERS: &str = "The operating model must deliver Settle simple claims faster, Digitise claim intake and Keep fraud losses low, all set in the strategy. Design principles: Digital by default, a person on call; Check fraud before money moves; One team owns each claim.";
+
+/// A Target Operating Model for the same insurer, on the same model: its
+/// goals and capabilities are the strategy's, and its roadmap reuses the
+/// strategy's work packages, so one change shows in all three scopes.
+fn add_tom(model: &mut Model, actor: &Actor) -> Result<(), ModelError> {
+    use crate::design::{LEVEL, LEVEL_TARGET, STATE, TODAY_NOTE, TOM_PART};
+    let pack = crate::pack::scope_pack("tom").expect("built-in TOM scope");
+    let start = design::start(model, actor, &pack, "", "", &["units".to_string()]);
+    model.apply(actor, start)?;
+
+    // Elements already in the HLD and the strategy, by name.
+    let mut ids: HashMap<&str, ObjectId> = HashMap::new();
+    for (k, name) in [
+        ("g1", "Settle simple claims faster"),
+        ("g3", "Keep fraud losses low"),
+        ("e1", "Digitise claim intake"),
+        ("e2", "Handlers skilled in digital assessment"),
+        ("cm", "Claims management"),
+        ("fd", "Fraud detection"),
+        ("cc", "Customer communication"),
+        ("a1", "Submit claim"),
+        ("a2", "Assess claim"),
+        ("a3", "Score fraud risk"),
+        ("a4", "Approve payment"),
+        ("cs", "Claim store"),
+        ("oc", "Online claims"),
+        ("fs", "Fraud scoring"),
+        ("p1", "Claim portal pilot"),
+        ("p2", "Handler training"),
+        ("p5", "Retire paper intake"),
+    ] {
+        let found = model
+            .visible(actor)
+            .filter(|c| c.endpoints.is_none() && c.name == name)
+            // Fraud scoring is both an application part and a work package.
+            .find(|c| k != "fs" || c.ty.local_name() == "ApplicationComponent")
+            .map(|c| c.id.clone());
+        if let Some(id) = found {
+            ids.insert(k, id);
+        }
+    }
+    if let Some(c) = model
+        .visible(actor)
+        .find(|c| c.name == "Fraud scoring" && c.ty.local_name() == "WorkPackage")
+    {
+        ids.insert("p4", c.id.clone());
+    }
+
+    let mut els = vec![];
+    for (k, n) in [
+        ("pr1", "Digital by default, a person on call"),
+        ("pr2", "Check fraud before money moves"),
+        ("pr3", "One team owns each claim"),
+    ] {
+        els.push(el(k, "Principle", n, "drivers", "proposed"));
+    }
+    for (k, n) in [
+        ("vs1", "Report the claim"),
+        ("vs2", "Assess the damage"),
+        ("vs3", "Decide and pay"),
+        ("vs4", "Recover and learn"),
+    ] {
+        els.push(el(k, "ValueStream", n, "streams", "confirmed"));
+    }
+    for (k, n) in [
+        ("da", "Damage assessment"),
+        ("pay", "Payment"),
+        ("sm", "Supplier management"),
+    ] {
+        els.push(el(k, "Capability", n, "streams", "proposed"));
+    }
+    let today = |k, t, n, part| El {
+        props: vec![(STATE, "today"), (TOM_PART, part)],
+        ..el(k, t, n, "canvas", "confirmed")
+    };
+    els.push(today(
+        "o1",
+        "BusinessCollaboration",
+        "Central claims team",
+        "organisation",
+    ));
+    els.push(today("o2", "BusinessRole", "Generalist handlers", "people"));
+    els.push(today(
+        "o3",
+        "Location",
+        "Three regional offices",
+        "locations",
+    ));
+    els.push(today(
+        "o4",
+        "BusinessActor",
+        "Loss adjuster network",
+        "partners",
+    ));
+    els.push(today(
+        "o5",
+        "Representation",
+        "Monthly claims report",
+        "governance",
+    ));
+    for (k, t, n) in [
+        ("t1", "BusinessCollaboration", "Digital claims hub"),
+        ("t2", "BusinessCollaboration", "Fraud unit"),
+        ("t3", "BusinessRole", "Handlers skilled in photo assessment"),
+        ("t4", "Location", "One hub, handlers working remotely"),
+        ("t5", "BusinessActor", "Photo-assessment provider"),
+    ] {
+        els.push(el(k, t, n, "canvas", "proposed"));
+    }
+    els.push(El {
+        props: vec![(TOM_PART, "governance")],
+        ..el(
+            "t6",
+            "BusinessCollaboration",
+            "Weekly claims performance board",
+            "canvas",
+            "proposed",
+        )
+    });
+    for (k, n) in [
+        ("pl1", "Today"),
+        ("pl2", "Pilot, mid 2027"),
+        ("pl3", "Target, 2028"),
+    ] {
+        els.push(el(k, "Plateau", n, "transition", "confirmed"));
+    }
+    els.push(el(
+        "w6",
+        "WorkPackage",
+        "Digital payments",
+        "transition",
+        "proposed",
+    ));
+    els.push(el(
+        "w7",
+        "WorkPackage",
+        "Partner onboarding",
+        "transition",
+        "placeholder",
+    ));
+
+    let mut ty_of: HashMap<ObjectId, motif_meta::TypeRef> = ids
+        .values()
+        .filter_map(|id| {
+            model
+                .get(actor, id)
+                .ok()
+                .map(|c| (id.clone(), c.ty.clone()))
+        })
+        .collect();
+    let mut commands = vec![];
+    for e in &els {
+        let mut c = Concept::element(motif_archimate::t(e.ty), e.name);
+        c.documentation = e.doc.to_string();
+        c.properties = std::iter::once((STATUS, e.status))
+            .chain(e.props.iter().copied())
+            .map(|(k, v)| Property {
+                key: k.to_string(),
+                value: v.to_string(),
+            })
+            .collect();
+        ids.insert(e.key, c.id.clone());
+        ty_of.insert(c.id.clone(), c.ty.clone());
+        commands.push(Command::Create(Box::new(c)));
+    }
+    // What the strategy's elements answer in the TOM: levels, canvas
+    // parts and plateaus, set on the shared elements themselves.
+    let shared: &[(&str, &[(&str, &str)])] = &[
+        ("cm", &[(LEVEL, "2"), (LEVEL_TARGET, "4")]),
+        ("fd", &[(LEVEL, "2"), (LEVEL_TARGET, "4")]),
+        ("cc", &[(LEVEL, "2"), (LEVEL_TARGET, "4")]),
+        ("e2", &[(TOM_PART, "people")]),
+        ("oc", &[(TOM_PART, "technology")]),
+    ];
+    let new_levels: &[(&str, &str, &str)] =
+        &[("da", "1", "4"), ("pay", "3", "4"), ("sm", "2", "3")];
+    model.apply(actor, commands)?;
+    let mut commands = vec![];
+    for (k, props) in shared {
+        let Some(id) = ids.get(k) else { continue };
+        let c = model.get(actor, id)?;
+        let mut p = c.properties.clone();
+        for (key, v) in props.iter() {
+            p = with_prop(&p, key, v);
+        }
+        commands.push(Command::SetProperties {
+            id: id.clone(),
+            properties: p,
+        });
+    }
+    for (k, a, b) in new_levels {
+        let c = model.get(actor, &ids[k])?;
+        let p = with_prop(&with_prop(&c.properties, LEVEL, a), LEVEL_TARGET, b);
+        commands.push(Command::SetProperties {
+            id: ids[k].clone(),
+            properties: p,
+        });
+    }
+    // Damage assessment is left with no work on purpose, so the partner has
+    // a gap to point at.
+    let links: &[(&str, &str, &str)] = &[
+        ("cc", "vs1", "Serving"),
+        ("cm", "vs1", "Serving"),
+        ("da", "vs2", "Serving"),
+        ("fd", "vs2", "Serving"),
+        ("cm", "vs3", "Serving"),
+        ("pay", "vs3", "Serving"),
+        ("fd", "vs3", "Serving"),
+        ("sm", "vs4", "Serving"),
+        ("cm", "vs4", "Serving"),
+        ("vs1", "vs2", "Triggering"),
+        ("vs2", "vs3", "Triggering"),
+        ("vs3", "vs4", "Triggering"),
+        ("pl1", "pl2", "Triggering"),
+        ("pl2", "pl3", "Triggering"),
+        ("p1", "cm", "Realization"),
+        ("p1", "cc", "Realization"),
+        ("p4", "fd", "Realization"),
+        ("w6", "pay", "Realization"),
+        ("w7", "sm", "Realization"),
+        ("pr2", "g3", "Realization"),
+        // Each piece of work realises the plateau it lands in.
+        ("p1", "pl2", "Realization"),
+        ("p2", "pl2", "Realization"),
+        ("p4", "pl3", "Realization"),
+        ("p5", "pl3", "Realization"),
+        ("w6", "pl3", "Realization"),
+    ];
+    let mut rels = vec![];
+    for (s, t, kind) in links {
+        let (Some(s), Some(t)) = (ids.get(s), ids.get(t)) else {
+            continue;
+        };
+        let ty = legal(model, kind, &ty_of[s], &ty_of[t]);
+        let r = Concept::relationship(ty, s.clone(), t.clone());
+        rels.push(r.id.clone());
+        commands.push(Command::Create(Box::new(r)));
+    }
+    model.apply(actor, commands)?;
+
+    let mut placed: Vec<(&str, &str)> = vec![];
+    for k in ["g1", "e1", "g3"] {
+        placed.push((k, "drivers"));
+    }
+    placed.extend(
+        els.iter()
+            .filter(|e| e.section == "drivers")
+            .map(|e| (e.key, e.section)),
+    );
+    for k in [
+        "vs1", "vs2", "vs3", "vs4", "cc", "cm", "da", "fd", "pay", "sm",
+    ] {
+        placed.push((k, "streams"));
+    }
+    for k in ["cm", "fd", "cc", "da", "pay", "sm"] {
+        placed.push((k, "capabilities"));
+    }
+    for k in [
+        "vs1", "vs2", "vs3", "vs4", "o1", "t1", "t2", "o2", "t3", "e2", "a1", "a2", "a3", "a4",
+        "cs", "oc", "fs", "o3", "t4", "o4", "t5", "o5", "t6", "g1", "g3",
+    ] {
+        placed.push((k, "canvas"));
+    }
+    for k in ["pl1", "pl2", "pl3", "p1", "p2", "w7", "p4", "p5", "w6"] {
+        placed.push((k, "transition"));
+    }
+    let placed: Vec<(&str, &str)> = placed
+        .into_iter()
+        .filter(|(k, _)| ids.contains_key(k))
+        .collect();
+    layout(model, actor, &pack, &placed, &ids, &rels, &|id| match id {
+        "drivers" => DRIVERS,
+        _ => "",
+    })?;
+    // Today, in words, where the canvas has nothing modelled.
+    if let Some(v) = design::section_view(model, actor, "canvas") {
+        let mut v = v.clone();
+        for (part, note) in [
+            ("value", "Phone and post, nine days"),
+            ("process", "Paper intake, manual assessment"),
+            ("information", "Paper file per claim"),
+            ("technology", "Claims ledger only"),
+        ] {
+            v.properties = with_prop(&v.properties, &format!("{TODAY_NOTE}{part}"), note);
+        }
+        model.apply(actor, vec![Command::ReplaceView(Box::new(v))])?;
+    }
+    Ok(())
 }

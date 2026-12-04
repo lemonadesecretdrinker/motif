@@ -46,6 +46,20 @@ pub const RACI: &str = "motif:raci";
 pub const SWOT: &str = "motif:swot";
 /// Roadmap horizon: Now, Next or Later.
 pub const HORIZON: &str = "motif:horizon";
+/// A capability's maturity today, 1 to 5.
+pub const LEVEL: &str = "motif:level";
+/// The maturity the target operating model asks of a capability, 1 to 5.
+pub const LEVEL_TARGET: &str = "motif:level-target";
+/// A capability gap accepted without work to close it, with the reason.
+pub const GAP_ACCEPTED: &str = "motif:gap-accepted";
+/// Which part of the operating model canvas an element answers, by id
+/// (`value`, `organisation`, ...). Inferred from the type when unset.
+pub const TOM_PART: &str = "motif:tom";
+/// `today` or `target`: which side of the canvas an element sits on.
+pub const STATE: &str = "motif:state";
+/// Prefix of a canvas view property holding a part's today, in words,
+/// where nothing is modelled yet: `motif:today.process`.
+pub const TODAY_NOTE: &str = "motif:today.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Status {

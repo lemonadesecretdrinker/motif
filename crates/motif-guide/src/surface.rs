@@ -4,7 +4,8 @@
 //! is a list of commands, so the page and the diagrams never disagree.
 
 use crate::design::{
-    prop, set_prop, Section, Status, BASELINE, MEASURE, OWNER, PRIORITY, RACI, TARGET, VERIFY,
+    prop, set_prop, Section, Status, BASELINE, GAP_ACCEPTED, LEVEL, LEVEL_TARGET, MEASURE, OWNER,
+    PRIORITY, RACI, STATE, TARGET, TODAY_NOTE, TOM_PART, VERIFY,
 };
 use motif_model::security::Actor;
 use motif_model::view::View;
@@ -355,4 +356,385 @@ pub fn goals(s: &Section<'_>) -> Vec<GoalCard> {
             }
         })
         .collect()
+}
+
+// ---------------------------------------------------------------------------
+// Value streams
+
+/// One stage of a value stream and the capabilities it needs.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Stage {
+    pub id: ObjectId,
+    pub name: String,
+    pub status: Status,
+    /// Capabilities in the section related to the stage, in section order.
+    pub capabilities: Vec<ObjectId>,
+}
+
+/// The ids in `pool` related to `a` by any relationship.
+fn linked<'a>(model: &Model, a: &ObjectId, pool: &[&'a Concept]) -> Vec<&'a Concept> {
+    let others: Vec<ObjectId> = model
+        .relationships_of(a)
+        .filter_map(|r| {
+            let e = r.endpoints.as_ref()?;
+            Some(if &e.source == a {
+                e.target.clone()
+            } else {
+                e.source.clone()
+            })
+        })
+        .collect();
+    pool.iter()
+        .filter(|c| others.contains(&c.id))
+        .copied()
+        .collect()
+}
+
+/// The section's stages, in the order they were placed, each with the
+/// capabilities related to it; and the capabilities no stage needs yet.
+pub fn value_streams(model: &Model, s: &Section<'_>) -> (Vec<Stage>, Vec<ObjectId>) {
+    let caps: Vec<&Concept> = s
+        .elements
+        .iter()
+        .filter(|c| is(c, "Capability"))
+        .copied()
+        .collect();
+    let stages: Vec<Stage> = s
+        .elements
+        .iter()
+        .filter(|c| is(c, "ValueStream"))
+        .map(|v| Stage {
+            id: v.id.clone(),
+            name: v.name.clone(),
+            status: Status::of(v),
+            capabilities: linked(model, &v.id, &caps)
+                .iter()
+                .map(|c| c.id.clone())
+                .collect(),
+        })
+        .collect();
+    let loose = caps
+        .iter()
+        .filter(|c| !stages.iter().any(|st| st.capabilities.contains(&c.id)))
+        .map(|c| c.id.clone())
+        .collect();
+    (stages, loose)
+}
+
+// ---------------------------------------------------------------------------
+// Capability heat map
+
+/// One capability's maturity, today and target.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CapRow {
+    pub id: ObjectId,
+    pub name: String,
+    pub status: Status,
+    pub today: Option<u8>,
+    pub target: Option<u8>,
+    /// The work that closes the gap, by name.
+    pub closed_by: Vec<String>,
+    /// Why the gap is accepted, when it is.
+    pub accepted: Option<String>,
+}
+
+impl CapRow {
+    /// How many levels the capability must rise.
+    pub fn gap(&self) -> u8 {
+        match (self.today, self.target) {
+            (Some(a), Some(b)) => b.saturating_sub(a),
+            _ => 0,
+        }
+    }
+
+    /// A gap nothing closes and nobody accepted.
+    pub fn open(&self) -> bool {
+        self.gap() > 0 && self.closed_by.is_empty() && self.accepted.is_none()
+    }
+}
+
+fn level(c: &Concept, key: &str) -> Option<u8> {
+    prop(&c.properties, key)
+        .and_then(|v| v.trim().parse::<u8>().ok())
+        .filter(|l| (1..=5).contains(l))
+}
+
+fn is_work(c: &Concept) -> bool {
+    is(c, "WorkPackage") || is(c, "Deliverable")
+}
+
+/// The work packages and deliverables that change a capability: related
+/// to it directly, or through a deliverable they realise.
+pub fn work_for(model: &Model, actor: &Actor, cap: &ObjectId) -> Vec<String> {
+    let mut out: Vec<String> = vec![];
+    let near = |id: &ObjectId| -> Vec<&Concept> {
+        model
+            .relationships_of(id)
+            .filter_map(|r| {
+                let e = r.endpoints.as_ref()?;
+                let other = if &e.source == id {
+                    &e.target
+                } else {
+                    &e.source
+                };
+                model.get(actor, other).ok()
+            })
+            .filter(|c| is_work(c))
+            .collect()
+    };
+    for w in near(cap) {
+        if !out.contains(&w.name) {
+            out.push(w.name.clone());
+        }
+        if is(w, "Deliverable") {
+            for p in near(&w.id).into_iter().filter(|c| is(c, "WorkPackage")) {
+                if !out.contains(&p.name) {
+                    out.push(p.name.clone());
+                }
+            }
+        }
+    }
+    out
+}
+
+pub fn heatmap(model: &Model, actor: &Actor, s: &Section<'_>) -> Vec<CapRow> {
+    s.elements
+        .iter()
+        .filter(|c| is(c, "Capability"))
+        .map(|c| CapRow {
+            id: c.id.clone(),
+            name: c.name.clone(),
+            status: Status::of(c),
+            today: level(c, LEVEL),
+            target: level(c, LEVEL_TARGET),
+            closed_by: work_for(model, actor, &c.id),
+            accepted: prop(&c.properties, GAP_ACCEPTED).map(str::to_string),
+        })
+        .collect()
+}
+
+/// Set a capability's level today or in the target (`key` is [`LEVEL`] or
+/// [`LEVEL_TARGET`]); 0 clears it.
+pub fn set_level(c: &Concept, key: &str, level: u8) -> Command {
+    let v = if (1..=5).contains(&level) {
+        level.to_string()
+    } else {
+        String::new()
+    };
+    set_prop(c, key, &v)
+}
+
+// ---------------------------------------------------------------------------
+// Operating model canvas
+
+/// The nine parts of an operating model: (id, name, plain question).
+pub const PARTS: [(&str, &str, &str); 9] = [
+    (
+        "value",
+        "Value delivery",
+        "How the customer gets what they came for",
+    ),
+    (
+        "organisation",
+        "Organisation",
+        "Which teams, and how they fit",
+    ),
+    (
+        "people",
+        "People and skills",
+        "Who does the work, and what they know",
+    ),
+    ("process", "Process", "The steps the work follows"),
+    ("information", "Information", "What we record and keep"),
+    ("technology", "Technology", "The systems the work runs on"),
+    ("locations", "Locations", "Where the work happens"),
+    ("partners", "Suppliers and partners", "Who outside helps"),
+    (
+        "governance",
+        "Governance and performance",
+        "How we steer and measure it",
+    ),
+];
+
+/// The canvas part an element type usually answers.
+pub fn part_of_type(local: &str) -> Option<&'static str> {
+    Some(match local {
+        "ValueStream" | "BusinessService" | "Product" => "value",
+        "BusinessCollaboration" => "organisation",
+        "BusinessRole" => "people",
+        "BusinessProcess" | "BusinessFunction" | "BusinessEvent" | "BusinessInteraction" => {
+            "process"
+        }
+        "BusinessObject" | "DataObject" | "Representation" | "Contract" => "information",
+        "ApplicationComponent"
+        | "ApplicationService"
+        | "ApplicationInterface"
+        | "Node"
+        | "SystemSoftware"
+        | "Device"
+        | "TechnologyService" => "technology",
+        "Location" | "Facility" => "locations",
+        "BusinessActor" => "partners",
+        "Goal" | "Outcome" | "Principle" => "governance",
+        _ => return None,
+    })
+}
+
+/// The canvas part an element sits in: its own `motif:tom`, else its type's.
+pub fn part_of(c: &Concept) -> Option<&'static str> {
+    match prop(&c.properties, TOM_PART) {
+        Some(p) => PARTS
+            .iter()
+            .find(|(id, name, _)| id.eq_ignore_ascii_case(p) || name.eq_ignore_ascii_case(p))
+            .map(|(id, _, _)| *id),
+        None => part_of_type(c.ty.local_name()),
+    }
+}
+
+/// Whether an element describes today (true) or the target (false). An
+/// element with no state is part of the target.
+pub fn is_today(c: &Concept) -> bool {
+    prop(&c.properties, STATE).is_some_and(|s| s.eq_ignore_ascii_case("today"))
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct CanvasRow {
+    pub part: &'static str,
+    pub name: &'static str,
+    pub plain: &'static str,
+    /// Today, in words, where nothing is modelled.
+    pub note: Option<String>,
+    pub today: Vec<ObjectId>,
+    pub target: Vec<ObjectId>,
+}
+
+/// The canvas: one row per part, in order. Elements on the view that fit
+/// no part are left out (they show as the section's other elements).
+pub fn canvas(s: &Section<'_>) -> Vec<CanvasRow> {
+    PARTS
+        .iter()
+        .map(|(id, name, plain)| {
+            let mine: Vec<&&Concept> = s
+                .elements
+                .iter()
+                .filter(|c| part_of(c) == Some(*id))
+                .collect();
+            CanvasRow {
+                part: id,
+                name,
+                plain,
+                note: s.view.and_then(|v| {
+                    prop(&v.properties, &format!("{TODAY_NOTE}{id}")).map(str::to_string)
+                }),
+                today: mine
+                    .iter()
+                    .filter(|c| is_today(c))
+                    .map(|c| c.id.clone())
+                    .collect(),
+                target: mine
+                    .iter()
+                    .filter(|c| !is_today(c))
+                    .map(|c| c.id.clone())
+                    .collect(),
+            }
+        })
+        .collect()
+}
+
+/// Move an element to a part of the canvas, today or target.
+pub fn place_on_canvas(c: &Concept, part: &str, today: bool) -> Command {
+    let mut props = crate::design::with_prop(&c.properties, TOM_PART, part);
+    if part_of_type(c.ty.local_name()) == Some(part) {
+        props = crate::design::with_prop(&props, TOM_PART, "");
+    }
+    props = crate::design::with_prop(&props, STATE, if today { "today" } else { "" });
+    Command::SetProperties {
+        id: c.id.clone(),
+        properties: props,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Plateaus
+
+/// The transition roadmap: the plateaus in order, and the work landing in
+/// each, with a last column for work not placed.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Plateaus {
+    pub plateaus: Vec<BoardCard>,
+    pub work: Vec<Vec<BoardCard>>,
+}
+
+fn card(c: &Concept) -> BoardCard {
+    BoardCard {
+        id: c.id.clone(),
+        name: c.name.clone(),
+        text: c.documentation.clone(),
+        status: Status::of(c),
+    }
+}
+
+/// The plateau each piece of work realises, if it is one of `plateaus`.
+fn realised_plateau(model: &Model, work: &ObjectId, plateaus: &[BoardCard]) -> Option<usize> {
+    model.relationships_of(work).find_map(|r| {
+        let e = r.endpoints.as_ref()?;
+        (r.ty.local_name() == "RealizationRelationship" && &e.source == work)
+            .then(|| plateaus.iter().position(|p| p.id == e.target))
+            .flatten()
+    })
+}
+
+/// The roadmap read from the model: plateaus in the order placed, and each
+/// work package or deliverable under the plateau it realises (ArchiMate's
+/// own link), with the work that realises none last.
+pub fn plateaus(model: &Model, s: &Section<'_>) -> Plateaus {
+    let plateaus: Vec<BoardCard> = s
+        .elements
+        .iter()
+        .filter(|c| is(c, "Plateau"))
+        .map(|c| card(c))
+        .collect();
+    let mut work: Vec<Vec<BoardCard>> = vec![vec![]; plateaus.len() + 1];
+    for c in s.elements.iter().filter(|c| is_work(c)) {
+        let col = realised_plateau(model, &c.id, &plateaus).unwrap_or(plateaus.len());
+        work[col].push(card(c));
+    }
+    Plateaus { plateaus, work }
+}
+
+/// Move work to a plateau: the work realises that plateau and no other,
+/// and the line is drawn on the section's view. `None` takes it off every
+/// plateau.
+pub fn set_plateau(
+    model: &Model,
+    actor: &Actor,
+    view: &View,
+    work: &ObjectId,
+    plateau: Option<&ObjectId>,
+) -> Vec<Command> {
+    // The new line first: its view edit is a copy of the view, so the
+    // old links are deleted after it, lines and all.
+    let mut commands = vec![];
+    if let Some(p) = plateau {
+        if let (Some(s), Some(t)) = (shape_of(view, work), shape_of(view, p)) {
+            let ty = motif_archimate::t("RealizationRelationship");
+            if let Ok(done) = motif_edit::view::connect(model, actor, &view.id, &s, &t, &ty) {
+                commands.extend(done.commands);
+            }
+        }
+    }
+    commands.extend(
+        model
+            .relationships_of(work)
+            .filter(|r| {
+                r.ty.local_name() == "RealizationRelationship"
+                    && r.endpoints.as_ref().is_some_and(|e| {
+                        &e.source == work
+                            && Some(&e.target) != plateau
+                            && model.get(actor, &e.target).is_ok_and(|t| is(t, "Plateau"))
+                    })
+            })
+            .map(|r| Command::Delete { id: r.id.clone() }),
+    );
+    commands
 }
