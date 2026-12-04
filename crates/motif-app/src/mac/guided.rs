@@ -17,6 +17,7 @@ use motif_model::{Concept, Model, ObjectId};
 use motif_render::Colour;
 use objc2_app_kit::NSTextAlignment;
 use objc2_foundation::{NSPoint, NSRect};
+use std::collections::HashMap;
 
 pub const SPINE_W: f64 = 236.0;
 pub const PARTNER_W: f64 = 330.0;
@@ -188,6 +189,8 @@ pub struct SectionInfo {
     pub confirmed: usize,
     /// The working surface, when the section has one.
     pub work: Work,
+    /// The section's view drawn below a surface that is not a diagram.
+    pub figure: Option<Diagram>,
 }
 
 /// What a section works with on the page, beyond its prose.
@@ -252,6 +255,8 @@ pub struct GuideState {
     pub selected: Option<Chip>,
     pub current: Option<String>,
     pub doc: Option<Doc>,
+    /// The published document's figures, by view.
+    pub figures: HashMap<ObjectId, Diagram>,
     pub owners: Vec<String>,
     /// Where each section starts on the page, for scrolling to it.
     pub tops: Vec<(String, f64)>,
@@ -302,6 +307,7 @@ impl GuideState {
         self.sections.clear();
         self.cards.clear();
         self.doc = None;
+        self.figures.clear();
         self.owners.clear();
         self.design = None;
         let Some(d) = Design::read(model) else {
@@ -376,6 +382,19 @@ impl GuideState {
                     }
                 }
             }
+            let drawing = |v: &motif_model::view::View| {
+                motif_render::scene(model, actor, &v.id)
+                    .ok()
+                    .map(|scene| Diagram {
+                        decor: super::decorate(model, actor, v).0,
+                        scene,
+                    })
+            };
+            let figure = match (def.surface, s.view) {
+                (Surface::Diagram, _) => None,
+                (_, Some(v)) if !v.children.is_empty() => drawing(v),
+                _ => None,
+            };
             let work = match def.surface {
                 Surface::Moscow => Work::Moscow(surface::moscow(s)),
                 Surface::Raci => Work::Raci(surface::raci(model, s)),
@@ -411,10 +430,23 @@ impl GuideState {
                 confirmed: s.confirmed(),
                 table: publish::section_table(model, actor, s, &secs),
                 elements,
+                figure,
             });
         }
         self.cards = motif_guide::checks(model, actor, &pack, &d, self.pro);
-        self.doc = Some(motif_guide::document(model, actor, &pack, &d, commit));
+        let doc = motif_guide::document(model, actor, &pack, &d, commit);
+        for b in &doc.blocks {
+            if let Block::Figure { view, .. } = b {
+                if let (Ok(v), Ok(scene)) = (
+                    model.view(actor, view),
+                    motif_render::scene(model, actor, view),
+                ) {
+                    let decor = super::decorate(model, actor, v).0;
+                    self.figures.insert(view.clone(), Diagram { scene, decor });
+                }
+            }
+        }
+        self.doc = Some(doc);
         if let Some(sel) = &self.selected {
             self.selected = model.get(actor, &sel.id).ok().map(|c| Chip::of(model, c));
         }
@@ -1288,6 +1320,23 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
                 s.elements.iter().map(|c| c.id.clone()).collect()
             }
         };
+        // The section's model view, under its surface.
+        if let Some(d) = &s.figure {
+            y += 6.0;
+            let archimate = state.archimate.unwrap_or(pro);
+            y += surfaces::diagram(
+                d,
+                archimate,
+                pro,
+                &s.id,
+                sel.as_ref(),
+                x,
+                y,
+                w,
+                draw_it,
+                &mut hits,
+            ) + 6.0;
+        }
         // Elements in the section that the prose does not name.
         let named: Vec<&ObjectId> = s
             .prose
@@ -1416,6 +1465,11 @@ pub fn publish_page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it
             }
             Block::Table { head, rows } => {
                 y += table(head, rows, x, y, w, draw_it) + 10.0;
+            }
+            Block::Figure { view, caption, .. } => {
+                if let Some(d) = state.figures.get(view) {
+                    y += surfaces::figure(d, caption, x, y + 4.0, w, draw_it) + 14.0;
+                }
             }
         }
     }

@@ -21,6 +21,13 @@ pub enum Block {
         head: Vec<String>,
         rows: Vec<Vec<String>>,
     },
+    /// A section's model view, drawn in the document. `file` is where the
+    /// Markdown export puts its picture, relative to the document.
+    Figure {
+        view: ObjectId,
+        caption: String,
+        file: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -283,6 +290,7 @@ pub fn document(
         control.insert(0, ("Purpose".into(), model.meta().purpose.clone()));
     }
     let mut blocks = vec![];
+    let mut figures = 0;
     for s in sections.iter().filter(|s| s.plan.owed()) {
         let n = s.plan.number.unwrap_or_default();
         blocks.push(Block::Heading(format!("{n}. {}", s.plan.def.title)));
@@ -297,6 +305,21 @@ pub fn document(
             .filter(|p| !p.is_empty())
         {
             blocks.push(Block::Para(para.to_string()));
+        }
+        // The section's view, when anything is drawn on it.
+        if let Some(v) = s.view.filter(|v| !v.children.is_empty()) {
+            figures += 1;
+            let name = v.name.strip_prefix("Strategy: ").unwrap_or(&v.name);
+            let name = name
+                .split_once(". ")
+                .filter(|(n, _)| n.chars().all(|c| c.is_ascii_digit()))
+                .map(|(_, rest)| rest)
+                .unwrap_or(name);
+            blocks.push(Block::Figure {
+                view: v.id.clone(),
+                caption: format!("Figure {figures}. {name}"),
+                file: format!("figures/figure-{figures}.svg"),
+            });
         }
         if let Some(t) = section_table(model, actor, s, &sections) {
             blocks.push(t);
@@ -346,6 +369,9 @@ impl Doc {
                 Block::Heading(h) => out.push_str(&format!("## {h}\n")),
                 Block::Para(p) => out.push_str(&format!("{p}\n")),
                 Block::Missing(m) => out.push_str(&format!("*{m}*\n")),
+                Block::Figure { caption, file, .. } => {
+                    out.push_str(&format!("![{caption}]({file})\n\n*{caption}*\n"))
+                }
                 Block::Table { head, rows } => {
                     out.push_str(&format!(
                         "| {} |\n|{}|\n",

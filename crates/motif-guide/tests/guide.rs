@@ -144,6 +144,19 @@ fn publish_renders_tailoring_tables_and_what_is_open() {
     assert!(md.contains("| Score fraud risk | Fraud analyst (R), Claims handler (I) |"));
     assert!(md.contains("## Still open ("));
     assert!(md.contains("- Keep fraud losses low (Goal) is placeholder"));
+    // Each section's model view is drawn in the document.
+    let figures: Vec<&str> = doc
+        .blocks
+        .iter()
+        .filter_map(|b| match b {
+            motif_guide::publish::Block::Figure { caption, .. } => Some(caption.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert!(figures.len() >= 3, "{figures:?}");
+    assert!(figures[0].starts_with("Figure 1. "));
+    assert!(md.contains("![Figure 1. "));
+    assert!(md.contains("](figures/figure-1.svg)"));
 }
 
 #[test]

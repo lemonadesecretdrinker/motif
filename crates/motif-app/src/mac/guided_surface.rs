@@ -603,8 +603,7 @@ pub fn diagram(
     }
     hits.push((or, Hit::OpenDiagram(section.to_string())));
     let top = y + 32.0;
-    let b = d.scene.bounds;
-    if b.w <= 0.0 || b.h <= 0.0 {
+    if d.scene.bounds.w <= 0.0 || d.scene.bounds.h <= 0.0 {
         if draw_it {
             draw::text(
                 "Nothing drawn yet. Add elements below and they appear here.",
@@ -614,6 +613,42 @@ pub fn diagram(
         }
         return 56.0;
     }
+    drawing(d, archimate, pro, selected, x, top, w, draw_it, hits) + 32.0 + 8.0
+}
+
+/// A view drawn in the published document, with its caption below.
+pub fn figure(d: &Diagram, caption: &str, x: f64, y: f64, w: f64, draw_it: bool) -> f64 {
+    let b = d.scene.bounds;
+    if b.w <= 0.0 || b.h <= 0.0 {
+        return 0.0;
+    }
+    let mut ignore = Hits::new();
+    let h = drawing(d, true, true, None, x, y, w, draw_it, &mut ignore);
+    if draw_it {
+        draw::text(
+            caption,
+            rect(x, y + h + 6.0, w, 16.0),
+            st(12.0, Weight::Regular, theme::INK2).aligned(NSTextAlignment::Center),
+        );
+    }
+    h + 26.0
+}
+
+/// The view itself, scaled to fit `w`, in a soft frame at `top`. Returns
+/// its height.
+#[allow(clippy::too_many_arguments)]
+fn drawing(
+    d: &Diagram,
+    archimate: bool,
+    pro: bool,
+    selected: Option<&ObjectId>,
+    x: f64,
+    top: f64,
+    w: f64,
+    draw_it: bool,
+    hits: &mut Hits,
+) -> f64 {
+    let b = d.scene.bounds;
     let pad = 16.0;
     let k = ((w - 2.0 * pad) / b.w)
         .min((DIAGRAM_MAX_H - 2.0 * pad) / b.h)
@@ -632,7 +667,7 @@ pub fn diagram(
         }
     }
     if !draw_it {
-        return h + 32.0 + 8.0;
+        return h;
     }
     let path = rounded(frame, 8.0);
     ns(theme::CANVAS).setFill();
@@ -666,7 +701,7 @@ pub fn diagram(
     ns(theme::HAIRLINE).setStroke();
     path.setLineWidth(1.0);
     path.stroke();
-    h + 32.0 + 8.0
+    h
 }
 
 /// The plain drawing: soft boxes with the element's name and what it is in

@@ -1222,7 +1222,7 @@ impl Delegate {
     }
 
     fn export_markdown(&self) {
-        let (md, name) = {
+        let (md, name, figures) = {
             let s = self.ivars().guide.borrow();
             let Some(doc) = s.doc.as_ref() else { return };
             let name = s
@@ -1230,7 +1230,19 @@ impl Delegate {
                 .as_ref()
                 .map(|d| d.title.clone())
                 .unwrap_or_else(|| "Design".into());
-            (doc.to_markdown(), name)
+            // Each figure as an SVG picture beside the document.
+            let figures: Vec<(String, String)> = doc
+                .blocks
+                .iter()
+                .filter_map(|b| match b {
+                    motif_guide::publish::Block::Figure { view, file, .. } => s
+                        .figures
+                        .get(view)
+                        .map(|d| (file.clone(), motif_render::svg(&d.scene))),
+                    _ => None,
+                })
+                .collect();
+            (doc.to_markdown(), name, figures)
         };
         let panel = NSSavePanel::savePanel(self.mtm());
         panel.setNameFieldStringValue(&NSString::from_str(&format!("{name}.md")));
@@ -1240,7 +1252,22 @@ impl Delegate {
         let Some(path) = panel.URL().and_then(|u| u.path()) else {
             return;
         };
-        if let Err(e) = std::fs::write(path.to_string(), md) {
+        let path = std::path::PathBuf::from(path.to_string());
+        let dir = path
+            .parent()
+            .map(std::path::Path::to_path_buf)
+            .unwrap_or_default();
+        let written = std::fs::write(&path, md).and_then(|_| {
+            for (file, svg) in &figures {
+                let out = dir.join(file);
+                if let Some(parent) = out.parent() {
+                    std::fs::create_dir_all(parent)?;
+                }
+                std::fs::write(out, svg)?;
+            }
+            Ok(())
+        });
+        if let Err(e) = written {
             self.alert("The document could not be written", &e.to_string());
         }
     }
