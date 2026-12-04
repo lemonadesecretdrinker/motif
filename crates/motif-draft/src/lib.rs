@@ -539,34 +539,43 @@ pub struct Preview {
 const GAP_X: f64 = 40.0;
 const GAP_Y: f64 = 45.0;
 const MARGIN: f64 = 40.0;
+/// A layer's row wraps after this many shapes.
+pub const ROW_MAX: usize = 6;
 
-/// The commands that add `draft` to `view`: new elements and the existing
-/// ones it uses but the view lacks are placed below the view's content, one
-/// row per ArchiMate layer, and every relationship is drawn.
-pub fn preview(
-    model: &Model,
-    actor: &Actor,
-    view: &ObjectId,
-    draft: &Draft,
-) -> Result<Preview, DraftError> {
-    let registry = model.registry();
-    let mut v: View = model.view(actor, view)?.clone();
-    let mut commands = vec![];
-    let mut out = Preview {
+/// The model side of adding a draft: the concepts it creates, and the
+/// concept behind each of its ends and relationships.
+#[derive(Debug)]
+pub struct Plan {
+    /// `Create` commands for the new elements and relationships.
+    pub commands: Vec<Command>,
+    /// Each end in the draft: its concept and type.
+    pub ids: HashMap<Ref, (ObjectId, TypeRef)>,
+    /// The new elements, by draft key.
+    pub elements: Vec<(String, ObjectId)>,
+    /// New relationships (an identical existing one is reused, not listed).
+    pub relationships: Vec<ObjectId>,
+    /// The relationship concept for each of the draft's relationships, in
+    /// order, new or reused.
+    pub relationship_of: Vec<ObjectId>,
+}
+
+/// Plan the concepts `draft` creates. An identical relationship already in
+/// the model is reused.
+pub fn plan(model: &Model, actor: &Actor, draft: &Draft) -> Result<Plan, DraftError> {
+    let mut out = Plan {
         commands: vec![],
+        ids: HashMap::new(),
         elements: vec![],
         relationships: vec![],
-        shapes: vec![],
-        lines: vec![],
+        relationship_of: vec![],
     };
-
-    let mut ids: HashMap<Ref, (ObjectId, TypeRef)> = HashMap::new();
     for e in &draft.elements {
         let mut c = Concept::element(e.ty.clone(), e.name.clone());
         c.documentation = e.documentation.clone();
-        ids.insert(Ref::New(e.key.clone()), (c.id.clone(), e.ty.clone()));
+        out.ids
+            .insert(Ref::New(e.key.clone()), (c.id.clone(), e.ty.clone()));
         out.elements.push((e.key.clone(), c.id.clone()));
-        commands.push(Command::Create(Box::new(c)));
+        out.commands.push(Command::Create(Box::new(c)));
     }
     for r in draft
         .relationships
@@ -575,9 +584,58 @@ pub fn preview(
     {
         if let Ref::Existing(id) = r {
             let ty = model.get(actor, id)?.ty.clone();
-            ids.insert(r.clone(), (id.clone(), ty));
+            out.ids.insert(r.clone(), (id.clone(), ty));
         }
     }
+    let mut made: HashMap<(TypeRef, ObjectId, ObjectId), ObjectId> = HashMap::new();
+    for r in &draft.relationships {
+        let (s, _) = &out.ids[&r.source];
+        let (t, _) = &out.ids[&r.target];
+        let key = (r.ty.clone(), s.clone(), t.clone());
+        let existing = made.get(&key).cloned().or_else(|| {
+            model
+                .relationships_of(s)
+                .find(|c| {
+                    c.ty == r.ty
+                        && c.endpoints
+                            .as_ref()
+                            .is_some_and(|e| &e.source == s && &e.target == t)
+                })
+                .map(|c| c.id.clone())
+        });
+        let rel = match existing {
+            Some(id) => id,
+            None => {
+                let mut c = Concept::relationship(r.ty.clone(), s.clone(), t.clone());
+                c.name = r.name.clone();
+                let id = c.id.clone();
+                out.relationships.push(id.clone());
+                out.commands.push(Command::Create(Box::new(c)));
+                made.insert(key, id.clone());
+                id
+            }
+        };
+        out.relationship_of.push(rel);
+    }
+    Ok(out)
+}
+
+/// Draw part of a planned draft on `v`: the elements in `elements` (and
+/// any end of a drawn relationship the view lacks) below the view's
+/// content, one row per ArchiMate layer, and the draft's relationships
+/// whose ends are both on the view. With `elements` empty, the whole draft
+/// is drawn. Returns the shapes and lines added.
+pub fn place(
+    registry: &Registry,
+    v: &mut View,
+    plan: &Plan,
+    draft: &Draft,
+    elements: &[ObjectId],
+) -> Result<(Vec<ObjectId>, Vec<ObjectId>), DraftError> {
+    let whole = elements.is_empty();
+    let wanted: HashSet<&ObjectId> = elements.iter().collect();
+    let mut shapes = vec![];
+    let mut lines = vec![];
 
     // Where each element is shown already.
     let mut shape_of: HashMap<ObjectId, ObjectId> = HashMap::new();
@@ -587,21 +645,25 @@ pub fn preview(
         }
     }
 
-    // Lay out what needs a shape: in draft order, one row per layer.
+    // What needs a shape: in draft order, one row per layer.
     let mut todo: Vec<(ObjectId, TypeRef)> = draft
         .elements
         .iter()
-        .map(|e| ids[&Ref::New(e.key.clone())].clone())
+        .map(|e| plan.ids[&Ref::New(e.key.clone())].clone())
+        .filter(|(id, _)| whole || wanted.contains(id))
         .collect();
-    for r in &draft.relationships {
-        for end in [&r.source, &r.target] {
-            let (id, ty) = &ids[end];
-            if !shape_of.contains_key(id) && !todo.iter().any(|(t, _)| t == id) {
-                todo.push((id.clone(), ty.clone()));
+    if whole {
+        for r in &draft.relationships {
+            for end in [&r.source, &r.target] {
+                let (id, ty) = &plan.ids[end];
+                if !shape_of.contains_key(id) && !todo.iter().any(|(t, _)| t == id) {
+                    todo.push((id.clone(), ty.clone()));
+                }
             }
         }
     }
-    let (left, bottom) = extent(&v);
+    todo.retain(|(id, _)| !shape_of.contains_key(id));
+    let (left, bottom) = extent(v);
     let order: Vec<&str> = palette::element_types(registry)
         .iter()
         .map(|g| g.name)
@@ -625,56 +687,62 @@ pub fn preview(
     } else {
         MARGIN
     };
-    for (row, (_, elements)) in rows.iter().enumerate() {
-        for (col, id) in elements.iter().enumerate() {
-            let at = Point {
-                x: left + col as f64 * (w as f64 + GAP_X),
-                y: top + row as f64 * (h as f64 + GAP_Y),
-            };
-            let shape = view::put_shape(&mut v, id, at, (w, h), None)?;
-            shape_of.insert(id.clone(), shape.clone());
-            out.shapes.push(shape);
+    let mut row = 0;
+    for (_, elements) in &rows {
+        for chunk in elements.chunks(ROW_MAX) {
+            for (col, id) in chunk.iter().enumerate() {
+                let at = Point {
+                    x: left + col as f64 * (w as f64 + GAP_X),
+                    y: top + row as f64 * (h as f64 + GAP_Y),
+                };
+                let shape = view::put_shape(v, id, at, (w, h), None)?;
+                shape_of.insert(id.clone(), shape.clone());
+                shapes.push(shape);
+            }
+            row += 1;
         }
     }
 
-    // Relationships: reuse an identical one if the model has it.
-    let drawn: HashSet<ObjectId> = v
+    let mut drawn: HashSet<ObjectId> = v
         .connections()
         .iter()
         .filter_map(|c| c.relationship.clone())
         .collect();
-    for r in &draft.relationships {
-        let (s, _) = &ids[&r.source];
-        let (t, _) = &ids[&r.target];
-        let existing = model
-            .relationships_of(s)
-            .find(|c| {
-                c.ty == r.ty
-                    && c.endpoints
-                        .as_ref()
-                        .is_some_and(|e| &e.source == s && &e.target == t)
-            })
-            .map(|c| c.id.clone());
-        let rel = match existing {
-            Some(id) => id,
-            None => {
-                let mut c = Concept::relationship(r.ty.clone(), s.clone(), t.clone());
-                c.name = r.name.clone();
-                let id = c.id.clone();
-                out.relationships.push(id.clone());
-                commands.push(Command::Create(Box::new(c)));
-                id
-            }
+    for (r, rel) in draft.relationships.iter().zip(&plan.relationship_of) {
+        let (s, _) = &plan.ids[&r.source];
+        let (t, _) = &plan.ids[&r.target];
+        let (Some(ss), Some(ts)) = (shape_of.get(s), shape_of.get(t)) else {
+            continue;
         };
-        if drawn.contains(&rel) {
+        if !drawn.insert(rel.clone()) {
             continue;
         }
-        let line = view::put_line(&mut v, &shape_of[s], &shape_of[t], &rel)?;
-        out.lines.push(line);
+        lines.push(view::put_line(v, ss, ts, rel)?);
     }
+    Ok((shapes, lines))
+}
+
+/// The commands that add `draft` to `view`: new elements and the existing
+/// ones it uses but the view lacks are placed below the view's content, one
+/// row per ArchiMate layer, and every relationship is drawn.
+pub fn preview(
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    draft: &Draft,
+) -> Result<Preview, DraftError> {
+    let mut v: View = model.view(actor, view)?.clone();
+    let plan = plan(model, actor, draft)?;
+    let (shapes, lines) = place(model.registry(), &mut v, &plan, draft, &[])?;
+    let mut commands = plan.commands;
     commands.push(Command::ReplaceView(Box::new(v)));
-    out.commands = commands;
-    Ok(out)
+    Ok(Preview {
+        commands,
+        elements: plan.elements,
+        relationships: plan.relationships,
+        shapes,
+        lines,
+    })
 }
 
 /// The left edge and bottom of a view's content (0, 0 when empty, with the

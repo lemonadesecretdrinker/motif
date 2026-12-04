@@ -124,6 +124,34 @@ enum Command {
         #[arg(long)]
         save: Option<PathBuf>,
     },
+    /// Read a document (Markdown, Word, PDF or text) into typed model
+    /// content: tables, lists and sentences by rule, and with --ai the
+    /// prose by the configured language model too. Prints the proposal
+    /// with each item's confidence and source.
+    Ingest {
+        /// The document.
+        document: PathBuf,
+        /// The model to propose against (an empty one when left out).
+        model: Option<PathBuf>,
+        /// Let the language model read the prose (needs ANTHROPIC_API_KEY
+        /// for Claude).
+        #[arg(long)]
+        ai: bool,
+        /// Leave out anything less confident than this (0 to 1).
+        #[arg(long, default_value_t = 0.0)]
+        min: f32,
+        /// Table mappings to use instead of the detected ones (a JSON list,
+        /// as --show-tables prints).
+        #[arg(long)]
+        tables: Option<PathBuf>,
+        /// Print how each table was mapped, as JSON.
+        #[arg(long)]
+        show_tables: bool,
+        /// Add the proposal, with starter views, and save the model to this
+        /// folder.
+        #[arg(long)]
+        save: Option<PathBuf>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -472,6 +500,23 @@ fn run(cli: Cli) -> Result<()> {
             view,
             save,
         } => draft(&model, &request, view.as_deref(), save.as_deref())?,
+        Command::Ingest {
+            document,
+            model,
+            ai,
+            min,
+            tables,
+            show_tables,
+            save,
+        } => ingest(
+            &document,
+            model.as_deref(),
+            ai,
+            min,
+            tables.as_deref(),
+            show_tables,
+            save.as_deref(),
+        )?,
     }
     Ok(())
 }
@@ -552,6 +597,123 @@ fn draft(model: &Path, request: &str, view: Option<&str>, save: Option<&Path>) -
 }
 
 /// Draw a Lens picture as SVG.
+/// Read a document into a proposal, print it, and save it if asked.
+fn ingest(
+    document: &Path,
+    model: Option<&Path>,
+    ai: bool,
+    min: f32,
+    tables: Option<&Path>,
+    show_tables: bool,
+    save: Option<&Path>,
+) -> Result<()> {
+    let a = actor();
+    let mut doc = match model {
+        Some(m) => motif_edit::Document::open(m, registry(), &a)
+            .map_err(|e| format!("{}: {e}", m.display()))?,
+        None => motif_edit::Document::new(registry(), &a, "Imported").map_err(|e| e.to_string())?,
+    };
+    let source = motif_ingest::source::read(document).map_err(|e| e.to_string())?;
+    let mappings: std::collections::HashMap<usize, motif_ingest::TableMapping> = match tables {
+        Some(t) => {
+            let text = std::fs::read_to_string(t).map_err(|e| format!("{}: {e}", t.display()))?;
+            let list: Vec<motif_ingest::TableMapping> =
+                serde_json::from_str(&text).map_err(|e| format!("{}: {e}", t.display()))?;
+            list.into_iter().map(|m| (m.table, m)).collect()
+        }
+        None => Default::default(),
+    };
+    let config = motif_ai::AiConfig::default();
+    let (provider_cfg, provider) = if ai {
+        let cfg = config
+            .default_provider()
+            .ok_or("no default AI provider is configured")?;
+        let p = motif_ai::connect(cfg, &motif_ai::EnvSecrets).map_err(|e| e.to_string())?;
+        (Some(cfg), Some(p))
+    } else {
+        (None, None)
+    };
+    let job = motif_ingest::prepare(source, doc.model(), &a, mappings, provider_cfg)
+        .map_err(|e| e.to_string())?;
+    let mut p = job
+        .run(provider.as_deref(), &mut |s| eprintln!("{s}\u{2026}"))
+        .map_err(|e| e.to_string())?;
+    if min > 0.0 {
+        let n = p.keep_confident(min);
+        eprintln!("left out {n} below {:.0}%", min * 100.0);
+    }
+    if show_tables {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&p.tables).map_err(|e| e.to_string())?
+        );
+    }
+    let name_of = |r: &motif_draft::Ref| match r {
+        motif_draft::Ref::New(k) => p
+            .draft
+            .elements
+            .iter()
+            .find(|e| &e.key == k)
+            .map(|e| e.name.clone())
+            .unwrap_or_default(),
+        motif_draft::Ref::Existing(id) => doc
+            .model()
+            .get(&a, id)
+            .map(|c| format!("{} (existing)", c.name))
+            .unwrap_or_default(),
+    };
+    let first = |i: &motif_ingest::Info| {
+        i.cites
+            .first()
+            .map(|c| format!("{}: \u{201c}{}\u{201d}", c.loc, c.quote))
+            .unwrap_or_default()
+    };
+    println!(
+        "{}: {} elements, {} relationships{}",
+        p.source,
+        p.draft.elements.len(),
+        p.draft.relationships.len(),
+        p.marking
+            .as_deref()
+            .map(|m| format!(" (marked {m})"))
+            .unwrap_or_default()
+    );
+    for e in &p.draft.elements {
+        let info = &p.elements[&e.key];
+        println!("  + {} [{}] {}", e.name, e.ty.local_name(), info.summary());
+        println!("      {}", first(info));
+    }
+    for (r, info) in p.draft.relationships.iter().zip(&p.relationships) {
+        println!(
+            "  + {} --{}--> {} {}",
+            name_of(&r.source),
+            r.ty.local_name().trim_end_matches("Relationship"),
+            name_of(&r.target),
+            info.summary()
+        );
+        println!("      {}", first(info));
+    }
+    for m in &p.matched {
+        println!(
+            "  = {} is the existing {} ({})",
+            m.name, m.existing_name, m.how
+        );
+    }
+    for n in &p.notes {
+        println!("  note: {n}");
+    }
+    let applied = motif_ingest::apply::preview(doc.model(), &a, &p).map_err(|e| e.to_string())?;
+    for g in &applied.gaps {
+        println!("  gap: {}", g.text);
+    }
+    if let Some(folder) = save {
+        doc.apply(&a, applied.commands).map_err(|e| e.to_string())?;
+        doc.save_as(&a, folder).map_err(|e| e.to_string())?;
+        println!("saved to {}: {}", folder.display(), summary(doc.model()));
+    }
+    Ok(())
+}
+
 fn draw_lens(
     g: &motif_explore::Graph,
     s: &motif_explore::Session,

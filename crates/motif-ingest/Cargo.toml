@@ -1,0 +1,25 @@
+[package]
+name = "motif-ingest"
+description = "Turn documents into typed model proposals: parse Markdown, Word and PDF, map tables and sentences by rule, let a language model read the prose with citations, resolve against the model, check against the metamodel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+motif-model.workspace = true
+motif-archimate.workspace = true
+motif-ai.workspace = true
+motif-edit.workspace = true
+motif-draft.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+quick-xml.workspace = true
+zip = { version = "2", default-features = false, features = ["deflate"] }
+pulldown-cmark = { version = "0.13", default-features = false }
+pdf-extract = "0.12"
+
+[dev-dependencies]
+zip = { version = "2", default-features = false, features = ["deflate"] }
