@@ -367,6 +367,8 @@ fn layout(
             .map(|(k, _)| *k)
             .collect();
         let per_row = if def.id == "logical" { 3 } else { 4 };
+        // The canvas reads a part of how we work per row.
+        let mut part_rows: Vec<&'static str> = vec![];
         // Ways and means read top down: what we do or have, then the
         // capabilities it builds.
         // Value streams read stages over capabilities, and the roadmap
@@ -374,7 +376,20 @@ fn layout(
         let layered = matches!(def.id.as_str(), "ways" | "means" | "streams" | "transition");
         let mut in_row: HashMap<usize, usize> = HashMap::new();
         for (i, key) in mine.iter().enumerate() {
-            let (col, row) = if layered {
+            let (col, row) = if def.id == "canvas" {
+                let c = model.get(actor, &ids[key])?;
+                let part = crate::surface::part_of(c).unwrap_or("other");
+                let row = match part_rows.iter().position(|p| *p == part) {
+                    Some(r) => r,
+                    None => {
+                        part_rows.push(part);
+                        part_rows.len() - 1
+                    }
+                };
+                let c = in_row.entry(row).or_default();
+                *c += 1;
+                ((*c - 1) as f64, row as f64)
+            } else if layered {
                 let ty = model.get(actor, &ids[key])?.ty.local_name().to_string();
                 let r = usize::from(matches!(
                     ty.as_str(),

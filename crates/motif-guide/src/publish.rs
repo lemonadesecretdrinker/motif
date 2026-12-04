@@ -410,7 +410,14 @@ pub fn document(
         // The section's view, when anything is drawn on it.
         if let Some(v) = s.view.filter(|v| !v.children.is_empty()) {
             figures += 1;
-            let name = v.name.strip_prefix("Strategy: ").unwrap_or(&v.name);
+            // The view's own name, without a scope prefix ("TOM: ") or a
+            // section number.
+            let name = v
+                .name
+                .split_once(": ")
+                .filter(|(p, _)| !p.contains(' ') || p.len() <= 12)
+                .map(|(_, rest)| rest)
+                .unwrap_or(&v.name);
             let name = name
                 .split_once(". ")
                 .filter(|(n, _)| n.chars().all(|c| c.is_ascii_digit()))

@@ -693,9 +693,11 @@ fn drawing(
 ) -> f64 {
     let b = d.scene.bounds;
     let pad = 16.0;
-    let k = ((w - 2.0 * pad) / b.w)
-        .min((DIAGRAM_MAX_H - 2.0 * pad) / b.h)
-        .min(1.0);
+    // Fit the width, and shrink a tall view to the usual height, but never
+    // below a scale where its names stop being readable: a tall view gets a
+    // taller frame instead.
+    let fit_w = ((w - 2.0 * pad) / b.w).min(1.0);
+    let k = fit_w.min(((DIAGRAM_MAX_H - 2.0 * pad) / b.h).max(fit_w.min(0.62)));
     let h = b.h * k + 2.0 * pad;
     let frame = rect(x, top, w, h);
     let ox = x + (w - b.w * k) / 2.0;
