@@ -9,6 +9,8 @@
 //! - [`prose`]: element chips in prose, and the L2 guard rule.
 //! - [`checks`]: the partner's rule-based checks with one-click fixes.
 //! - [`publish`]: the document rendered from the model.
+//! - [`partner`]: the front door (what is being designed) and drafting a
+//!   section's words, on any provider from Settings.
 //! - [`surface`]: the MoSCoW board, RACI grid and goal cards a section
 //!   works with on the page.
 //! - [`sample`]: a worked sample design.
@@ -16,6 +18,7 @@
 pub mod checks;
 pub mod design;
 pub mod pack;
+pub mod partner;
 pub mod prose;
 pub mod publish;
 pub mod sample;

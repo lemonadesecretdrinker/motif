@@ -6,6 +6,7 @@ mod canvas;
 mod draw;
 mod edit;
 mod guided;
+mod guided_partner;
 mod guided_surface;
 mod guided_ui;
 mod import;
@@ -127,6 +128,8 @@ pub struct DelegateIvars {
     model_only: RefCell<Vec<Retained<NSControl>>>,
     /// (section, element type) behind each item of the guided Add menu.
     add_types: RefCell<Vec<(String, String)>>,
+    /// The partner's background job (front door or drafting).
+    partner_job: RefCell<guided_partner::PartnerJob>,
 }
 
 define_class!(
@@ -294,6 +297,16 @@ define_class!(
         #[unsafe(method(newDesign:))]
         fn new_design_action(&self, _sender: Option<&AnyObject>) {
             self.open_gallery();
+        }
+
+        #[unsafe(method(guideSuggest:))]
+        fn guide_suggest_action(&self, _sender: Option<&AnyObject>) {
+            self.suggest_scope(false);
+        }
+
+        #[unsafe(method(guidePoll:))]
+        fn guide_poll_action(&self, _sender: Option<&AnyObject>) {
+            self.guide_poll();
         }
 
         #[unsafe(method(openSample:))]
@@ -481,6 +494,7 @@ impl Delegate {
             progress: RefCell::new(None),
             model_only: RefCell::default(),
             add_types: RefCell::default(),
+            partner_job: RefCell::default(),
         });
         unsafe { msg_send![super(this), init] }
     }

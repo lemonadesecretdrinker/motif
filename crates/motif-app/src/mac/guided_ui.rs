@@ -35,6 +35,8 @@ pub struct GuideUi {
     pub gallery: Retained<Painted>,
     pub name_field: Retained<NSTextField>,
     pub brief_field: Retained<NSTextField>,
+    /// The front door: what are you designing, in your own words.
+    pub door_field: Retained<NSTextField>,
 }
 
 impl Delegate {
@@ -248,6 +250,15 @@ impl Delegate {
             cell.setScrollable(false);
         }
         gallery.addSubview(&brief_field);
+        let door_field =
+            NSTextField::initWithFrame(NSTextField::alloc(mtm), rect(0.0, 0.0, 200.0, 28.0));
+        door_field.setPlaceholderString(Some(ns_string!(
+            "For example: an online claims service so customers can file and track claims with photos"
+        )));
+        door_field.setFont(Some(&objc2_app_kit::NSFont::systemFontOfSize(14.0)));
+        unsafe { door_field.setTarget(Some(self)) };
+        unsafe { door_field.setAction(Some(sel!(guideSuggest:))) };
+        gallery.addSubview(&door_field);
         let gallery_scroll = panel_scroll(
             mtm,
             rect(0.0, STATUS_H, w, h - STATUS_H),
@@ -274,6 +285,7 @@ impl Delegate {
             gallery,
             name_field,
             brief_field,
+            door_field,
         });
         self.apply_guide_mode();
     }
@@ -313,6 +325,9 @@ impl Delegate {
         measure(&g.gallery_scroll, &g.gallery, &|s, b| {
             guided::gallery(s, b, false)
         });
+        if let Some(r) = state.borrow().gallery.door {
+            g.door_field.setFrame(r);
+        }
         // Put the gallery's text fields where it drew room for them.
         match state.borrow().gallery.fields {
             Some((name, brief)) => {
@@ -438,6 +453,7 @@ impl Delegate {
         {
             let doc = self.ivars().doc.borrow();
             let mut s = self.ivars().guide.borrow_mut();
+            s.provider = super::guided_partner::provider_name();
             match doc.as_ref() {
                 Some(d) => s.sync(d.model(), &actor(), commit.as_deref()),
                 None => s.sync(
@@ -722,6 +738,9 @@ impl Delegate {
             Hit::DiagramStyle(archimate) => {
                 self.ivars().guide.borrow_mut().archimate = Some(archimate);
                 self.fit_guide();
+            }
+            Hit::Suggest | Hit::DraftProse(_) | Hit::KeepDraft | Hit::DiscardDraft => {
+                self.partner_hit(hit)
             }
             Hit::OpenDiagram(section) => {
                 self.set_current_section(&section);
@@ -1182,6 +1201,21 @@ impl Delegate {
         }
         if let Ok(section) = std::env::var("MOTIF_SECTION") {
             self.go_to_section(&section);
+        }
+        // MOTIF_DOOR=<words> fills the front door and reads it with the
+        // rules; MOTIF_PROPOSAL=<section>:<words> shows a drafted text.
+        if let Ok(words) = std::env::var("MOTIF_DOOR") {
+            if let Some(g) = self.ivars().gui.borrow().as_ref() {
+                g.door_field.setStringValue(&NSString::from_str(&words));
+            }
+            self.suggest_scope(true);
+        }
+        if let Ok(p) = std::env::var("MOTIF_PROPOSAL") {
+            if let Some((section, text)) = p.split_once(':') {
+                self.ivars().guide.borrow_mut().proposal =
+                    Some((section.to_string(), text.trim().to_string()));
+                self.fit_guide();
+            }
         }
     }
 

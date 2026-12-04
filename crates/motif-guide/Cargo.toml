@@ -11,6 +11,7 @@ motif-meta.workspace = true
 motif-archimate.workspace = true
 motif-model.workspace = true
 motif-edit.workspace = true
+motif-ai.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 

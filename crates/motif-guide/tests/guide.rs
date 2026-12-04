@@ -272,3 +272,100 @@ fn surfaces_read_and_change_the_model() {
         .unwrap();
     assert_eq!(score.cells[3], None);
 }
+
+mod partner {
+    use super::*;
+    use motif_ai::{AiError, ChatProvider, ChatRequest, ChatResponse, Hosting, Part, StopReason};
+    use motif_guide::partner::{self, INTENT_TOOL};
+    use std::sync::Mutex;
+
+    /// A provider that answers with what it is given and keeps the request.
+    struct Canned {
+        reply: Vec<Part>,
+        seen: Mutex<Option<ChatRequest>>,
+    }
+
+    impl ChatProvider for Canned {
+        fn id(&self) -> &str {
+            "canned"
+        }
+        fn hosting(&self) -> Hosting {
+            Hosting::OnPremises
+        }
+        fn send(&self, request: &ChatRequest) -> Result<ChatResponse, AiError> {
+            *self.seen.lock().unwrap() = Some(request.clone());
+            Ok(ChatResponse {
+                content: self.reply.clone(),
+                stop: StopReason::EndTurn,
+                model: "canned".into(),
+            })
+        }
+    }
+
+    #[test]
+    fn rules_read_a_description_without_a_provider() {
+        let c = catalogue();
+        let i = partner::guess_intent(
+            "Replace the call centre's claims system with an online portal for customers, with payments.",
+            &c,
+        );
+        assert_eq!(i.scope, "hld");
+        assert!(i.triggers.contains(&"brown".to_string()));
+        assert!(i.triggers.contains(&"cust".to_string()));
+        assert!(i.triggers.contains(&"data".to_string()));
+        assert_eq!(i.name, "Replace the call centre's claims system");
+        let s = partner::guess_intent("Our five-year strategy and vision for the group", &c);
+        assert_eq!(s.scope, "soap");
+    }
+
+    #[test]
+    fn a_provider_chooses_the_scope_and_bad_answers_are_dropped() {
+        let c = catalogue();
+        let packs = motif_guide::pack::scope_packs();
+        let p = Canned {
+            reply: vec![Part::ToolCall {
+                id: "1".into(),
+                name: INTENT_TOOL.into(),
+                input: serde_json::json!({
+                    "scope": "tom",
+                    "triggers": ["part", "made-up"],
+                    "name": "Claims operating model",
+                    "why": "It changes how claims work end to end."
+                }),
+            }],
+            seen: Mutex::new(None),
+        };
+        let i =
+            partner::ask_intent(&p, "How claims should work after the merger", &c, &packs).unwrap();
+        assert_eq!(i.scope, "tom");
+        assert_eq!(i.triggers, ["part"]);
+        assert_eq!(i.name, "Claims operating model");
+        let req = p.seen.lock().unwrap().clone().unwrap();
+        assert_eq!(req.tools[0].name, INTENT_TOOL);
+    }
+
+    #[test]
+    fn drafting_a_section_sends_its_elements_and_keeps_text_only() {
+        let m = model();
+        let a = actor();
+        let hld = scope_pack("hld").unwrap();
+        let d = Design::read(&m).unwrap();
+        let secs = design::sections(&m, &a, &hld, &d);
+        let req = partner::prose_request(&m, &d, &secs, "logical").unwrap();
+        let prompt = match &req.messages[0].content[0] {
+            Part::Text { text } => text.clone(),
+            _ => unreachable!(),
+        };
+        assert!(prompt.contains("- Claim intake (Application Component"));
+        assert!(prompt.contains("must stay product-free"));
+        assert!(prompt.contains("Purpose and scope: Today a Customer"));
+        let p = Canned {
+            reply: vec![Part::Text {
+                text: "## Logical\nThe Claim portal hands claims to Claim intake.".into(),
+            }],
+            seen: Mutex::new(None),
+        };
+        let text = partner::ask_prose(&p, &req).unwrap();
+        assert_eq!(text, "The Claim portal hands claims to Claim intake.");
+    }
+}

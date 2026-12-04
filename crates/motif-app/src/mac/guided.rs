@@ -94,6 +94,13 @@ pub enum Hit {
     /// Simple (false) or ArchiMate (true) for page diagrams.
     DiagramStyle(bool),
     OpenDiagram(String),
+    // The partner drafting.
+    /// Read the front door's description into a scope.
+    Suggest,
+    /// Draft a section's words.
+    DraftProse(String),
+    KeepDraft,
+    DiscardDraft,
 }
 
 pub type Hits = Vec<(NSRect, Hit)>;
@@ -192,6 +199,10 @@ pub struct Gallery {
     pub ticked: Vec<String>,
     /// Where the name and brief fields go, in gallery coordinates.
     pub fields: Option<(NSRect, NSRect)>,
+    /// Where the front door's field goes.
+    pub door: Option<NSRect>,
+    /// What the front door made of the description, or that it is reading.
+    pub note: Option<String>,
 }
 
 impl Default for Gallery {
@@ -203,6 +214,8 @@ impl Default for Gallery {
             pick: "hld".into(),
             ticked: vec!["data".into(), "cust".into(), "brown".into()],
             fields: None,
+            door: None,
+            note: None,
         }
     }
 }
@@ -237,6 +250,12 @@ pub struct GuideState {
     pub archimate: Option<bool>,
     /// A requirement card being dragged, and the pointer in page terms.
     pub drag: Option<(ObjectId, NSPoint)>,
+    /// Words the partner drafted for a section, waiting for Keep.
+    pub proposal: Option<(String, String)>,
+    /// What the partner is doing in the background, in words.
+    pub busy: Option<String>,
+    /// The provider chosen in Settings, by name, if any.
+    pub provider: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -1087,6 +1106,25 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
             draw::text(wl, lr, ws);
         }
         hits.push((lr, Hit::EditProse(s.id.clone())));
+        // The partner can draft the words from the section's elements.
+        let busy = state.busy.is_some();
+        let dl = if busy {
+            "Drafting…"
+        } else {
+            "✦ Draft it with the partner"
+        };
+        let ds = st(
+            12.0,
+            Weight::Medium,
+            if busy { theme::INK3 } else { theme::ACCENT },
+        );
+        let dr = rect(x + lw + 18.0, y + 2.0, draw::width_of(dl, ds) + 4.0, 16.0);
+        if draw_it {
+            draw::text(dl, dr, ds);
+        }
+        if !busy {
+            hits.push((dr, Hit::DraftProse(s.id.clone())));
+        }
         y += 26.0;
         let sel = state.selected.as_ref().map(|c| c.id.clone());
         let shown: Vec<ObjectId> = match &s.work {
@@ -1341,8 +1379,12 @@ pub fn partner(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
     } else {
         let n = state.open_checks();
         format!(
-            "{n} check{} open · rule-based until a model drafts with you",
-            if n == 1 { "" } else { "s" }
+            "{n} check{} open · {}",
+            if n == 1 { "" } else { "s" },
+            match &state.provider {
+                Some(p) => format!("drafts with {p}"),
+                None => "rule-based until a model drafts with you".to_string(),
+            }
         )
     };
     if draw_it {
@@ -1360,6 +1402,60 @@ pub fn partner(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
     let cx = 12.0;
     let cw = w - 24.0;
     let inner = cw - 24.0;
+    // Work under way, then a draft waiting for review.
+    if let Some(b) = state.busy.clone() {
+        let bs = st(12.5, Weight::Medium, theme::INK2).wrapped();
+        let h = draw::measure(&b, inner, bs).height + 20.0;
+        if draw_it {
+            let path = rounded(rect(cx, y, cw, h), 8.0);
+            ns(PAPER).setFill();
+            path.fill();
+            ns(theme::HAIRLINE).setStroke();
+            path.stroke();
+            draw::text(&b, rect(cx + 12.0, y + 10.0, inner, h - 10.0), bs);
+        }
+        y += h + 10.0;
+    }
+    if let Some((sec, text)) = state.proposal.clone() {
+        let title = state
+            .section(&sec)
+            .map(|s| match s.number {
+                Some(n) => format!("§{n} {}", s.title),
+                None => s.title.clone(),
+            })
+            .unwrap_or_default();
+        let ts = st(12.5, Weight::Regular, theme::INK).wrapped();
+        let th = draw::measure(&text, inner, ts).height;
+        let acts = vec![
+            ("Keep".to_string(), Hit::KeepDraft),
+            ("Discard".to_string(), Hit::DiscardDraft),
+        ];
+        let h = 10.0 + 16.0 + 6.0 + th + 10.0 + 24.0 + 12.0;
+        let r = rect(cx, y, cw, h);
+        if draw_it {
+            let path = rounded(r, 8.0);
+            ns(PAPER).setFill();
+            path.fill();
+            ns(theme::tint(theme::ACCENT, 0.55)).setStroke();
+            path.setLineWidth(1.0);
+            path.stroke();
+            draw::text(
+                &format!("Drafted for {title}"),
+                rect(cx + 12.0, y + 10.0, inner, 14.0),
+                st(11.0, Weight::Semibold, theme::ACCENT),
+            );
+            draw::text(&text, rect(cx + 12.0, y + 32.0, inner, th + 2.0), ts);
+        }
+        buttons(
+            &acts,
+            cx + 12.0,
+            y + 32.0 + th + 10.0,
+            cx + 12.0 + inner,
+            draw_it,
+            &mut hits,
+        );
+        y += h + 10.0;
+    }
     // The selected element first.
     if let Some(c) = state.selected.clone() {
         let lines = [
@@ -1616,7 +1712,34 @@ pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
         button(label, r, false, draw_it);
         hits.push((r, Hit::CloseGallery));
     }
-    y += ih + 18.0;
+    y += ih + 16.0;
+    // The front door: say it in your own words.
+    {
+        let fw = left_w - 110.0;
+        let field = rect(x, y, fw, 28.0);
+        state.gallery.door = Some(field);
+        let br = rect(x + fw + 10.0, y + 2.0, 100.0, 24.0);
+        button("Suggest", br, true, draw_it);
+        hits.push((br, Hit::Suggest));
+        y += 34.0;
+        let note = state.gallery.note.clone().unwrap_or_else(|| {
+            match &state.provider {
+                Some(p) => format!("Describe it in a sentence or two and {p} picks the scope and what to tick. You can change both."),
+                None => "Describe it in a sentence or two and Motif picks the scope and what to tick from your words. Choose a model in Settings for a closer reading.".into(),
+            }
+        });
+        let ns_ = st(12.0, Weight::Regular, theme::INK2).wrapped();
+        let nh = draw::measure(&note, left_w, ns_).height;
+        if draw_it {
+            let shown = if state.gallery.note.is_some() {
+                st(12.0, Weight::Medium, theme::ACCENT).wrapped()
+            } else {
+                ns_
+            };
+            draw::text(&note, rect(x, y, left_w, nh + 2.0), shown);
+        }
+        y += nh + 18.0;
+    }
     let g = &state.gallery;
     let col_gap = 10.0;
     let card_w = (left_w - col_gap) / 2.0;
