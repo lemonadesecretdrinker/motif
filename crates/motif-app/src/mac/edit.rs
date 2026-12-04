@@ -19,8 +19,8 @@ use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::{msg_send, sel, DefinedClass, MainThreadOnly};
 use objc2_app_kit::{
-    NSAlert, NSAlertFirstButtonReturn, NSEventModifierFlags, NSMenu, NSMenuItem, NSModalResponseOK,
-    NSSavePanel, NSTextAlignment, NSTextField, NSView,
+    NSAlert, NSAlertFirstButtonReturn, NSEvent, NSEventModifierFlags, NSMenu, NSMenuItem,
+    NSModalResponseOK, NSSavePanel, NSTextAlignment, NSTextField, NSView,
 };
 use objc2_foundation::{ns_string, NSPoint, NSRect, NSString};
 use std::path::PathBuf;
@@ -372,7 +372,54 @@ impl Delegate {
             }
         }
         let hit = ivars.canvas.borrow().hit(at);
+        // Shift-click adds a shape to the selection or takes it out; a
+        // press on a shape already selected keeps the rest selected so
+        // they move together.
+        let shift = NSEvent::modifierFlags_class().contains(NSEventModifierFlags::Shift);
+        let (boxed, primary, in_also) = {
+            let c = ivars.canvas.borrow();
+            let boxed = hit.as_ref().is_some_and(|h| c.decor.contains_key(h));
+            let primary = c.selected.clone();
+            let in_also = hit.as_ref().is_some_and(|h| c.also.contains(h));
+            (boxed, primary, in_also)
+        };
+        if let (true, Some(h)) = (
+            shift && boxed && primary.is_some() && clicks < 2,
+            hit.clone(),
+        ) {
+            {
+                let mut c = ivars.canvas.borrow_mut();
+                if in_also {
+                    c.also.retain(|x| *x != h);
+                } else if primary.as_ref() == Some(&h) {
+                    // Taking out the first: the next one leads.
+                    let next = (!c.also.is_empty()).then(|| c.also.remove(0));
+                    c.selected = next;
+                } else {
+                    c.also.push(h);
+                }
+            }
+            self.after_selection();
+            return;
+        }
+        let keep = if let (true, Some(h)) = (in_also, hit.clone()) {
+            let mut c = ivars.canvas.borrow_mut();
+            c.also.retain(|x| *x != h);
+            if let Some(p) = primary.clone() {
+                c.also.push(p);
+            }
+            Some(std::mem::take(&mut c.also))
+        } else if hit.is_some() && hit == primary {
+            Some(ivars.canvas.borrow().also.clone())
+        } else {
+            None
+        };
+        ivars.canvas.borrow_mut().also.clear();
         self.clicked(hit.clone(), clicks);
+        if let Some(keep) = keep {
+            ivars.canvas.borrow_mut().also = keep;
+        }
+        self.after_selection();
         let Some(hit) = hit else { return };
         let (is_box, renamable) = {
             let c = ivars.canvas.borrow();
@@ -409,15 +456,12 @@ impl Delegate {
                 if dist(q, from) < SLOP {
                     return;
                 }
-                let r = ivars.canvas.borrow().rect_of(&shape);
-                let fb =
-                    r.map(|r| Feedback::Outlines(vec![shifted(&r, q.x - from.x, q.y - from.y)]));
+                let fb = self.move_outlines(&shape, q.x - from.x, q.y - from.y);
                 (Gesture::Move { shape, from, to: q }, fb)
             }
             Gesture::Move { shape, from, .. } => {
-                let r = ivars.canvas.borrow().rect_of(&shape);
                 let (dx, dy) = (snap(q.x - from.x), snap(q.y - from.y));
-                let fb = r.map(|r| Feedback::Outlines(vec![shifted(&r, dx, dy)]));
+                let fb = self.move_outlines(&shape, dx, dy);
                 (Gesture::Move { shape, from, to: q }, fb)
             }
             Gesture::Resize { shape, rect: r, .. } => (
@@ -450,6 +494,28 @@ impl Delegate {
         }
     }
 
+    /// The shapes a drag of `shape` moves: the whole selection when it is
+    /// part of it.
+    fn moving(&self, shape: &ObjectId) -> Vec<ObjectId> {
+        let all = self.selection_shapes();
+        if all.contains(shape) {
+            all
+        } else {
+            vec![shape.clone()]
+        }
+    }
+
+    fn move_outlines(&self, shape: &ObjectId, dx: f64, dy: f64) -> Option<Feedback> {
+        let c = self.ivars().canvas.borrow();
+        let outlines: Vec<Rect> = self
+            .moving(shape)
+            .iter()
+            .filter_map(|s| c.rect_of(s))
+            .map(|r| shifted(&r, dx, dy))
+            .collect();
+        (!outlines.is_empty()).then_some(Feedback::Outlines(outlines))
+    }
+
     /// The mouse was released at `at` on the canvas.
     pub(super) fn edit_release(&self, at: NSPoint) {
         let ivars = self.ivars();
@@ -469,16 +535,9 @@ impl Delegate {
                 Gesture::Press { .. } => None,
                 Gesture::Move { shape, from, to } => {
                     let (dx, dy) = (snap(to.x - from.x), snap(to.y - from.y));
-                    (dx != 0.0 || dy != 0.0).then(|| {
-                        edit_view::move_shapes(
-                            model,
-                            &a,
-                            &view,
-                            std::slice::from_ref(shape),
-                            dx,
-                            dy,
-                        )
-                    })
+                    let moving = self.moving(shape);
+                    (dx != 0.0 || dy != 0.0)
+                        .then(|| edit_view::move_shapes(model, &a, &view, &moving, dx, dy))
                 }
                 Gesture::Resize { shape, rect: r, to } => {
                     let n = resized(r, *to);
@@ -569,6 +628,11 @@ impl Delegate {
             );
             return;
         }
+        // Only one relationship is allowed: draw it straight away.
+        if let [only] = legal.as_slice() {
+            self.connect_as(view, s, t, only);
+            return;
+        }
         let mtm = self.mtm();
         let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Relationship"));
         menu.setAutoenablesItems(false);
@@ -602,10 +666,18 @@ impl Delegate {
         let (Some((s, t)), Some(ty), Some(view)) = (pair, ty, self.current_view()) else {
             return;
         };
+        self.connect_as(&view, &s, &t, &ty);
+    }
+
+    /// Draw a relationship of type `ty` from shape `s` to shape `t`.
+    fn connect_as(&self, view: &ObjectId, s: &ObjectId, t: &ObjectId, ty: &TypeRef) {
+        let ivars = self.ivars();
+        ivars.work.borrow_mut().relation_ty = Some(theme::relation_label(ty.local_name()));
+        let (view, s, t) = (view.clone(), s.clone(), t.clone());
         let made = {
             let doc = ivars.doc.borrow();
             let Some(doc) = doc.as_ref() else { return };
-            edit_view::connect(doc.model(), &actor(), &view, &s, &t, &ty)
+            edit_view::connect(doc.model(), &actor(), &view, &s, &t, ty)
         };
         match made {
             Ok(c) => {
@@ -630,6 +702,11 @@ impl Delegate {
         let made = {
             let doc = self.ivars().doc.borrow();
             let Some(doc) = doc.as_ref() else { return };
+            // The swatch remembers the last type placed.
+            self.ivars().work.borrow_mut().element_ty = Some((
+                name.clone(),
+                theme::swatch_for(doc.model().registry(), ty, None),
+            ));
             edit_view::add_element(doc.model(), &actor(), &view, ty, &name, at, parent.as_ref())
         };
         match made {
@@ -857,6 +934,16 @@ impl Delegate {
             // Return renames the selection.
             36 => {
                 self.rename_selected();
+                true
+            }
+            // W selects every shape like the selected one.
+            13 if plain => {
+                self.select_similar();
+                true
+            }
+            // Tab hides the panels and brings them back.
+            48 if plain => {
+                self.toggle_panels();
                 true
             }
             _ => false,

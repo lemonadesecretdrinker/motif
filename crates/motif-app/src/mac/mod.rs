@@ -16,6 +16,7 @@ mod panels;
 mod pictures;
 mod settings;
 mod theme;
+mod workbench;
 mod workspace;
 
 use canvas::{CanvasState, Decor, Kind};
@@ -81,6 +82,8 @@ struct Ui {
     zoom: Retained<Painted>,
     lens_bar: Retained<Painted>,
     draft_bar: Retained<Painted>,
+    /// The tool's options under the toolbar.
+    optbar: Retained<Painted>,
 }
 
 pub struct DelegateIvars {
@@ -130,6 +133,10 @@ pub struct DelegateIvars {
     add_types: RefCell<Vec<(String, String)>>,
     /// The partner's background job (front door or drafting).
     partner_job: RefCell<guided_partner::PartnerJob>,
+    /// What the Changes overlay compares with.
+    baseline: RefCell<Option<motif_edit::compare::Baseline>>,
+    /// The Library's open reference model.
+    reference: RefCell<Option<Model>>,
 }
 
 define_class!(
@@ -329,6 +336,11 @@ define_class!(
             }
         }
 
+        #[unsafe(method(hopTick:))]
+        fn hop_tick_action(&self, _sender: Option<&AnyObject>) {
+            self.hop_tick();
+        }
+
         #[unsafe(method(newDocument:))]
         fn new_document_action(&self, _sender: Option<&AnyObject>) {
             self.new_document();
@@ -495,6 +507,8 @@ impl Delegate {
             model_only: RefCell::default(),
             add_types: RefCell::default(),
             partner_job: RefCell::default(),
+            baseline: RefCell::default(),
+            reference: RefCell::default(),
         });
         unsafe { msg_send![super(this), init] }
     }
@@ -1033,6 +1047,40 @@ impl Delegate {
         draft_bar.setHidden(true);
         content.addSubview(&draft_bar);
 
+        // The tool's options, across the top of the canvas.
+        let optbar = {
+            let state = self.ivars().work.clone();
+            Painted::new(
+                mtm,
+                Box::new(move |v, _| workspace::paint_optbar(&state.borrow(), v.bounds())),
+            )
+        };
+        {
+            let state = self.ivars().work.clone();
+            let weak = weak.clone();
+            optbar.on_click(Box::new(move |v, at, _| {
+                let key = workspace::opt_at(&state.borrow(), v.bounds(), at);
+                if let (Some(k), Some(d)) = (key, weak.load()) {
+                    d.opt_key(k);
+                }
+            }));
+        }
+        optbar.setFrame(rect(
+            TOOLS_W,
+            h - workspace::OPT_H,
+            w - TOOLS_W - INSPECTOR_W,
+            workspace::OPT_H,
+        ));
+        for (r, tip) in workspace::opt_tips(optbar.bounds()) {
+            let v = NSView::initWithFrame(NSView::alloc(mtm), r);
+            v.setToolTip(Some(&NSString::from_str(tip)));
+            optbar.addSubview(&v);
+        }
+        optbar.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewMinYMargin,
+        );
+        content.addSubview(&optbar);
+
         // Zoom control.
         let zoom = {
             let state = self.ivars().status.clone();
@@ -1075,8 +1123,11 @@ impl Delegate {
             zoom,
             lens_bar,
             draft_bar,
+            optbar,
         });
         self.build_guide(&content);
+        self.load_library();
+        self.relayout();
         self.fit_panels();
         self.refit();
     }
@@ -1191,6 +1242,14 @@ impl Delegate {
     fn install(&self, doc: Document) {
         let ivars = self.ivars();
         *ivars.images.borrow_mut() = pictures::images_for(&doc);
+        let baseline = {
+            let a = actor();
+            match doc.committed(&a) {
+                Ok(Some(b)) => b,
+                _ => motif_edit::compare::Baseline::of(doc.model(), &a, "since you opened it"),
+            }
+        };
+        *ivars.baseline.borrow_mut() = Some(baseline);
         *ivars.doc.borrow_mut() = Some(doc);
         ivars.edit.borrow_mut().reset();
         ivars.canvas.borrow_mut().ghost.clear();
@@ -1398,11 +1457,20 @@ impl Delegate {
         if let Some(sc) = scene.as_mut() {
             workspace::hide(sc, view, model, &ivars.work.borrow());
         }
-        let mut c = ivars.canvas.borrow_mut();
-        c.scene = scene;
-        c.decor = decor;
-        c.anchored = true;
+        let verbs = ivars.work.borrow().overlays.verbs;
+        if let Some(sc) = scene.as_mut() {
+            if verbs {
+                workbench::verbs(sc, model, &a, &lines);
+            }
+        }
+        {
+            let mut c = ivars.canvas.borrow_mut();
+            c.scene = scene;
+            c.decor = decor;
+            c.anchored = true;
+        }
         *ivars.lines.borrow_mut() = lines;
+        self.refresh_marks();
         true
     }
 
@@ -1484,8 +1552,13 @@ impl Delegate {
                 }
             }
         };
+        let mut blocks = blocks;
+        if let Some(c) = concept.as_ref() {
+            self.appears_blocks(c, &mut blocks);
+        }
         ivars.canvas.borrow_mut().selected = hit;
         *ivars.inspector.borrow_mut() = blocks;
+        self.refresh_marks();
         self.refresh_all();
     }
 
@@ -1603,6 +1676,7 @@ fn dock(blocks: &[Block], work: &WorkState, bounds: NSRect, draw_it: bool, hits:
         Tab::Inspector => panels::inspector(blocks, bounds, draw_it, hits),
         Tab::Layers => workspace::layers(work, bounds, draw_it, hits),
         Tab::History => workspace::history(work, bounds, draw_it, hits),
+        Tab::Library => workspace::library(work, bounds, draw_it, hits),
     }
 }
 
@@ -1654,6 +1728,19 @@ impl Delegate {
                 let open = !self.ivars().work.borrow().drawer;
                 self.set_drawer(open);
             }
+            Tool::Swatch => {
+                self.exit_lens();
+                self.set_tool(ToolState::Select);
+                if self.current_view().is_none() {
+                    return;
+                }
+                self.ivars().edit.borrow_mut().menu_at = None;
+                let menu = self.types_menu();
+                if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+                    let at = NSPoint::new(r.origin.x + r.size.width + 6.0, r.origin.y);
+                    menu.popUpMenuPositioningItem_atLocation_inView(None, at, Some(&ui.tools));
+                }
+            }
         }
         if let Some(ui) = self.ivars().ui.borrow().as_ref() {
             ui.tools.redraw();
@@ -1680,20 +1767,7 @@ impl Delegate {
             }
             w.drawer = open;
         }
-        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
-            let d = if open { DRAWER_H } else { -DRAWER_H };
-            let f = ui.scroll.frame();
-            ui.scroll.setFrame(rect(
-                f.origin.x,
-                f.origin.y + d,
-                f.size.width,
-                f.size.height - d,
-            ));
-            let b = ui.draft_bar.frame();
-            ui.draft_bar
-                .setFrameOrigin(NSPoint::new(b.origin.x, b.origin.y + d));
-            ui.drawer_scroll.setHidden(!open);
-        }
+        self.relayout();
         self.refresh_all();
     }
 
@@ -1784,7 +1858,7 @@ impl Delegate {
                     self.undo_edit(true);
                 }
             }
-            _ => return false,
+            _ => return self.bench_key(key),
         }
         self.fit_panels();
         true
@@ -1816,8 +1890,10 @@ impl Delegate {
         match env("MOTIF_TAB").as_deref() {
             Some("layers") => self.set_tab(Tab::Layers),
             Some("history") => self.set_tab(Tab::History),
+            Some("library") => self.set_tab(Tab::Library),
             _ => {}
         }
+        self.scripted_bench();
         if env("MOTIF_DRAWER").as_deref() == Some("0") {
             self.set_drawer(false);
         }
@@ -1878,16 +1954,7 @@ impl Delegate {
         *ivars.lens.borrow_mut() = Some(made);
         ivars.canvas.borrow_mut().anchored = false;
         if !was_on {
-            if let Some(ui) = ivars.ui.borrow().as_ref() {
-                ui.lens_bar.setHidden(false);
-                let f = ui.scroll.frame();
-                ui.scroll.setFrame(rect(
-                    f.origin.x,
-                    f.origin.y,
-                    f.size.width,
-                    f.size.height - lens::BAR_H,
-                ));
-            }
+            self.relayout();
         }
         {
             let mut w = ivars.work.borrow_mut();
@@ -1909,15 +1976,8 @@ impl Delegate {
         ivars.work.borrow_mut().lens_on = false;
         if let Some(ui) = ivars.ui.borrow().as_ref() {
             ui.tools.redraw();
-            ui.lens_bar.setHidden(true);
-            let f = ui.scroll.frame();
-            ui.scroll.setFrame(rect(
-                f.origin.x,
-                f.origin.y,
-                f.size.width,
-                f.size.height + lens::BAR_H,
-            ));
         }
+        self.relayout();
         self.set_mode(0);
     }
 
@@ -2023,6 +2083,17 @@ impl Delegate {
                 if let Some(ui) = ivars.ui.borrow().as_ref() {
                     ui.window.makeFirstResponder(Some(&ui.canvas));
                 }
+                return;
+            }
+            let hop = {
+                let c = ivars.canvas.borrow();
+                if c.hop.is_some() {
+                    return;
+                }
+                c.hop_at(at)
+            };
+            if let Some(dir) = hop {
+                self.hop(dir);
                 return;
             }
             self.edit_press(at, clicks);

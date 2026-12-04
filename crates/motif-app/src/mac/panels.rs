@@ -77,7 +77,7 @@ pub fn hit(hits: &Hits, at: NSPoint) -> Option<String> {
         .map(|(_, k)| k.clone())
 }
 
-fn button(label: &str, r: NSRect, primary: bool, draw_it: bool) {
+pub fn button(label: &str, r: NSRect, primary: bool, draw_it: bool) {
     if !draw_it {
         return;
     }
