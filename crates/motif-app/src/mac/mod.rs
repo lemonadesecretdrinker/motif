@@ -1,6 +1,6 @@
-//! AppKit shell: a toolbar, a sidebar of views and layers, the canvas, an
-//! inspector for the selection and a status bar, laid out as in the
-//! mockups.
+//! AppKit shell: a toolbar, the guided Write and Publish panes, and the
+//! Model workspace (tools strip, canvas, view drawer, Inspector / Layers /
+//! History dock) over a status bar, laid out as in the mockups.
 
 mod canvas;
 mod draw;
@@ -14,6 +14,7 @@ mod panels;
 mod pictures;
 mod settings;
 mod theme;
+mod workspace;
 
 use canvas::{CanvasState, Decor, Kind};
 use guided::{GuideState, Mode};
@@ -48,9 +49,9 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 use theme::{Layer, Swatch};
+use workspace::{Tab, Tool, ToolState, WorkState, DRAWER_H, TABS_H, TOOLS_W};
 
 const STATUS_H: f64 = 30.0;
-const SIDEBAR_W: f64 = 248.0;
 const INSPECTOR_W: f64 = 300.0;
 
 fn actor() -> Actor {
@@ -68,8 +69,10 @@ struct Ui {
     window: Retained<NSWindow>,
     scroll: Retained<NSScrollView>,
     canvas: Retained<Painted>,
-    side_scroll: Retained<NSScrollView>,
-    sidebar: Retained<Painted>,
+    tools: Retained<Painted>,
+    drawer_scroll: Retained<NSScrollView>,
+    drawer: Retained<Painted>,
+    tabs: Retained<Painted>,
     insp_scroll: Retained<NSScrollView>,
     inspector: Retained<Painted>,
     status: Retained<Painted>,
@@ -87,6 +90,8 @@ pub struct DelegateIvars {
     lines: RefCell<HashMap<ObjectId, Option<ObjectId>>>,
     canvas: Rc<RefCell<CanvasState>>,
     sidebar: Rc<RefCell<SidebarState>>,
+    /// The Model workspace: tools, the view drawer, Layers and History.
+    work: Rc<RefCell<WorkState>>,
     inspector: Rc<RefCell<Vec<Block>>>,
     status: Rc<RefCell<StatusState>>,
     ui: RefCell<Option<Ui>>,
@@ -419,8 +424,6 @@ const PROGRESS_ID: &str = "motif.progress";
 
 fn toolbar_items() -> Retained<NSArray<NSString>> {
     let flex = unsafe { NSToolbarFlexibleSpaceItemIdentifier };
-    let add = NSString::from_str(ADD_ID);
-    let draft = NSString::from_str(DRAFT_ID);
     let mode = NSString::from_str(MODE_ID);
     let pictures = NSString::from_str(PICTURES_ID);
     let valid = NSString::from_str(VALID_ID);
@@ -428,7 +431,7 @@ fn toolbar_items() -> Retained<NSArray<NSString>> {
     let wording = NSString::from_str(WORDING_ID);
     let progress = NSString::from_str(PROGRESS_ID);
     NSArray::from_slice(&[
-        &*add, &*draft, &*mode, &*pictures, flex, &*guide, flex, &*wording, &*progress, &*valid,
+        &*mode, &*pictures, flex, &*guide, flex, &*wording, &*progress, &*valid,
     ])
 }
 
@@ -453,6 +456,10 @@ impl Delegate {
             lines: RefCell::new(HashMap::new()),
             canvas: Rc::default(),
             sidebar: Rc::default(),
+            work: Rc::new(RefCell::new(WorkState {
+                drawer: true,
+                ..WorkState::default()
+            })),
             inspector: Rc::default(),
             status: Rc::default(),
             ui: RefCell::new(None),
@@ -734,46 +741,109 @@ impl Delegate {
         );
         content.addSubview(&status);
 
-        // Sidebar.
-        let sidebar = {
-            let state = self.ivars().sidebar.clone();
+        // Tools strip.
+        let tools = {
+            let state = self.ivars().work.clone();
             Painted::new(
                 mtm,
-                Box::new(move |v, _| {
-                    panels::sidebar(&mut state.borrow_mut(), v.bounds(), true);
-                }),
+                Box::new(move |v, _| workspace::paint_tools(&state.borrow(), v.bounds())),
             )
         };
         {
-            let state = self.ivars().sidebar.clone();
             let weak = weak.clone();
-            sidebar.on_click(Box::new(move |_, at, _| {
-                let row = panels::sidebar_row(&state.borrow(), at);
-                if let (Some(i), Some(d)) = (row, weak.load()) {
+            tools.on_click(Box::new(move |v, at, _| {
+                if let (Some((tool, r)), Some(d)) =
+                    (workspace::tool_at(v.bounds(), at), weak.load())
+                {
+                    d.tool_action(tool, r);
+                }
+            }));
+        }
+        tools.setFrame(rect(0.0, STATUS_H, TOOLS_W, h - STATUS_H));
+        // Tips: plain views pass their clicks on to the strip.
+        for (r, tool, tip) in workspace::tips(tools.bounds()) {
+            let v = NSView::initWithFrame(NSView::alloc(mtm), r);
+            v.setToolTip(Some(&NSString::from_str(tip)));
+            if tool == Tool::Drawer {
+                v.setAutoresizingMask(NSAutoresizingMaskOptions::ViewMinYMargin);
+            }
+            tools.addSubview(&v);
+        }
+        tools.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewHeightSizable
+                | NSAutoresizingMaskOptions::ViewMaxXMargin,
+        );
+        content.addSubview(&tools);
+
+        // The view drawer under the canvas.
+        let drawer = {
+            let state = self.ivars().work.clone();
+            Painted::new(
+                mtm,
+                Box::new(move |v, _| workspace::paint_drawer(&state.borrow(), v.bounds())),
+            )
+        };
+        {
+            let state = self.ivars().work.clone();
+            let weak = weak.clone();
+            drawer.on_click(Box::new(move |_, at, _| {
+                let card = workspace::card_at(&state.borrow(), at);
+                if let (Some(i), Some(d)) = (card, weak.load()) {
                     d.show_view(i);
                 }
             }));
         }
-        let side_scroll = panel_scroll(
-            mtm,
-            rect(0.0, STATUS_H, SIDEBAR_W, h - STATUS_H),
-            &sidebar,
-            theme::SIDEBAR,
+        let drawer_scroll = NSScrollView::initWithFrame(
+            NSScrollView::alloc(mtm),
+            rect(TOOLS_W, STATUS_H, w - TOOLS_W - INSPECTOR_W, DRAWER_H),
         );
-        side_scroll.setAutoresizingMask(
-            NSAutoresizingMaskOptions::ViewHeightSizable
-                | NSAutoresizingMaskOptions::ViewMaxXMargin,
+        drawer_scroll.setHasHorizontalScroller(true);
+        drawer_scroll.setAutohidesScrollers(true);
+        drawer_scroll.setBorderType(NSBorderType::NoBorder);
+        drawer_scroll.setBackgroundColor(&theme::ns(theme::SIDEBAR));
+        drawer_scroll.setDocumentView(Some(&drawer));
+        drawer_scroll.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewMaxYMargin,
         );
-        content.addSubview(&side_scroll);
+        content.addSubview(&drawer_scroll);
+
+        // Inspector / Layers / History tabs over the dock.
+        let tabs = {
+            let state = self.ivars().work.clone();
+            Painted::new(
+                mtm,
+                Box::new(move |v, _| workspace::paint_tabs(state.borrow().tab, v.bounds())),
+            )
+        };
+        {
+            let weak = weak.clone();
+            tabs.on_click(Box::new(move |v, at, _| {
+                if let (Some(t), Some(d)) = (workspace::tab_at(v.bounds(), at), weak.load()) {
+                    d.set_tab(t);
+                }
+            }));
+        }
+        tabs.setFrame(rect(w - INSPECTOR_W, h - TABS_H, INSPECTOR_W, TABS_H));
+        tabs.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewMinXMargin | NSAutoresizingMaskOptions::ViewMinYMargin,
+        );
+        content.addSubview(&tabs);
 
         // Inspector.
         let inspector = {
             let blocks = self.ivars().inspector.clone();
             let hits = self.ivars().hits.clone();
+            let work = self.ivars().work.clone();
             Painted::new(
                 mtm,
                 Box::new(move |v, _| {
-                    panels::inspector(&blocks.borrow(), v.bounds(), true, &mut hits.borrow_mut());
+                    dock(
+                        &blocks.borrow(),
+                        &work.borrow(),
+                        v.bounds(),
+                        true,
+                        &mut hits.borrow_mut(),
+                    );
                 }),
             )
         };
@@ -789,7 +859,12 @@ impl Delegate {
         }
         let insp_scroll = panel_scroll(
             mtm,
-            rect(w - INSPECTOR_W, STATUS_H, INSPECTOR_W, h - STATUS_H),
+            rect(
+                w - INSPECTOR_W,
+                STATUS_H,
+                INSPECTOR_W,
+                h - STATUS_H - TABS_H,
+            ),
             &inspector,
             theme::INSPECTOR,
         );
@@ -844,10 +919,10 @@ impl Delegate {
         let scroll = NSScrollView::initWithFrame(
             NSScrollView::alloc(mtm),
             rect(
-                SIDEBAR_W,
-                STATUS_H,
-                w - SIDEBAR_W - INSPECTOR_W,
-                h - STATUS_H,
+                TOOLS_W,
+                STATUS_H + DRAWER_H,
+                w - TOOLS_W - INSPECTOR_W,
+                h - STATUS_H - DRAWER_H,
             ),
         );
         scroll.setAutoresizingMask(
@@ -896,9 +971,9 @@ impl Delegate {
             }));
         }
         lens_bar.setFrame(rect(
-            SIDEBAR_W,
+            TOOLS_W,
             h - lens::BAR_H,
-            w - SIDEBAR_W - INSPECTOR_W,
+            w - TOOLS_W - INSPECTOR_W,
             lens::BAR_H,
         ));
         lens_bar.setAutoresizingMask(
@@ -926,11 +1001,11 @@ impl Delegate {
             }));
         }
         {
-            let room = w - SIDEBAR_W - INSPECTOR_W;
+            let room = w - TOOLS_W - INSPECTOR_W;
             let bw = edit::BAR_W.min(room - 32.0);
             draft_bar.setFrame(rect(
-                SIDEBAR_W + (room - bw) / 2.0,
-                STATUS_H + 12.0,
+                TOOLS_W + (room - bw) / 2.0,
+                STATUS_H + DRAWER_H + 12.0,
                 bw,
                 edit::BAR_H,
             ));
@@ -975,8 +1050,10 @@ impl Delegate {
             window,
             scroll,
             canvas,
-            side_scroll,
-            sidebar,
+            tools,
+            drawer_scroll,
+            drawer,
+            tabs,
             insp_scroll,
             inspector,
             status,
@@ -1041,6 +1118,7 @@ impl Delegate {
         self.scripted_edit();
         self.scripted_lens();
         self.scripted_guide();
+        self.scripted_work();
         // MOTIF_SETTINGS=1 opens Settings; MOTIF_SETTINGS=<provider id>
         // opens it on that provider. A snapshot is then of that window.
         if let Ok(which) = std::env::var("MOTIF_SETTINGS") {
@@ -1136,7 +1214,7 @@ impl Delegate {
         self.set_guide_mode(if has_design { Mode::Write } else { Mode::Model });
     }
 
-    /// The window title and the sidebar's model name and location rows.
+    /// The window title, and the model's name and where it lives.
     fn show_location(&self) {
         let ivars = self.ivars();
         let window = ivars.ui.borrow().as_ref().map(|u| u.window.clone());
@@ -1191,6 +1269,7 @@ impl Delegate {
                 s.repository = vec![("Folder".into(), "Not saved yet".into())];
             }
         }
+        ivars.work.borrow_mut().place = s.repository.clone();
     }
 
     /// Rebuild the view list and layer counts from the model, keeping the
@@ -1212,15 +1291,31 @@ impl Delegate {
         views.sort_by_key(|x| x.0.to_lowercase());
         let index = current.and_then(|c| views.iter().position(|(_, _, id)| *id == c));
         {
-            let mut s = ivars.sidebar.borrow_mut();
-            s.views = views
+            let mut w = ivars.work.borrow_mut();
+            w.thumbs = views
                 .iter()
-                .map(|(n, k, _)| (n.clone(), k.clone()))
+                .map(|(name, _, id)| {
+                    let mut t = motif_render::scene(model, &a, id)
+                        .map(|sc| workspace::thumb(model, &sc))
+                        .unwrap_or_default();
+                    t.name = display_name(name).to_string();
+                    t
+                })
                 .collect();
-            s.selected = index;
+            w.current = index;
             let (layers, relationships) = layer_counts(model, &a);
-            s.layers = layers;
-            s.relationships = relationships;
+            w.layers = layers;
+            w.relationships = relationships;
+            w.done = model
+                .history()
+                .iter()
+                .map(|t| workspace::summary(model, &a, t))
+                .collect();
+            w.undone = model
+                .undone()
+                .iter()
+                .map(|t| workspace::summary(model, &a, t))
+                .collect();
         }
         *ivars.views.borrow_mut() = views.into_iter().map(|(_, _, id)| id).collect();
         ivars.current.set(index);
@@ -1234,7 +1329,8 @@ impl Delegate {
         let ivars = self.ivars();
         ivars.canvas.borrow_mut().selected = None;
         ivars.current.set(Some(index));
-        ivars.sidebar.borrow_mut().selected = Some(index);
+        ivars.work.borrow_mut().current = Some(index);
+        self.reveal_card(index);
         ivars.status.borrow_mut().selection = None;
         self.zoom(ZoomAction::FitWidth);
         self.refresh_all();
@@ -1255,10 +1351,12 @@ impl Delegate {
         let Ok(view) = model.view(&a, &id) else {
             return false;
         };
-        let scene = motif_render::scene_with(model, &a, &id, &ivars.images.borrow()).ok();
+        let mut scene = motif_render::scene_with(model, &a, &id, &ivars.images.borrow()).ok();
+        let pictures = view.representation == Representation::Pictures;
         if let Some(seg) = ivars.pictures.borrow().as_ref() {
-            seg.setSelectedSegment((view.representation == Representation::Pictures) as isize);
+            seg.setSelectedSegment(pictures as isize);
         }
+        ivars.work.borrow_mut().pictures_on = pictures;
         let (decor, lines) = decorate(model, &a, view);
         let elements = decor.values().filter(|d| d.kind == Kind::Element).count();
         let relationships = scene
@@ -1282,6 +1380,9 @@ impl Delegate {
         );
         *ivars.inspector.borrow_mut() =
             view_blocks(model, view, elements, relationships, &ivars.images.borrow());
+        if let Some(sc) = scene.as_mut() {
+            workspace::hide(sc, view, model, &ivars.work.borrow());
+        }
         let mut c = ivars.canvas.borrow_mut();
         c.scene = scene;
         c.decor = decor;
@@ -1440,28 +1541,29 @@ impl Delegate {
         ui.canvas.redraw();
     }
 
-    /// Size the sidebar and inspector to their content.
+    /// Size the drawer and the dock to their content.
     fn fit_panels(&self) {
         let ui = self.ivars().ui.borrow();
         let Some(ui) = ui.as_ref() else { return };
-        let side = ui.side_scroll.contentView().bounds().size;
-        let h = panels::sidebar(
-            &mut self.ivars().sidebar.borrow_mut(),
-            rect(0.0, 0.0, side.width, side.height),
-            false,
-        );
-        ui.sidebar
-            .setFrameSize(NSSize::new(side.width, h.max(side.height)));
+        let room = ui.drawer_scroll.contentView().bounds().size;
+        let n = self.ivars().work.borrow().thumbs.len();
+        ui.drawer.setFrameSize(NSSize::new(
+            workspace::drawer_width(n).max(room.width),
+            room.height,
+        ));
         let insp = ui.insp_scroll.contentView().bounds().size;
-        let h = panels::inspector(
+        let h = dock(
             &self.ivars().inspector.borrow(),
+            &self.ivars().work.borrow(),
             rect(0.0, 0.0, insp.width, insp.height),
             false,
             &mut Hits::new(),
         );
         ui.inspector
             .setFrameSize(NSSize::new(insp.width, h.max(insp.height)));
-        ui.sidebar.redraw();
+        ui.tools.redraw();
+        ui.drawer.redraw();
+        ui.tabs.redraw();
         ui.inspector.redraw();
     }
 
@@ -1473,6 +1575,235 @@ impl Delegate {
             ui.inspector.scrollPoint(NSPoint::new(0.0, 0.0));
             ui.status.redraw();
             ui.zoom.redraw();
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Workspace: tools, the view drawer, Layers and History
+
+/// Paint the dock's current tab (or only measure it). Returns the height.
+fn dock(blocks: &[Block], work: &WorkState, bounds: NSRect, draw_it: bool, hits: &mut Hits) -> f64 {
+    match work.tab {
+        Tab::Inspector => panels::inspector(blocks, bounds, draw_it, hits),
+        Tab::Layers => workspace::layers(work, bounds, draw_it, hits),
+        Tab::History => workspace::history(work, bounds, draw_it, hits),
+    }
+}
+
+impl Delegate {
+    /// A tool in the strip was clicked; `r` is where it sits.
+    fn tool_action(&self, tool: Tool, r: NSRect) {
+        match tool {
+            Tool::Select | Tool::Hand => {
+                self.exit_lens();
+                self.set_tool(if tool == Tool::Hand {
+                    ToolState::Hand
+                } else {
+                    ToolState::Select
+                });
+            }
+            Tool::Add => {
+                self.exit_lens();
+                self.set_tool(ToolState::Select);
+                if self.current_view().is_none() {
+                    return;
+                }
+                self.ivars().edit.borrow_mut().menu_at = None;
+                let menu = self.types_menu();
+                if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+                    let at = NSPoint::new(r.origin.x + r.size.width + 6.0, r.origin.y);
+                    menu.popUpMenuPositioningItem_atLocation_inView(None, at, Some(&ui.tools));
+                }
+            }
+            Tool::Describe => {
+                self.exit_lens();
+                self.describe_change();
+            }
+            Tool::Lens => {
+                if self.ivars().lens.borrow().is_some() {
+                    self.exit_lens();
+                } else {
+                    let centre = self.selected_concept();
+                    self.set_mode(1);
+                    self.enter_lens(centre);
+                }
+            }
+            Tool::Pictures => {
+                if self.ivars().lens.borrow().is_none() {
+                    self.set_view_pictures(None);
+                }
+            }
+            Tool::Fit => self.zoom(ZoomAction::Fit),
+            Tool::Drawer => {
+                let open = !self.ivars().work.borrow().drawer;
+                self.set_drawer(open);
+            }
+        }
+        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+            ui.tools.redraw();
+        }
+    }
+
+    fn set_tool(&self, tool: ToolState) {
+        self.cancel_gesture();
+        self.ivars().work.borrow_mut().tool = tool;
+        let hint = (tool == ToolState::Hand).then(|| "Drag to move around the view".to_string());
+        self.ivars().status.borrow_mut().hint = hint;
+        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+            ui.tools.redraw();
+            ui.status.redraw();
+        }
+    }
+
+    /// Show or hide the view drawer, giving its room to the canvas.
+    fn set_drawer(&self, open: bool) {
+        {
+            let mut w = self.ivars().work.borrow_mut();
+            if w.drawer == open {
+                return;
+            }
+            w.drawer = open;
+        }
+        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+            let d = if open { DRAWER_H } else { -DRAWER_H };
+            let f = ui.scroll.frame();
+            ui.scroll.setFrame(rect(
+                f.origin.x,
+                f.origin.y + d,
+                f.size.width,
+                f.size.height - d,
+            ));
+            let b = ui.draft_bar.frame();
+            ui.draft_bar
+                .setFrameOrigin(NSPoint::new(b.origin.x, b.origin.y + d));
+            ui.drawer_scroll.setHidden(!open);
+        }
+        self.refresh_all();
+    }
+
+    /// Scroll the drawer so view `index`'s card shows.
+    fn reveal_card(&self, index: usize) {
+        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+            let x = workspace::drawer_width(index);
+            ui.drawer
+                .scrollRectToVisible(rect(x - 170.0, 0.0, 180.0, DRAWER_H));
+            ui.drawer.redraw();
+        }
+    }
+
+    fn set_tab(&self, tab: Tab) {
+        self.ivars().work.borrow_mut().tab = tab;
+        self.fit_panels();
+        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+            ui.inspector.scrollPoint(NSPoint::new(0.0, 0.0));
+        }
+    }
+
+    /// Pan the canvas by a mouse movement.
+    fn pan(&self, dx: f64, dy: f64) {
+        let ui = self.ivars().ui.borrow();
+        let Some(ui) = ui.as_ref() else { return };
+        let clip = ui.scroll.contentView();
+        let k = ui.scroll.magnification().max(0.01);
+        let o = clip.bounds().origin;
+        let to = NSPoint::new(o.x - dx / k, o.y - dy / k);
+        let to = clip
+            .constrainBoundsRect(NSRect::new(to, clip.bounds().size))
+            .origin;
+        clip.scrollToPoint(to);
+        ui.scroll.reflectScrolledClipView(&clip);
+    }
+
+    /// The Layers and History tabs' buttons. True when `key` was theirs.
+    fn work_key(&self, key: &str) -> bool {
+        let (name, n) = match key.split_once(':') {
+            Some((k, n)) => (k, n.parse::<usize>().ok()),
+            None => (key, None),
+        };
+        match (name, n) {
+            ("layer", Some(i)) => {
+                {
+                    let mut w = self.ivars().work.borrow_mut();
+                    let Some((layer, _)) = w.layers.get(i).copied() else {
+                        return true;
+                    };
+                    if !w.hidden.remove(&layer) {
+                        w.hidden.insert(layer);
+                    }
+                }
+                self.rerender();
+            }
+            ("lines", None) => {
+                {
+                    let mut w = self.ivars().work.borrow_mut();
+                    w.hide_lines = !w.hide_lines;
+                }
+                self.rerender();
+            }
+            ("undo", None) => self.undo_edit(false),
+            ("redo", None) => self.undo_edit(true),
+            ("undo", Some(steps)) => {
+                for _ in 0..steps {
+                    self.undo_edit(false);
+                }
+            }
+            ("redo", Some(steps)) => {
+                for _ in 0..steps {
+                    self.undo_edit(true);
+                }
+            }
+            _ => return false,
+        }
+        self.fit_panels();
+        true
+    }
+
+    /// Snapshot hooks for the workspace: `MOTIF_TAB=layers|history`,
+    /// `MOTIF_HIDE=<layer>,<layer>` (or `lines`), `MOTIF_DRAWER=0` and
+    /// `MOTIF_TOOL=hand`.
+    fn scripted_work(&self) {
+        let env = |k: &str| std::env::var(k).ok();
+        if let Some(hide) = env("MOTIF_HIDE") {
+            {
+                let mut w = self.ivars().work.borrow_mut();
+                for part in hide.split(',').map(str::trim) {
+                    if part.eq_ignore_ascii_case("lines") {
+                        w.hide_lines = true;
+                    } else if let Some(l) = Layer::ALL
+                        .into_iter()
+                        .find(|l| l.name().eq_ignore_ascii_case(part))
+                    {
+                        w.hidden.insert(l);
+                    } else {
+                        eprintln!("Motif: MOTIF_HIDE: no layer named {part:?}");
+                    }
+                }
+            }
+            self.rerender();
+        }
+        match env("MOTIF_TAB").as_deref() {
+            Some("layers") => self.set_tab(Tab::Layers),
+            Some("history") => self.set_tab(Tab::History),
+            _ => {}
+        }
+        if env("MOTIF_DRAWER").as_deref() == Some("0") {
+            self.set_drawer(false);
+        }
+        if env("MOTIF_TOOL").as_deref() == Some("hand") {
+            self.set_tool(ToolState::Hand);
+        }
+        self.fit_panels();
+    }
+
+    /// Draw the current view again, keeping the selection and zoom.
+    fn rerender(&self) {
+        if self.ivars().lens.borrow().is_some() {
+            return;
+        }
+        if let Some(i) = self.ivars().current.get() {
+            self.render_view(i);
+            self.refit();
         }
     }
 }
@@ -1527,7 +1858,11 @@ impl Delegate {
                 ));
             }
         }
-        ivars.sidebar.borrow_mut().selected = None;
+        {
+            let mut w = ivars.work.borrow_mut();
+            w.current = None;
+            w.lens_on = true;
+        }
         ivars.lines.borrow_mut().clear();
         self.set_mode(1);
         self.show_lens(true);
@@ -1540,7 +1875,9 @@ impl Delegate {
             return;
         }
         ivars.canvas.borrow_mut().lens = None;
+        ivars.work.borrow_mut().lens_on = false;
         if let Some(ui) = ivars.ui.borrow().as_ref() {
+            ui.tools.redraw();
             ui.lens_bar.setHidden(true);
             let f = ui.scroll.frame();
             ui.scroll.setFrame(rect(
@@ -1651,6 +1988,12 @@ impl Delegate {
     fn canvas_click(&self, at: NSPoint, clicks: isize) {
         let ivars = self.ivars();
         if ivars.lens.borrow().is_none() {
+            if ivars.work.borrow().tool == ToolState::Hand {
+                if let Some(ui) = ivars.ui.borrow().as_ref() {
+                    ui.window.makeFirstResponder(Some(&ui.canvas));
+                }
+                return;
+            }
             self.edit_press(at, clicks);
             return;
         }
@@ -1691,8 +2034,14 @@ impl Delegate {
         self.show_lens(moved);
     }
 
-    /// Dragging turns the 3D picture.
+    /// Dragging turns the 3D picture, or pans with the hand tool.
     fn canvas_drag(&self, dx: f64, dy: f64) {
+        if self.ivars().lens.borrow().is_none()
+            && self.ivars().work.borrow().tool == ToolState::Hand
+        {
+            self.pan(dx, dy);
+            return;
+        }
         let turned = self
             .ivars()
             .lens
@@ -1706,6 +2055,9 @@ impl Delegate {
 
     /// A button in the inspector.
     fn inspector_key(&self, key: &str) {
+        if self.work_key(key) {
+            return;
+        }
         if key == "pictures" {
             self.set_view_pictures(None);
             return;

@@ -337,6 +337,11 @@ impl Delegate {
         }
         if let Some(ui) = self.ivars().ui.borrow().as_ref() {
             ui.zoom.setHidden(guided || gallery);
+            let away = guided || gallery;
+            ui.tools.setHidden(away);
+            ui.tabs.setHidden(away);
+            ui.drawer_scroll
+                .setHidden(away || !self.ivars().work.borrow().drawer);
             if guided || gallery {
                 // Keys must not reach the diagram underneath.
                 ui.window.makeFirstResponder(None);

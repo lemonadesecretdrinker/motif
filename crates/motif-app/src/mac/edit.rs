@@ -824,7 +824,22 @@ impl Delegate {
         if self.ivars().lens.borrow().is_some() {
             return false;
         }
+        let plain = !flags.intersects(
+            NSEventModifierFlags::Command
+                | NSEventModifierFlags::Control
+                | NSEventModifierFlags::Option,
+        );
         match code {
+            // V and H pick the select and hand tools.
+            9 | 4 if plain => {
+                let hand = code == 4;
+                self.set_tool(if hand {
+                    super::ToolState::Hand
+                } else {
+                    super::ToolState::Select
+                });
+                true
+            }
             // Delete and forward delete.
             51 | 117 => {
                 if flags.contains(NSEventModifierFlags::Command) {
