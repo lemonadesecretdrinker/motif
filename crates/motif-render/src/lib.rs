@@ -501,8 +501,22 @@ impl Builder<'_> {
             (Look::Region(_), Some(c)) => Some(layer_colour(self.registry, &c.ty)),
             _ => fill,
         };
+        // Lines stop at the picture and its name, so they never cross the name.
         if let Look::Picture(p) = &look {
-            self.rects.insert(o.id.clone(), p.at);
+            let at = if p.name_beside {
+                rect
+            } else {
+                let lines = label.as_ref().map_or(0, |l| {
+                    let size = l.size.min(12.0);
+                    wrap(&l.text, rect.w.max(96.0), size).len().min(3)
+                });
+                let size = label.as_ref().map_or(12.0, |l| l.size.min(12.0));
+                Rect {
+                    h: p.at.h + lines as f64 * size * 1.2 + 4.0,
+                    ..p.at
+                }
+            };
+            self.rects.insert(o.id.clone(), at);
         }
         self.pictorial.insert(o.id.clone(), look.is_pictorial());
         self.items.push(Item::Box {

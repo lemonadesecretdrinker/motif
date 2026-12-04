@@ -297,8 +297,9 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
                     Look::Figure => {}
                     Look::Picture(pic) => pictures::shape(r, pic, d, label.as_ref()),
                     Look::Region(pic) => {
-                        let swatch = match (pic, decor) {
-                            (Some(_), Some(d)) => d.swatch,
+                        // The layer's colour the scene chose, not the figure's own fill.
+                        let swatch = match (pic, fill) {
+                            (Some(_), Some(f)) => Swatch::around(*f),
                             _ => Swatch::around(Colour(0xE4, 0xE6, 0xEB)),
                         };
                         pictures::region(r, pic.as_ref(), swatch, name);
