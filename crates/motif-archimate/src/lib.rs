@@ -8,6 +8,9 @@
 //! The files are read as data, so a new ArchiMate release from Archi drops in
 //! by replacing them.
 
+pub mod mapping;
+pub use mapping::mapping;
+
 use motif_meta::{
     ConceptKind, ConceptType, MetamodelPackage, PropertyDef, RelationRule, RelationshipTable,
     TypeRef, Value, ValueType, Viewpoint,

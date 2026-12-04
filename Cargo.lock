@@ -97,12 +97,50 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
+name = "motif-ad"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-core",
+ "motif-meta",
+ "motif-model",
+]
+
+[[package]]
 name = "motif-archimate"
 version = "0.1.0"
 dependencies = [
  "indexmap",
  "motif-meta",
  "quick-xml",
+]
+
+[[package]]
+name = "motif-bpmn"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-core",
+ "motif-meta",
+ "motif-model",
+]
+
+[[package]]
+name = "motif-c4"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-core",
+ "motif-meta",
+ "motif-model",
+]
+
+[[package]]
+name = "motif-core"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-meta",
 ]
 
 [[package]]
@@ -124,6 +162,29 @@ dependencies = [
  "serde",
  "thiserror",
  "uuid",
+]
+
+[[package]]
+name = "motif-sysml"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-core",
+ "motif-meta",
+ "motif-model",
+]
+
+[[package]]
+name = "motif-translate"
+version = "0.1.0"
+dependencies = [
+ "motif-archimate",
+ "motif-bpmn",
+ "motif-c4",
+ "motif-core",
+ "motif-meta",
+ "motif-model",
+ "motif-sysml",
 ]
 
 [[package]]

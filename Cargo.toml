@@ -12,6 +12,12 @@ rust-version = "1.80"
 motif-meta = { path = "crates/motif-meta" }
 motif-archimate = { path = "crates/motif-archimate" }
 motif-model = { path = "crates/motif-model" }
+motif-core = { path = "crates/motif-core" }
+motif-ad = { path = "crates/motif-ad" }
+motif-c4 = { path = "crates/motif-c4" }
+motif-bpmn = { path = "crates/motif-bpmn" }
+motif-sysml = { path = "crates/motif-sysml" }
+motif-translate = { path = "crates/motif-translate" }
 indexmap = { version = "2", features = ["serde"] }
 quick-xml = "0.38"
 serde = { version = "1", features = ["derive"] }

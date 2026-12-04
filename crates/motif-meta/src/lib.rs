@@ -3,6 +3,8 @@
 //! [`MetamodelPackage`]s loaded into a [`Registry`] at run time. Nothing in the
 //! model core knows about any particular language.
 
+pub mod mapping;
+
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -320,10 +322,26 @@ impl Registry {
         target: &TypeRef,
     ) -> Result<(), MetaError> {
         self.instantiable(relation, ConceptKind::Relationship)?;
-        if self
-            .rules_between(source, target)
-            .iter()
-            .any(|r| &r.relation == relation)
+        // A package may also state rules for its own relationship types
+        // between other packages' concepts (the architecture description
+        // layer relates core stakeholders to core concerns).
+        let in_own_package = relation.package() != source.package()
+            && self.packages.get(relation.package()).is_some_and(|pkg| {
+                let targets = self.ancestry(target);
+                self.ancestry(source).iter().any(|s| {
+                    targets.iter().any(|t| {
+                        pkg.relationships
+                            .rules(s, t)
+                            .iter()
+                            .any(|r| &r.relation == relation)
+                    })
+                })
+            });
+        if in_own_package
+            || self
+                .rules_between(source, target)
+                .iter()
+                .any(|r| &r.relation == relation)
         {
             Ok(())
         } else {
