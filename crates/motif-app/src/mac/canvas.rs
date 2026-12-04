@@ -633,13 +633,37 @@ fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
         );
         NSGraphicsContext::restoreGraphicsState_class();
     });
+    // What sits inside the element on the new view rides along with it.
+    let within = |q: &Rect| {
+        q.x >= to.x - 0.5
+            && q.y >= to.y - 0.5
+            && q.x + q.w <= to.x + to.w + 0.5
+            && q.y + q.h <= to.y + to.h + 0.5
+    };
+    let in_box = |q: &Point| q.x >= to.x && q.x <= to.x + to.w && q.y >= to.y && q.y <= to.y + to.h;
+    let mut inner = scene.clone();
+    inner.items.retain(|i| match i {
+        Item::Box { id, rect: b, .. } => *id != hop.anchor && within(b),
+        Item::Line { points, .. } => points.iter().all(in_box),
+    });
+    let inner_ids: HashSet<ObjectId> = inner
+        .items
+        .iter()
+        .map(|i| match i {
+            Item::Box { id, .. } | Item::Line { id, .. } => id.clone(),
+        })
+        .collect();
+    let mut rest = without(scene, &hop.anchor);
+    rest.items.retain(|i| match i {
+        Item::Box { id, .. } | Item::Line { id, .. } => !inner_ids.contains(id),
+    });
     // The new view comes into focus: from a little larger, settling.
     let new_alpha = draw::smooth(0.2, 0.85, t);
     draw::with_alpha(new_alpha, || {
         NSGraphicsContext::saveGraphicsState_class();
         about(c, 1.08 - 0.08 * e, 0.0, slide * (1.0 - e));
         paint_items(
-            &without(scene, &hop.anchor),
+            &rest,
             &state.decor,
             None,
             &HashSet::new(),
@@ -668,6 +692,24 @@ fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
         &HashMap::new(),
         false,
     );
+    if !inner.items.is_empty() {
+        let (rc, tc) = (centre(&r), c);
+        draw::with_alpha(draw::smooth(0.3, 0.9, t), || {
+            NSGraphicsContext::saveGraphicsState_class();
+            let m = NSAffineTransform::transform();
+            m.translateXBy_yBy(rc.0 - tc.0, rc.1 - tc.1);
+            m.concat();
+            paint_items(
+                &inner,
+                &state.decor,
+                None,
+                &HashSet::new(),
+                &HashMap::new(),
+                false,
+            );
+            NSGraphicsContext::restoreGraphicsState_class();
+        });
+    }
     selection_ring(&r);
 }
 
