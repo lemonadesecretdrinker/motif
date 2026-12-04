@@ -798,6 +798,7 @@ fn art(
                 ty: &applies_to,
                 specialisation: None,
                 properties: &[],
+                name: "",
             },
         )
         .and_then(|rule| images.file(rule.pack, rule.file))

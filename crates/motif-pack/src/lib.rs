@@ -85,6 +85,13 @@ pub enum Provided {
         /// Only for concepts with this property value.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         when: Option<When>,
+        /// Only for elements whose name holds one of these words, as
+        /// ArchiSense chooses its scene pictures ("ambulance", "gp"). Left
+        /// with no type, it applies to the kinds of element a scene shows:
+        /// actors, roles, applications, technology, equipment, facilities
+        /// and locations. The best-matching name wins.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        name_has: Vec<String>,
         file: String,
         /// What the picture shows, for legends and palettes ("Tent").
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -138,7 +145,13 @@ impl Pack {
                 .then(|| std::fs::read(&p).map_err(|e| PackError::Io(p, e)))
                 .transpose()
         };
-        let mut pack = match archisense::manifest(&manifest, registry, &origin)? {
+        let kit = |file: &str| {
+            let p = dir.join(file);
+            (inside(file) && p.is_file())
+                .then(|| std::fs::read(&p).ok())
+                .flatten()
+        };
+        let mut pack = match archisense::manifest(&manifest, registry, &origin, kit)? {
             Some((manifest, extra)) => Pack::checked(manifest, extra, read, registry)?,
             None => Pack::from_bytes(&manifest, read, registry, &origin)?,
         };
@@ -179,6 +192,7 @@ impl Pack {
                 Provided::Image {
                     applies_to,
                     when,
+                    name_has,
                     file,
                     ..
                 } => {
@@ -186,9 +200,9 @@ impl Pack {
                         Some(t) => {
                             registry.concept(t).map_err(|e| bad(e.to_string()))?;
                         }
-                        None if when.is_none() => {
+                        None if when.is_none() && name_has.is_empty() => {
                             return Err(bad(format!(
-                                "`{file}` names neither a type nor a property"
+                                "`{file}` names neither a type, a property nor words in a name"
                             )))
                         }
                         None => {}
@@ -253,6 +267,7 @@ impl Pack {
                 applies_to,
                 specialisation,
                 when,
+                name_has,
                 file,
                 caption,
             } => Some(Rule {
@@ -260,6 +275,7 @@ impl Pack {
                 applies_to: applies_to.as_ref(),
                 specialisation: specialisation.as_deref(),
                 when: when.as_ref(),
+                name_has,
                 file,
                 caption: caption.as_deref(),
             }),
@@ -375,6 +391,26 @@ mod archisense {
         description: String,
         #[serde(default)]
         assets: serde_json::Value,
+        /// Scene kits, by path inside the pack.
+        #[serde(default)]
+        kits: Vec<String>,
+    }
+
+    /// The part of a scene kit that says which picture shows what.
+    #[derive(Deserialize)]
+    struct Kit {
+        #[serde(default)]
+        items: Vec<KitItem>,
+    }
+
+    #[derive(Deserialize)]
+    struct KitItem {
+        /// The asset it draws.
+        #[serde(default)]
+        p: Option<String>,
+        /// Words in an element's name that put it here.
+        #[serde(default)]
+        keywords: Vec<String>,
     }
 
     #[derive(Deserialize)]
@@ -405,11 +441,16 @@ mod archisense {
 
     /// An ArchiSense manifest as a Motif one, with the pictures no rule
     /// names; `None` if this is not an ArchiSense manifest. Hints naming a
-    /// type this build does not know are left out.
+    /// type this build does not know are left out. `kit` reads a scene kit
+    /// by its path in the pack: the words its scene objects match in
+    /// element names become rules too, so an element named "Ambulance
+    /// fleet" shows the ambulance, as it would in ArchiSense's scene. A kit
+    /// that cannot be read is skipped.
     pub fn manifest(
         bytes: &[u8],
         registry: &Registry,
         origin: &str,
+        mut kit: impl FnMut(&str) -> Option<Vec<u8>>,
     ) -> Result<Option<(Manifest, Vec<String>)>, PackError> {
         let value: serde_json::Value =
             serde_json::from_slice(bytes).map_err(|e| PackError::Json(origin.into(), e))?;
@@ -428,6 +469,36 @@ mod archisense {
         }
         let mut provides = vec![];
         let mut extra = vec![];
+        let mut by_words = std::collections::BTreeSet::new();
+        for path in &pack.kits {
+            let Some(k) = kit(path).and_then(|b| serde_json::from_slice::<Kit>(&b).ok()) else {
+                continue;
+            };
+            for item in k.items {
+                let Some(a) = item.p.as_deref().and_then(|p| assets.get(p)) else {
+                    continue;
+                };
+                let words: Vec<String> = item
+                    .keywords
+                    .into_iter()
+                    .map(|w| w.trim().to_lowercase())
+                    .filter(|w| !w.is_empty())
+                    .collect();
+                if words.is_empty() || !by_words.insert((a.file.clone(), words.clone())) {
+                    continue;
+                }
+                provides.push(Provided::Image {
+                    applies_to: None,
+                    specialisation: None,
+                    when: None,
+                    name_has: words,
+                    file: a.file.clone(),
+                    caption: a.description.clone(),
+                });
+            }
+        }
+        let worded: std::collections::BTreeSet<String> =
+            by_words.into_iter().map(|(f, _)| f).collect();
         for a in assets.values() {
             let mut named = false;
             let when = a
@@ -449,6 +520,7 @@ mod archisense {
                     applies_to: Some(t),
                     specialisation: h.specialisation.clone().filter(|s| !s.is_empty()),
                     when: when.clone(),
+                    name_has: vec![],
                     file: a.file.clone(),
                     caption: a.description.clone(),
                 });
@@ -462,12 +534,13 @@ mod archisense {
                         property: SIDC.into(),
                         equals: sidc.into(),
                     }),
+                    name_has: vec![],
                     file: a.file.clone(),
                     caption: a.description.clone(),
                 });
                 named = true;
             }
-            if !named {
+            if !named && !worded.contains(&a.file) {
                 extra.push(a.file.clone());
             }
         }
@@ -499,21 +572,43 @@ pub struct Rule<'a> {
     pub applies_to: Option<&'a TypeRef>,
     pub specialisation: Option<&'a str>,
     pub when: Option<&'a When>,
+    /// Words the element's name must hold, one at least.
+    pub name_has: &'a [String],
     pub file: &'a str,
     pub caption: Option<&'a str>,
 }
 
 impl Rule<'_> {
-    /// How narrow the rule is: property beats specialisation beats type,
-    /// and a property named for any type (an exact choice) beats them all.
+    /// How narrow the rule is: a property named for any type (an exact
+    /// choice) beats a property, which beats a specialisation, which beats
+    /// words in the name, which beat the type alone.
     fn narrowness(&self) -> u8 {
-        4 * self.applies_to.is_none() as u8
-            + 2 * self.when.is_some() as u8
-            + self.specialisation.is_some() as u8
+        8 * (self.applies_to.is_none() && self.when.is_some()) as u8
+            + 4 * self.when.is_some() as u8
+            + 2 * self.specialisation.is_some() as u8
+            + !self.name_has.is_empty() as u8
+    }
+
+    /// How well the name matches, as ArchiSense scores it: the matched
+    /// words' lengths, ten times over for words in the head of the name
+    /// (before "with", "using" and so on). 1 for a rule with no words.
+    fn name_score(&self, name: &str) -> usize {
+        if self.name_has.is_empty() {
+            return 1;
+        }
+        let head = name_head(name);
+        10 * words_score(head, self.name_has) + words_score(name, self.name_has)
     }
 
     fn matches(&self, q: &Query) -> bool {
-        self.applies_to.map_or(true, |t| t == q.ty)
+        let typed = match self.applies_to {
+            Some(t) => t == q.ty,
+            None if !self.name_has.is_empty() && self.when.is_none() => {
+                SCENE_TYPES.contains(&q.ty.local_name())
+            }
+            None => true,
+        };
+        typed
             && self
                 .specialisation
                 .map_or(true, |s| q.specialisation == Some(s))
@@ -522,7 +617,70 @@ impl Rule<'_> {
                     .iter()
                     .any(|(k, v)| *k == w.property && *v == w.equals)
             })
+            && (self.name_has.is_empty() || words_score(q.name, self.name_has) > 0)
     }
+}
+
+/// The element types a picture chosen by words in a name may stand for:
+/// what ArchiSense places in a scene, and locations.
+const SCENE_TYPES: &[&str] = &[
+    "BusinessActor",
+    "BusinessRole",
+    "BusinessCollaboration",
+    "ApplicationComponent",
+    "ApplicationCollaboration",
+    "Node",
+    "Device",
+    "SystemSoftware",
+    "TechnologyCollaboration",
+    "CommunicationNetwork",
+    "Equipment",
+    "Facility",
+    "DistributionNetwork",
+    "Location",
+];
+
+/// The head of a name: "A330 Voyager with satellite communications" is a
+/// tanker, not a satellite.
+fn name_head(name: &str) -> &str {
+    let low = name.to_lowercase();
+    let mut cut = name.len();
+    for w in [
+        " with ",
+        " using ",
+        " carrying ",
+        " fitted with ",
+        " equipped with ",
+        " via ",
+    ] {
+        if let Some(i) = low.find(w) {
+            // Lowercasing can change byte offsets; only cut on a boundary.
+            if i < cut && name.is_char_boundary(i) {
+                cut = i;
+            }
+        }
+    }
+    &name[..cut]
+}
+
+/// The total length of the words found in `text` as whole words, ignoring
+/// case.
+fn words_score(text: &str, words: &[String]) -> usize {
+    let t = text.to_lowercase();
+    words
+        .iter()
+        .filter(|w| !w.is_empty())
+        .filter(|w| {
+            let w = w.to_lowercase();
+            t.match_indices(&w).any(|(i, _)| {
+                let before = t[..i].chars().next_back();
+                let after = t[i + w.len()..].chars().next();
+                !before.is_some_and(|c| c.is_ascii_alphanumeric())
+                    && !after.is_some_and(|c| c.is_ascii_alphanumeric())
+            })
+        })
+        .map(|w| w.len())
+        .sum()
 }
 
 /// What a picture is wanted for.
@@ -533,6 +691,8 @@ pub struct Query<'a> {
     pub specialisation: Option<&'a str>,
     /// The concept's properties, as key and value.
     pub properties: &'a [(&'a str, &'a str)],
+    /// The concept's name, for rules that look for words in it.
+    pub name: &'a str,
 }
 
 /// Finds pictures for concepts across installed packs.
@@ -568,15 +728,16 @@ impl Images {
     /// The picture for a concept: the narrowest matching rule, and between
     /// equally narrow rules the one from the later pack.
     pub fn picture(&self, view_packs: &[String], q: &Query) -> Option<Rule<'_>> {
-        let mut best: Option<Rule> = None;
+        let mut best: Option<(Rule, (u8, usize))> = None;
         for pack in self.chosen(view_packs) {
             for rule in pack.images().filter(|r| r.matches(q)) {
-                if best.map_or(true, |b| rule.narrowness() >= b.narrowness()) {
-                    best = Some(rule);
+                let key = (rule.narrowness(), rule.name_score(q.name));
+                if best.as_ref().map_or(true, |(_, b)| key >= *b) {
+                    best = Some((rule, key));
                 }
             }
         }
-        best
+        best.map(|(r, _)| r)
     }
 
     /// A file from a pack, by the pack's id.
@@ -670,6 +831,7 @@ mod tests {
             ty,
             specialisation: spec,
             properties: props,
+            name: "",
         }
     }
 
@@ -782,6 +944,88 @@ mod tests {
                 .unwrap()
                 .caption,
             Some("Tank (friendly)")
+        );
+    }
+
+    #[test]
+    fn archisense_kits_choose_pictures_by_words_in_names() {
+        let t = tempfile::tempdir().unwrap();
+        let d = t.path();
+        std::fs::create_dir_all(d.join("assets")).unwrap();
+        std::fs::create_dir_all(d.join("kits")).unwrap();
+        for f in ["amb", "gp", "sat", "tanker"] {
+            std::fs::write(d.join(format!("assets/{f}.svg")), "<svg/>").unwrap();
+        }
+        std::fs::write(
+            d.join(MANIFEST),
+            r#"{"id":"med","title":"Medical","kits":["kits/k.json","kits/missing.json"],"assets":{
+                "a":{"file":"assets/amb.svg","description":"Ambulance"},
+                "g":{"file":"assets/gp.svg","description":"GP surgery"},
+                "s":{"file":"assets/sat.svg"},
+                "t":{"file":"assets/tanker.svg"}}}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            d.join("kits/k.json"),
+            r#"{"items":[
+                {"p":"a","keywords":["ambulance","crew"]},
+                {"p":"g","keywords":["general practice","gp"]},
+                {"p":"s","keywords":["satellite","satellite communications"]},
+                {"p":"t","keywords":["voyager","tanker"]},
+                {"p":"nope","keywords":["ghost"]},
+                {"keywords":["backdrop"]}]}"#,
+        )
+        .unwrap();
+        let r = motif_archimate::registry();
+        let images = Images::new([builtin(&r), vec![Pack::load(d, &r).unwrap()]].concat());
+        let pick = |ty: &str, name: &str| {
+            let ty = motif_archimate::t(ty);
+            images
+                .picture(
+                    &[],
+                    &Query {
+                        ty: &ty,
+                        specialisation: None,
+                        properties: &[],
+                        name,
+                    },
+                )
+                .map(|r| (r.pack.to_string(), r.file.to_string()))
+        };
+        let med = |f: &str| Some(("med".to_string(), format!("assets/{f}.svg")));
+        assert_eq!(pick("BusinessActor", "NHS Ambulance Trust"), med("amb"));
+        assert_eq!(pick("Facility", "General practice"), med("gp"));
+        // Whole words only: "GPS" is not a GP.
+        assert_eq!(pick("Device", "GPS tracker").unwrap().0, "everyday");
+        // The head of the name decides.
+        assert_eq!(
+            pick("Equipment", "A330 Voyager with satellite communications"),
+            med("tanker")
+        );
+        // Behaviour keeps its type's picture, whatever its name.
+        assert_eq!(
+            pick("BusinessProcess", "Ambulance response").unwrap().0,
+            "everyday"
+        );
+        // A specialisation or property rule still beats words in a name.
+        let rule = Rule {
+            pack: "x",
+            applies_to: None,
+            specialisation: Some("s"),
+            when: None,
+            name_has: &[],
+            file: "f",
+            caption: None,
+        };
+        let words = ["w".to_string()];
+        assert!(
+            rule.narrowness()
+                > Rule {
+                    specialisation: None,
+                    name_has: &words,
+                    ..rule
+                }
+                .narrowness()
         );
     }
 

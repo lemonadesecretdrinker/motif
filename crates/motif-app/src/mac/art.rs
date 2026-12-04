@@ -344,6 +344,7 @@ fn style_example(images: &motif_pack::Images, ty: &TypeRef) -> Option<String> {
             ty,
             specialisation: None,
             properties: &[],
+            name: "",
         },
     )?;
     images

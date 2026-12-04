@@ -279,6 +279,7 @@ mod tests {
                         ty: &eq,
                         specialisation: Some("Bridge layer"),
                         properties: props,
+                        name: "",
                     },
                 )
                 .map(|r| r.file)

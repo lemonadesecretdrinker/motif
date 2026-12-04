@@ -284,6 +284,7 @@ pub fn concept_picture(
             ty: &c.ty,
             specialisation: spec.map(|s| s.name.as_str()),
             properties: &props,
+            name: &c.name,
         },
     )?;
     let href = images.data_uri(rule.pack, rule.file)?;
@@ -640,6 +641,7 @@ impl Builder<'_> {
                         ty: &c.ty,
                         specialisation: spec,
                         properties: &props,
+                        name: &c.name,
                     },
                 );
                 match rule {

@@ -456,6 +456,7 @@ impl Delegate {
                 ty,
                 specialisation: None,
                 properties: &[],
+                name: "",
             },
         )?;
         images.data_uri(rule.pack, rule.file)
