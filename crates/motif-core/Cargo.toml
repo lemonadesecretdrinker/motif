@@ -1,0 +1,8 @@
+[package]
+name = "motif-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+indexmap.workspace = true

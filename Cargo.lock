@@ -106,6 +106,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "motif-core"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-meta",
+]
+
+[[package]]
 name = "motif-meta"
 version = "0.1.0"
 dependencies = [
@@ -124,6 +132,27 @@ dependencies = [
  "serde",
  "thiserror",
  "uuid",
+]
+
+[[package]]
+name = "motif-sysml"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-core",
+ "motif-meta",
+ "motif-model",
+]
+
+[[package]]
+name = "motif-translate"
+version = "0.1.0"
+dependencies = [
+ "motif-archimate",
+ "motif-core",
+ "motif-meta",
+ "motif-model",
+ "motif-sysml",
 ]
 
 [[package]]

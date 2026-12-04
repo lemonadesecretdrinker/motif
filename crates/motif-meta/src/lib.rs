@@ -3,6 +3,8 @@
 //! [`MetamodelPackage`]s loaded into a [`Registry`] at run time. Nothing in the
 //! model core knows about any particular language.
 
+pub mod mapping;
+
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;

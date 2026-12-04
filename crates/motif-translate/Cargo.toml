@@ -1,0 +1,13 @@
+[package]
+name = "motif-translate"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+motif-model.workspace = true
+motif-core.workspace = true
+
+[dev-dependencies]
+motif-archimate.workspace = true
+motif-sysml.workspace = true
