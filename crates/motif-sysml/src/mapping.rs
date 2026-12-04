@@ -51,6 +51,7 @@ impl B {
             grade,
             when: None,
             inbound_only,
+            reversed: false,
             note: note.into(),
         });
     }

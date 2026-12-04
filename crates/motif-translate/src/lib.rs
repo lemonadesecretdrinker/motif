@@ -301,6 +301,13 @@ impl Translator {
                 default: m.core.local_name().into(),
                 options,
             })
+        } else if m.grade == Grade::Close {
+            // The source type is only close to the core concept (a C4 person
+            // is near enough a role).
+            Some(StepKind::StandIn {
+                core: m.core.local_name().into(),
+                used: c.ty.local_name().into(),
+            })
         } else {
             None
         };
@@ -405,6 +412,8 @@ impl Translator {
             }
         }
 
+        let src_types: HashMap<ObjectId, TypeRef> =
+            all.iter().map(|c| (c.id.clone(), c.ty.clone())).collect();
         let to_core = target == motif_core::PREFIX;
         let ttable = self.tables.get(target);
         // Place every element on the core first, so that an element with no
@@ -460,6 +469,16 @@ impl Translator {
                     continue;
                 }
             };
+            // Keep the exact source type when the way back would pick a
+            // different one for the same core concept (a Contract is also
+            // business information; a C4 container is also a component).
+            let src_table = self.tables.get(c.ty.package());
+            let keep_type = src_table
+                .is_some_and(|t| self.choose(t, &p).map(|m| &m.language_type) != Some(&c.ty));
+            let type_key = format!("{target}:type");
+            let wanted = prop(&c.properties, &type_key).map(str::to_string);
+            let mut consumed = consumed;
+            consumed.push(type_key.clone());
             let (mut out, kind) = if to_core {
                 let mut out = Self::base(c, p.core.clone(), &consumed);
                 if let Some(l) = p.level {
@@ -486,7 +505,20 @@ impl Translator {
                     ));
                     continue;
                 };
-                let Some(m) = self.choose(table, &p) else {
+                let restored = wanted.as_deref().and_then(|w| {
+                    table
+                        .inbound(&p.core)
+                        .into_iter()
+                        .filter(|m| m.language_type.local_name() == w)
+                        .find(|m| m.when.is_none() || matches(&m.when, &c.properties))
+                        .or_else(|| {
+                            table
+                                .inbound(&p.core)
+                                .into_iter()
+                                .find(|m| m.language_type.local_name() == w)
+                        })
+                });
+                let Some(m) = restored.or_else(|| self.choose(table, &p)) else {
                     let reason = format!("{target} has nothing for {}", p.core.local_name());
                     report
                         .steps
@@ -512,8 +544,19 @@ impl Translator {
                         value: p.core.to_string(),
                     });
                 }
-                if let Some(l) = p.level {
-                    if core_lost || back.as_ref().and_then(|b| b.1) != Some(l) {
+                // The level only needs saving if, without it, the way back
+                // would land on a different type (business vs application).
+                let back_level = back.as_ref().and_then(|b| b.1);
+                let same_without = !core_lost
+                    && src_table.is_some_and(|t| {
+                        let guess = Placement {
+                            level: back_level,
+                            ..p.clone()
+                        };
+                        self.choose(t, &guess).map(|m| &m.language_type) == Some(&c.ty)
+                    });
+                if let Some(l) = p.level.filter(|_| !same_without) {
+                    if core_lost || back_level != Some(l) {
                         out.properties.push(Property {
                             key: LEVEL_KEY.into(),
                             value: l.as_str().into(),
@@ -530,7 +573,7 @@ impl Translator {
                     }
                 }
                 let kind = match note {
-                    Some(k @ StepKind::NeedsHint { .. }) => k,
+                    Some(k @ (StepKind::NeedsHint { .. } | StepKind::StandIn { .. })) => k,
                     _ if !exactish(m.grade) || core_lost => StepKind::StandIn {
                         core: p.core.local_name().into(),
                         used: m.language_type.local_name().into(),
@@ -540,6 +583,14 @@ impl Translator {
                 };
                 (out, kind)
             };
+            if keep_type {
+                let key = format!("{}:type", c.ty.package());
+                out.properties.retain(|q| q.key != key);
+                out.properties.push(Property {
+                    key,
+                    value: c.ty.local_name().into(),
+                });
+            }
             let residue = self.carry(c, &mut out, target);
             report
                 .steps
@@ -568,7 +619,7 @@ impl Translator {
             for c in pending {
                 let e = c.endpoints.as_ref().unwrap();
                 if done.contains_key(&e.source) && done.contains_key(&e.target) {
-                    self.relation(c, target, &mut done, &mut concepts, &mut report);
+                    self.relation(c, target, &mut done, &src_types, &mut concepts, &mut report);
                 } else {
                     later.push(c);
                 }
@@ -614,6 +665,7 @@ impl Translator {
         c: &Concept,
         target: &str,
         done: &mut HashMap<ObjectId, TypeRef>,
+        src_types: &HashMap<ObjectId, TypeRef>,
         concepts: &mut Vec<Concept>,
         report: &mut Report,
     ) {
@@ -628,6 +680,11 @@ impl Translator {
             kind: StepKind::Exact,
         };
         let ok = |ty: &TypeRef| self.registry.check_relationship(ty, &s_ty, &t_ty).is_ok();
+        // Whether a type fits the ends, read the other way round when `swap`.
+        let fits = |ty: &TypeRef, swap: bool| {
+            let (a, b) = if swap { (&t_ty, &s_ty) } else { (&s_ty, &t_ty) };
+            self.registry.check_relationship(ty, a, b).is_ok()
+        };
 
         if c.ty.package() == target {
             if ok(&c.ty) {
@@ -670,9 +727,23 @@ impl Translator {
             return;
         };
         step.core = Some(core.clone());
+        // Does the source language draw this relation against the core's direction?
+        let rs = self
+            .tables
+            .get(lang)
+            .and_then(|t| {
+                t.relations
+                    .iter()
+                    .find(|m| m.language_type == c.ty && m.core == core)
+                    .or_else(|| t.relation_outbound(&c.ty).into_iter().next())
+                    .map(|m| m.reversed)
+            })
+            .unwrap_or(false);
 
         let mut out;
+        let swap;
         if target == motif_core::PREFIX {
+            swap = rs;
             out = Self::base(c, core.clone(), &consumed);
             if saved.is_some() {
                 step.kind = StepKind::HintUsed {
@@ -689,16 +760,22 @@ impl Translator {
                 return;
             };
             let association = motif_core::t("Association");
-            let first = table.relation_inbound(&core);
+            let mut first = table.relation_inbound(&core);
+            // A type saved on an earlier trip (`bpmn:type`) goes first.
+            let type_key = format!("{target}:type");
+            if let Some(w) = prop(&c.properties, &type_key) {
+                first.sort_by_key(|m| m.language_type.local_name() != w);
+            }
+            consumed.push(type_key);
             let fallback = table.relation_inbound(&association);
             let pick = first
                 .iter()
-                .find(|m| ok(&m.language_type))
+                .find(|m| fits(&m.language_type, rs ^ m.reversed))
                 .map(|m| (*m, false))
                 .or_else(|| {
                     fallback
                         .iter()
-                        .find(|m| ok(&m.language_type))
+                        .find(|m| fits(&m.language_type, rs ^ m.reversed))
                         .map(|m| (*m, true))
                 });
             let Some((m, stand_in)) = pick else {
@@ -713,6 +790,7 @@ impl Translator {
                 report.steps.push(step);
                 return;
             };
+            swap = rs ^ m.reversed;
             out = Self::base(c, m.language_type.clone(), &consumed);
             if let Some(w) = &m.when {
                 out.properties.push(Property {
@@ -757,13 +835,38 @@ impl Translator {
             .registry
             .instantiable(&out.ty, ConceptKind::Relationship)
             .is_err()
-            || !ok(&out.ty)
+            || !fits(&out.ty, swap)
         {
             step.kind = StepKind::NotShown {
                 reason: format!("{} is not allowed between the translated ends", out.ty),
             };
             report.steps.push(step);
             return;
+        }
+        // Keep the exact source type when the way back would choose another
+        // one (a BPMN data input and output are both access).
+        // A stand-in written on an earlier trip carries `motif:core` instead.
+        if let Some(t) = self.tables.get(lang).filter(|_| saved.is_none()) {
+            let (sa, sb) = (&src_types[&e.source], &src_types[&e.target]);
+            let back = t.relation_inbound(&core).into_iter().find(|m| {
+                let (a, b) = if rs ^ m.reversed { (sb, sa) } else { (sa, sb) };
+                self.registry
+                    .check_relationship(&m.language_type, a, b)
+                    .is_ok()
+            });
+            if back.is_some_and(|m| m.language_type != c.ty) {
+                let key = format!("{lang}:type");
+                out.properties.retain(|q| q.key != key);
+                out.properties.push(Property {
+                    key,
+                    value: c.ty.local_name().into(),
+                });
+            }
+        }
+        if swap {
+            if let Some(e) = out.endpoints.as_mut() {
+                std::mem::swap(&mut e.source, &mut e.target);
+            }
         }
         let residue = self.carry(c, &mut out, target);
         step.to = Some(out.ty.clone());

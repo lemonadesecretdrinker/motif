@@ -420,6 +420,7 @@ pub fn mapping() -> MappingTable {
             grade,
             when: None,
             inbound_only,
+            reversed: false,
             note: note.into(),
         });
     }

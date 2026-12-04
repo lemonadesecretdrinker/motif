@@ -146,6 +146,11 @@ pub struct RelationMapping {
     pub when: Option<Condition>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub inbound_only: bool,
+    /// The language draws it the other way round from the core: C4's
+    /// "uses" runs from consumer to provider, the core's serving from
+    /// provider to consumer. Translation swaps the ends.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reversed: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub note: String,
 }

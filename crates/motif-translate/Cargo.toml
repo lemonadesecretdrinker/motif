@@ -11,3 +11,5 @@ motif-core.workspace = true
 [dev-dependencies]
 motif-archimate.workspace = true
 motif-sysml.workspace = true
+motif-c4.workspace = true
+motif-bpmn.workspace = true

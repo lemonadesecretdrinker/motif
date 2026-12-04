@@ -51,6 +51,7 @@ pub fn claims(r: &Arc<Registry>, actor: &Actor) -> Model {
         el("BusinessRole", "claimant", "Claimant"),
         el("BusinessProcess", "handle", "Handle claim"),
         el("BusinessObject", "claim", "Claim"),
+        el("Contract", "policy", "Motor policy"),
         el("BusinessService", "claims-svc", "Claims handling"),
         el("ApplicationComponent", "system", "Claims System"),
         el("ApplicationService", "register", "Claim registration"),

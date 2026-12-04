@@ -13,6 +13,8 @@ motif-meta = { path = "crates/motif-meta" }
 motif-archimate = { path = "crates/motif-archimate" }
 motif-model = { path = "crates/motif-model" }
 motif-core = { path = "crates/motif-core" }
+motif-c4 = { path = "crates/motif-c4" }
+motif-bpmn = { path = "crates/motif-bpmn" }
 motif-sysml = { path = "crates/motif-sysml" }
 motif-translate = { path = "crates/motif-translate" }
 indexmap = { version = "2", features = ["serde"] }

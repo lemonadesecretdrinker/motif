@@ -106,6 +106,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "motif-bpmn"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-core",
+ "motif-meta",
+ "motif-model",
+]
+
+[[package]]
+name = "motif-c4"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-core",
+ "motif-meta",
+ "motif-model",
+]
+
+[[package]]
 name = "motif-core"
 version = "0.1.0"
 dependencies = [
@@ -149,6 +169,8 @@ name = "motif-translate"
 version = "0.1.0"
 dependencies = [
  "motif-archimate",
+ "motif-bpmn",
+ "motif-c4",
  "motif-core",
  "motif-meta",
  "motif-model",
