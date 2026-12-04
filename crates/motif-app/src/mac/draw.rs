@@ -43,6 +43,8 @@ pub struct Style {
     pub align: NSTextAlignment,
     /// Wrap onto more lines (true) or truncate one line with "…" (false).
     pub wrap: bool,
+    /// Fixed-width letters, for source text.
+    pub mono: bool,
 }
 
 impl Style {
@@ -53,7 +55,13 @@ impl Style {
             colour,
             align: NSTextAlignment::Left,
             wrap: false,
+            mono: false,
         }
+    }
+
+    pub fn monospaced(mut self) -> Style {
+        self.mono = true;
+        self
     }
 
     pub fn wrapped(mut self) -> Style {
@@ -75,7 +83,11 @@ impl Style {
                 Weight::Bold => NSFontWeightBold,
             }
         };
-        NSFont::systemFontOfSize_weight(self.size, weight)
+        if self.mono {
+            NSFont::monospacedSystemFontOfSize_weight(self.size, weight)
+        } else {
+            NSFont::systemFontOfSize_weight(self.size, weight)
+        }
     }
 
     fn attributes(&self) -> Retained<NSDictionary<NSAttributedStringKey, AnyObject>> {

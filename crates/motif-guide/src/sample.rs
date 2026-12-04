@@ -294,6 +294,7 @@ pub fn sample(registry: Arc<Registry>, actor: &Actor) -> Result<Model, ModelErro
     }
     model.apply(actor, start)?;
     build(&mut model, actor, &pack)?;
+    add_strategy(&mut model, actor)?;
     model.clear_history();
     Ok(model)
 }
@@ -331,31 +332,47 @@ fn build(model: &mut Model, actor: &Actor, pack: &ScopePack) -> Result<(), Model
     }
     model.apply(actor, commands)?;
 
-    // Lay each section out in rows, and draw the relationships whose ends
-    // share a section.
+    let placed: Vec<(&str, &str)> = els.iter().map(|e| (e.key, e.section)).collect();
+    layout(model, actor, pack, &placed, &ids, &rels, &|id| match id {
+        "purpose" => PURPOSE,
+        "logical" => LOGICAL,
+        "decisions" => DECISIONS,
+        _ => "",
+    })
+}
+
+/// Lay each section out in rows, and draw the relationships whose ends
+/// share a section. `placed` is (element key, section) pairs.
+fn layout(
+    model: &mut Model,
+    actor: &Actor,
+    pack: &ScopePack,
+    placed: &[(&str, &str)],
+    ids: &HashMap<&str, ObjectId>,
+    rels: &[ObjectId],
+    prose: &dyn Fn(&str) -> &'static str,
+) -> Result<(), ModelError> {
     let mut views = vec![];
     for def in &pack.sections {
         let Some(v) = design::section_view(model, actor, &def.id) else {
             continue;
         };
         let mut v: View = v.clone();
-        v.documentation = match def.id.as_str() {
-            "purpose" => PURPOSE,
-            "logical" => LOGICAL,
-            "decisions" => DECISIONS,
-            _ => "",
-        }
-        .to_string();
+        v.documentation = prose(&def.id).to_string();
         let mut shapes: HashMap<ObjectId, ObjectId> = HashMap::new();
-        let mine: Vec<&El> = els.iter().filter(|e| e.section == def.id).collect();
+        let mine: Vec<&str> = placed
+            .iter()
+            .filter(|(_, sec)| *sec == def.id)
+            .map(|(k, _)| *k)
+            .collect();
         let per_row = if def.id == "logical" { 3 } else { 4 };
-        for (i, e) in mine.iter().enumerate() {
+        for (i, key) in mine.iter().enumerate() {
             let (col, row) = ((i % per_row) as f64, (i / per_row) as f64);
             let at = Point {
                 x: 40.0 + col * 180.0,
                 y: 40.0 + row * 120.0,
             };
-            let id = &ids[e.key];
+            let id = &ids[key];
             let shape = put_shape(&mut v, id, at, DEFAULT_SIZE, None).map_err(|e| {
                 ModelError::InvalidView {
                     view: v.id.clone(),
@@ -364,7 +381,7 @@ fn build(model: &mut Model, actor: &Actor, pack: &ScopePack) -> Result<(), Model
             })?;
             shapes.insert(id.clone(), shape);
         }
-        for r in &rels {
+        for r in rels {
             let c = model.get(actor, r)?;
             let e = c.endpoints.as_ref().expect("relationship");
             if let (Some(s), Some(t)) = (shapes.get(&e.source), shapes.get(&e.target)) {
@@ -377,4 +394,203 @@ fn build(model: &mut Model, actor: &Actor, pack: &ScopePack) -> Result<(), Model
         views.push(Command::ReplaceView(Box::new(v)));
     }
     model.apply(actor, views)
+}
+
+const VISION: &str = "We exist to put customers back on their feet quickly after a loss. Our vision is to be The insurer customers recommend after a claim, and we will get there by keeping to Make every claim simple, quick and fair.";
+
+/// Strategy on a Page for the same insurer, joined to the design: it shares
+/// the design's goals, so the strategy and the HLD answer to one model.
+fn add_strategy(model: &mut Model, actor: &Actor) -> Result<(), ModelError> {
+    use crate::design::{HORIZON, SWOT};
+    let pack = crate::pack::scope_pack("soap").expect("built-in strategy scope");
+    let start = design::start(model, actor, &pack, "", "", &["invest".to_string()]);
+    model.apply(actor, start)?;
+
+    let mut els = vec![
+        el(
+            "v1",
+            "Goal",
+            "The insurer customers recommend after a claim",
+            "vision",
+            "confirmed",
+        ),
+        el(
+            "v2",
+            "Driver",
+            "Make every claim simple, quick and fair",
+            "vision",
+            "confirmed",
+        ),
+        El {
+            doc: "Nothing we build may make a claim harder for someone who cannot use a phone.",
+            ..el(
+                "v3",
+                "Principle",
+                "Nobody left behind",
+                "vision",
+                "proposed",
+            )
+        },
+    ];
+    for (k, q, n) in [
+        ("s1", "Strength", "Trusted brand in home insurance"),
+        ("s2", "Strength", "Experienced claims handlers"),
+        ("s3", "Weakness", "Claims take nine days on average"),
+        ("s4", "Weakness", "Paper-based claim intake"),
+        (
+            "s5",
+            "Opportunity",
+            "Customers expect to claim from their phone",
+        ),
+        (
+            "s6",
+            "Opportunity",
+            "Photo-based damage assessment is mature",
+        ),
+        (
+            "s7",
+            "Threat",
+            "Digital-first insurers winning younger customers",
+        ),
+        ("s8", "Threat", "Rising fraud in online claims"),
+    ] {
+        els.push(El {
+            props: vec![(SWOT, q)],
+            ..el(k, "Assessment", n, "swot", "confirmed")
+        });
+    }
+    els.push(El {
+        props: vec![
+            (MEASURE, "Claims started online"),
+            (BASELINE, "0%"),
+            (TARGET, "60%"),
+            (OWNER, "Claims director"),
+        ],
+        ..el("e1", "Goal", "Digitise claim intake", "ends", "confirmed")
+    });
+    els.push(El {
+        props: vec![(MEASURE, "Handlers trained"), (TARGET, "All by Q3")],
+        ..el(
+            "e2",
+            "Goal",
+            "Handlers skilled in digital assessment",
+            "ends",
+            "proposed",
+        )
+    });
+    for (k, t, n) in [
+        ("w1", "CourseOfAction", "Online claims programme"),
+        ("w2", "CourseOfAction", "Digital assessment training"),
+        ("w3", "Capability", "Claims management"),
+        ("w4", "Capability", "Fraud detection"),
+        ("w5", "Capability", "Customer communication"),
+    ] {
+        els.push(el(k, t, n, "ways", "proposed"));
+    }
+    for (k, n) in [("m1", "Claims handlers"), ("m2", "Claims budget 2027")] {
+        els.push(el(k, "Resource", n, "means", "proposed"));
+    }
+    for (k, t, n, h) in [
+        ("p1", "WorkPackage", "Claim portal pilot", "Now"),
+        ("p2", "WorkPackage", "Handler training", "Now"),
+        ("p3", "Deliverable", "Claim portal live", "Next"),
+        ("p4", "WorkPackage", "Fraud scoring", "Next"),
+        ("p5", "WorkPackage", "Retire paper intake", "Later"),
+    ] {
+        els.push(El {
+            props: vec![(HORIZON, h)],
+            ..el(k, t, n, "roadmap", "proposed")
+        });
+    }
+
+    let mut ids: HashMap<&str, ObjectId> = HashMap::new();
+    // The HLD's goals, shared with the strategy's ends.
+    for (k, name) in [
+        ("g1", "Settle simple claims faster"),
+        ("g2", "Customers trust the process"),
+        ("g3", "Keep fraud losses low"),
+    ] {
+        if let Some(c) = model.visible(actor).find(|c| c.name == name) {
+            ids.insert(k, c.id.clone());
+        }
+    }
+    let mut ty_of: HashMap<ObjectId, motif_meta::TypeRef> = ids
+        .values()
+        .filter_map(|id| {
+            model
+                .get(actor, id)
+                .ok()
+                .map(|c| (id.clone(), c.ty.clone()))
+        })
+        .collect();
+    let mut commands = vec![];
+    for e in &els {
+        let mut c = Concept::element(motif_archimate::t(e.ty), e.name);
+        c.documentation = e.doc.to_string();
+        c.properties = std::iter::once((STATUS, e.status))
+            .chain(e.props.iter().copied())
+            .map(|(k, v)| Property {
+                key: k.to_string(),
+                value: v.to_string(),
+            })
+            .collect();
+        ids.insert(e.key, c.id.clone());
+        ty_of.insert(c.id.clone(), c.ty.clone());
+        commands.push(Command::Create(Box::new(c)));
+    }
+    // "Digital-first insurers winning younger customers" is left unanswered
+    // on purpose, so the partner has a gap to point at.
+    let links: &[(&str, &str, &str)] = &[
+        ("s3", "g1", "Association"),
+        ("s4", "e1", "Association"),
+        ("s8", "g3", "Association"),
+        ("v2", "v1", "Influence"),
+        ("w1", "e1", "Realization"),
+        ("w1", "g1", "Realization"),
+        ("w2", "e2", "Realization"),
+        ("w1", "w3", "Realization"),
+        ("w1", "w5", "Realization"),
+        ("w2", "w4", "Realization"),
+        ("m1", "w3", "Assignment"),
+        ("m2", "w3", "Assignment"),
+        ("p1", "p3", "Realization"),
+        ("p1", "p4", "Triggering"),
+        ("p4", "p5", "Triggering"),
+    ];
+    let mut rels = vec![];
+    for (s, t, kind) in links {
+        let (Some(s), Some(t)) = (ids.get(s), ids.get(t)) else {
+            continue;
+        };
+        // Where the language does not allow the link, say only that the
+        // two are related.
+        let ty = motif_archimate::t(&format!("{kind}Relationship"));
+        let ty = {
+            let (st, tt) = (&ty_of[s], &ty_of[t]);
+            if model.registry().allowed_relations(st, tt).contains(&ty) {
+                ty
+            } else {
+                motif_archimate::t("AssociationRelationship")
+            }
+        };
+        let r = Concept::relationship(ty, s.clone(), t.clone());
+        rels.push(r.id.clone());
+        commands.push(Command::Create(Box::new(r)));
+    }
+    model.apply(actor, commands)?;
+
+    let mut placed: Vec<(&str, &str)> = els.iter().map(|e| (e.key, e.section)).collect();
+    for k in ["g1", "g2", "g3"] {
+        if ids.contains_key(k) {
+            placed.insert(placed.len().min(11), (k, "ends"));
+        }
+    }
+    let placed: Vec<(&str, &str)> = placed
+        .into_iter()
+        .filter(|(k, _)| ids.contains_key(k))
+        .collect();
+    layout(model, actor, &pack, &placed, &ids, &rels, &|id| match id {
+        "vision" => VISION,
+        _ => "",
+    })
 }

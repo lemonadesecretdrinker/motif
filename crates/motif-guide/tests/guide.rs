@@ -369,3 +369,79 @@ mod partner {
         assert_eq!(text, "The Claim portal hands claims to Claim intake.");
     }
 }
+
+#[test]
+fn strategy_joins_the_design_and_shares_its_goals() {
+    use motif_guide::surface::{board, set_column, ROADMAP_BOARD, SWOT_BOARD};
+    let (mut m, a) = (model(), actor());
+    let d = Design::read(&m).unwrap();
+    assert_eq!(d.scope, "hld");
+    assert_eq!(d.scopes(), vec!["hld".to_string(), "soap".to_string()]);
+    let soap = scope_pack("soap").unwrap();
+    assert_eq!(d.depth_in(&soap), 2);
+    let secs = design::sections(&m, &a, &soap, &d);
+    let ids: Vec<&str> = secs
+        .iter()
+        .filter(|s| s.view.is_some())
+        .map(|s| s.plan.def.id.as_str())
+        .collect();
+    assert_eq!(ids, ["vision", "swot", "ends", "ways", "means", "roadmap"]);
+    assert!(secs[0].view.unwrap().name.starts_with("Strategy: "));
+
+    // The HLD's goals sit in the strategy's ends too.
+    let ends = &secs[2];
+    assert!(ends
+        .elements
+        .iter()
+        .any(|c| c.name == "Settle simple claims faster"));
+
+    let swot = board(&secs[1], &SWOT_BOARD);
+    assert_eq!(
+        swot.iter().map(Vec::len).collect::<Vec<_>>(),
+        [2, 2, 2, 2, 0]
+    );
+    let road = board(&secs[5], &ROADMAP_BOARD);
+    assert_eq!(road.iter().map(Vec::len).collect::<Vec<_>>(), [2, 2, 1, 0]);
+
+    // The unanswered threat is a gap.
+    let cards = checks::checks(&m, &a, &soap, &d, true);
+    assert!(
+        cards
+            .iter()
+            .any(|c| c.title.contains("Digital-first insurers")),
+        "{:?}",
+        cards.iter().map(|c| &c.title).collect::<Vec<_>>()
+    );
+    assert!(!cards.iter().any(|c| c.title.contains("Rising fraud")));
+
+    // Moving a card moves it on the board.
+    let later = secs[5]
+        .elements
+        .iter()
+        .find(|c| c.name == "Claim portal pilot")
+        .unwrap();
+    let cmd = set_column(later, &ROADMAP_BOARD, 2);
+    m.apply(&a, vec![cmd]).unwrap();
+    let secs = design::sections(&m, &a, &soap, &d);
+    let road = board(&secs[5], &ROADMAP_BOARD);
+    assert_eq!(road.iter().map(Vec::len).collect::<Vec<_>>(), [1, 2, 2, 0]);
+}
+
+#[test]
+fn the_library_lists_built_in_packs_and_the_gaps() {
+    use motif_guide::library::{library, Kind};
+    let lib = library(&catalogue());
+    for k in Kind::ALL {
+        assert!(lib.iter().any(|e| e.kind == k), "{k:?}");
+    }
+    let hld = lib.iter().find(|e| e.key == "scope/hld").unwrap();
+    assert!(hld.source.contains("\"id\": \"hld\""));
+    assert!(!hld.to_write);
+    let soap = lib.iter().find(|e| e.key == "method/soap").unwrap();
+    assert!(soap.source.contains("swot"), "{}", soap.source);
+    assert!(lib.iter().any(|e| e.key == "technique/swot"));
+    let mut keys: Vec<&str> = lib.iter().map(|e| e.key.as_str()).collect();
+    keys.sort();
+    keys.dedup();
+    assert_eq!(keys.len(), lib.len(), "keys are unique");
+}

@@ -20,6 +20,9 @@ use motif_model::{Command, Concept, Model, ObjectId, Property};
 use std::collections::BTreeSet;
 
 pub const SCOPE: &str = "motif:scope";
+/// Further scopes on the same model, comma separated (e.g. a strategy
+/// beside the HLD).
+pub const SCOPES: &str = "motif:scopes";
 pub const DEPTH: &str = "motif:depth";
 pub const TRIGGERS: &str = "motif:triggers";
 pub const BRIEF: &str = "motif:brief";
@@ -39,6 +42,10 @@ pub const BASELINE: &str = "motif:baseline";
 pub const TARGET: &str = "motif:target";
 /// R, A, C or I on an assignment from a role to an activity.
 pub const RACI: &str = "motif:raci";
+/// SWOT quadrant: Strength, Weakness, Opportunity or Threat.
+pub const SWOT: &str = "motif:swot";
+/// Roadmap horizon: Now, Next or Later.
+pub const HORIZON: &str = "motif:horizon";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Status {
@@ -114,7 +121,10 @@ pub fn set_prop(c: &Concept, key: &str, value: &str) -> Command {
 /// The design a model holds, if it follows a scope.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Design {
+    /// The scope the design started from.
     pub scope: String,
+    /// Scopes added since, on the same model.
+    pub also: Vec<String>,
     pub depth: u8,
     pub triggers: Vec<String>,
     pub brief: String,
@@ -125,7 +135,18 @@ impl Design {
     pub fn read(model: &Model) -> Option<Design> {
         let p = &model.meta().properties;
         let scope = prop(p, SCOPE)?.to_string();
+        let list = |key: &str| -> Vec<String> {
+            prop(p, key)
+                .map(|t| {
+                    t.split(',')
+                        .map(|s| s.trim().to_string())
+                        .filter(|s| !s.is_empty())
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
         Some(Design {
+            also: list(SCOPES).into_iter().filter(|s| *s != scope).collect(),
             scope,
             depth: prop(p, DEPTH)
                 .and_then(|d| d.trim_start_matches(['D', 'd']).parse().ok())
@@ -171,6 +192,25 @@ impl Section<'_> {
     }
 }
 
+impl Design {
+    /// Every scope on the model, the first one first.
+    pub fn scopes(&self) -> Vec<String> {
+        std::iter::once(self.scope.clone())
+            .chain(self.also.iter().cloned())
+            .collect()
+    }
+
+    /// The depth a scope is worked to: the recorded depth for the first
+    /// scope, and what the ticked answers ask for in the others.
+    pub fn depth_in(&self, pack: &ScopePack) -> u8 {
+        if pack.id == self.scope {
+            self.depth
+        } else {
+            pack.depth_for(self.triggers.iter().map(String::as_str))
+        }
+    }
+}
+
 /// The view that holds a section, if any.
 pub fn section_view<'a>(model: &'a Model, actor: &'a Actor, id: &str) -> Option<&'a View> {
     model
@@ -205,7 +245,7 @@ pub fn sections<'a>(
     pack: &'a ScopePack,
     design: &Design,
 ) -> Vec<Section<'a>> {
-    pack.plan(design.depth, &design.triggers)
+    pack.plan(design.depth_in(pack), &design.triggers)
         .into_iter()
         .map(|plan| {
             let view = section_view(model, actor, &plan.def.id);
@@ -258,14 +298,37 @@ pub fn start(
 ) -> Vec<Command> {
     let depth = pack.depth_for(triggers.iter().map(String::as_str));
     let mut meta = model.meta().clone();
-    if !title.trim().is_empty() {
-        meta.name = title.trim().to_string();
-    }
+    let existing = Design::read(model).filter(|d| d.scope != pack.id);
     let mut props = meta.properties.clone();
-    props = with_prop(&props, SCOPE, &pack.id);
-    props = with_prop(&props, DEPTH, &format!("D{depth}"));
-    props = with_prop(&props, TRIGGERS, &triggers.join(","));
-    props = with_prop(&props, BRIEF, brief.trim());
+    // A second scope joins the design already on the model: same elements,
+    // its own sections.
+    let prefix = match &existing {
+        Some(d) => {
+            let mut also = d.also.clone();
+            if !also.contains(&pack.id) {
+                also.push(pack.id.clone());
+            }
+            props = with_prop(&props, SCOPES, &also.join(","));
+            let mut all = d.triggers.clone();
+            for t in triggers {
+                if !all.contains(t) {
+                    all.push(t.clone());
+                }
+            }
+            props = with_prop(&props, TRIGGERS, &all.join(","));
+            format!("{}: ", pack.short_name())
+        }
+        None => {
+            if !title.trim().is_empty() {
+                meta.name = title.trim().to_string();
+            }
+            props = with_prop(&props, SCOPE, &pack.id);
+            props = with_prop(&props, DEPTH, &format!("D{depth}"));
+            props = with_prop(&props, TRIGGERS, &triggers.join(","));
+            props = with_prop(&props, BRIEF, brief.trim());
+            String::new()
+        }
+    };
     if prop(&props, VERSION).is_none() {
         props = with_prop(&props, VERSION, "0.1");
     }
@@ -279,7 +342,7 @@ pub fn start(
             ObjectId::new(),
             motif_archimate::t("ArchimateDiagramModel"),
             format!(
-                "{}. {}",
+                "{prefix}{}. {}",
                 planned.number.unwrap_or_default(),
                 planned.def.title
             ),

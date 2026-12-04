@@ -1,6 +1,7 @@
 {
   "id": "hld",
   "name": "High-Level Design",
+  "short": "HLD",
   "method": "Motif HLD method (seeded from TARS template A)",
   "levels": "L0 to L2",
   "summary": "Need, concept and the product-free logical design. Feeds the Low-Level Design.",

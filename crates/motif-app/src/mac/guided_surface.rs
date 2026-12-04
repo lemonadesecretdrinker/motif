@@ -8,7 +8,7 @@ use super::draw::{self, fill_rect, hairline, p, rect, rounded, Style, Weight};
 use super::guided::{Hit, Hits, WARN, WARN_TINT};
 use super::theme::{self, ns};
 use motif_guide::design::Status;
-use motif_guide::surface::{GoalCard, Raci, Req, GOAL_FIELDS};
+use motif_guide::surface::{Board, BoardCard, GoalCard, Raci, Req, GOAL_FIELDS};
 use motif_model::ObjectId;
 use motif_render::{Colour, Item, Point, Rect, Scene};
 use objc2_app_kit::{
@@ -84,6 +84,7 @@ fn moscow_title(col: usize, pro: bool) -> &'static str {
 /// pointer is. Returns the height used.
 #[allow(clippy::too_many_arguments)]
 pub fn moscow(
+    section: &str,
     cols: &[Vec<Req>; 5],
     pro: bool,
     selected: Option<&ObjectId>,
@@ -117,7 +118,7 @@ pub fn moscow(
     for (c, reqs) in cols.iter().enumerate().take(n) {
         let cx = x + c as f64 * (cw + gap);
         let lane = rect(cx, y, cw, total);
-        hits.push((lane, Hit::MoscowColumn(c)));
+        hits.push((lane, Hit::MoscowColumn(section.to_string(), c)));
         if draw_it {
             let fill = if target == Some(c) {
                 theme::tint(MOSCOW_INK[c], 0.88)
@@ -193,6 +194,145 @@ pub fn moscow(
         };
         draw::text(
             hint,
+            rect(x, y + total + 6.0, w, 16.0),
+            st(11.5, Weight::Regular, theme::INK3),
+        );
+    }
+    total + 26.0
+}
+
+// ---------------------------------------------------------------------------
+// Boards: SWOT and the roadmap
+
+const SWOT_INK: [Colour; 4] = [
+    Colour(0x1E, 0x7F, 0x4F),
+    Colour(0xB4, 0x23, 0x18),
+    Colour(0x0A, 0x66, 0xD8),
+    Colour(0xB4, 0x53, 0x09),
+];
+
+fn board_ink(spec: &Board, col: usize) -> Colour {
+    if col >= spec.columns.len() {
+        return Colour(0x8E, 0x8E, 0x93);
+    }
+    if spec.columns.len() == 4 {
+        SWOT_INK[col]
+    } else {
+        [
+            theme::ACCENT,
+            Colour(0x7C, 0x3A, 0xED),
+            Colour(0x6E, 0x6E, 0x73),
+        ][col % 3]
+    }
+}
+
+/// Paint a board of cards in columns; a card drags to another column.
+/// Returns the height used.
+#[allow(clippy::too_many_arguments)]
+pub fn board(
+    section: &str,
+    spec: &Board,
+    cols: &[Vec<BoardCard>],
+    pro: bool,
+    selected: Option<&ObjectId>,
+    drag: Option<&(ObjectId, NSPoint)>,
+    x: f64,
+    y: f64,
+    w: f64,
+    draw_it: bool,
+    hits: &mut Hits,
+) -> f64 {
+    let placed = spec.columns.len();
+    let n = if cols.get(placed).is_some_and(|c| !c.is_empty()) {
+        placed + 1
+    } else {
+        placed
+    };
+    let gap = 10.0;
+    let cw = (w - gap * (n as f64 - 1.0)) / n as f64;
+    let head_h = if pro { 24.0 } else { 40.0 };
+    let name_st = st(12.0, Weight::Medium, theme::INK).wrapped();
+    let card_h =
+        |c: &BoardCard| -> f64 { draw::measure(&c.name, cw - 28.0, name_st).height + 14.0 };
+    let body: f64 = (0..n)
+        .map(|c| cols[c].iter().map(|k| card_h(k) + 6.0).sum::<f64>())
+        .fold(48.0, f64::max);
+    let total = head_h + body + 6.0;
+    let target = drag.and_then(|(id, at)| {
+        if !cols.iter().flatten().any(|k| &k.id == id) {
+            return None;
+        }
+        (0..placed).find(|&c| {
+            let cx = x + c as f64 * (cw + gap);
+            at.x >= cx && at.x <= cx + cw && at.y >= y && at.y <= y + total
+        })
+    });
+    for (c, cards) in cols.iter().enumerate().take(n) {
+        let cx = x + c as f64 * (cw + gap);
+        let lane = rect(cx, y, cw, total);
+        let ink = board_ink(spec, c);
+        if c < placed {
+            hits.push((lane, Hit::MoscowColumn(section.to_string(), c)));
+        }
+        if draw_it {
+            let fill = if target == Some(c) {
+                theme::tint(ink, 0.88)
+            } else {
+                Colour(0xF6, 0xF6, 0xF8)
+            };
+            ns(fill).setFill();
+            rounded(lane, 8.0).fill();
+            let title = spec.columns.get(c).copied().unwrap_or("Not placed");
+            draw::text(
+                &format!("{}  ·  {}", title.to_uppercase(), cards.len()),
+                rect(cx + 10.0, y + 7.0, cw - 20.0, 14.0),
+                st(10.5, Weight::Bold, ink),
+            );
+            if !pro {
+                let plain = spec.plain.get(c).copied().unwrap_or("Drag into a column");
+                draw::text(
+                    plain,
+                    rect(cx + 10.0, y + 22.0, cw - 20.0, 14.0),
+                    st(11.0, Weight::Regular, theme::INK3),
+                );
+            }
+        }
+        let mut cy = y + head_h;
+        for k in cards {
+            let h = card_h(k);
+            let card = rect(cx + 6.0, cy, cw - 12.0, h);
+            hits.push((card, Hit::ReqCard(k.id.clone(), c)));
+            if draw_it {
+                let dragged = drag.is_some_and(|(id, _)| *id == k.id);
+                let on = selected == Some(&k.id);
+                outline(
+                    card,
+                    6.0,
+                    k.status,
+                    if on {
+                        theme::ACCENT
+                    } else if dragged {
+                        theme::INK3
+                    } else {
+                        theme::HAIRLINE
+                    },
+                );
+                draw::text(
+                    &k.name,
+                    rect(card.origin.x + 8.0, cy + 6.0, cw - 28.0, h - 8.0),
+                    name_st,
+                );
+            }
+            cy += h + 6.0;
+        }
+    }
+    if draw_it {
+        let hint = format!(
+            "Drag a card to another column to change its {}.",
+            spec.title.to_lowercase()
+        );
+        draw::text(
+            &hint,
             rect(x, y + total + 6.0, w, 16.0),
             st(11.5, Weight::Regular, theme::INK3),
         );

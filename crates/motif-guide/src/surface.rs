@@ -81,6 +81,99 @@ pub fn next_verify(c: &Concept) -> Command {
 }
 
 // ---------------------------------------------------------------------------
+// Boards: SWOT quadrants and the roadmap's horizons
+
+/// A board: cards in columns, the column kept in one property.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Board {
+    pub key: &'static str,
+    pub title: &'static str,
+    pub columns: &'static [&'static str],
+    /// What each column means, in plain words.
+    pub plain: &'static [&'static str],
+    /// The element types that sit on the board.
+    pub types: &'static [&'static str],
+}
+
+pub const SWOT_BOARD: Board = Board {
+    key: crate::design::SWOT,
+    title: "Quadrant",
+    columns: &["Strength", "Weakness", "Opportunity", "Threat"],
+    plain: &[
+        "What we do well",
+        "What holds us back",
+        "What we could use",
+        "What could hurt us",
+    ],
+    types: &["Assessment", "Driver"],
+};
+
+pub const ROADMAP_BOARD: Board = Board {
+    key: crate::design::HORIZON,
+    title: "When",
+    columns: &["Now", "Next", "Later"],
+    plain: &["This quarter", "Next two quarters", "After that"],
+    types: &[
+        "WorkPackage",
+        "Deliverable",
+        "Plateau",
+        "ImplementationEvent",
+    ],
+};
+
+impl Board {
+    pub fn of(surface: crate::pack::Surface) -> Option<Board> {
+        match surface {
+            crate::pack::Surface::Swot => Some(SWOT_BOARD),
+            crate::pack::Surface::Roadmap => Some(ROADMAP_BOARD),
+            _ => None,
+        }
+    }
+
+    /// The column a value falls in; the last (not placed) when unknown.
+    pub fn column_of(&self, value: Option<&str>) -> usize {
+        value
+            .and_then(|v| {
+                self.columns
+                    .iter()
+                    .position(|c| c.eq_ignore_ascii_case(v.trim()))
+            })
+            .unwrap_or(self.columns.len())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct BoardCard {
+    pub id: ObjectId,
+    pub name: String,
+    pub text: String,
+    pub status: Status,
+}
+
+/// The section's cards by column, with a last column for those not placed.
+pub fn board(s: &Section<'_>, spec: &Board) -> Vec<Vec<BoardCard>> {
+    let mut cols: Vec<Vec<BoardCard>> = vec![vec![]; spec.columns.len() + 1];
+    for c in s
+        .elements
+        .iter()
+        .filter(|c| spec.types.iter().any(|t| is(c, t)))
+    {
+        cols[spec.column_of(prop(&c.properties, spec.key))].push(BoardCard {
+            id: c.id.clone(),
+            name: c.name.clone(),
+            text: c.documentation.clone(),
+            status: Status::of(c),
+        });
+    }
+    cols
+}
+
+/// Move a card to column `col` (past the end clears it).
+pub fn set_column(c: &Concept, spec: &Board, col: usize) -> Command {
+    set_prop(c, spec.key, spec.columns.get(col).copied().unwrap_or(""))
+}
+
+// ---------------------------------------------------------------------------
 // RACI
 
 #[derive(Clone, Debug, PartialEq)]

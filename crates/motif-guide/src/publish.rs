@@ -185,6 +185,20 @@ pub fn section_table(
                 .collect();
             (vec!["Activity", "Who"], rows)
         }
+        Surface::Swot | Surface::Roadmap => {
+            let spec = crate::surface::Board::of(s.plan.def.surface).expect("a board surface");
+            let cols = crate::surface::board(s, &spec);
+            let rows = cols
+                .iter()
+                .enumerate()
+                .flat_map(|(i, col)| {
+                    let label = spec.columns.get(i).copied().unwrap_or("Not placed");
+                    col.iter()
+                        .map(move |c| vec![label.to_string(), c.name.clone()])
+                })
+                .collect();
+            (vec![spec.title, "Item"], rows)
+        }
         Surface::Diagram | Surface::Decisions => {
             let rows = els
                 .iter()
@@ -232,9 +246,9 @@ pub fn document(
     let sections = design::sections(model, actor, pack, design);
     let (done, all) = design::progress(&sections);
     let depth = pack
-        .depth(design.depth)
+        .depth(design.depth_in(pack))
         .map(|d| d.name.clone())
-        .unwrap_or_else(|| format!("D{}", design.depth));
+        .unwrap_or_else(|| format!("D{}", design.depth_in(pack)));
     let not_owed: Vec<String> = sections
         .iter()
         .filter(|s| !s.plan.owed())

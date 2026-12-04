@@ -41,6 +41,10 @@ pub enum Surface {
     Diagram,
     /// Decision records.
     Decisions,
+    /// Strengths, weaknesses, opportunities and threats, in four quadrants.
+    Swot,
+    /// Work by horizon: now, next, later.
+    Roadmap,
 }
 
 /// When a section is owed.
@@ -98,6 +102,9 @@ pub struct Depth {
 pub struct ScopePack {
     pub id: String,
     pub name: String,
+    /// A short name for chips ("HLD", "Strategy"); the name if unset.
+    #[serde(default)]
+    pub short: String,
     /// The method pack whose guidance the asks come from.
     #[serde(default)]
     pub method: String,
@@ -124,6 +131,15 @@ impl Planned<'_> {
 }
 
 impl ScopePack {
+    /// The name for chips.
+    pub fn short_name(&self) -> &str {
+        if self.short.is_empty() {
+            &self.name
+        } else {
+            &self.short
+        }
+    }
+
     /// The depth the ticked triggers ask for (the deepest), at least D1.
     pub fn depth_for<'t>(&self, ticked: impl IntoIterator<Item = &'t str>) -> u8 {
         let ticked: Vec<&str> = ticked.into_iter().collect();
@@ -235,9 +251,20 @@ pub fn catalogue() -> Catalogue {
     serde_json::from_str(include_str!("../scopes/catalogue.json")).expect("built-in catalogue")
 }
 
+/// The built-in scope packs as written: (id, JSON).
+pub const SCOPE_SOURCES: [(&str, &str); 2] = [
+    ("hld", include_str!("../scopes/hld.json")),
+    ("soap", include_str!("../scopes/soap.json")),
+];
+
 /// The scope packs that can be worked today.
 pub fn scope_packs() -> Vec<ScopePack> {
-    vec![serde_json::from_str(include_str!("../scopes/hld.json")).expect("built-in HLD scope")]
+    SCOPE_SOURCES
+        .iter()
+        .map(|(id, src)| {
+            serde_json::from_str(src).unwrap_or_else(|e| panic!("built-in scope {id}: {e}"))
+        })
+        .collect()
 }
 
 /// A workable scope pack by id.

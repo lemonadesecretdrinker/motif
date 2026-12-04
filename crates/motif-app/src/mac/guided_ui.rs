@@ -533,6 +533,8 @@ impl Delegate {
         {
             let mut s = self.ivars().guide.borrow_mut();
             s.gallery.open = true;
+            s.gallery.adding = false;
+            s.packs = None;
             // Start from the design's own answers when tailoring.
             if let Some(d) = self
                 .ivars()
@@ -541,7 +543,8 @@ impl Delegate {
                 .as_ref()
                 .and_then(|d| Design::read(d.model()))
             {
-                s.gallery.pick = d.scope.clone();
+                let active = s.scope.clone().filter(|x| d.scopes().contains(x));
+                s.gallery.pick = active.unwrap_or_else(|| d.scope.clone());
                 s.gallery.ticked = d.triggers.clone();
             }
         }
@@ -577,9 +580,13 @@ impl Delegate {
     /// Build the picked scope: on this model if it has no design yet,
     /// otherwise as a new model.
     fn build_design(&self) {
-        let (pack, ticked) = {
+        let (pack, ticked, adding) = {
             let s = self.ivars().guide.borrow();
-            (s.gallery.workable().cloned(), s.gallery.ticked.clone())
+            (
+                s.gallery.workable().cloned(),
+                s.gallery.ticked.clone(),
+                s.gallery.adding && s.design.is_some(),
+            )
         };
         let Some(pack) = pack else { return };
         let (name, brief) = match self.ivars().gui.borrow().as_ref() {
@@ -589,12 +596,9 @@ impl Delegate {
             ),
             None => (String::new(), String::new()),
         };
-        let reuse = self
-            .ivars()
-            .doc
-            .borrow()
-            .as_ref()
-            .is_some_and(|d| Design::read(d.model()).map_or(true, |x| x.scope == pack.id));
+        let reuse = self.ivars().doc.borrow().as_ref().is_some_and(|d| {
+            Design::read(d.model()).map_or(true, |x| adding || x.scopes().contains(&pack.id))
+        });
         if !reuse {
             let registry = Arc::new(motif_archimate::registry());
             let title = if name.trim().is_empty() {
@@ -617,7 +621,7 @@ impl Delegate {
             let a = actor();
             let mut commands = design::start(model, &a, &pack, &name, &brief, &ticked);
             // A brand-new model's empty first view is not part of the design.
-            if !reuse || matches!(doc.origin(), Origin::New) {
+            if !adding && (!reuse || matches!(doc.origin(), Origin::New)) {
                 for v in model.visible_views(&a) {
                     if v.children.is_empty()
                         && v.name == "Default View"
@@ -633,6 +637,8 @@ impl Delegate {
             {
                 let mut s = self.ivars().guide.borrow_mut();
                 s.current = None;
+                s.scope = Some(pack.id.clone());
+                s.gallery.adding = false;
             }
             self.set_guide_mode(Mode::Write);
         }
@@ -714,6 +720,66 @@ impl Delegate {
             Hit::Build => self.build_design(),
             Hit::Sample => self.open_sample(),
             Hit::OpenGallery => self.open_gallery(),
+            Hit::AddScope => {
+                self.open_gallery();
+                {
+                    let mut s = self.ivars().guide.borrow_mut();
+                    s.gallery.adding = true;
+                    let have: Vec<String> = s
+                        .design
+                        .as_ref()
+                        .map(|d| d.scopes.iter().map(|(id, _)| id.clone()).collect())
+                        .unwrap_or_default();
+                    // Offer the first workable scope the design lacks.
+                    if let Some(p) = s.gallery.packs.iter().find(|p| !have.contains(&p.id)) {
+                        let id = p.id.clone();
+                        s.gallery.pick = id;
+                        s.gallery.ticked.clear();
+                    }
+                }
+                self.fit_guide();
+            }
+            Hit::ScopeTab(id) => {
+                {
+                    let mut s = self.ivars().guide.borrow_mut();
+                    if s.scope.as_ref() == Some(&id) {
+                        return;
+                    }
+                    s.scope = Some(id);
+                    s.current = None;
+                }
+                self.refresh_guide();
+                if let Some(g) = self.ivars().gui.borrow().as_ref() {
+                    g.page_scroll
+                        .contentView()
+                        .scrollToPoint(NSPoint::new(0.0, 0.0));
+                }
+            }
+            Hit::OpenPacks => {
+                {
+                    let mut s = self.ivars().guide.borrow_mut();
+                    s.packs = Some(Default::default());
+                    s.gallery.open = true;
+                }
+                self.apply_guide_mode();
+                if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+                    ui.window.setSubtitle(ns_string!("Packs"));
+                }
+            }
+            Hit::ClosePacks => {
+                {
+                    let mut s = self.ivars().guide.borrow_mut();
+                    s.packs = None;
+                    s.gallery.open = false;
+                }
+                self.apply_guide_mode();
+            }
+            Hit::PackItem(key) => {
+                if let Some(p) = self.ivars().guide.borrow_mut().packs.as_mut() {
+                    p.pick = key;
+                }
+                self.fit_guide();
+            }
             Hit::CloseGallery => {
                 self.ivars().guide.borrow_mut().gallery.open = false;
                 self.apply_guide_mode();
@@ -721,7 +787,7 @@ impl Delegate {
             }
             Hit::ExportMarkdown => self.export_markdown(),
             Hit::ReqCard(id, _) => self.guide_hit(Hit::Chip(id), clicks),
-            Hit::MoscowColumn(_) => self.guide_hit(Hit::Deselect, clicks),
+            Hit::MoscowColumn(..) => self.guide_hit(Hit::Deselect, clicks),
             Hit::Verify(id) => {
                 let commands = {
                     let doc = self.ivars().doc.borrow();
@@ -752,11 +818,26 @@ impl Delegate {
     /// A requirement card was dropped at `at` on the page: move it to the
     /// column under it.
     pub(super) fn drop_requirement(&self, id: &ObjectId, at: objc2_foundation::NSPoint) {
-        let (target, now) = {
+        // The section and column the card is in now, and its board if any.
+        let (target, now, board) = {
             let s = self.ivars().guide.borrow();
+            let Some((section, now, board)) = s.sections.iter().find_map(|sec| match &sec.work {
+                guided::Work::Moscow(cols) => cols
+                    .iter()
+                    .position(|col| col.iter().any(|r| &r.id == id))
+                    .map(|c| (sec.id.clone(), c, None)),
+                guided::Work::Board(spec, cols) => cols
+                    .iter()
+                    .position(|col| col.iter().any(|k| &k.id == id))
+                    .map(|c| (sec.id.clone(), c, Some(*spec))),
+                _ => None,
+            }) else {
+                return;
+            };
             let target = s.page_hits.iter().rev().find_map(|(r, h)| match h {
-                Hit::MoscowColumn(c)
-                    if at.x >= r.origin.x
+                Hit::MoscowColumn(sec, c)
+                    if *sec == section
+                        && at.x >= r.origin.x
                         && at.x <= r.origin.x + r.size.width
                         && at.y >= r.origin.y
                         && at.y <= r.origin.y + r.size.height =>
@@ -765,24 +846,19 @@ impl Delegate {
                 }
                 _ => None,
             });
-            let now = s.sections.iter().find_map(|sec| match &sec.work {
-                guided::Work::Moscow(cols) => {
-                    cols.iter().position(|col| col.iter().any(|r| &r.id == id))
-                }
-                _ => None,
-            });
-            (target, now)
+            (target, now, board)
         };
         let Some(target) = target else { return };
-        if Some(target) == now {
+        if target == now {
             return;
         }
         let commands = {
             let doc = self.ivars().doc.borrow();
             let Some(doc) = doc.as_ref() else { return };
-            match doc.model().get(&actor(), id) {
-                Ok(c) => vec![surface::set_priority(c, target)],
-                Err(_) => vec![],
+            match (doc.model().get(&actor(), id), board) {
+                (Ok(c), Some(spec)) => vec![surface::set_column(c, &spec, target)],
+                (Ok(c), None) => vec![surface::set_priority(c, target)],
+                (Err(_), _) => vec![],
             }
         };
         self.apply_edit(commands, None);
@@ -1179,6 +1255,21 @@ impl Delegate {
             Ok("publish") => self.set_guide_mode(Mode::Publish),
             Ok("gallery") => self.open_gallery(),
             _ => {}
+        }
+        // MOTIF_SCOPE=<id> shows another scope of the design,
+        // MOTIF_ADD_SCOPE=1 opens the gallery to add one, and
+        // MOTIF_PACKS=<key> opens the packs browser on a pack.
+        if let Ok(scope) = std::env::var("MOTIF_SCOPE") {
+            self.guide_hit(Hit::ScopeTab(scope), 1);
+        }
+        if std::env::var_os("MOTIF_ADD_SCOPE").is_some() {
+            self.guide_hit(Hit::AddScope, 1);
+        }
+        if let Ok(key) = std::env::var("MOTIF_PACKS") {
+            self.guide_hit(Hit::OpenPacks, 1);
+            if !key.is_empty() {
+                self.guide_hit(Hit::PackItem(key), 1);
+            }
         }
         if let Ok(pick) = std::env::var("MOTIF_PICK") {
             self.ivars().guide.borrow_mut().gallery.pick = pick;

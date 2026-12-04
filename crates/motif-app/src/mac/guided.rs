@@ -11,7 +11,7 @@ use motif_guide::design::{self, prop, Design, Status, EVIDENCE, OWNER};
 use motif_guide::pack::{Catalogue, ScopePack, Surface};
 use motif_guide::prose::{guard_hits, pieces, Piece};
 use motif_guide::publish::{self, Block, Doc};
-use motif_guide::surface::{self, GoalCard, Raci, Req};
+use motif_guide::surface::{self, Board, BoardCard, GoalCard, Raci, Req};
 use motif_model::security::Actor;
 use motif_model::{Concept, Model, ObjectId};
 use motif_render::Colour;
@@ -84,7 +84,8 @@ pub enum Hit {
     // Surfaces.
     /// A requirement card, and the MoSCoW column it is in.
     ReqCard(ObjectId, usize),
-    MoscowColumn(usize),
+    /// A column a card can be dropped in: section, column.
+    MoscowColumn(String, usize),
     /// Step how a requirement is checked.
     Verify(ObjectId),
     /// A RACI cell: role, activity.
@@ -101,6 +102,15 @@ pub enum Hit {
     DraftProse(String),
     KeepDraft,
     DiscardDraft,
+    // Scopes and packs.
+    /// Show another scope of the same design.
+    ScopeTab(String),
+    /// Add a scope to this design.
+    AddScope,
+    OpenPacks,
+    ClosePacks,
+    /// A pack in the browser, by its key.
+    PackItem(String),
 }
 
 pub type Hits = Vec<(NSRect, Hit)>;
@@ -188,6 +198,7 @@ pub enum Work {
     Raci(Raci),
     Goals(Vec<GoalCard>),
     Diagram(Diagram),
+    Board(Board, Vec<Vec<BoardCard>>),
 }
 
 /// The scope gallery.
@@ -199,6 +210,8 @@ pub struct Gallery {
     pub ticked: Vec<String>,
     /// Where the name and brief fields go, in gallery coordinates.
     pub fields: Option<(NSRect, NSRect)>,
+    /// Adding a scope to the open design rather than starting one.
+    pub adding: bool,
     /// Where the front door's field goes.
     pub door: Option<NSRect>,
     /// What the front door made of the description, or that it is reading.
@@ -214,6 +227,7 @@ impl Default for Gallery {
             pick: "hld".into(),
             ticked: vec!["data".into(), "cust".into(), "brown".into()],
             fields: None,
+            adding: false,
             door: None,
             note: None,
         }
@@ -256,12 +270,26 @@ pub struct GuideState {
     pub busy: Option<String>,
     /// The provider chosen in Settings, by name, if any.
     pub provider: Option<String>,
+    /// The scope being shown, when the design has more than one.
+    pub scope: Option<String>,
+    /// The packs browser is open.
+    pub packs: Option<Packs>,
+}
+
+/// The packs browser: which pack is open in the detail pane.
+#[derive(Clone, Debug, Default)]
+pub struct Packs {
+    pub pick: String,
 }
 
 #[derive(Clone, Debug)]
 pub struct DesignInfo {
     pub title: String,
     pub scope: String,
+    /// The design's scopes: (id, short name), the first one it began with.
+    pub scopes: Vec<(String, String)>,
+    /// The scope shown.
+    pub active: String,
     pub depth: String,
     pub effort: String,
     pub version: String,
@@ -280,11 +308,21 @@ impl GuideState {
             self.selected = None;
             return;
         };
-        let Some(pack) = motif_guide::scope_pack(&d.scope) else {
+        let all = d.scopes();
+        let active = self
+            .scope
+            .clone()
+            .filter(|s| all.contains(s))
+            .unwrap_or_else(|| d.scope.clone());
+        let Some(pack) = motif_guide::scope_pack(&active) else {
             return;
         };
+        if self.scope.as_ref() != Some(&active) {
+            self.scope = Some(active.clone());
+            self.current = None;
+        }
         let secs = design::sections(model, actor, &pack, &d);
-        let depth = pack.depth(d.depth);
+        let depth = pack.depth(d.depth_in(&pack));
         self.design = Some(DesignInfo {
             title: if model.meta().name.is_empty() {
                 "Untitled design".into()
@@ -292,6 +330,16 @@ impl GuideState {
                 model.meta().name.clone()
             },
             scope: pack.name.clone(),
+            scopes: all
+                .iter()
+                .map(|id| {
+                    let short = motif_guide::scope_pack(id)
+                        .map(|p| p.short_name().to_string())
+                        .unwrap_or_else(|| id.to_uppercase());
+                    (id.clone(), short)
+                })
+                .collect(),
+            active: active.clone(),
             depth: depth
                 .map(|x| x.name.clone())
                 .unwrap_or_else(|| format!("D{}", d.depth)),
@@ -332,6 +380,10 @@ impl GuideState {
                 Surface::Moscow => Work::Moscow(surface::moscow(s)),
                 Surface::Raci => Work::Raci(surface::raci(model, s)),
                 Surface::Goals => Work::Goals(surface::goals(s)),
+                Surface::Swot | Surface::Roadmap => match Board::of(def.surface) {
+                    Some(b) => Work::Board(b, surface::board(s, &b)),
+                    None => Work::Table,
+                },
                 Surface::Diagram => match s.view {
                     Some(v) => match motif_render::scene(model, actor, &v.id) {
                         Ok(scene) => Work::Diagram(Diagram {
@@ -810,8 +862,50 @@ pub fn spine(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
         state.spine_hits = hits;
         return y + 40.0;
     };
-    head("Scope", y);
+    head("Scopes in this design", y);
     y += 20.0;
+    {
+        // One chip per scope, then + Scope and Packs.
+        let mut cx = x;
+        let cs = st(12.0, Weight::Medium, theme::INK);
+        let mut chips: Vec<(String, Hit, bool)> = d
+            .scopes
+            .iter()
+            .map(|(id, short)| (short.clone(), Hit::ScopeTab(id.clone()), *id == d.active))
+            .collect();
+        chips.push(("+ Scope".into(), Hit::AddScope, false));
+        chips.push(("Packs".into(), Hit::OpenPacks, false));
+        for (label, h, on) in chips {
+            let cw = draw::width_of(&label, cs) + 20.0;
+            if cx + cw > x + inner {
+                cx = x;
+                y += 30.0;
+            }
+            let r = rect(cx, y, cw, 24.0);
+            if draw_it {
+                let path = rounded(r, 6.0);
+                ns(if on { theme::ACCENT } else { theme::WHITE }).setFill();
+                path.fill();
+                if !on {
+                    ns(theme::HAIRLINE).setStroke();
+                    path.setLineWidth(1.0);
+                    path.stroke();
+                }
+                draw::text(
+                    &label,
+                    rect(cx + 4.0, y + 4.0, cw - 8.0, 16.0),
+                    Style {
+                        colour: if on { theme::WHITE } else { theme::INK },
+                        ..cs
+                    }
+                    .aligned(NSTextAlignment::Center),
+                );
+            }
+            hits.push((r, h));
+            cx += cw + 6.0;
+        }
+        y += 34.0;
+    }
     let box_r = rect(x, y, inner, 62.0);
     if draw_it {
         let path = rounded(box_r, 8.0);
@@ -1136,6 +1230,7 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
             }
             Work::Moscow(cols) => {
                 y += surfaces::moscow(
+                    &s.id,
                     cols,
                     pro,
                     sel.as_ref(),
@@ -1159,6 +1254,22 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
             Work::Goals(cards) => {
                 y += surfaces::goals(cards, pro, sel.as_ref(), x, y, w, draw_it, &mut hits) + 6.0;
                 cards.iter().map(|g| g.id.clone()).collect()
+            }
+            Work::Board(spec, cols) => {
+                y += surfaces::board(
+                    &s.id,
+                    spec,
+                    cols,
+                    pro,
+                    sel.as_ref(),
+                    state.drag.as_ref(),
+                    x,
+                    y,
+                    w,
+                    draw_it,
+                    &mut hits,
+                ) + 6.0;
+                cols.iter().flatten().map(|k| k.id.clone()).collect()
             }
             Work::Diagram(d) => {
                 let archimate = state.archimate.unwrap_or(pro);
@@ -1682,9 +1793,11 @@ pub fn ask_box(state: &GuideState, bounds: NSRect) {
 const CARD_H: f64 = 54.0;
 
 /// Paint the scope gallery. Returns the height used.
-pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
-    let mut hits = std::mem::take(&mut state.gallery_hits);
-    hits.clear();
+/// The packs browser: every pack in columns by kind, and the picked one
+/// as written.
+fn packs_page(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
+    use motif_guide::library::{library, Kind};
+    let mut hits = Hits::new();
     let w = bounds.size.width;
     if draw_it {
         fill_rect(bounds, theme::WINDOW);
@@ -1693,13 +1806,175 @@ pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
     let mut y = 28.0;
     if draw_it {
         draw::text(
-            "What are you designing?",
+            "Packs",
+            rect(x, y, w - 80.0, 30.0),
+            st(24.0, Weight::Bold, theme::INK),
+        );
+    }
+    let done = rect(w - 40.0 - button_w("Done"), 30.0, button_w("Done"), 24.0);
+    button("Done", done, false, draw_it);
+    hits.push((done, Hit::ClosePacks));
+    y += 36.0;
+    let intro = "Everything Motif knows comes from packs: scopes, the method guidance behind them, languages and frameworks, techniques, and translations between languages. Each is data, versioned and reviewed like code, and you can change it. Dashed packs are still to write.";
+    let is = st(13.0, Weight::Regular, theme::INK2).wrapped();
+    let iw = (w - 80.0).min(820.0);
+    let ih = draw::measure(intro, iw, is).height;
+    if draw_it {
+        draw::text(intro, rect(x, y, iw, ih + 2.0), is);
+    }
+    y += ih + 20.0;
+    let lib = library(&state.gallery.catalogue);
+    let pick = state
+        .packs
+        .as_ref()
+        .map(|p| p.pick.clone())
+        .filter(|k| lib.iter().any(|e| &e.key == k))
+        .unwrap_or_else(|| "method/hld".into());
+    let detail_w = ((w - 80.0) * 0.32).clamp(300.0, 420.0);
+    let cols_w = w - 80.0 - detail_w - 20.0;
+    let gap = 12.0;
+    let cw = (cols_w - gap * 4.0) / 5.0;
+    let mut bottom = y;
+    let ns_ = st(13.0, Weight::Medium, theme::INK).wrapped();
+    for (i, k) in Kind::ALL.iter().enumerate() {
+        let cx = x + i as f64 * (cw + gap);
+        let hs = st(12.0, Weight::Semibold, theme::INK2).wrapped();
+        let hh = draw::measure(k.title(), cw, hs).height;
+        if draw_it {
+            draw::text(k.title(), rect(cx, y, cw, hh + 2.0), hs);
+        }
+        let mut cy = y + 36.0;
+        for e in lib.iter().filter(|e| e.kind == *k) {
+            let nh = draw::measure(&e.name, cw - 20.0, ns_).height;
+            let h = nh + 30.0;
+            let r = rect(cx, cy, cw, h);
+            if draw_it {
+                let path = rounded(r, 8.0);
+                ns(PAPER).setFill();
+                path.fill();
+                let on = e.key == pick;
+                ns(if on { theme::ACCENT } else { theme::HAIRLINE }).setStroke();
+                path.setLineWidth(if on { 2.0 } else { 1.0 });
+                if e.to_write && !on {
+                    let dash = [4.0, 3.0];
+                    unsafe { path.setLineDash_count_phase(dash.as_ptr(), 2, 0.0) };
+                }
+                path.stroke();
+                draw::text(
+                    &e.name,
+                    rect(cx + 10.0, cy + 8.0, cw - 20.0, nh + 2.0),
+                    Style {
+                        colour: if e.to_write { theme::INK2 } else { theme::INK },
+                        ..ns_
+                    },
+                );
+                draw::text(
+                    &e.note,
+                    rect(cx + 10.0, cy + nh + 10.0, cw - 20.0, 14.0),
+                    st(11.0, Weight::Regular, theme::INK3),
+                );
+            }
+            hits.push((r, Hit::PackItem(e.key.clone())));
+            cy += h + 8.0;
+        }
+        bottom = bottom.max(cy);
+    }
+    // The picked pack, as written.
+    let dx = x + cols_w + 20.0;
+    if let Some(e) = lib.iter().find(|e| e.key == pick) {
+        let pad = 16.0;
+        let inner = detail_w - 2.0 * pad;
+        let mono = st(11.0, Weight::Regular, theme::INK).monospaced().wrapped();
+        let body = if e.to_write {
+            st(12.5, Weight::Regular, theme::INK2).wrapped()
+        } else {
+            mono
+        };
+        let sh = draw::measure(&e.source, inner - 20.0, body).height;
+        let suggest = if e.to_write {
+            "Write this pack"
+        } else {
+            "Suggest a change"
+        };
+        let foot = "Opens a merge request on the pack in Git; its owners review it.";
+        let fs = st(11.5, Weight::Regular, theme::INK3).wrapped();
+        let fh = draw::measure(foot, inner, fs).height;
+        let total = pad + 20.0 + 20.0 + sh + 24.0 + 12.0 + 26.0 + 8.0 + fh + pad;
+        if draw_it {
+            let r = rect(dx, y, detail_w, total);
+            let path = rounded(r, 10.0);
+            ns(PAPER).setFill();
+            path.fill();
+            ns(theme::HAIRLINE).setStroke();
+            path.setLineWidth(1.0);
+            path.stroke();
+            let mut dy = y + pad;
+            draw::text(
+                &e.name,
+                rect(dx + pad, dy, inner, 18.0),
+                st(14.0, Weight::Bold, theme::INK),
+            );
+            dy += 20.0;
+            draw::text(
+                &e.note,
+                rect(dx + pad, dy, inner, 16.0),
+                st(11.5, Weight::Regular, theme::INK3),
+            );
+            dy += 20.0;
+            let src = rect(dx + pad, dy, inner, sh + 24.0);
+            if !e.to_write {
+                ns(Colour(0xF6, 0xF6, 0xF8)).setFill();
+                rounded(src, 6.0).fill();
+            }
+            draw::text(
+                &e.source,
+                rect(dx + pad + 10.0, dy + 12.0, inner - 20.0, sh + 2.0),
+                body,
+            );
+            dy += sh + 24.0 + 12.0;
+            let br = rect(dx + pad, dy, button_w(suggest), 24.0);
+            button(suggest, br, true, true);
+            dy += 32.0;
+            draw::text(foot, rect(dx + pad, dy, inner, fh + 2.0), fs);
+        }
+        bottom = bottom.max(y + total);
+    }
+    let packs = state.packs.get_or_insert_with(Packs::default);
+    packs.pick = pick;
+    state.gallery_hits = hits;
+    bottom + 40.0
+}
+
+pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
+    if state.packs.is_some() {
+        return packs_page(state, bounds, draw_it);
+    }
+    let mut hits = std::mem::take(&mut state.gallery_hits);
+    hits.clear();
+    let w = bounds.size.width;
+    if draw_it {
+        fill_rect(bounds, theme::WINDOW);
+    }
+    let x = 40.0;
+    let mut y = 28.0;
+    let adding = state.gallery.adding && state.design.is_some();
+    if draw_it {
+        draw::text(
+            if adding {
+                "Add a scope to this design"
+            } else {
+                "What are you designing?"
+            },
             rect(x, y, w - 80.0, 30.0),
             st(24.0, Weight::Bold, theme::INK),
         );
     }
     y += 36.0;
-    let intro = "Pick a scope, say what it is for, and tick what is true. Motif works out the depth and the sections you owe. Scopes, methods and languages all come from packs, so this list grows.";
+    let intro = if adding {
+        "The new scope shares this model: the elements you already have can sit in its sections too, so a goal in the strategy is the same goal in the design. Pick a scope and tick what is true."
+    } else {
+        "Pick a scope, say what it is for, and tick what is true. Motif works out the depth and the sections you owe. Scopes, methods and languages all come from packs, so this list grows."
+    };
     let is = st(13.0, Weight::Regular, theme::INK2).wrapped();
     let left_w = ((w - 80.0) * 0.53).min(640.0);
     let ih = draw::measure(intro, left_w, is).height;
@@ -1740,6 +2015,11 @@ pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
         }
         y += nh + 18.0;
     }
+    let in_design: Vec<String> = state
+        .design
+        .as_ref()
+        .map(|d| d.scopes.iter().map(|(id, _)| id.clone()).collect())
+        .unwrap_or_default();
     let g = &state.gallery;
     let col_gap = 10.0;
     let card_w = (left_w - col_gap) / 2.0;
@@ -1780,7 +2060,9 @@ pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
                 path.setLineWidth(if picked { 2.0 } else { 1.0 });
                 path.stroke();
                 let works = g.packs.iter().any(|p| p.id == card.id);
-                let eyebrow = if works {
+                let eyebrow = if in_design.contains(&card.id) {
+                    format!("{} · in this design", card.eyebrow)
+                } else if works {
                     format!("{} · ready", card.eyebrow)
                 } else {
                     card.eyebrow.clone()
@@ -1898,20 +2180,23 @@ pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
         dy += 14.0;
         match &pack {
             Some(pack) => {
-                // Name and brief: real text fields sit here.
-                if draw_it {
-                    draw::text("Name", rect(ix, dy, iw, 16.0), ls);
+                // Name and brief: real text fields sit here. A scope added
+                // to a design keeps the design's own.
+                if !adding {
+                    if draw_it {
+                        draw::text("Name", rect(ix, dy, iw, 16.0), ls);
+                    }
+                    dy += 20.0;
+                    let name_r = rect(ix, dy, iw, 26.0);
+                    dy += 36.0;
+                    if draw_it {
+                        draw::text("In a sentence or two", rect(ix, dy, iw, 16.0), ls);
+                    }
+                    dy += 20.0;
+                    let brief_r = rect(ix, dy, iw, 58.0);
+                    dy += 70.0;
+                    *fields = Some((name_r, brief_r));
                 }
-                dy += 20.0;
-                let name_r = rect(ix, dy, iw, 26.0);
-                dy += 36.0;
-                if draw_it {
-                    draw::text("In a sentence or two", rect(ix, dy, iw, 16.0), ls);
-                }
-                dy += 20.0;
-                let brief_r = rect(ix, dy, iw, 58.0);
-                dy += 70.0;
-                *fields = Some((name_r, brief_r));
                 if draw_it {
                     draw::text("Tick what is true", rect(ix, dy, iw, 16.0), ls);
                 }
@@ -1979,10 +2264,20 @@ pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
                         st(12.0, Weight::Regular, theme::INK2),
                     );
                 }
-                let br = rect(ix + iw - 140.0, dy + 4.0, 140.0, 28.0);
-                button("Build the design", br, true, draw_it);
+                let br = rect(ix + iw - 150.0, dy + 4.0, 150.0, 28.0);
+                let label = if !adding {
+                    "Build the design"
+                } else if in_design.contains(&pack.id) {
+                    "Retailor this scope"
+                } else {
+                    "Add to this design"
+                };
+                button(label, br, true, draw_it);
                 hits.push((br, Hit::Build));
                 dy += 48.0;
+                if adding {
+                    return dy - box_top - 8.0;
+                }
                 let sr = rect(ix, dy, button_w("Open the sample"), 24.0);
                 button("Open the sample", sr, false, draw_it);
                 hits.push((sr, Hit::Sample));

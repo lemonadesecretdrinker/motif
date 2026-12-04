@@ -299,6 +299,42 @@ pub fn checks(
                     }
                 }
             }
+            Surface::Swot => {
+                // Each weakness and threat needs an answer: a goal, a course
+                // of action or a requirement related to it.
+                for c in s.elements.iter().filter(|c| {
+                    matches!(
+                        prop(&c.properties, crate::design::SWOT),
+                        Some("Weakness") | Some("Threat")
+                    )
+                }) {
+                    let answered = !related(&c.id, &|o| {
+                        [
+                            "Goal",
+                            "Outcome",
+                            "CourseOfAction",
+                            "Requirement",
+                            "Principle",
+                        ]
+                        .iter()
+                        .any(|t| is(o, t))
+                    })
+                    .is_empty();
+                    if !answered {
+                        let kind = prop(&c.properties, crate::design::SWOT).unwrap_or_default();
+                        cards.push(Card {
+                            kind: CardKind::Gap,
+                            section: Some(def.id.clone()),
+                            title: format!("No goal answers \"{}\"", c.name),
+                            body: format!(
+                                "Each {} needs a response: a goal or course of action related to it, or a note that you accept it.",
+                                kind.to_lowercase()
+                            ),
+                            actions: vec![],
+                        });
+                    }
+                }
+            }
             _ => {}
         }
         if def.guard {
