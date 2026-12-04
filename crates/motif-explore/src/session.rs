@@ -422,6 +422,7 @@ impl Session {
                     concept: Some(g.node(n).id.clone()),
                     view_ref: None,
                     style: Default::default(),
+                    picture: None,
                     texts: Default::default(),
                     properties: vec![],
                     features: vec![],

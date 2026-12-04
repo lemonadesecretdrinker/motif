@@ -15,12 +15,12 @@ own MIT-licensed data files), with C4, SysML v2, UML and NAF to follow.
 | `motif-model` | The typed model core: concepts, views, model details and images; command API, undo/redo, validation, security label slot and policy seam |
 | `motif-format` | One file per object in a Git-friendly folder (elements, relationships, views, images), through the `ObjectCodec` seam (plain JSON now, ZTDF later) |
 | `motif-archi` | Import and export of Archi `.archimate` files, plain or zipped; Archi's own test models import and export back unchanged |
-| `motif-render` | Views as a backend-neutral display list (boxes, lines, ArchiMate notation, Archi colours), drawn as deterministic SVG; the app canvas will draw the same list |
+| `motif-render` | Views as a backend-neutral display list (boxes, lines, ArchiMate notation, Archi colours), drawn as deterministic SVG; the app canvas draws the same list. A view shown as pictures draws pack pictures in place of figures, with the same typed shapes underneath |
 | `motif-layout` | Automatic layout behind the `LayoutEngine` seam, using ELK's option names; ships a built-in layered layout until ELK is plugged in |
-| `motif-pack` | One `pack.json` manifest for image packs and report templates; image packs change how types look, never what they mean |
+| `motif-pack` | One `pack.json` manifest for image packs and report templates; image packs change how types look, never what they mean. Picture rules by type, specialisation and property; built-in packs `everyday` (every ArchiMate element type) and `field-kit` |
 | `motif-explore` | Relationship exploration behind Lens: per-element growth by lens and by meaning (needs / needed by), "via" links through hidden layers, impact downstream and upstream, shortest routes, and ArchiMate 3.2 derivation rules (DR 1-8, PDR 1-11) checked against the metamodel |
 | `motif-ingest` | Documents to typed model proposals: Markdown, Word, PDF and text read into sections and tables with their places; tables mapped column by column, lists under typed headings and verb-pattern sentences read by rule; prose optionally read by a language model through a types-only tool that must quote the document; candidates merged and matched against the model, checked against ArchiMate, kept with confidence and sources; applied as one edit with starter views and gap findings. Marked documents never reach a provider that may not receive them |
-| `motif-cli` | The `motif` command: `validate`, `import`, `export`, `svg` (with `--pack`), `layout`, `explore`, `impact`, `path`, `draft` and `ingest`, on Motif folders or `.archimate` files |
+| `motif-cli` | The `motif` command: `validate`, `import`, `export`, `svg` (with `--pictures` and `--pack`), `pictures`, `packs`, `layout`, `explore`, `impact`, `path`, `draft` and `ingest`, on Motif folders or `.archimate` files |
 | `motif-ai` | Language-model providers for agents: Claude by default, on-premises models (Ollama, vLLM, LM Studio, llama.cpp) via the OpenAI-compatible API, MCP server config, label-aware send check |
 | `motif-app` | The macOS app (AppKit via objc2): open a Motif folder or `.archimate` file and browse its views. The canvas draws the same display list as SVG export, through AppKit drawing for now, ready to move to wgpu/Metal |
 
@@ -33,11 +33,22 @@ actor; `motif_format::provenance` reads the branch and commit a model folder was
 cargo test --workspace
 cargo run -p motif-cli -- import crates/motif-archi/tests/data/Archisurance.archimate /tmp/archisurance
 cargo run -p motif-cli -- svg /tmp/archisurance /tmp/archisurance-svg
+cargo run -p motif-cli -- svg /tmp/archisurance /tmp/archisurance-pictures --pictures
 # On a Mac:
 cargo run -p motif-app --release -- crates/motif-archi/tests/data/Archisurance.archimate
 ```
 
 The core crates build and test on Linux and macOS. The app crate is macOS only.
+
+## Pictures
+
+Any view can be shown as pictures instead of ArchiMate notation, and back. Pictures are appearance only: every shape still
+shows its typed element, and the model does not change. A view keeps its representation and the packs it draws from
+(`motif pictures <folder> on --view "Layered View" --packs everyday,field-kit`); a shape can override its view. The picture
+for a shape is, in order: the shape's own choice, an image Archi fills the shape with (`imagePosition` 9), then the
+narrowest matching pack rule (property, then specialisation, then type, later packs winning). With nothing matching, a
+token naming the type is drawn. Packs come built in, from a model folder's `packs/`, or from `--pack`. Settings travel
+through Archi as `motif:` features, which Archi keeps.
 
 ## Third-party data
 

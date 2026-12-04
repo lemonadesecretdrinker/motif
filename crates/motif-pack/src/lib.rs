@@ -5,6 +5,12 @@
 //! templates install, version and validate the same way. Packs change
 //! appearance and output only: they never add types or alter meaning.
 //!
+//! A picture rule names a type, and may narrow it to a specialisation, a
+//! property value, or both. The narrowest matching rule wins; between
+//! equally narrow rules, the later pack wins. Two packs are built in:
+//! `everyday` (a picture for every ArchiMate element type) and `field-kit`
+//! (locations, bases and vehicles by specialisation).
+//!
 //! ```json
 //! {
 //!   "format": 1,
@@ -13,7 +19,11 @@
 //!   "version": "1.0.0",
 //!   "provides": [
 //!     { "kind": "image", "applies_to": "archimate:Location",
-//!       "specialisation": "Forward base", "file": "images/tent.svg" },
+//!       "specialisation": "Forward base", "file": "images/tent.svg",
+//!       "caption": "Tent" },
+//!     { "kind": "image", "applies_to": "archimate:Node",
+//!       "when": { "property": "Platform", "equals": "Cloud" },
+//!       "file": "images/cloud-server.svg" },
 //!     { "kind": "report_template", "id": "catalogue", "name": "Catalogue",
 //!       "file": "templates/catalogue.html" }
 //!   ]
@@ -22,7 +32,9 @@
 
 use motif_meta::{Registry, TypeRef};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
 
 pub const MANIFEST: &str = "pack.json";
 pub const FORMAT: u32 = 1;
@@ -39,6 +51,13 @@ pub struct Manifest {
     pub provides: Vec<Provided>,
 }
 
+/// A property a concept must have, with this exact value.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct When {
+    pub property: String,
+    pub equals: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Provided {
@@ -48,7 +67,13 @@ pub enum Provided {
         /// Only for concepts with this specialisation, by name.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         specialisation: Option<String>,
+        /// Only for concepts with this property value.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        when: Option<When>,
         file: String,
+        /// What the picture shows, for legends and palettes ("Tent").
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        caption: Option<String>,
     },
     /// A report template; its format belongs to the report generator.
     ReportTemplate {
@@ -63,18 +88,20 @@ pub enum PackError {
     #[error("{0}: {1}")]
     Io(PathBuf, std::io::Error),
     #[error("{0}: {1}")]
-    Json(PathBuf, serde_json::Error),
+    Json(String, serde_json::Error),
     #[error("pack format {0} is newer than this build supports ({FORMAT})")]
     TooNew(u32),
     #[error("pack `{pack}`: {message}")]
     Invalid { pack: String, message: String },
 }
 
-/// A loaded, checked pack.
+/// A loaded, checked pack, with its files in memory.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pack {
     pub manifest: Manifest,
-    pub dir: PathBuf,
+    /// Where it was loaded from; `None` for built-in packs.
+    pub dir: Option<PathBuf>,
+    files: BTreeMap<String, Arc<[u8]>>,
 }
 
 const IMAGE_TYPES: &[&str] = &["svg", "png", "jpg", "jpeg"];
@@ -85,9 +112,31 @@ impl Pack {
     /// the pack.
     pub fn load(dir: &Path, registry: &Registry) -> Result<Pack, PackError> {
         let path = dir.join(MANIFEST);
-        let bytes = std::fs::read(&path).map_err(|e| PackError::Io(path.clone(), e))?;
+        let manifest = std::fs::read(&path).map_err(|e| PackError::Io(path.clone(), e))?;
+        let mut pack = Pack::from_bytes(
+            &manifest,
+            |file| {
+                let p = dir.join(file);
+                p.is_file()
+                    .then(|| std::fs::read(&p).map_err(|e| PackError::Io(p, e)))
+                    .transpose()
+            },
+            registry,
+            &path.display().to_string(),
+        )?;
+        pack.dir = Some(dir.to_path_buf());
+        Ok(pack)
+    }
+
+    /// Build a pack from its manifest and a way to read its files.
+    fn from_bytes(
+        manifest: &[u8],
+        mut read: impl FnMut(&str) -> Result<Option<Vec<u8>>, PackError>,
+        registry: &Registry,
+        origin: &str,
+    ) -> Result<Pack, PackError> {
         let manifest: Manifest =
-            serde_json::from_slice(&bytes).map_err(|e| PackError::Json(path.clone(), e))?;
+            serde_json::from_slice(manifest).map_err(|e| PackError::Json(origin.into(), e))?;
         if manifest.format > FORMAT {
             return Err(PackError::TooNew(manifest.format));
         }
@@ -95,6 +144,7 @@ impl Pack {
             pack: manifest.id.clone(),
             message,
         };
+        let mut files = BTreeMap::new();
         for p in &manifest.provides {
             let file = match p {
                 Provided::Image {
@@ -120,13 +170,47 @@ impl Pack {
                     "`{file}` must be a relative path inside the pack"
                 )));
             }
-            if !dir.join(file).is_file() {
-                return Err(bad(format!("`{file}` is missing")));
+            match read(file)? {
+                Some(bytes) => {
+                    files.insert(file.clone(), Arc::from(bytes));
+                }
+                None => return Err(bad(format!("`{file}` is missing"))),
             }
         }
         Ok(Pack {
             manifest,
-            dir: dir.to_path_buf(),
+            dir: None,
+            files,
+        })
+    }
+
+    pub fn id(&self) -> &str {
+        &self.manifest.id
+    }
+
+    /// A file the manifest names, such as an image.
+    pub fn file(&self, path: &str) -> Option<&[u8]> {
+        self.files.get(path).map(|b| &**b)
+    }
+
+    /// The picture rules, in manifest order.
+    pub fn images(&self) -> impl Iterator<Item = Rule<'_>> {
+        self.manifest.provides.iter().filter_map(move |p| match p {
+            Provided::Image {
+                applies_to,
+                specialisation,
+                when,
+                file,
+                caption,
+            } => Some(Rule {
+                pack: &self.manifest.id,
+                applies_to,
+                specialisation: specialisation.as_deref(),
+                when: when.as_ref(),
+                file,
+                caption: caption.as_deref(),
+            }),
+            Provided::ReportTemplate { .. } => None,
         })
     }
 }
@@ -136,53 +220,153 @@ fn inside(file: &str) -> bool {
     !file.is_empty() && p.components().all(|c| matches!(c, Component::Normal(_)))
 }
 
-/// Finds the picture for a concept across installed packs. Later packs win,
-/// and a match on specialisation beats a match on type alone.
+static BUILTIN: &[(&str, &str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/builtin.rs"));
+
+/// The packs that come with Motif: `everyday` then `field-kit`.
+pub fn builtin(registry: &Registry) -> Vec<Pack> {
+    let mut ids: Vec<&str> = BUILTIN.iter().map(|(p, ..)| *p).collect();
+    ids.dedup();
+    // Everyday first, so Field kit's narrower pictures win over it.
+    ids.sort_by_key(|id| (*id != "everyday", *id));
+    ids.into_iter()
+        .filter_map(|id| {
+            let file = |name: &str| {
+                BUILTIN
+                    .iter()
+                    .find(|(p, f, _)| *p == id && *f == name)
+                    .map(|(.., b)| b.to_vec())
+            };
+            let manifest = file(MANIFEST)?;
+            // Built-in packs are checked by the tests; a broken one is a bug.
+            Pack::from_bytes(&manifest, |f| Ok(file(f)), registry, id).ok()
+        })
+        .collect()
+}
+
+/// Every pack in the subfolders of `dir` (such as a model's `packs/`
+/// folder), in name order. A folder with no `pack.json` is skipped.
+pub fn discover(dir: &Path, registry: &Registry) -> Vec<Result<Pack, PackError>> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return vec![];
+    };
+    let mut dirs: Vec<PathBuf> = entries
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.join(MANIFEST).is_file())
+        .collect();
+    dirs.sort();
+    dirs.iter().map(|d| Pack::load(d, registry)).collect()
+}
+
+/// One picture rule from a pack.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Rule<'a> {
+    pub pack: &'a str,
+    pub applies_to: &'a TypeRef,
+    pub specialisation: Option<&'a str>,
+    pub when: Option<&'a When>,
+    pub file: &'a str,
+    pub caption: Option<&'a str>,
+}
+
+impl Rule<'_> {
+    /// How narrow the rule is: property beats specialisation beats type.
+    fn narrowness(&self) -> u8 {
+        2 * self.when.is_some() as u8 + self.specialisation.is_some() as u8
+    }
+
+    fn matches(&self, q: &Query) -> bool {
+        self.applies_to == q.ty
+            && self
+                .specialisation
+                .map_or(true, |s| q.specialisation == Some(s))
+            && self.when.map_or(true, |w| {
+                q.properties
+                    .iter()
+                    .any(|(k, v)| *k == w.property && *v == w.equals)
+            })
+    }
+}
+
+/// What a picture is wanted for.
+#[derive(Clone, Copy, Debug)]
+pub struct Query<'a> {
+    pub ty: &'a TypeRef,
+    /// The concept's specialisation, by name.
+    pub specialisation: Option<&'a str>,
+    /// The concept's properties, as key and value.
+    pub properties: &'a [(&'a str, &'a str)],
+}
+
+/// Finds pictures for concepts across installed packs.
 #[derive(Clone, Debug, Default)]
 pub struct Images {
     packs: Vec<Pack>,
 }
 
 impl Images {
+    /// Packs in install order: when a view names no packs, later ones win.
     pub fn new(packs: Vec<Pack>) -> Self {
         Images { packs }
     }
 
-    pub fn image_for(&self, ty: &TypeRef, specialisation: Option<&str>) -> Option<PathBuf> {
-        let mut by_type = None;
-        for pack in self.packs.iter().rev() {
-            for p in &pack.manifest.provides {
-                if let Provided::Image {
-                    applies_to,
-                    specialisation: s,
-                    file,
-                } = p
-                {
-                    if applies_to != ty {
-                        continue;
-                    }
-                    match (s.as_deref(), specialisation) {
-                        (Some(a), Some(b)) if a == b => return Some(pack.dir.join(file)),
-                        (None, _) if by_type.is_none() => by_type = Some(pack.dir.join(file)),
-                        _ => {}
-                    }
+    pub fn packs(&self) -> &[Pack] {
+        &self.packs
+    }
+
+    pub fn pack(&self, id: &str) -> Option<&Pack> {
+        self.packs.iter().find(|p| p.id() == id)
+    }
+
+    /// The packs a view draws from, in its order. An empty list means every
+    /// installed pack; ids that are not installed are skipped.
+    fn chosen<'s>(&'s self, view_packs: &[String]) -> Vec<&'s Pack> {
+        if view_packs.is_empty() {
+            self.packs.iter().collect()
+        } else {
+            view_packs.iter().filter_map(|id| self.pack(id)).collect()
+        }
+    }
+
+    /// The picture for a concept: the narrowest matching rule, and between
+    /// equally narrow rules the one from the later pack.
+    pub fn picture(&self, view_packs: &[String], q: &Query) -> Option<Rule<'_>> {
+        let mut best: Option<Rule> = None;
+        for pack in self.chosen(view_packs) {
+            for rule in pack.images().filter(|r| r.matches(q)) {
+                if best.map_or(true, |b| rule.narrowness() >= b.narrowness()) {
+                    best = Some(rule);
                 }
             }
         }
-        by_type
+        best
     }
 
-    /// The picture as a `data:` URI, for self-contained output such as SVG.
-    pub fn data_uri(&self, ty: &TypeRef, specialisation: Option<&str>) -> Option<String> {
-        let path = self.image_for(ty, specialisation)?;
-        let bytes = std::fs::read(&path).ok()?;
-        let mime = match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
-            "svg" => "image/svg+xml",
-            "png" => "image/png",
-            _ => "image/jpeg",
-        };
-        Some(format!("data:{mime};base64,{}", base64(&bytes)))
+    /// A file from a pack, by the pack's id.
+    pub fn file(&self, pack: &str, file: &str) -> Option<&[u8]> {
+        self.pack(pack)?.file(file)
     }
+
+    /// A pack file as a `data:` URI, for self-contained output such as SVG.
+    pub fn data_uri(&self, pack: &str, file: &str) -> Option<String> {
+        Some(data_uri(file, self.file(pack, file)?))
+    }
+}
+
+/// Bytes as a `data:` URI, typed by the file name's extension.
+pub fn data_uri(name: &str, bytes: &[u8]) -> String {
+    let ext = Path::new(name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    let mime = match ext.as_str() {
+        "svg" => "image/svg+xml",
+        "png" => "image/png",
+        "gif" => "image/gif",
+        "bmp" => "image/bmp",
+        _ => "image/jpeg",
+    };
+    format!("data:{mime};base64,{}", base64(bytes))
 }
 
 fn base64(bytes: &[u8]) -> String {
@@ -214,33 +398,126 @@ mod tests {
         std::fs::create_dir_all(dir.join("images")).unwrap();
         std::fs::write(dir.join("images/tent.svg"), "<svg/>").unwrap();
         std::fs::write(dir.join("images/site.png"), [1, 2, 3]).unwrap();
+        std::fs::write(dir.join("images/cloud.svg"), "<svg/>").unwrap();
         std::fs::write(dir.join(MANIFEST), manifest).unwrap();
     }
 
+    fn q<'a>(ty: &'a TypeRef, spec: Option<&'a str>, props: &'a [(&'a str, &'a str)]) -> Query<'a> {
+        Query {
+            ty,
+            specialisation: spec,
+            properties: props,
+        }
+    }
+
     #[test]
-    fn images_resolve_by_specialisation_then_type() {
+    fn narrower_rules_win() {
         let t = tempfile::tempdir().unwrap();
         write_pack(
             t.path(),
             r#"{"format":1,"id":"field","name":"Field","version":"1.0.0","provides":[
-              {"kind":"image","applies_to":"archimate:Location","file":"images/site.png"},
-              {"kind":"image","applies_to":"archimate:Location","specialisation":"Forward base","file":"images/tent.svg"}]}"#,
+              {"kind":"image","applies_to":"archimate:Location","file":"images/site.png","caption":"Site"},
+              {"kind":"image","applies_to":"archimate:Location","specialisation":"Forward base","file":"images/tent.svg"},
+              {"kind":"image","applies_to":"archimate:Location","when":{"property":"Terrain","equals":"Cloud"},"file":"images/cloud.svg"}]}"#,
         );
         let r = motif_archimate::registry();
         let images = Images::new(vec![Pack::load(t.path(), &r).unwrap()]);
         let loc = motif_archimate::t("Location");
-        assert!(images
-            .image_for(&loc, Some("Forward base"))
-            .unwrap()
-            .ends_with("tent.svg"));
-        assert!(images.image_for(&loc, None).unwrap().ends_with("site.png"));
-        assert!(images
-            .image_for(&motif_archimate::t("Node"), None)
-            .is_none());
+        let pic = |spec, props| images.picture(&[], &q(&loc, spec, props)).map(|r| r.file);
+        assert_eq!(pic(None, &[]), Some("images/site.png"));
+        assert_eq!(pic(Some("Forward base"), &[]), Some("images/tent.svg"));
+        assert_eq!(pic(Some("Other"), &[]), Some("images/site.png"));
         assert_eq!(
-            images.data_uri(&loc, Some("Forward base")).unwrap(),
+            pic(Some("Forward base"), &[("Terrain", "Cloud")]),
+            Some("images/cloud.svg")
+        );
+        assert_eq!(pic(None, &[("Terrain", "Sea")]), Some("images/site.png"));
+        let node = motif_archimate::t("Node");
+        assert!(images.picture(&[], &q(&node, None, &[])).is_none());
+        assert_eq!(
+            images.data_uri("field", "images/tent.svg").unwrap(),
             "data:image/svg+xml;base64,PHN2Zy8+"
         );
+        assert_eq!(
+            images.picture(&[], &q(&loc, None, &[])).unwrap().caption,
+            Some("Site")
+        );
+    }
+
+    #[test]
+    fn views_choose_and_order_packs() {
+        let r = motif_archimate::registry();
+        let images = Images::new(builtin(&r));
+        let loc = motif_archimate::t("Location");
+        let base = q(&loc, Some("Forward base"), &[]);
+        // Every installed pack: Field kit's tent beats Everyday's map.
+        assert_eq!(images.picture(&[], &base).unwrap().pack, "field-kit");
+        // Only Everyday: the map.
+        let only = ["everyday".to_string()];
+        let p = images.picture(&only, &base).unwrap();
+        assert_eq!((p.pack, p.file), ("everyday", "images/location.svg"));
+        // Same narrowness: the later pack wins.
+        let plain = q(&loc, None, &[]);
+        let both = ["field-kit".to_string(), "everyday".to_string()];
+        assert_eq!(images.picture(&both, &plain).unwrap().pack, "everyday");
+        let both = ["everyday".to_string(), "field-kit".to_string()];
+        assert_eq!(images.picture(&both, &plain).unwrap().pack, "field-kit");
+        // Unknown pack ids are skipped.
+        assert!(images.picture(&["nope".into()], &plain).is_none());
+    }
+
+    #[test]
+    fn builtin_packs_load_and_cover_every_element_type() {
+        let r = motif_archimate::registry();
+        let packs = builtin(&r);
+        assert_eq!(
+            packs.iter().map(Pack::id).collect::<Vec<_>>(),
+            ["everyday", "field-kit"]
+        );
+        let images = Images::new(packs);
+        let mut missing = vec![];
+        for p in r.packages() {
+            for t in p.concepts.keys() {
+                let element = r.instantiable(t, motif_meta::ConceptKind::Element).is_ok();
+                let exempt = ["Junction", "Grouping"].contains(&t.local_name());
+                if element
+                    && !exempt
+                    && images
+                        .picture(&["everyday".into()], &q(t, None, &[]))
+                        .is_none()
+                {
+                    missing.push(t.as_str().to_string());
+                }
+            }
+        }
+        assert!(missing.is_empty(), "no Everyday picture for {missing:?}");
+        for p in images.packs() {
+            for rule in p.images() {
+                assert!(p.file(rule.file).is_some(), "{}", rule.file);
+                assert!(rule.caption.is_some(), "{} has no caption", rule.file);
+            }
+        }
+    }
+
+    #[test]
+    fn discover_finds_pack_folders() {
+        let t = tempfile::tempdir().unwrap();
+        write_pack(
+            &t.path().join("b"),
+            r#"{"format":1,"id":"b","name":"B","version":"1","provides":[]}"#,
+        );
+        write_pack(
+            &t.path().join("a"),
+            r#"{"format":1,"id":"a","name":"A","version":"1","provides":[]}"#,
+        );
+        std::fs::create_dir(t.path().join("not-a-pack")).unwrap();
+        let r = motif_archimate::registry();
+        let ids: Vec<String> = discover(t.path(), &r)
+            .into_iter()
+            .map(|p| p.unwrap().manifest.id)
+            .collect();
+        assert_eq!(ids, ["a", "b"]);
+        assert!(discover(&t.path().join("none"), &r).is_empty());
     }
 
     #[test]

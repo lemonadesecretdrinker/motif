@@ -18,7 +18,8 @@ pub use xml::Node;
 use motif_meta::{ConceptKind, Registry, TypeRef, Value};
 use motif_model::security::Actor;
 use motif_model::view::{
-    Bendpoint, Bounds, Folder, ModelMeta, Specialisation, View, ViewConnection, ViewObject,
+    Bendpoint, Bounds, Folder, ModelMeta, PictureChoice, Representation, Specialisation, View,
+    ViewConnection, ViewObject,
 };
 use motif_model::{Command, Concept, Endpoints, Model, ModelError, ObjectId, Property};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -629,6 +630,17 @@ impl<'r> Importer<'r> {
                 other => return Err(unsupported(at, format!("unknown element `{other}`"))),
             }
         }
+        if take_feature(&mut v.features, F_REPRESENTATION).as_deref() == Some("pictures") {
+            v.representation = Representation::Pictures;
+        }
+        if let Some(p) = take_feature(&mut v.features, F_PACKS) {
+            v.packs = p
+                .split(',')
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(String::from)
+                .collect();
+        }
         Ok(v)
     }
 
@@ -645,6 +657,7 @@ impl<'r> Importer<'r> {
             view_ref: a.take("model").map(ObjectId),
             bounds: None,
             style: BTreeMap::new(),
+            picture: None,
             texts: BTreeMap::new(),
             properties: vec![],
             features: vec![],
@@ -666,6 +679,13 @@ impl<'r> Importer<'r> {
                     o.texts.insert(c.name.clone(), text(c));
                 }
                 other => return Err(unsupported(at, format!("unknown element `{other}`"))),
+            }
+        }
+        if let Some(i) = o.features.iter().position(|f| f.key == F_PICTURE) {
+            // A value this build does not know stays as a plain feature.
+            if let Some(p) = picture_from(&o.features[i].value) {
+                o.picture = Some(p);
+                o.features.remove(i);
             }
         }
         Ok(o)
@@ -935,6 +955,46 @@ fn properties(n: &mut Node, ps: &[Property]) {
     }
 }
 
+/// Archi features that carry Motif's picture settings.
+const F_REPRESENTATION: &str = "motif:representation";
+const F_PACKS: &str = "motif:packs";
+const F_PICTURE: &str = "motif:picture";
+
+fn feature(key: &str, value: &str) -> Property {
+    Property {
+        key: key.into(),
+        value: value.into(),
+    }
+}
+
+fn take_feature(fs: &mut Vec<Property>, key: &str) -> Option<String> {
+    let i = fs.iter().position(|f| f.key == key)?;
+    Some(fs.remove(i).value)
+}
+
+/// `notation`, `picture` or `pack:<pack id>/<file in pack>`.
+fn picture_from(s: &str) -> Option<PictureChoice> {
+    match s {
+        "notation" => Some(PictureChoice::Notation),
+        "picture" => Some(PictureChoice::Picture),
+        _ => {
+            let (pack, file) = s.strip_prefix("pack:")?.split_once('/')?;
+            (!pack.is_empty() && !file.is_empty()).then(|| PictureChoice::PackImage {
+                pack: pack.into(),
+                file: file.into(),
+            })
+        }
+    }
+}
+
+fn picture_to(p: &PictureChoice) -> String {
+    match p {
+        PictureChoice::Notation => "notation".into(),
+        PictureChoice::Picture => "picture".into(),
+        PictureChoice::PackImage { pack, file } => format!("pack:{pack}/{file}"),
+    }
+}
+
 fn features(n: &mut Node, fs: &[Property]) {
     for f in fs {
         n.children.push(
@@ -1069,7 +1129,16 @@ impl Writer<'_> {
                 .push(Node::text_node("documentation", &v.documentation));
         }
         properties(&mut n, &v.properties);
-        features(&mut n, &v.features);
+        // Archi keeps features it does not know, so pictures survive a
+        // round trip through Archi.
+        let mut fs = v.features.clone();
+        if v.representation == Representation::Pictures {
+            fs.push(feature(F_REPRESENTATION, "pictures"));
+        }
+        if !v.packs.is_empty() {
+            fs.push(feature(F_PACKS, &v.packs.join(",")));
+        }
+        features(&mut n, &fs);
         texts(&mut n, &v.texts);
         Ok(n)
     }
@@ -1115,7 +1184,11 @@ impl Writer<'_> {
             n.children.push(self.shape(c, incoming)?);
         }
         properties(&mut n, &o.properties);
-        features(&mut n, &o.features);
+        let mut fs = o.features.clone();
+        if let Some(p) = &o.picture {
+            fs.push(feature(F_PICTURE, &picture_to(p)));
+        }
+        features(&mut n, &fs);
         texts(&mut n, &o.texts);
         Ok(n)
     }

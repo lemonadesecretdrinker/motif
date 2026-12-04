@@ -932,6 +932,7 @@ dependencies = [
  "motif-explore",
  "motif-meta",
  "motif-model",
+ "motif-pack",
  "quick-xml",
  "thiserror",
 ]

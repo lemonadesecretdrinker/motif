@@ -134,6 +134,7 @@ pub fn put_shape(
         concept: Some(element.clone()),
         view_ref: None,
         style: BTreeMap::new(),
+        picture: None,
         texts: BTreeMap::new(),
         properties: vec![],
         features: vec![],

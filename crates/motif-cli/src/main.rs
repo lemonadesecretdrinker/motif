@@ -5,6 +5,7 @@
 
 use clap::{Parser, Subcommand};
 use motif_model::security::Actor;
+use motif_model::view::Representation;
 use motif_model::Model;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -39,9 +40,39 @@ enum Command {
         /// Only views with this name or id (repeatable).
         #[arg(long = "view")]
         views: Vec<String>,
-        /// Image packs to draw with (folders holding pack.json; repeatable).
+        /// More image packs to draw with (folders holding pack.json;
+        /// repeatable). The built-in packs and those in the model folder's
+        /// `packs/` are always available.
         #[arg(long = "pack")]
         packs: Vec<PathBuf>,
+        /// Draw every view as pictures, whatever it is saved as.
+        #[arg(long, conflicts_with = "notation")]
+        pictures: bool,
+        /// Draw every view in ArchiMate notation, whatever it is saved as.
+        #[arg(long)]
+        notation: bool,
+    },
+    /// Show views as pictures from image packs, or back as ArchiMate, and
+    /// save the model folder. Elements keep their types either way.
+    Pictures {
+        folder: PathBuf,
+        /// `on` for pictures, `off` for ArchiMate notation.
+        show: String,
+        /// Views to change, by name or id (repeatable; every view if none).
+        #[arg(long = "view")]
+        views: Vec<String>,
+        /// Packs to draw from, by id, in order: later packs win
+        /// (comma-separated; every available pack if not given).
+        #[arg(long)]
+        packs: Option<String>,
+    },
+    /// List the image packs a model can use and the pictures they hold.
+    Packs {
+        /// A model folder, to include the packs in its `packs/` folder.
+        model: Option<PathBuf>,
+        /// Also list every picture rule.
+        #[arg(long)]
+        all: bool,
     },
     /// Lay out views automatically and save the model folder.
     Layout {
@@ -189,6 +220,33 @@ fn load(path: &Path, repair: bool) -> Result<Model> {
     }
 }
 
+/// The packs a model can draw with: the built-in ones, then those in the
+/// model folder's `packs/`, then any given on the command line. Later packs
+/// win when a view does not choose.
+fn images_for(
+    model: &Path,
+    extra: &[PathBuf],
+    registry: &motif_meta::Registry,
+) -> Result<motif_pack::Images> {
+    let mut packs = motif_pack::builtin(registry);
+    if model.is_dir() {
+        for p in motif_pack::discover(&model.join("packs"), registry) {
+            packs.push(p.map_err(|e| e.to_string())?);
+        }
+    }
+    for p in extra {
+        packs.push(motif_pack::Pack::load(p, registry).map_err(|e| e.to_string())?);
+    }
+    Ok(motif_pack::Images::new(packs))
+}
+
+fn clear_picture_choices(objs: &mut [motif_model::view::ViewObject]) {
+    for o in objs {
+        o.picture = None;
+        clear_picture_choices(&mut o.children);
+    }
+}
+
 fn summary(m: &Model) -> String {
     let a = actor();
     let rels = m.visible(&a).filter(|c| c.endpoints.is_some()).count();
@@ -245,15 +303,32 @@ fn run(cli: Cli) -> Result<()> {
             out,
             views,
             packs,
+            pictures,
+            notation,
         } => {
-            let m = load(&model, false)?;
+            let mut m = load(&model, false)?;
             let a = actor();
-            let packs = packs
-                .iter()
-                .map(|p| motif_pack::Pack::load(p, m.registry()).map_err(|e| e.to_string()))
-                .collect::<Result<Vec<_>>>()?;
-            let images = motif_pack::Images::new(packs);
-            let source = |ty: &motif_meta::TypeRef, spec: Option<&str>| images.data_uri(ty, spec);
+            let images = images_for(&model, &packs, m.registry())?;
+            if pictures || notation {
+                let show = if pictures {
+                    Representation::Pictures
+                } else {
+                    Representation::Notation
+                };
+                // Drawn that way only: the model is not saved.
+                let commands = m
+                    .visible_views(&a)
+                    .map(|v| {
+                        let mut v = v.clone();
+                        v.representation = show;
+                        if notation {
+                            clear_picture_choices(&mut v.children);
+                        }
+                        motif_model::Command::ReplaceView(Box::new(v))
+                    })
+                    .collect();
+                m.apply(&a, commands).map_err(|e| e.to_string())?;
+            }
             std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
             let mut written = 0;
             for v in m.visible_views(&a) {
@@ -261,7 +336,7 @@ fn run(cli: Cli) -> Result<()> {
                     continue;
                 }
                 let scene =
-                    motif_render::scene_with(&m, &a, &v.id, &source).map_err(|e| e.to_string())?;
+                    motif_render::scene_with(&m, &a, &v.id, &images).map_err(|e| e.to_string())?;
                 let path = out.join(format!("{}.svg", file_name(&v.name, &v.id.0)));
                 std::fs::write(&path, motif_render::svg(&scene))
                     .map_err(|e| format!("{}: {e}", path.display()))?;
@@ -271,6 +346,117 @@ fn run(cli: Cli) -> Result<()> {
                 return Err(format!("no view named {}", views.join(", ")));
             }
             println!("wrote {written} views to {}", out.display());
+        }
+        Command::Pictures {
+            folder,
+            show,
+            views,
+            packs,
+        } => {
+            if !folder.is_dir() {
+                return Err(format!(
+                    "{}: pictures works on Motif folders",
+                    folder.display()
+                ));
+            }
+            let show = match show.as_str() {
+                "on" | "pictures" => Representation::Pictures,
+                "off" | "notation" | "archimate" => Representation::Notation,
+                other => return Err(format!("{other:?}: use on or off")),
+            };
+            let mut m = load(&folder, false)?;
+            let a = actor();
+            let packs: Option<Vec<String>> = packs.map(|p| {
+                p.split(',')
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(String::from)
+                    .collect()
+            });
+            if let Some(ids) = &packs {
+                let images = images_for(&folder, &[], m.registry())?;
+                for id in ids {
+                    if images.pack(id).is_none() {
+                        let known: Vec<&str> = images.packs().iter().map(|p| p.id()).collect();
+                        return Err(format!("no pack `{id}`; available: {}", known.join(", ")));
+                    }
+                }
+            }
+            let mut commands = vec![];
+            let mut names = vec![];
+            for v in m.visible_views(&a) {
+                if views.is_empty() || views.iter().any(|s| *s == v.name || *s == v.id.0) {
+                    let mut new = v.clone();
+                    new.representation = show;
+                    if let Some(p) = &packs {
+                        new.packs = p.clone();
+                    }
+                    if new != *v {
+                        names.push(v.name.clone());
+                        commands.push(motif_model::Command::ReplaceView(Box::new(new)));
+                    }
+                }
+            }
+            let named =
+                |v: &motif_model::view::View| views.iter().any(|s| *s == v.name || *s == v.id.0);
+            if !views.is_empty() && !m.visible_views(&a).any(named) {
+                return Err(format!("no view named {}", views.join(", ")));
+            }
+            m.apply(&a, commands).map_err(|e| e.to_string())?;
+            motif_format::Store::default()
+                .save(&m, &a, &folder)
+                .map_err(|e| format!("{}: {e}", folder.display()))?;
+            let how = if show == Representation::Pictures {
+                "pictures"
+            } else {
+                "ArchiMate"
+            };
+            if names.is_empty() {
+                println!("no views changed");
+            } else {
+                println!("{} views now show {how}: {}", names.len(), names.join(", "));
+            }
+        }
+        Command::Packs { model, all } => {
+            let r = registry();
+            let images = match &model {
+                Some(m) => images_for(m, &[], &r)?,
+                None => motif_pack::Images::new(motif_pack::builtin(&r)),
+            };
+            for p in images.packs() {
+                let where_ = p
+                    .dir
+                    .as_ref()
+                    .map(|d| d.display().to_string())
+                    .unwrap_or_else(|| "built in".into());
+                println!(
+                    "{}  {} {}  ({} pictures, {where_})",
+                    p.id(),
+                    p.manifest.name,
+                    p.manifest.version,
+                    p.images().count()
+                );
+                if !p.manifest.description.is_empty() {
+                    println!("    {}", p.manifest.description);
+                }
+                if all {
+                    for rule in p.images() {
+                        let mut when = String::new();
+                        if let Some(s) = rule.specialisation {
+                            when.push_str(&format!(" · {s}"));
+                        }
+                        if let Some(w) = rule.when {
+                            when.push_str(&format!(" · {} = {}", w.property, w.equals));
+                        }
+                        println!(
+                            "    {}{when}: {} ({})",
+                            rule.applies_to.local_name(),
+                            rule.caption.unwrap_or("-"),
+                            rule.file
+                        );
+                    }
+                }
+            }
         }
         Command::Layout {
             folder,

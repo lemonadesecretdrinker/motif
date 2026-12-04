@@ -248,7 +248,7 @@ fn scene_in(
                 Colour(0x9A, 0x9A, 0xA5)
             },
             shows: info.ty.clone(),
-            image: None,
+            look: crate::Look::Figure,
             label: Some(Label {
                 text: info.name.clone(),
                 colour: INK,

@@ -39,6 +39,36 @@ fn is_false(b: &bool) -> bool {
     !*b
 }
 
+/// How a view draws the elements it shows. Either way every shape shows the
+/// same typed concept: pictures change appearance, never meaning.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Representation {
+    /// The metamodel's own notation (ArchiMate figures).
+    #[default]
+    Notation,
+    /// Pictures from image packs, in place of the figures.
+    Pictures,
+}
+
+impl Representation {
+    pub fn is_notation(&self) -> bool {
+        *self == Representation::Notation
+    }
+}
+
+/// One shape's own choice, overriding its view's representation.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "show", rename_all = "snake_case")]
+pub enum PictureChoice {
+    /// Always the notation figure.
+    Notation,
+    /// Always a picture, found by the view's packs and their rules.
+    Picture,
+    /// Always this picture from this pack.
+    PackImage { pack: String, file: String },
+}
+
 /// A shape on a view.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ViewObject {
@@ -58,6 +88,9 @@ pub struct ViewObject {
     /// Appearance attributes (fill colour, font, alignment...).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub style: BTreeMap<String, String>,
+    /// This shape's own choice of notation or picture, if it overrides the view.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picture: Option<PictureChoice>,
     /// Text fields such as documentation, note content or canvas hints.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub texts: BTreeMap<String, String>,
@@ -114,6 +147,13 @@ pub struct View {
     pub documentation: String,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub style: BTreeMap<String, String>,
+    /// Notation or pictures. Shapes may override it one by one.
+    #[serde(default, skip_serializing_if = "Representation::is_notation")]
+    pub representation: Representation,
+    /// Ids of the image packs pictures come from, in order: later packs win.
+    /// Empty means every installed pack.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub packs: Vec<String>,
     /// Other text fields, such as canvas hints.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub texts: BTreeMap<String, String>,
@@ -138,6 +178,8 @@ impl View {
             viewpoint: None,
             documentation: String::new(),
             style: BTreeMap::new(),
+            representation: Representation::Notation,
+            packs: vec![],
             texts: BTreeMap::new(),
             properties: vec![],
             features: vec![],
@@ -145,6 +187,32 @@ impl View {
             children: vec![],
             locked: false,
         }
+    }
+
+    /// Whether a shape is drawn as a picture: its own choice if it has one,
+    /// otherwise the view's representation.
+    pub fn shows_picture(&self, shape: &ViewObject) -> bool {
+        match shape.picture {
+            Some(PictureChoice::Notation) => false,
+            Some(_) => true,
+            None => self.representation == Representation::Pictures,
+        }
+    }
+
+    /// A shape anywhere on the view, for changing it.
+    pub fn object_mut(&mut self, id: &ObjectId) -> Option<&mut ViewObject> {
+        fn walk<'a>(objs: &'a mut [ViewObject], id: &ObjectId) -> Option<&'a mut ViewObject> {
+            for o in objs {
+                if &o.id == id {
+                    return Some(o);
+                }
+                if let Some(f) = walk(&mut o.children, id) {
+                    return Some(f);
+                }
+            }
+            None
+        }
+        walk(&mut self.children, id)
     }
 
     /// Every shape on the view, depth first.

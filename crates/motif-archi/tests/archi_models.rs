@@ -168,6 +168,7 @@ fn models_made_in_motif_export_into_standard_folders() {
         concept: Some(actor.id.clone()),
         view_ref: None,
         style: Default::default(),
+        picture: None,
         texts: Default::default(),
         properties: vec![],
         features: vec![],

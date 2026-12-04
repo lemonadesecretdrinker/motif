@@ -94,15 +94,59 @@ fn layout_rewrites_a_view_and_packs_change_pictures() {
         pack.to_str().unwrap(),
     ]);
     assert!(ok, "{out}");
-    let file = std::fs::read_dir(&svg)
-        .unwrap()
-        .next()
-        .unwrap()
-        .unwrap()
-        .path();
-    assert!(std::fs::read_to_string(file)
-        .unwrap()
-        .contains("data:image/svg+xml;base64,"));
+    let drawn = || {
+        let file = std::fs::read_dir(&svg)
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
+        std::fs::read_to_string(file).unwrap()
+    };
+    // Saved in notation, so no pictures unless asked.
+    assert!(!drawn().contains("data:image/svg+xml;base64,"));
+    let (ok, out) = motif(&[
+        "svg",
+        f,
+        svg.to_str().unwrap(),
+        "--view",
+        "Layered View",
+        "--pack",
+        pack.to_str().unwrap(),
+        "--pictures",
+    ]);
+    assert!(ok, "{out}");
+    // The given pack comes last, so its person wins over Everyday's.
+    let person =
+        "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=";
+    assert!(drawn().contains(person));
+
+    // Saving a view as pictures, from the built-in packs only.
+    let (ok, out) = motif(&[
+        "pictures",
+        f,
+        "on",
+        "--view",
+        "Layered View",
+        "--packs",
+        "everyday",
+    ]);
+    assert!(ok, "{out}");
+    assert!(out.contains("1 views now show pictures"), "{out}");
+    assert!(motif(&["validate", f]).0);
+    let (ok, out) = motif(&["svg", f, svg.to_str().unwrap(), "--view", "Layered View"]);
+    assert!(ok, "{out}");
+    assert!(drawn().contains("data:image/svg+xml;base64,"));
+    assert!(!drawn().contains(person));
+    let (ok, out) = motif(&["pictures", f, "on", "--packs", "nope"]);
+    assert!(!ok && out.contains("no pack `nope`"), "{out}");
+    let (ok, out) = motif(&["pictures", f, "off"]);
+    assert!(ok && out.contains("1 views now show ArchiMate"), "{out}");
+    let (ok, out) = motif(&["packs", f, "--all"]);
+    assert!(
+        ok && out.contains("field-kit") && out.contains("Location · Forward base: Tent"),
+        "{out}"
+    );
 }
 
 #[test]
