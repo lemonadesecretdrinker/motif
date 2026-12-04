@@ -3,6 +3,8 @@
 //! A model is either a Motif folder (the Git-friendly format) or an Archi
 //! `.archimate` file; every command accepts both.
 
+mod ai;
+
 use clap::{Parser, Subcommand};
 use motif_model::security::Actor;
 use motif_model::view::Representation;
@@ -20,6 +22,12 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Set up language models: Claude (the default), models on this Mac,
+    /// on your network, or other frontier providers.
+    Ai {
+        #[command(subcommand)]
+        command: ai::AiCommand,
+    },
     /// Check a model against its metamodels and report what it holds.
     Validate { model: PathBuf },
     /// Read an Archi .archimate file into a Motif folder.
@@ -269,6 +277,7 @@ fn summary(m: &Model) -> String {
 
 fn run(cli: Cli) -> Result<()> {
     match cli.command {
+        Command::Ai { command } => ai::run(command)?,
         Command::Validate { model } => {
             let m = load(&model, false)?;
             println!("{}: valid; {}", model.display(), summary(&m));
@@ -731,12 +740,12 @@ fn draft(model: &Path, request: &str, view: Option<&str>, save: Option<&Path>) -
         .map(|v| v.id.clone())
         .ok_or_else(|| format!("no view {:?}", view.unwrap_or("at all")))?
     };
-    let config = motif_ai::AiConfig::default();
+    let config = motif_ai::store::load().config;
     let provider_cfg = config
         .default_provider()
         .ok_or("no default AI provider is configured")?;
     let provider =
-        motif_ai::connect(provider_cfg, &motif_ai::EnvSecrets).map_err(|e| e.to_string())?;
+        motif_ai::connect(provider_cfg, &motif_ai::SystemSecrets).map_err(|e| e.to_string())?;
     let d = motif_draft::draft(
         provider.as_ref(),
         provider_cfg,
@@ -818,12 +827,12 @@ fn ingest(
         }
         None => Default::default(),
     };
-    let config = motif_ai::AiConfig::default();
+    let config = motif_ai::store::load().config;
     let (provider_cfg, provider) = if ai {
         let cfg = config
             .default_provider()
             .ok_or("no default AI provider is configured")?;
-        let p = motif_ai::connect(cfg, &motif_ai::EnvSecrets).map_err(|e| e.to_string())?;
+        let p = motif_ai::connect(cfg, &motif_ai::SystemSecrets).map_err(|e| e.to_string())?;
         (Some(cfg), Some(p))
     } else {
         (None, None)

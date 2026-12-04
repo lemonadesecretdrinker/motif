@@ -9,7 +9,6 @@ use super::canvas::{self, Feedback, Kind};
 use super::draw::{self, fill_with_shadow, rect, rounded, Style, Weight};
 use super::theme::{self, ns};
 use super::{actor, Delegate};
-use motif_ai::{SecretRef, SecretStore};
 use motif_draft::Draft;
 use motif_edit::view::{self as edit_view, Point as ViewPoint};
 use motif_edit::{palette, Document, Origin};
@@ -203,26 +202,9 @@ pub fn bar_hit(state: &BarState, at: NSPoint) -> Option<BarKey> {
 // ---------------------------------------------------------------------------
 // The API key
 
-/// Looks keys up in the macOS keychain (with the `security` tool), then
-/// falls back to environment variables such as `ANTHROPIC_API_KEY`.
-pub struct KeychainSecrets;
-
-impl SecretStore for KeychainSecrets {
-    fn resolve(&self, secret: &SecretRef) -> Result<Option<String>, String> {
-        if let SecretRef::Keychain { service, account } = secret {
-            let out = std::process::Command::new("/usr/bin/security")
-                .args(["find-generic-password", "-s", service, "-a", account, "-w"])
-                .output();
-            if let Ok(out) = out {
-                let key = String::from_utf8_lossy(&out.stdout).trim().to_string();
-                if out.status.success() && !key.is_empty() {
-                    return Ok(Some(key));
-                }
-            }
-        }
-        motif_ai::EnvSecrets.resolve(secret)
-    }
-}
+/// Keys come from the macOS Keychain, then environment variables such as
+/// `ANTHROPIC_API_KEY`.
+pub use motif_ai::SystemSecrets as KeychainSecrets;
 
 fn snap(v: f64) -> f64 {
     (v / SNAP).round() * SNAP
@@ -1177,7 +1159,7 @@ impl Delegate {
         ivars.edit.borrow_mut().last_request = text.clone();
         self.settle_review(true);
 
-        let config = motif_ai::AiConfig::default();
+        let config = motif_ai::store::load().config;
         let Some(provider_cfg) = config.default_provider().cloned() else {
             return;
         };
@@ -1185,9 +1167,10 @@ impl Delegate {
             Ok(p) => p,
             Err(motif_ai::AiError::MissingKey { .. }) => {
                 self.alert(
-                    "Motif needs an Anthropic API key",
-                    "Add it to your keychain in Terminal with\n\nsecurity add-generic-password -s motif.ai -a claude -w YOUR_KEY\n\nor set ANTHROPIC_API_KEY before starting Motif. Then describe the change again.",
+                    &format!("{} needs an API key", provider_cfg.display_name),
+                    "Paste it in Motif ▸ Settings… (⌘,) and Save; Motif keeps it in your Keychain. Then describe the change again.",
                 );
+                self.show_settings();
                 return;
             }
             Err(e) => {
@@ -1268,7 +1251,7 @@ impl Delegate {
             let Some(view) = self.current_view() else {
                 return;
             };
-            let config = motif_ai::AiConfig::default();
+            let config = motif_ai::store::load().config;
             let Some(cfg) = config.default_provider().cloned() else {
                 return;
             };

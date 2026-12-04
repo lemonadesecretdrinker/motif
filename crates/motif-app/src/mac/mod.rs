@@ -10,6 +10,7 @@ mod lens;
 mod painted;
 mod panels;
 mod pictures;
+mod settings;
 mod theme;
 
 use canvas::{CanvasState, Decor, Kind};
@@ -101,6 +102,8 @@ pub struct DelegateIvars {
     edit: RefCell<edit::EditState>,
     /// The draft review bar.
     bar: Rc<RefCell<edit::BarState>>,
+    /// The Settings window, once opened.
+    settings: RefCell<Option<Retained<settings::SettingsController>>>,
 }
 
 define_class!(
@@ -166,6 +169,11 @@ define_class!(
     }
 
     impl Delegate {
+        #[unsafe(method(showSettings:))]
+        fn show_settings_action(&self, _sender: Option<&AnyObject>) {
+            self.show_settings();
+        }
+
         #[unsafe(method(openDocument:))]
         fn open_document(&self, _sender: Option<&AnyObject>) {
             self.open_panel();
@@ -349,6 +357,17 @@ fn toolbar_items() -> Retained<NSArray<NSString>> {
 }
 
 impl Delegate {
+    /// Open Motif ▸ Settings…, where language models are attached.
+    pub(crate) fn show_settings(&self) {
+        let controller = self
+            .ivars()
+            .settings
+            .borrow_mut()
+            .get_or_insert_with(|| settings::SettingsController::new(self.mtm()))
+            .clone();
+        controller.show();
+    }
+
     fn new(mtm: MainThreadMarker, path: Option<PathBuf>) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(DelegateIvars {
             path: RefCell::new(path),
@@ -370,6 +389,7 @@ impl Delegate {
             lens: Rc::default(),
             edit: RefCell::default(),
             bar: Rc::default(),
+            settings: RefCell::new(None),
         });
         unsafe { msg_send![super(this), init] }
     }
@@ -2127,6 +2147,12 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
     // App menu.
     let app_item = NSMenuItem::new(mtm);
     let app_menu = NSMenu::new(mtm);
+    app_menu.addItem(&mine(
+        ns_string!("Settings…"),
+        Some(sel!(showSettings:)),
+        ns_string!(","),
+    ));
+    app_menu.addItem(&NSMenuItem::separatorItem(mtm));
     app_menu.addItem(&item(
         ns_string!("Quit Motif"),
         Some(sel!(terminate:)),

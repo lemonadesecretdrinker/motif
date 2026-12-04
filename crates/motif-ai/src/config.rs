@@ -59,10 +59,33 @@ pub struct ProviderConfig {
     pub protocol: Protocol,
     /// Base URL without the API path, e.g. `https://api.anthropic.com`.
     pub base_url: String,
+    /// The path the API lives under, before `/messages` or
+    /// `/chat/completions`. `None` means `/v1`; Gemini's OpenAI-compatible
+    /// API, for example, lives under `/v1beta/openai`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_path: Option<String>,
     pub model: String,
     pub api_key: SecretRef,
     pub enabled: bool,
     pub data_ceiling: DataCeiling,
+    /// The pattern this provider was made from (see [`crate::presets`]), so
+    /// settings can show its help text. Free-form providers have none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preset: Option<String>,
+}
+
+impl ProviderConfig {
+    /// The API root: base URL plus API path, e.g. `https://api.anthropic.com/v1`.
+    pub fn api_root(&self) -> String {
+        let path = self.api_path.as_deref().unwrap_or("/v1");
+        format!(
+            "{}/{}",
+            self.base_url.trim_end_matches('/'),
+            path.trim_matches('/')
+        )
+        .trim_end_matches('/')
+        .to_string()
+    }
 }
 
 /// How Motif reaches an MCP server whose tools agents may use.
@@ -93,40 +116,21 @@ pub struct AiConfig {
 }
 
 pub const CLAUDE_MODEL: &str = "claude-opus-5-5";
+/// The current Claude models, most capable first. Opus is the default.
+pub const CLAUDE_MODELS: [&str; 3] = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"];
 
 impl Default for AiConfig {
-    /// Claude first, enabled. A local Ollama entry is included but disabled,
-    /// as a template for on-premises use.
+    /// Claude first, enabled and the default. A local Ollama entry is
+    /// included but switched off, ready for on-premises use. Every other
+    /// kind of provider is added from [`crate::presets`].
     fn default() -> Self {
+        let claude = crate::presets::preset("claude").expect("the Claude preset exists");
+        let ollama = crate::presets::preset("ollama").expect("the Ollama preset exists");
+        let mut local = ollama.provider("ollama");
+        local.enabled = false;
         AiConfig {
             default_provider: "claude".into(),
-            providers: vec![
-                ProviderConfig {
-                    id: "claude".into(),
-                    display_name: "Claude (Anthropic)".into(),
-                    hosting: Hosting::Frontier,
-                    protocol: Protocol::AnthropicMessages,
-                    base_url: "https://api.anthropic.com".into(),
-                    model: CLAUDE_MODEL.into(),
-                    api_key: SecretRef::Keychain {
-                        service: "motif.ai".into(),
-                        account: "claude".into(),
-                    },
-                    enabled: true,
-                    data_ceiling: DataCeiling::UnlabelledOnly,
-                },
-                ProviderConfig {
-                    id: "ollama".into(),
-                    display_name: "Ollama (this Mac or your network)".into(),
-                    hosting: Hosting::OnPremises,
-                    protocol: Protocol::OpenAiChat,
-                    base_url: "http://localhost:11434".into(),
-                    model: String::new(),
-                    api_key: SecretRef::None,
-                    enabled: false,
-                    data_ceiling: DataCeiling::UnlabelledOnly,
-                },
-            ],
+            providers: vec![claude.provider("claude"), local],
             mcp_servers: vec![],
         }
     }
@@ -142,11 +146,36 @@ pub enum ConfigError {
     DuplicateId(String),
     #[error("provider `{0}` has no model selected")]
     NoModel(String),
+    #[error("provider `{0}` needs an address starting http:// or https://")]
+    BadUrl(String),
+    #[error("provider id `{0}` may only use letters, digits, `-` and `_`")]
+    BadId(String),
+    #[error("MCP server name `{0}` is used more than once")]
+    DuplicateMcp(String),
 }
 
 impl AiConfig {
     pub fn provider(&self, id: &str) -> Option<&ProviderConfig> {
         self.providers.iter().find(|p| p.id == id)
+    }
+
+    /// An id not yet used by any provider: `base`, then `base-2`, `base-3`...
+    pub fn free_id(&self, base: &str) -> String {
+        let taken = |id: &str| self.providers.iter().any(|p| p.id == id);
+        if !taken(base) {
+            return base.to_string();
+        }
+        (2..)
+            .map(|n| format!("{base}-{n}"))
+            .find(|id| !taken(id))
+            .expect("some id is free")
+    }
+
+    /// Add a provider made from a preset and return its id.
+    pub fn add_from_preset(&mut self, preset: &crate::presets::Preset) -> String {
+        let id = self.free_id(preset.id);
+        self.providers.push(preset.provider(&id));
+        id
     }
 
     pub fn default_provider(&self) -> Option<&ProviderConfig> {
@@ -166,8 +195,26 @@ impl AiConfig {
             if self.providers[..i].iter().any(|q| q.id == p.id) {
                 return Err(ConfigError::DuplicateId(p.id.clone()));
             }
+            if p.id.is_empty()
+                || !p
+                    .id
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+            {
+                return Err(ConfigError::BadId(p.id.clone()));
+            }
             if p.enabled && p.model.trim().is_empty() {
                 return Err(ConfigError::NoModel(p.id.clone()));
+            }
+            if p.enabled
+                && !(p.base_url.starts_with("http://") || p.base_url.starts_with("https://"))
+            {
+                return Err(ConfigError::BadUrl(p.id.clone()));
+            }
+        }
+        for (i, m) in self.mcp_servers.iter().enumerate() {
+            if self.mcp_servers[..i].iter().any(|n| n.name == m.name) {
+                return Err(ConfigError::DuplicateMcp(m.name.clone()));
             }
         }
         match self.default_provider() {
