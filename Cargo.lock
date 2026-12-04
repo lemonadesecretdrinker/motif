@@ -908,6 +908,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "motif-library"
+version = "0.1.0"
+dependencies = [
+ "motif-archi",
+ "motif-archimate",
+ "motif-edit",
+ "motif-meta",
+ "motif-model",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "motif-meta"
 version = "0.1.0"
 dependencies = [

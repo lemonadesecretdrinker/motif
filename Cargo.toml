@@ -23,6 +23,7 @@ motif-explore = { path = "crates/motif-explore" }
 motif-edit = { path = "crates/motif-edit" }
 motif-draft = { path = "crates/motif-draft" }
 motif-ingest = { path = "crates/motif-ingest" }
+motif-library = { path = "crates/motif-library" }
 indexmap = { version = "2", features = ["serde"] }
 quick-xml = "0.38"
 serde = { version = "1", features = ["derive"] }

@@ -345,6 +345,156 @@ pub fn move_shapes(
     Ok(vec![Command::ReplaceView(Box::new(v))])
 }
 
+/// How to line shapes up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Align {
+    Left,
+    Centre,
+    Right,
+    Top,
+    Middle,
+    Bottom,
+    /// Equal gaps across, keeping the outermost two where they are.
+    SpreadAcross,
+    /// Equal gaps down, keeping the outermost two where they are.
+    SpreadDown,
+}
+
+impl Align {
+    pub const ALL: [Align; 8] = [
+        Align::Left,
+        Align::Centre,
+        Align::Right,
+        Align::Top,
+        Align::Middle,
+        Align::Bottom,
+        Align::SpreadAcross,
+        Align::SpreadDown,
+    ];
+}
+
+/// Line shapes up, or spread them evenly. Shapes with different parents
+/// line up on the view as a whole. Fewer than two shapes (three to
+/// spread) change nothing.
+pub fn align(
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    shapes: &[ObjectId],
+    how: Align,
+) -> Result<Vec<Command>, EditError> {
+    let mut v = model.view(actor, view)?.clone();
+    let mut rects = vec![];
+    for id in shapes {
+        let (at, w, h) = shape_rect(&v, id).ok_or_else(|| EditError::NotOnView(id.clone()))?;
+        rects.push((id.clone(), at.x, at.y, w, h));
+    }
+    let spread = matches!(how, Align::SpreadAcross | Align::SpreadDown);
+    if rects.len() < 2 || (spread && rects.len() < 3) {
+        return Ok(vec![]);
+    }
+    let min = |f: &dyn Fn(&(ObjectId, f64, f64, f64, f64)) -> f64| {
+        rects.iter().map(f).fold(f64::INFINITY, f64::min)
+    };
+    let max = |f: &dyn Fn(&(ObjectId, f64, f64, f64, f64)) -> f64| {
+        rects.iter().map(f).fold(f64::NEG_INFINITY, f64::max)
+    };
+    let mut moves: Vec<(ObjectId, f64, f64)> = vec![];
+    match how {
+        Align::Left => {
+            let x = min(&|r| r.1);
+            moves = rects.iter().map(|r| (r.0.clone(), x - r.1, 0.0)).collect();
+        }
+        Align::Right => {
+            let x = max(&|r| r.1 + r.3);
+            moves = rects
+                .iter()
+                .map(|r| (r.0.clone(), x - (r.1 + r.3), 0.0))
+                .collect();
+        }
+        Align::Centre => {
+            let c = (min(&|r| r.1) + max(&|r| r.1 + r.3)) / 2.0;
+            moves = rects
+                .iter()
+                .map(|r| (r.0.clone(), c - (r.1 + r.3 / 2.0), 0.0))
+                .collect();
+        }
+        Align::Top => {
+            let y = min(&|r| r.2);
+            moves = rects.iter().map(|r| (r.0.clone(), 0.0, y - r.2)).collect();
+        }
+        Align::Bottom => {
+            let y = max(&|r| r.2 + r.4);
+            moves = rects
+                .iter()
+                .map(|r| (r.0.clone(), 0.0, y - (r.2 + r.4)))
+                .collect();
+        }
+        Align::Middle => {
+            let c = (min(&|r| r.2) + max(&|r| r.2 + r.4)) / 2.0;
+            moves = rects
+                .iter()
+                .map(|r| (r.0.clone(), 0.0, c - (r.2 + r.4 / 2.0)))
+                .collect();
+        }
+        Align::SpreadAcross | Align::SpreadDown => {
+            let across = how == Align::SpreadAcross;
+            let mut sorted = rects.clone();
+            sorted.sort_by(|a, b| {
+                let (ka, kb) = if across { (a.1, b.1) } else { (a.2, b.2) };
+                ka.total_cmp(&kb)
+            });
+            let size = |r: &(ObjectId, f64, f64, f64, f64)| if across { r.3 } else { r.4 };
+            let pos = |r: &(ObjectId, f64, f64, f64, f64)| if across { r.1 } else { r.2 };
+            let first = pos(&sorted[0]);
+            let last = sorted.last().expect("three or more");
+            let end = pos(last) + size(last);
+            let used: f64 = sorted.iter().map(size).sum();
+            let gap = (end - first - used) / (sorted.len() - 1) as f64;
+            let mut at = first;
+            for r in &sorted {
+                let d = at - pos(r);
+                moves.push(if across {
+                    (r.0.clone(), d, 0.0)
+                } else {
+                    (r.0.clone(), 0.0, d)
+                });
+                at += size(r) + gap;
+            }
+        }
+    }
+    for (id, dx, dy) in moves {
+        let (dx, dy) = (dx.round() as i32, dy.round() as i32);
+        if dx == 0 && dy == 0 {
+            continue;
+        }
+        let o = find_mut(&mut v.children, &id).ok_or_else(|| EditError::NotOnView(id.clone()))?;
+        let b = o.bounds.get_or_insert_with(Bounds::default);
+        b.x = Some(b.x.unwrap_or(0) + dx);
+        b.y = Some(b.y.unwrap_or(0) + dy);
+    }
+    Ok(vec![Command::ReplaceView(Box::new(v))])
+}
+
+/// The shapes on a view that show the same type of thing as `shape`:
+/// elements of one type, or notes, or groups.
+pub fn similar_shapes(v: &View, shape: &ObjectId, model: &Model, actor: &Actor) -> Vec<ObjectId> {
+    let objs = v.objects();
+    let kind = |o: &ViewObject| -> Option<String> {
+        match &o.concept {
+            Some(c) => model.get(actor, c).ok().map(|c| c.ty.as_str().to_string()),
+            None => Some(format!("notation:{}", o.ty.as_str())),
+        }
+    };
+    let Some(want) = objs.iter().find(|o| &o.id == shape).and_then(|o| kind(o)) else {
+        return vec![];
+    };
+    objs.iter()
+        .filter(|o| kind(o).as_deref() == Some(want.as_str()))
+        .map(|o| o.id.clone())
+        .collect()
+}
+
 /// Set a shape's position (view coordinates) and size.
 pub fn set_bounds(
     model: &Model,
