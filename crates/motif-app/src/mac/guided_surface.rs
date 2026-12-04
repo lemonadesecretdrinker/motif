@@ -843,11 +843,28 @@ fn simple(d: &Diagram, pro: bool, selected: Option<&ObjectId>, k: f64, ox: f64, 
         } else {
             motif_guide::design::plain_word(&dc.icon).to_string()
         };
-        let ns_ = st(12.5, Weight::Semibold, theme::INK)
+        // The largest size at which no word breaks and the name and its
+        // type line fit the box.
+        let inner = rr.size.width - 12.0;
+        let fits = |size: f64| {
+            let s = st(size, Weight::Semibold, theme::INK);
+            let widest = name
+                .split_whitespace()
+                .map(|w| draw::width_of(w, s))
+                .fold(0.0, f64::max);
+            let h = draw::measure(name, inner, s.wrapped()).height + size;
+            widest <= inner && h <= rr.size.height - 4.0
+        };
+        let size = [12.5, 11.5, 10.5, 9.5, 8.5]
+            .into_iter()
+            .find(|&z| fits(z))
+            .unwrap_or(8.0);
+        let ns_ = st(size, Weight::Semibold, theme::INK)
             .wrapped()
             .aligned(NSTextAlignment::Center);
-        let nh = draw::measure(name, rr.size.width - 12.0, ns_).height;
-        let total = nh + 15.0;
+        let nh = draw::measure(name, inner, ns_).height;
+        let type_size = (size - 2.0).max(8.0);
+        let total = nh + type_size + 4.0;
         let ty = rr.origin.y + (rr.size.height - total) / 2.0;
         draw::text(
             name,
@@ -856,8 +873,13 @@ fn simple(d: &Diagram, pro: bool, selected: Option<&ObjectId>, k: f64, ox: f64, 
         );
         draw::text(
             &words,
-            rect(rr.origin.x + 4.0, ty + nh + 1.0, rr.size.width - 8.0, 14.0),
-            st(10.5, Weight::Regular, theme::INK2).aligned(NSTextAlignment::Center),
+            rect(
+                rr.origin.x + 4.0,
+                ty + nh + 1.0,
+                rr.size.width - 8.0,
+                type_size + 3.5,
+            ),
+            st(type_size, Weight::Regular, theme::INK2).aligned(NSTextAlignment::Center),
         );
     }
 }
