@@ -31,10 +31,10 @@ fn provider() -> Option<(Box<dyn motif_ai::ChatProvider>, String)> {
     Some((p, cfg.display_name.clone()))
 }
 
-/// The name of the provider chosen in Settings, if one is set up.
+/// The name of the provider chosen in Settings, if it can be called: on,
+/// and with its key saved where it needs one.
 pub fn provider_name() -> Option<String> {
-    let config = motif_ai::store::load().config;
-    config.default_provider().map(|p| p.display_name.clone())
+    provider().map(|(_, name)| name)
 }
 
 impl Delegate {
