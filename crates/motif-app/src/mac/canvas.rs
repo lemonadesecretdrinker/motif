@@ -1210,19 +1210,25 @@ fn arrows(r: &Rect, prev: &str, next: &str, n: usize) {
         ),
         Style::new(10.5, Weight::Semibold, theme::INK2).aligned(NSTextAlignment::Center),
     );
-    // Where each arrow goes, beside it.
-    let st = Style::new(10.5, Weight::Regular, theme::INK3);
+    // Where each arrow goes, beside it, on a chip so line labels
+    // underneath do not run into it.
+    let st = Style::new(10.5, Weight::Medium, theme::INK2);
+    let chip = |x: f64, w: f64| {
+        theme::nsa(theme::WHITE, 0.94).setFill();
+        rounded(rect(x - 5.0, left.y + 2.0, w + 10.0, 18.0), 9.0).fill();
+    };
     let pw = draw::width_of(prev, st).min(160.0);
     if !prev.is_empty() && prev != next {
+        let x = left.x - pw - 10.0;
+        chip(x, pw);
         draw::text(
             prev,
-            rect(left.x - pw - 8.0, left.y + 4.0, pw, 14.0),
+            rect(x, left.y + 4.0, pw, 14.0),
             st.aligned(NSTextAlignment::Right),
         );
     }
-    draw::text(
-        next,
-        rect(right.x + right.w + 8.0, right.y + 4.0, 160.0, 14.0),
-        st,
-    );
+    let nw = draw::width_of(next, st).min(160.0);
+    let x = right.x + right.w + 10.0;
+    chip(x, nw);
+    draw::text(next, rect(x, right.y + 4.0, nw, 14.0), st);
 }
