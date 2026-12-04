@@ -1171,6 +1171,9 @@ impl Delegate {
     /// by name, and `MOTIF_SNAPSHOT=out.png` saves the window and quits.
     fn scripted_start(&self) {
         self.scripted_import();
+        // The guided mode first, so a view or selection asked for below is
+        // not reset when the mode changes.
+        self.scripted_guide();
         let ivars = self.ivars();
         if let Ok(name) = std::env::var("MOTIF_VIEW") {
             let index = {
@@ -1217,7 +1220,6 @@ impl Delegate {
         self.scripted_pictures();
         self.scripted_edit();
         self.scripted_lens();
-        self.scripted_guide();
         self.scripted_work();
         // MOTIF_SETTINGS=1 opens Settings; MOTIF_SETTINGS=<provider id>
         // opens it on that provider. A snapshot is then of that window.
