@@ -931,6 +931,7 @@ mod tests {
             concept: concept.cloned(),
             view_ref: None,
             style: BTreeMap::new(),
+            picture: None,
             texts: BTreeMap::new(),
             properties: vec![],
             features: vec![],

@@ -249,7 +249,7 @@ fn resized(r: &Rect, to: Point) -> Rect {
 }
 
 impl Delegate {
-    fn current_view(&self) -> Option<ObjectId> {
+    pub(super) fn current_view(&self) -> Option<ObjectId> {
         let ivars = self.ivars();
         ivars
             .current
@@ -712,11 +712,22 @@ impl Delegate {
             }
         };
         let mut types = vec![];
+        // In pictures, each type shows the picture it will be drawn with:
+        // picking one still creates an element of that type.
+        let pictures = self.view_shows_pictures();
         for g in groups {
             let sub = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(g.name));
             for ty in g.types {
                 let item =
                     self.menu_item(&theme::type_label(ty.local_name()), sel!(addElementType:));
+                if pictures {
+                    if let Some(img) = self
+                        .type_picture(&ty)
+                        .and_then(|h| super::pictures::menu_image(&h))
+                    {
+                        item.setImage(Some(&img));
+                    }
+                }
                 item.setTag(types.len() as isize);
                 sub.addItem(&item);
                 types.push(ty);
@@ -761,6 +772,52 @@ impl Delegate {
             }
             if concept.is_some() {
                 menu.addItem(&self.menu_item("Explore in Lens", sel!(lensSelected:)));
+            }
+            if concept.is_some() && shape {
+                // This shape only: ArchiMate or a picture, whatever the view.
+                let current = self
+                    .current_view()
+                    .and_then(|v| {
+                        let doc = ivars.doc.borrow();
+                        let view = doc.as_ref()?.model().view(&actor(), &v).ok()?.clone();
+                        Some(
+                            view.objects()
+                                .into_iter()
+                                .find(|o| o.id == *hit)?
+                                .picture
+                                .clone(),
+                        )
+                    })
+                    .flatten();
+                let sub = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Show As"));
+                for (tag, title, on) in [
+                    (0, "As the View Shows It", current.is_none()),
+                    (
+                        1,
+                        "ArchiMate",
+                        current == Some(motif_model::view::PictureChoice::Notation),
+                    ),
+                    (
+                        2,
+                        "Picture",
+                        matches!(
+                            current,
+                            Some(
+                                motif_model::view::PictureChoice::Picture
+                                    | motif_model::view::PictureChoice::PackImage { .. }
+                            )
+                        ),
+                    ),
+                ] {
+                    let item = self.menu_item(title, sel!(showShapeAs:));
+                    item.setTag(tag);
+                    item.setState(if on { 1 } else { 0 });
+                    sub.addItem(&item);
+                }
+                let holder = NSMenuItem::new(mtm);
+                holder.setTitle(ns_string!("Show This Shape As"));
+                holder.setSubmenu(Some(&sub));
+                menu.addItem(&holder);
             }
             menu.addItem(&NSMenuItem::separatorItem(mtm));
             menu.addItem(&self.menu_item("Remove from View", sel!(deleteFromView:)));

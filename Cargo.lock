@@ -761,6 +761,7 @@ dependencies = [
  "motif-ingest",
  "motif-meta",
  "motif-model",
+ "motif-pack",
  "motif-render",
  "objc2",
  "objc2-app-kit",
@@ -932,6 +933,7 @@ dependencies = [
  "motif-explore",
  "motif-meta",
  "motif-model",
+ "motif-pack",
  "quick-xml",
  "thiserror",
 ]

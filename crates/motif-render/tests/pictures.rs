@@ -1,0 +1,244 @@
+//! Views shown as pictures: the same typed shapes, drawn from image packs.
+
+use motif_model::security::Actor;
+use motif_model::view::{PictureChoice, Representation};
+use motif_model::{Command, Model, ObjectId};
+use motif_render::{Item, Look, PictureSource};
+use std::sync::Arc;
+
+fn archisurance() -> (Model, Actor) {
+    let bytes = std::fs::read(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../motif-archi/tests/data/Archisurance.archimate"),
+    )
+    .unwrap();
+    let actor = Actor::person("andy");
+    let model = motif_archi::import(&bytes, Arc::new(motif_archimate::registry()), &actor).unwrap();
+    (model, actor)
+}
+
+fn layered(m: &Model, a: &Actor) -> ObjectId {
+    m.visible_views(a)
+        .find(|v| v.name == "Layered View")
+        .unwrap()
+        .id
+        .clone()
+}
+
+fn edit_view(
+    m: &mut Model,
+    a: &Actor,
+    id: &ObjectId,
+    f: impl FnOnce(&mut motif_model::view::View),
+) {
+    let mut v = m.view(a, id).unwrap().clone();
+    f(&mut v);
+    m.apply(a, vec![Command::ReplaceView(Box::new(v))]).unwrap();
+}
+
+fn looks(scene: &motif_render::Scene) -> Vec<(&ObjectId, &Look)> {
+    scene
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Box { id, look, .. } => Some((id, look)),
+            _ => None,
+        })
+        .collect()
+}
+
+fn look_of<'s>(scene: &'s motif_render::Scene, shape: &str) -> &'s Look {
+    looks(scene)
+        .into_iter()
+        .find(|(id, _)| id.0 == shape)
+        .unwrap()
+        .1
+}
+
+#[test]
+fn flipping_a_view_changes_only_how_it_is_drawn() {
+    let (mut m, a) = archisurance();
+    let images = images(&m);
+    let id = layered(&m, &a);
+    let before = motif_render::scene_with(&m, &a, &id, &images).unwrap();
+    assert!(looks(&before).iter().all(|(_, l)| **l == Look::Figure));
+
+    let concepts_before: Vec<_> = m.visible(&a).cloned().collect();
+    edit_view(&mut m, &a, &id, |v| {
+        v.representation = Representation::Pictures
+    });
+    // The model's concepts are untouched.
+    assert_eq!(concepts_before, m.visible(&a).cloned().collect::<Vec<_>>());
+
+    let after = motif_render::scene_with(&m, &a, &id, &images).unwrap();
+    assert_eq!(before.items.len(), after.items.len());
+    // Every element is a picture from Everyday (or a region if it holds
+    // shapes); the groups are regions; each box still shows its type.
+    for (item_b, item_a) in before.items.iter().zip(&after.items) {
+        if let (
+            Item::Box { shows: s1, .. },
+            Item::Box {
+                shows: s2, look, ..
+            },
+        ) = (item_b, item_a)
+        {
+            assert_eq!(s1, s2);
+            match look {
+                Look::Picture(p) | Look::Region(Some(p)) => assert!(matches!(
+                    &p.source,
+                    Some(PictureSource::Pack { pack, .. }) if pack == "everyday"
+                )),
+                Look::Region(None) => assert_eq!(s2.local_name(), "Group"),
+                other => panic!("{s2}: {other:?}"),
+            }
+        }
+    }
+    // The Mainframe holds its system software: a region with a badge.
+    assert!(matches!(look_of(&after, "4131"), Look::Region(Some(_))));
+    // CICS, DBMS and Message Queuing are stacked tightly: names beside.
+    match look_of(&after, "4133") {
+        Look::Picture(p) => assert!(p.name_beside),
+        other => panic!("{other:?}"),
+    }
+    // Client has room: name underneath.
+    match look_of(&after, "4071") {
+        Look::Picture(p) => {
+            assert!(!p.name_beside);
+            assert_eq!(p.caption.as_deref(), Some("Person"));
+        }
+        other => panic!("{other:?}"),
+    }
+    // Lines between pictures are soft, and keep their direction.
+    let soft = after
+        .items
+        .iter()
+        .filter(|i| matches!(i, Item::Line { width, .. } if *width == 1.6))
+        .count();
+    assert!(soft > 20, "{soft}");
+
+    // Each picture is embedded once in the SVG and used where it appears.
+    let svg = motif_render::svg(&after);
+    let defs = svg.matches("<image id=\"pic").count();
+    let uses = svg.matches("<use href=\"#pic").count();
+    assert!(defs >= 8 && uses > defs, "{defs} {uses}");
+    let mut r = quick_xml::Reader::from_str(&svg);
+    loop {
+        match r.read_event() {
+            Ok(quick_xml::events::Event::Eof) => break,
+            Ok(_) => {}
+            Err(e) => panic!("bad SVG: {e}"),
+        }
+    }
+}
+
+/// The built-in packs, then a few of ArchiSense's APP-6 symbols.
+fn images(m: &Model) -> motif_pack::Images {
+    let mut packs = motif_pack::builtin(m.registry());
+    let app6 =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../motif-pack/tests/data/app6");
+    packs.push(motif_pack::Pack::load(&app6, m.registry()).unwrap());
+    motif_pack::Images::new(packs)
+}
+
+#[test]
+fn shapes_can_override_their_view() {
+    let (mut m, a) = archisurance();
+    let images = images(&m);
+    let id = layered(&m, &a);
+    edit_view(&mut m, &a, &id, |v| {
+        v.object_mut(&ObjectId("4071".into())).unwrap().picture = Some(PictureChoice::Picture);
+        v.object_mut(&ObjectId("4072".into())).unwrap().picture = Some(PictureChoice::PackImage {
+            pack: "app6".into(),
+            file: "assets/forward-base-friend.svg".into(),
+        });
+    });
+    let s = motif_render::scene_with(&m, &a, &id, &images).unwrap();
+    assert!(matches!(look_of(&s, "4071"), Look::Picture(_)));
+    match look_of(&s, "4072") {
+        Look::Picture(p) => assert_eq!(
+            p.source,
+            Some(PictureSource::Pack {
+                pack: "app6".into(),
+                file: "assets/forward-base-friend.svg".into()
+            })
+        ),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(*look_of(&s, "4094"), Look::Figure);
+
+    // In a pictures view, one shape can stay in notation.
+    edit_view(&mut m, &a, &id, |v| {
+        v.representation = Representation::Pictures;
+        v.object_mut(&ObjectId("4094".into())).unwrap().picture = Some(PictureChoice::Notation);
+    });
+    let s = motif_render::scene_with(&m, &a, &id, &images).unwrap();
+    assert_eq!(*look_of(&s, "4094"), Look::Figure);
+    assert!(matches!(look_of(&s, "4095"), Look::Picture(_)));
+}
+
+#[test]
+fn views_choose_their_packs_and_missing_pictures_are_tokens() {
+    let (mut m, a) = archisurance();
+    let images = images(&m);
+    let id = layered(&m, &a);
+    // The APP-6 pack has no picture for a plain Business Actor.
+    edit_view(&mut m, &a, &id, |v| {
+        v.representation = Representation::Pictures;
+        v.packs = vec!["app6".into()];
+    });
+    let s = motif_render::scene_with(&m, &a, &id, &images).unwrap();
+    match look_of(&s, "4071") {
+        Look::Picture(p) => {
+            assert_eq!(p.source, None);
+            assert_eq!(p.href, None);
+        }
+        other => panic!("{other:?}"),
+    }
+    // The token names the type, so nothing looks untyped.
+    let svg = motif_render::svg(&s);
+    let client = &svg[svg.find(r#"<g id="4071""#).unwrap()..];
+    let client = &client[..client.find("</g>").unwrap()];
+    assert!(client.contains(">Business</tspan>") && client.contains(">Actor</tspan>"));
+}
+
+#[test]
+fn archi_fill_images_are_kept() {
+    let (mut m, a) = archisurance();
+    let id = layered(&m, &a);
+    m.apply(
+        &a,
+        vec![Command::SetImage {
+            path: "images/client.png".into(),
+            bytes: Some(Arc::from(&[1u8, 2, 3][..])),
+        }],
+    )
+    .unwrap();
+    edit_view(&mut m, &a, &id, |v| {
+        let o = v.object_mut(&ObjectId("4071".into())).unwrap();
+        o.style.insert("imagePosition".into(), "9".into());
+        o.style.insert("imageSource".into(), "1".into());
+        o.style
+            .insert("imagePath".into(), "images/client.png".into());
+    });
+    let images = images(&m);
+    // In notation, as Archi draws it: the image fills the figure.
+    let s = motif_render::scene_with(&m, &a, &id, &images).unwrap();
+    match look_of(&s, "4071") {
+        Look::Filled(p) => assert_eq!(
+            p.source,
+            Some(PictureSource::Model {
+                path: "images/client.png".into()
+            })
+        ),
+        other => panic!("{other:?}"),
+    }
+    // In pictures, it is the picture, ahead of any pack.
+    edit_view(&mut m, &a, &id, |v| {
+        v.representation = Representation::Pictures
+    });
+    let s = motif_render::scene_with(&m, &a, &id, &images).unwrap();
+    match look_of(&s, "4071") {
+        Look::Picture(p) => assert!(matches!(p.source, Some(PictureSource::Model { .. }))),
+        other => panic!("{other:?}"),
+    }
+}

@@ -2,9 +2,10 @@
 //! grid, and finds what was clicked.
 
 use super::draw::{self, fill_rect, fill_with_shadow, p, rect, rounded, Style, Weight};
+use super::pictures;
 use super::theme::{self, ns, nsa, Swatch};
 use motif_model::ObjectId;
-use motif_render::{Colour, Dash, Figure, HeadShape, Item, Point, Rect, Scene};
+use motif_render::{Colour, Dash, Figure, HeadShape, Item, Look, Point, Rect, Scene};
 use objc2_app_kit::{
     NSAffineTransformNSAppKitAdditions, NSBezierPath, NSGraphicsContext, NSLineCapStyle,
     NSLineJoinStyle, NSTextAlignment,
@@ -271,10 +272,52 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
                 figure,
                 fill,
                 label,
+                look,
                 ..
             } => {
                 let decor = state.decor.get(id);
                 let name = label.as_ref().map(|l| l.text.as_str()).unwrap_or("");
+                let plain;
+                let d = match decor {
+                    Some(d) => d,
+                    None => {
+                        plain = Decor {
+                            kind: Kind::Other,
+                            icon: String::new(),
+                            type_label: String::new(),
+                            swatch: Swatch::around(fill.unwrap_or(theme::WHITE)),
+                            concept: None,
+                            view_ref: None,
+                            has_children: false,
+                        };
+                        &plain
+                    }
+                };
+                match look {
+                    Look::Figure => {}
+                    Look::Picture(pic) => pictures::shape(r, pic, d, label.as_ref()),
+                    Look::Region(pic) => {
+                        // The layer's colour the scene chose, not the figure's own fill.
+                        let swatch = match (pic, fill) {
+                            (Some(_), Some(f)) => Swatch::around(*f),
+                            _ => Swatch::around(Colour(0xE4, 0xE6, 0xEB)),
+                        };
+                        pictures::region(r, pic.as_ref(), swatch, name);
+                    }
+                    Look::Filled(_) => {}
+                }
+                if !matches!(look, Look::Figure | Look::Filled(_)) {
+                    if state.ghost.contains(id) {
+                        proposed(r);
+                    }
+                    if state.selected.as_ref() == Some(id) {
+                        selection = Some(match look {
+                            Look::Picture(pic) => pic.at,
+                            _ => *r,
+                        });
+                    }
+                    continue;
+                }
                 match (figure, decor.map(|d| d.kind)) {
                     (Figure::Junction { or }, _) => junction(r, *or),
                     (Figure::Group, _) | (_, Some(Kind::Group)) => {
@@ -285,26 +328,19 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
                     }
                     (Figure::Note, _) | (_, Some(Kind::Note)) => note(r, *fill, label.as_ref()),
                     _ => {
-                        let fallback;
-                        let d = match decor {
-                            Some(d) => d,
-                            None => {
-                                fallback = Decor {
-                                    kind: Kind::Other,
-                                    icon: String::new(),
-                                    type_label: String::new(),
-                                    swatch: Swatch::around(fill.unwrap_or(theme::WHITE)),
-                                    concept: None,
-                                    view_ref: None,
-                                    has_children: false,
-                                };
-                                &fallback
-                            }
-                        };
                         if d.icon == "Grouping" {
                             grouping(r, d.swatch);
                             if !name.is_empty() {
                                 titles.push((*r, name.to_string(), d.swatch));
+                            }
+                        } else if let Look::Filled(pic) = look {
+                            // As Archi draws it: the model's image fills the shape.
+                            element(r, d, None);
+                            pictures::picture(pic, d);
+                            if !name.is_empty() {
+                                let st = Style::new(11.5, Weight::Medium, theme::INK)
+                                    .aligned(NSTextAlignment::Center);
+                                draw::text(name, rect(r.x, r.y + r.h + 2.0, r.w, 16.0), st);
                             }
                         } else {
                             element(r, d, label.as_ref());

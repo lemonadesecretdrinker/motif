@@ -1,0 +1,100 @@
+{
+ "id": "app6",
+ "title": "APP-6 military symbols",
+ "version": "1.0",
+ "description": "A few symbols from ArchiSense's app6 pack, for tests. Symbols ported from milsymbol (c) 2017 Måns Beckman, www.spatialillusions.com, MIT licence. APP-6 / MIL-STD-2525 symbology.",
+ "requires": [
+  "core"
+ ],
+ "kits": [],
+ "licence": "Symbols ported from milsymbol (c) 2017 Måns Beckman, www.spatialillusions.com, MIT licence. APP-6 / MIL-STD-2525 symbology.",
+ "assets": {
+  "app6_tank_friend": {
+   "file": "assets/tank-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Tank (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500001202000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Tank"
+    }
+   ]
+  },
+  "app6_tank_hostile": {
+   "file": "assets/tank-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Tank (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500001202000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Tank"
+    }
+   ]
+  },
+  "app6_forward_base_friend": {
+   "file": "assets/forward-base-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Forward base (friendly)",
+   "group": "Installations",
+   "sidc": "10032000001119000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Forward base"
+    },
+    {
+     "type": "Location",
+     "specialisation": "Forward base"
+    }
+   ]
+  },
+  "app6_communications_satellite_friend": {
+   "file": "assets/communications-satellite-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Communications satellite (friendly)",
+   "group": "Space",
+   "sidc": "10030500001111000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Communications satellite"
+    },
+    {
+     "type": "CommunicationNetwork",
+     "specialisation": "Satellite link"
+    }
+   ]
+  },
+  "app6_vehicle_friend": {
+   "file": "assets/vehicle-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Vehicle (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500001401000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Vehicle"
+    }
+   ]
+  },
+  "picture_only": {
+   "file": "assets/radar-friend.svg",
+   "description": "A picture no rule names"
+  }
+ }
+}

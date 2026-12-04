@@ -1,0 +1,363 @@
+{
+  "format": 1,
+  "id": "everyday",
+  "name": "Motif Everyday",
+  "version": "1.0.0",
+  "description": "A picture for every ArchiMate element type, so any view can be shown as pictures.",
+  "provides": [
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "file": "images/business-actor.svg",
+      "caption": "Person"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "file": "images/business-role.svg",
+      "caption": "Person with badge"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "file": "images/business-collaboration.svg",
+      "caption": "People together"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessInterface",
+      "file": "images/business-interface.svg",
+      "caption": "Service counter"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessProcess",
+      "file": "images/business-process.svg",
+      "caption": "Numbered steps"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessFunction",
+      "file": "images/business-function.svg",
+      "caption": "Function tab"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessInteraction",
+      "file": "images/business-interaction.svg",
+      "caption": "Exchange"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessEvent",
+      "file": "images/business-event.svg",
+      "caption": "Calendar event"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessService",
+      "file": "images/business-service.svg",
+      "caption": "Service bell"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessObject",
+      "file": "images/business-object.svg",
+      "caption": "Folder"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Contract",
+      "file": "images/contract.svg",
+      "caption": "Signed contract"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Representation",
+      "file": "images/representation.svg",
+      "caption": "Printed sheet"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Product",
+      "file": "images/product.svg",
+      "caption": "Gift box"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "file": "images/application-component.svg",
+      "caption": "App window"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationCollaboration",
+      "file": "images/application-collaboration.svg",
+      "caption": "Apps together"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "file": "images/application-interface.svg",
+      "caption": "Screen"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationProcess",
+      "file": "images/application-process.svg",
+      "caption": "Numbered steps"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationFunction",
+      "file": "images/application-function.svg",
+      "caption": "Function tab"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInteraction",
+      "file": "images/application-interaction.svg",
+      "caption": "Exchange"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationEvent",
+      "file": "images/application-event.svg",
+      "caption": "Calendar event"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationService",
+      "file": "images/application-service.svg",
+      "caption": "App service"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "file": "images/data-object.svg",
+      "caption": "Database"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "file": "images/node.svg",
+      "caption": "Server rack"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "file": "images/device.svg",
+      "caption": "Server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "file": "images/system-software.svg",
+      "caption": "Software package"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyCollaboration",
+      "file": "images/technology-collaboration.svg",
+      "caption": "Servers together"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "file": "images/technology-interface.svg",
+      "caption": "Ports"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Path",
+      "file": "images/path.svg",
+      "caption": "Route"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "file": "images/communication-network.svg",
+      "caption": "Router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyProcess",
+      "file": "images/technology-process.svg",
+      "caption": "Numbered steps"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "file": "images/technology-function.svg",
+      "caption": "Function tab"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInteraction",
+      "file": "images/technology-interaction.svg",
+      "caption": "Exchange"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyEvent",
+      "file": "images/technology-event.svg",
+      "caption": "Calendar event"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "file": "images/technology-service.svg",
+      "caption": "Socket"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "file": "images/artifact.svg",
+      "caption": "Code file"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "file": "images/equipment.svg",
+      "caption": "Machinery"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "file": "images/facility.svg",
+      "caption": "Factory"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DistributionNetwork",
+      "file": "images/distribution-network.svg",
+      "caption": "Pipeline"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Material",
+      "file": "images/material.svg",
+      "caption": "Barrel"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Stakeholder",
+      "file": "images/stakeholder.svg",
+      "caption": "People with a say"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Driver",
+      "file": "images/driver.svg",
+      "caption": "Steering wheel"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Assessment",
+      "file": "images/assessment.svg",
+      "caption": "Magnifier on a chart"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Goal",
+      "file": "images/goal.svg",
+      "caption": "Target"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Outcome",
+      "file": "images/outcome.svg",
+      "caption": "Trophy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Principle",
+      "file": "images/principle.svg",
+      "caption": "Rule book"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Requirement",
+      "file": "images/requirement.svg",
+      "caption": "Checklist"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Constraint",
+      "file": "images/constraint.svg",
+      "caption": "Barrier"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Meaning",
+      "file": "images/meaning.svg",
+      "caption": "Speech bubble"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Value",
+      "file": "images/value.svg",
+      "caption": "Gem"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Resource",
+      "file": "images/resource.svg",
+      "caption": "Coins"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "file": "images/capability.svg",
+      "caption": "Toolbox"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ValueStream",
+      "file": "images/value-stream.svg",
+      "caption": "Value chevrons"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CourseOfAction",
+      "file": "images/course-of-action.svg",
+      "caption": "Signpost"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:WorkPackage",
+      "file": "images/work-package.svg",
+      "caption": "Hard hat"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Deliverable",
+      "file": "images/deliverable.svg",
+      "caption": "Parcel"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ImplementationEvent",
+      "file": "images/implementation-event.svg",
+      "caption": "Milestone"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Plateau",
+      "file": "images/plateau.svg",
+      "caption": "Platforms"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Gap",
+      "file": "images/gap.svg",
+      "caption": "Broken bridge"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Location",
+      "file": "images/location.svg",
+      "caption": "Map"
+    }
+  ]
+}

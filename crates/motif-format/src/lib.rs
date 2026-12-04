@@ -423,7 +423,7 @@ mod tests {
     use super::*;
     use motif_archimate::t;
     use motif_meta::{Registry, Value};
-    use motif_model::view::{Folder, ViewObject};
+    use motif_model::view::{Folder, PictureChoice, Representation, ViewObject};
     use motif_model::Property;
     use std::collections::BTreeMap;
 
@@ -455,6 +455,8 @@ mod tests {
         )
         .with_id("rel-2");
         let mut view = View::new("view-1", t("ArchimateDiagramModel"), "Applications");
+        view.representation = Representation::Pictures;
+        view.packs = vec!["everyday".into()];
         view.children.push(ViewObject {
             id: "shape-1".into(),
             ty: t("DiagramObject"),
@@ -463,6 +465,10 @@ mod tests {
             concept: Some(data.id.clone()),
             view_ref: None,
             style: BTreeMap::from([("fillColor".into(), "#ffffb5".into())]),
+            picture: Some(PictureChoice::PackImage {
+                pack: "app6".into(),
+                file: "assets/forward-base-friend.svg".into(),
+            }),
             texts: BTreeMap::new(),
             properties: vec![],
             features: vec![],

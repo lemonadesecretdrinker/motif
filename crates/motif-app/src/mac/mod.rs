@@ -9,13 +9,14 @@ mod import;
 mod lens;
 mod painted;
 mod panels;
+mod pictures;
 mod theme;
 
 use canvas::{CanvasState, Decor, Kind};
 use lens::LensUi;
 use motif_edit::Document;
 use motif_model::security::Actor;
-use motif_model::view::{View, ViewConnection, ViewObject};
+use motif_model::view::{PictureChoice, Representation, View, ViewConnection, ViewObject};
 use motif_model::{Concept, Model, ObjectId};
 use motif_render::{Colour, Item};
 use objc2::rc::{Retained, Weak};
@@ -86,6 +87,10 @@ pub struct DelegateIvars {
     ui: RefCell<Option<Ui>>,
     valid: RefCell<Option<Retained<NSButton>>>,
     mode: RefCell<Option<Retained<NSSegmentedControl>>>,
+    /// The ArchiMate / Pictures switch for the view on the canvas.
+    pictures: RefCell<Option<Retained<NSSegmentedControl>>>,
+    /// The image packs this document can draw with.
+    images: RefCell<motif_pack::Images>,
     /// A Lens animation frame is queued.
     ticking: Cell<bool>,
     /// Where the inspector's buttons are.
@@ -184,6 +189,26 @@ define_class!(
         #[unsafe(method(zoomFit:))]
         fn zoom_fit(&self, _sender: Option<&AnyObject>) {
             self.zoom(ZoomAction::Fit);
+        }
+
+        #[unsafe(method(picturesChanged:))]
+        fn pictures_changed(&self, sender: &NSSegmentedControl) {
+            self.set_view_pictures(Some(sender.selectedSegment() == 1));
+        }
+
+        #[unsafe(method(togglePictures:))]
+        fn toggle_pictures(&self, _sender: Option<&AnyObject>) {
+            self.set_view_pictures(None);
+        }
+
+        #[unsafe(method(showShapeAs:))]
+        fn show_shape_as(&self, sender: &NSMenuItem) {
+            let choice = match sender.tag() {
+                1 => Some(PictureChoice::Notation),
+                2 => Some(PictureChoice::Picture),
+                _ => None,
+            };
+            self.set_shape_picture(choice);
         }
 
         #[unsafe(method(modeChanged:))]
@@ -311,14 +336,16 @@ const MODE_ID: &str = "motif.mode";
 const VALID_ID: &str = "motif.valid";
 const ADD_ID: &str = "motif.add";
 const DRAFT_ID: &str = "motif.draft";
+const PICTURES_ID: &str = "motif.pictures";
 
 fn toolbar_items() -> Retained<NSArray<NSString>> {
     let flex = unsafe { NSToolbarFlexibleSpaceItemIdentifier };
     let add = NSString::from_str(ADD_ID);
     let draft = NSString::from_str(DRAFT_ID);
     let mode = NSString::from_str(MODE_ID);
+    let pictures = NSString::from_str(PICTURES_ID);
     let valid = NSString::from_str(VALID_ID);
-    NSArray::from_slice(&[&*add, &*draft, flex, &*mode, flex, &*valid])
+    NSArray::from_slice(&[&*add, &*draft, flex, &*mode, flex, &*pictures, &*valid])
 }
 
 impl Delegate {
@@ -336,6 +363,8 @@ impl Delegate {
             ui: RefCell::new(None),
             valid: RefCell::new(None),
             mode: RefCell::new(None),
+            pictures: RefCell::new(None),
+            images: RefCell::default(),
             ticking: Cell::new(false),
             hits: Rc::default(),
             lens: Rc::default(),
@@ -351,8 +380,8 @@ impl Delegate {
         let id = id.to_string();
         if id == MODE_ID {
             let seg = NSSegmentedControl::new(mtm);
-            seg.setSegmentCount(4);
-            for (i, label) in ["Model", "Lens", "Images", "Present"].iter().enumerate() {
+            seg.setSegmentCount(3);
+            for (i, label) in ["Model", "Lens", "Present"].iter().enumerate() {
                 let i = i as isize;
                 seg.setLabel_forSegment(&NSString::from_str(label), i);
                 seg.setWidth_forSegment(74.0, i);
@@ -374,6 +403,30 @@ impl Delegate {
             }
             item.setView(Some(&seg));
             *self.ivars().mode.borrow_mut() = Some(seg);
+        } else if id == PICTURES_ID {
+            // How the view on the canvas is drawn. Pictures change the
+            // drawing only; every shape keeps its type.
+            let seg = NSSegmentedControl::new(mtm);
+            seg.setSegmentCount(2);
+            for (i, label) in ["ArchiMate", "Pictures"].iter().enumerate() {
+                seg.setLabel_forSegment(&NSString::from_str(label), i as isize);
+            }
+            seg.setToolTip_forSegment(Some(ns_string!("Draw this view in ArchiMate notation")), 0);
+            seg.setToolTip_forSegment(
+                Some(ns_string!(
+                    "Draw this view as pictures from image packs (⇧⌘P). Elements keep their types."
+                )),
+                1,
+            );
+            seg.setSelectedSegment(0);
+            seg.sizeToFit();
+            unsafe {
+                seg.setTarget(Some(self));
+                seg.setAction(Some(sel!(picturesChanged:)));
+            }
+            item.setView(Some(&seg));
+            item.setLabel(ns_string!("Show As"));
+            *self.ivars().pictures.borrow_mut() = Some(seg);
         } else if id == ADD_ID || id == DRAFT_ID {
             let add = id == ADD_ID;
             let (symbol, label, tip, action) = if add {
@@ -789,6 +842,7 @@ impl Delegate {
                 eprintln!("Motif: MOTIF_SELECT: no element in this view named like {name:?}");
             }
         }
+        self.scripted_pictures();
         self.scripted_edit();
         self.scripted_lens();
         if let Ok(out) = std::env::var("MOTIF_SNAPSHOT") {
@@ -856,6 +910,7 @@ impl Delegate {
     /// Show a document: its views, where it lives, and its first view.
     fn install(&self, doc: Document) {
         let ivars = self.ivars();
+        *ivars.images.borrow_mut() = pictures::images_for(&doc);
         *ivars.doc.borrow_mut() = Some(doc);
         ivars.edit.borrow_mut().reset();
         ivars.canvas.borrow_mut().ghost.clear();
@@ -1000,7 +1055,10 @@ impl Delegate {
         let Ok(view) = model.view(&a, &id) else {
             return false;
         };
-        let scene = motif_render::scene(model, &a, &id).ok();
+        let scene = motif_render::scene_with(model, &a, &id, &ivars.images.borrow()).ok();
+        if let Some(seg) = ivars.pictures.borrow().as_ref() {
+            seg.setSelectedSegment((view.representation == Representation::Pictures) as isize);
+        }
         let (decor, lines) = decorate(model, &a, view);
         let elements = decor.values().filter(|d| d.kind == Kind::Element).count();
         let relationships = scene
@@ -1022,7 +1080,8 @@ impl Delegate {
             "{}   ·   {viewpoint}   ·   {elements} elements   ·   {relationships} relationships",
             display_name(&view.name)
         );
-        *ivars.inspector.borrow_mut() = view_blocks(model, view, elements, relationships);
+        *ivars.inspector.borrow_mut() =
+            view_blocks(model, view, elements, relationships, &ivars.images.borrow());
         let mut c = ivars.canvas.borrow_mut();
         c.scene = scene;
         c.decor = decor;
@@ -1079,7 +1138,18 @@ impl Delegate {
                 }
             });
             match selected {
-                Some(c) => concept_blocks(model, &a, c, self.proposed(&c.id).is_some()),
+                Some(c) => {
+                    let mut b = concept_blocks(model, &a, c, self.proposed(&c.id).is_some());
+                    if let Some(shape) = hit.as_ref() {
+                        pictures::shape_section(
+                            &mut b,
+                            &ivars.canvas.borrow(),
+                            shape,
+                            &ivars.images.borrow(),
+                        );
+                    }
+                    b
+                }
                 None => {
                     let current = ivars.current.get();
                     let view = current
@@ -1091,7 +1161,7 @@ impl Delegate {
                             let elements =
                                 c.decor.values().filter(|d| d.kind == Kind::Element).count();
                             let relationships = ivars.lines.borrow().len();
-                            view_blocks(model, &v, elements, relationships)
+                            view_blocks(model, &v, elements, relationships, &ivars.images.borrow())
                         }
                         None => vec![],
                     }
@@ -1436,6 +1506,14 @@ impl Delegate {
 
     /// A button in the inspector.
     fn inspector_key(&self, key: &str) {
+        if key == "pictures" {
+            self.set_view_pictures(None);
+            return;
+        }
+        if let Some(id) = key.strip_prefix("pack:") {
+            self.toggle_pack(id);
+            return;
+        }
         if let Some(id) = key.strip_prefix("import-out:") {
             self.leave_out(&ObjectId(id.to_string()));
             return;
@@ -1826,7 +1904,13 @@ fn properties(blocks: &mut Vec<Block>, props: &[motif_model::Property]) {
     }
 }
 
-fn view_blocks(model: &Model, view: &View, elements: usize, relationships: usize) -> Vec<Block> {
+fn view_blocks(
+    model: &Model,
+    view: &View,
+    elements: usize,
+    relationships: usize,
+    images: &motif_pack::Images,
+) -> Vec<Block> {
     let viewpoint = view
         .viewpoint
         .as_ref()
@@ -1853,6 +1937,7 @@ fn view_blocks(model: &Model, view: &View, elements: usize, relationships: usize
         relationships.to_string(),
     ));
     properties(&mut b, &view.properties);
+    pictures::view_section(&mut b, view, images);
     b.push(Block::Section("Tip".into()));
     b.push(Block::Muted(
         "Click an element or relationship to inspect it. Pinch or use ⌘+ and ⌘− to zoom.".into(),
@@ -2169,6 +2254,12 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         ns_string!("Zoom to Fit"),
         Some(sel!(zoomFit:)),
         ns_string!("9"),
+    ));
+    view_menu.addItem(&NSMenuItem::separatorItem(mtm));
+    view_menu.addItem(&mine(
+        ns_string!("Switch Between ArchiMate and Pictures"),
+        Some(sel!(togglePictures:)),
+        ns_string!("P"),
     ));
     view_item.setSubmenu(Some(&view_menu));
     bar.addItem(&view_item);

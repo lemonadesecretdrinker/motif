@@ -7,14 +7,16 @@
 //! and in an export.
 //!
 //! Every box carries the type it shows, which is where image packs plug in:
-//! a pack can swap the figure for a type without touching the model.
+//! a view shown as pictures (or a shape that asks for one) draws a pack
+//! picture in place of the figure, without touching the model. See [`Look`].
 
 pub mod lens;
 
 use motif_meta::{Registry, TypeRef};
 use motif_model::security::Actor;
-use motif_model::view::{View, ViewConnection, ViewObject};
+use motif_model::view::{PictureChoice, View, ViewConnection, ViewObject};
 use motif_model::{Concept, Model, ModelError, ObjectId};
+use motif_pack::Images;
 use std::collections::HashMap;
 use std::fmt::Write;
 
@@ -33,6 +35,10 @@ pub struct Rect {
 }
 
 impl Rect {
+    pub fn overlaps(&self, o: &Rect) -> bool {
+        self.x < o.x + o.w && o.x < self.x + self.w && self.y < o.y + o.h && o.y < self.y + self.h
+    }
+
     pub fn centre(&self) -> Point {
         Point {
             x: self.x + self.w / 2.0,
@@ -149,8 +155,8 @@ pub enum Item {
         stroke: Colour,
         /// The concept or notation type shown, for image packs.
         shows: TypeRef,
-        /// A picture from an image pack, drawn instead of the figure.
-        image: Option<String>,
+        /// The figure, or a picture in its place.
+        look: Look,
         label: Option<Label>,
     },
     Line {
@@ -163,6 +169,63 @@ pub enum Item {
         target_head: Head,
         label: Option<Label>,
     },
+}
+
+/// How a box is drawn. Whatever the look, the box shows the same typed
+/// concept: pictures change appearance, never meaning.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Look {
+    /// The notation figure.
+    Figure,
+    /// A picture in place of the figure, with the name underneath.
+    Picture(Picture),
+    /// A shape holding other shapes, in pictures: a soft region, with its
+    /// picture as a badge at the top-left corner and its name beside it.
+    /// Groups and other notation shapes have no picture.
+    Region(Option<Picture>),
+    /// Archi's fill image: a picture from the model filling the figure,
+    /// with the label where the figure would put it.
+    Filled(Picture),
+}
+
+impl Look {
+    pub fn picture(&self) -> Option<&Picture> {
+        match self {
+            Look::Picture(p) | Look::Filled(p) | Look::Region(Some(p)) => Some(p),
+            _ => None,
+        }
+    }
+
+    /// Whether the box is drawn the pictures way (a picture or a region).
+    pub fn is_pictorial(&self) -> bool {
+        matches!(self, Look::Picture(_) | Look::Region(_))
+    }
+}
+
+/// A picture placed on a scene.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Picture {
+    /// Where it is drawn.
+    pub at: Rect,
+    /// Where it comes from. `None` when no pack has a picture for the
+    /// concept: a token naming the type is drawn instead, so nothing ever
+    /// looks untyped.
+    pub source: Option<PictureSource>,
+    /// The image as a `data:` URI, when there is one.
+    pub href: Option<String>,
+    /// What the picture shows ("Tent"), for legends and tooltips.
+    pub caption: Option<String>,
+    /// The name goes beside the picture rather than under it, where the
+    /// shapes around leave no room underneath.
+    pub name_beside: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PictureSource {
+    /// A file from an image pack.
+    Pack { pack: String, file: String },
+    /// An image stored in the model, as Archi stores them.
+    Model { path: String },
 }
 
 /// A view laid out for drawing, in painter's order.
@@ -184,34 +247,37 @@ const DEFAULT_W: f64 = 120.0;
 const DEFAULT_H: f64 = 55.0;
 const MARGIN: f64 = 10.0;
 
-/// Finds a picture for a concept type and specialisation name: the seam
-/// image packs plug into. Returns an href, such as a `data:` URI.
-pub type ImageSource<'a> = &'a dyn Fn(&TypeRef, Option<&str>) -> Option<String>;
-
-/// Lay out one view. Shapes showing something the actor may not read are
+/// Lay out one view with no image packs: shapes the view shows as pictures
+/// get type tokens. Shapes showing something the actor may not read are
 /// drawn as plain boxes with no label.
 pub fn scene(model: &Model, actor: &Actor, view: &ObjectId) -> Result<Scene, RenderError> {
-    scene_with(model, actor, view, &|_, _| None)
+    scene_with(model, actor, view, &Images::default())
 }
 
-/// Lay out one view, drawing pictures from image packs where they apply.
+/// Lay out one view, drawing pictures from these image packs wherever the
+/// view, or a shape's own choice, asks for pictures.
 pub fn scene_with(
     model: &Model,
     actor: &Actor,
     view: &ObjectId,
-    images: ImageSource,
+    images: &Images,
 ) -> Result<Scene, RenderError> {
     let v = model.view(actor, view)?;
     let mut b = Builder {
         images,
+        view: v,
+        verbs: v.connections().len() <= VERB_LINES,
         model,
         actor,
         registry: model.registry(),
         rects: HashMap::new(),
+        pictorial: HashMap::new(),
         items: vec![],
     };
+    let origin = Point { x: 0.0, y: 0.0 };
+    let top = level_rects(&v.children, origin);
     for o in &v.children {
-        b.shape(o, Point { x: 0.0, y: 0.0 });
+        b.shape(o, origin, &top);
     }
     // Lines after shapes, so they draw on top. Lines ending on lines need
     // those lines placed first, so place them in rounds.
@@ -256,7 +322,7 @@ pub(crate) fn extent(items: &[Item]) -> Rect {
     };
     for i in items {
         match i {
-            Item::Box { rect, .. } => {
+            Item::Box { rect, look, .. } => {
                 add(Point {
                     x: rect.x,
                     y: rect.y,
@@ -265,6 +331,21 @@ pub(crate) fn extent(items: &[Item]) -> Rect {
                     x: rect.x + rect.w,
                     y: rect.y + rect.h,
                 });
+                if let Some(p) = look.picture() {
+                    // Badges sit above regions; names sit under pictures.
+                    let under = match look {
+                        Look::Picture(p) if !p.name_beside => 44.0,
+                        _ => 0.0,
+                    };
+                    add(Point {
+                        x: p.at.x,
+                        y: p.at.y,
+                    });
+                    add(Point {
+                        x: p.at.x + p.at.w,
+                        y: p.at.y + p.at.h + under,
+                    });
+                }
             }
             Item::Line { points, .. } => points.iter().copied().for_each(&mut add),
         }
@@ -285,12 +366,21 @@ pub(crate) fn extent(items: &[Item]) -> Rect {
     }
 }
 
+/// Views with at most this many lines label them with plain verbs when
+/// shown as pictures; busier views would drown in words.
+const VERB_LINES: usize = 12;
+
 struct Builder<'m> {
-    images: ImageSource<'m>,
+    images: &'m Images,
+    view: &'m View,
+    verbs: bool,
     model: &'m Model,
     actor: &'m Actor,
     registry: &'m Registry,
+    /// Where lines end at each shape: its box, or its picture.
     rects: HashMap<ObjectId, Rect>,
+    /// Shapes drawn the pictures way, whose lines are drawn softly.
+    pictorial: HashMap<ObjectId, bool>,
     items: Vec<Item>,
 }
 
@@ -300,7 +390,9 @@ impl Builder<'_> {
             .and_then(|id| self.model.get(self.actor, id).ok())
     }
 
-    fn shape(&mut self, o: &ViewObject, origin: Point) {
+    /// Place a shape. `level` holds the boxes of the shapes beside it, so a
+    /// picture can keep clear of them.
+    fn shape(&mut self, o: &ViewObject, origin: Point, level: &[(ObjectId, Rect)]) {
         let b = o.bounds.clone().unwrap_or_default();
         let dim = |v: Option<i32>, d: f64| match v {
             Some(v) if v > 0 => v as f64,
@@ -399,18 +491,34 @@ impl Builder<'_> {
                 .unwrap_or(Colour::BLACK),
             size: font_size(o.style.get("font")),
         });
-        let image = concept.as_ref().and_then(|c| {
-            // Specialisations are stored by id; packs name them.
-            let spec = c.specialisation.as_ref().and_then(|id| {
-                self.model
-                    .meta()
-                    .specialisations
-                    .iter()
-                    .find(|s| &s.id == id)
-                    .map(|s| s.name.as_str())
-            });
-            (self.images)(&c.ty, spec)
-        });
+        let look = if junction {
+            Look::Figure
+        } else {
+            self.look(o, concept.as_ref(), rect, level)
+        };
+        // Regions take their layer's colour, softly, whatever the figure's fill.
+        let fill = match (&look, &concept) {
+            (Look::Region(_), Some(c)) => Some(layer_colour(self.registry, &c.ty)),
+            _ => fill,
+        };
+        // Lines stop at the picture and its name, so they never cross the name.
+        if let Look::Picture(p) = &look {
+            let at = if p.name_beside {
+                rect
+            } else {
+                let lines = label.as_ref().map_or(0, |l| {
+                    let size = l.size.min(12.0);
+                    wrap(&l.text, rect.w.max(96.0), size).len().min(3)
+                });
+                let size = label.as_ref().map_or(12.0, |l| l.size.min(12.0));
+                Rect {
+                    h: p.at.h + lines as f64 * size * 1.2 + 4.0,
+                    ..p.at
+                }
+            };
+            self.rects.insert(o.id.clone(), at);
+        }
+        self.pictorial.insert(o.id.clone(), look.is_pictorial());
         self.items.push(Item::Box {
             id: o.id.clone(),
             rect,
@@ -418,18 +526,179 @@ impl Builder<'_> {
             fill,
             stroke,
             shows,
-            image,
+            look,
             label,
         });
+        let inner = Point {
+            x: rect.x,
+            y: rect.y,
+        };
+        let level = level_rects(&o.children, inner);
         for c in &o.children {
-            self.shape(
-                c,
-                Point {
-                    x: rect.x,
-                    y: rect.y,
-                },
-            );
+            self.shape(c, inner, &level);
         }
+    }
+
+    /// How a shape is drawn. The order: the shape's own choice, then an
+    /// image Archi fills the shape with, then the view's packs.
+    fn look(
+        &self,
+        o: &ViewObject,
+        concept: Option<&Concept>,
+        rect: Rect,
+        level: &[(ObjectId, Rect)],
+    ) -> Look {
+        if o.picture == Some(PictureChoice::Notation) {
+            return Look::Figure;
+        }
+        let pictures = self.view.shows_picture(o);
+        let holds_shapes = o.children.iter().any(|c| c.concept.is_some());
+        let Some(c) = concept else {
+            // Notes, groups and the like: regions when the view is pictures.
+            return if pictures && o.ty.local_name() == "Group" {
+                Look::Region(None)
+            } else {
+                Look::Figure
+            };
+        };
+        let model_image = self.archi_fill_image(o, c);
+        if !pictures {
+            return match model_image {
+                Some((path, href)) => Look::Filled(Picture {
+                    at: rect,
+                    source: Some(PictureSource::Model { path }),
+                    href: Some(href),
+                    caption: None,
+                    name_beside: false,
+                }),
+                None => Look::Figure,
+            };
+        }
+        let (source, href, caption) = match (&o.picture, model_image) {
+            (Some(PictureChoice::PackImage { pack, file }), _) => (
+                Some(PictureSource::Pack {
+                    pack: pack.clone(),
+                    file: file.clone(),
+                }),
+                self.images.data_uri(pack, file),
+                None,
+            ),
+            (_, Some((path, href))) => (Some(PictureSource::Model { path }), Some(href), None),
+            _ => {
+                let spec = self.specialisation_name(c);
+                let props: Vec<(&str, &str)> = c
+                    .properties
+                    .iter()
+                    .map(|p| (p.key.as_str(), p.value.as_str()))
+                    .collect();
+                let rule = self.images.picture(
+                    &self.view.packs,
+                    &motif_pack::Query {
+                        ty: &c.ty,
+                        specialisation: spec,
+                        properties: &props,
+                    },
+                );
+                match rule {
+                    Some(r) => (
+                        Some(PictureSource::Pack {
+                            pack: r.pack.to_string(),
+                            file: r.file.to_string(),
+                        }),
+                        self.images.data_uri(r.pack, r.file),
+                        r.caption.map(String::from),
+                    ),
+                    None => (None, None, None),
+                }
+            }
+        };
+        // A picture that cannot be read is drawn as a token, like no picture.
+        let source = source.filter(|_| href.is_some());
+        if holds_shapes {
+            return Look::Region(Some(Picture {
+                at: Rect {
+                    x: rect.x - 6.0,
+                    y: rect.y - 24.0,
+                    w: 30.0,
+                    h: 30.0,
+                },
+                source,
+                href,
+                caption,
+                name_beside: false,
+            }));
+        }
+        // A picture with its name underneath, unless that would run into
+        // the shapes beside it: then a smaller picture with the name beside.
+        let square = picture_square(rect);
+        let footprint = {
+            let w = square.w.max(rect.w.max(96.0));
+            Rect {
+                x: rect.centre().x - w / 2.0,
+                y: square.y,
+                w,
+                h: square.h + 30.0,
+            }
+        };
+        let crowded = level
+            .iter()
+            .any(|(id, r)| *id != o.id && footprint.overlaps(r));
+        let (at, name_beside) = if crowded {
+            let s = (rect.h - 4.0).clamp(20.0, 48.0);
+            let c = rect.centre();
+            (
+                Rect {
+                    x: rect.x + 4.0,
+                    y: c.y - s / 2.0,
+                    w: s,
+                    h: s,
+                },
+                true,
+            )
+        } else {
+            (square, false)
+        };
+        Look::Picture(Picture {
+            at,
+            source,
+            href,
+            caption,
+            name_beside,
+        })
+    }
+
+    /// Archi draws a shape's image over the whole figure when its image
+    /// position is "fill" (`IIconic.ICON_POSITION_FILL`, 9). The image is the
+    /// shape's own (`imageSource` 1) or its specialisation's (0, the default).
+    fn archi_fill_image(&self, o: &ViewObject, c: &Concept) -> Option<(String, String)> {
+        if o.style.get("imagePosition").map(String::as_str) != Some("9") {
+            return None;
+        }
+        let path = if o.style.get("imageSource").map(String::as_str) == Some("1") {
+            o.style.get("imagePath").cloned()
+        } else {
+            let id = c.specialisation.as_ref()?;
+            self.model
+                .meta()
+                .specialisations
+                .iter()
+                .find(|s| &s.id == id)
+                .and_then(|s| s.image_path.clone())
+        }?;
+        let bytes = self.model.images().get(&path)?;
+        let href = motif_pack::data_uri(&path, bytes);
+        Some((path, href))
+    }
+
+    /// Specialisations are stored by id; packs name them.
+    fn specialisation_name(&self, c: &Concept) -> Option<&str> {
+        let id = c.specialisation.as_ref()?;
+        self.model
+            .meta()
+            .specialisations
+            .iter()
+            .find(|s| &s.id == id)
+            .map(|s| s.name.as_str())
     }
 
     fn is_behaviour(&self, ty: &TypeRef) -> bool {
@@ -489,35 +758,57 @@ impl Builder<'_> {
         points.push(clip(&t, last));
 
         let rel = self.concept(&l.relationship).cloned();
-        let style =
+        let mut style =
             rel.as_ref()
                 .map(relationship_style)
                 .unwrap_or((Dash::Solid, Head::None, Head::None));
+        let is_pictorial = |id: &ObjectId| self.pictorial.get(id).copied().unwrap_or(false);
+        // Between pictures, lines are soft and say what they mean in words,
+        // but keep their direction.
+        let soft = is_pictorial(&l.source) && is_pictorial(&l.target);
+        if soft {
+            let arrow = |h: Head| match h {
+                Head::None | Head::Dot | Head::FilledDiamond | Head::HollowDiamond => Head::None,
+                _ => Head::OpenArrow,
+            };
+            style = (Dash::Solid, arrow(style.1), arrow(style.2));
+        }
         // Plain lines to and from notes and groups are dashed in Archi.
         let dash = if rel.is_none() && l.relationship.is_none() {
             Dash::Dashed
         } else {
             style.0
         };
-        let text = if !l.name.is_empty() {
+        let mut text = if !l.name.is_empty() {
             l.name.clone()
         } else {
             rel.as_ref().map(|r| r.name.clone()).unwrap_or_default()
         };
+        if soft && text.is_empty() && self.verbs {
+            if let Some(r) = &rel {
+                text = verb(r).to_string();
+            }
+        }
         let mid = midpoint(&points);
+        let (stroke, width) = if soft {
+            (SOFT_LINE, 1.6)
+        } else {
+            (
+                l.style
+                    .get("lineColor")
+                    .and_then(|c| Colour::parse(c))
+                    .unwrap_or(Colour::BLACK),
+                l.style
+                    .get("lineWidth")
+                    .and_then(|w| w.parse().ok())
+                    .unwrap_or(1.0),
+            )
+        };
         self.items.push(Item::Line {
             id: l.id.clone(),
             points,
-            stroke: l
-                .style
-                .get("lineColor")
-                .and_then(|c| Colour::parse(c))
-                .unwrap_or(Colour::BLACK),
-            width: l
-                .style
-                .get("lineWidth")
-                .and_then(|w| w.parse().ok())
-                .unwrap_or(1.0),
+            stroke,
+            width,
             dash,
             source_head: style.1,
             target_head: style.2,
@@ -530,6 +821,71 @@ impl Builder<'_> {
             }),
         });
         Some(mid)
+    }
+}
+
+/// Lines between pictures.
+const SOFT_LINE: Colour = Colour(138, 145, 158);
+
+/// The boxes of shapes side by side, in absolute coordinates.
+fn level_rects(objs: &[ViewObject], origin: Point) -> Vec<(ObjectId, Rect)> {
+    objs.iter()
+        .map(|o| {
+            let b = o.bounds.clone().unwrap_or_default();
+            let dim = |v: Option<i32>, d: f64| match v {
+                Some(v) if v > 0 => v as f64,
+                _ => d,
+            };
+            (
+                o.id.clone(),
+                Rect {
+                    x: origin.x + b.x.unwrap_or(0) as f64,
+                    y: origin.y + b.y.unwrap_or(0) as f64,
+                    w: dim(b.width, DEFAULT_W),
+                    h: dim(b.height, DEFAULT_H),
+                },
+            )
+        })
+        .collect()
+}
+
+/// Where a shape's picture goes: a square centred a little above the
+/// shape's centre, leaving room for the name underneath.
+pub fn picture_square(r: Rect) -> Rect {
+    let s = (r.w * 0.8).min(r.h + 30.0).clamp(48.0, 74.0);
+    let c = r.centre();
+    Rect {
+        x: c.x - s / 2.0,
+        y: c.y - s / 2.0 - 7.0,
+        w: s,
+        h: s,
+    }
+}
+
+/// A relationship in plain words, read from source to target, for lines
+/// between pictures.
+pub fn verb(r: &Concept) -> &'static str {
+    let access = r.attributes.get("accessType").and_then(|v| match v {
+        motif_meta::Value::String(s) => Some(s.as_str()),
+        _ => Option::None,
+    });
+    match r.ty.local_name() {
+        "CompositionRelationship" => "made of",
+        "AggregationRelationship" => "has",
+        "AssignmentRelationship" => "assigned to",
+        "RealizationRelationship" => "realises",
+        "ServingRelationship" => "serves",
+        "AccessRelationship" => match access.unwrap_or("write") {
+            "read" => "reads",
+            "access" => "uses",
+            "readwrite" => "reads and writes",
+            _ => "writes",
+        },
+        "InfluenceRelationship" => "influences",
+        "TriggeringRelationship" => "then",
+        "FlowRelationship" => "flows to",
+        "SpecializationRelationship" => "a kind of",
+        _ => "linked to",
     }
 }
 
@@ -651,6 +1007,29 @@ pub fn svg(scene: &Scene) -> String {
         n(b.w),
         n(b.h)
     );
+    // Each picture once, used wherever it appears.
+    let mut pics: HashMap<&str, usize> = HashMap::new();
+    for item in &scene.items {
+        if let Item::Box { look, .. } = item {
+            if let Some(href) = look.picture().and_then(|p| p.href.as_deref()) {
+                let next = pics.len();
+                if let std::collections::hash_map::Entry::Vacant(e) = pics.entry(href) {
+                    e.insert(next);
+                    if next == 0 {
+                        s.push_str("<defs>\n");
+                    }
+                    let _ = writeln!(
+                        s,
+                        r#"<image id="pic{next}" width="64" height="64" preserveAspectRatio="xMidYMid meet" href="{}"/>"#,
+                        esc(href)
+                    );
+                }
+            }
+        }
+    }
+    if !pics.is_empty() {
+        s.push_str("</defs>\n");
+    }
     for item in &scene.items {
         match item {
             Item::Box {
@@ -660,7 +1039,7 @@ pub fn svg(scene: &Scene) -> String {
                 fill,
                 stroke,
                 shows,
-                image,
+                look,
                 label,
             } => draw_box(
                 &mut s,
@@ -670,7 +1049,8 @@ pub fn svg(scene: &Scene) -> String {
                 *fill,
                 *stroke,
                 shows,
-                image.as_deref(),
+                look,
+                &pics,
                 label.as_ref(),
             ),
             Item::Line {
@@ -708,9 +1088,11 @@ fn draw_box(
     fill: Option<Colour>,
     stroke: Colour,
     shows: &TypeRef,
-    image: Option<&str>,
+    look: &Look,
+    pics: &HashMap<&str, usize>,
     label: Option<&Label>,
 ) {
+    let fill_colour = fill;
     let fill = fill.map(|c| c.hex()).unwrap_or_else(|| "none".into());
     let st = stroke.hex();
     let _ = write!(
@@ -719,34 +1101,107 @@ fn draw_box(
         esc(&id.0),
         esc(shows.as_str())
     );
-    // A pack picture replaces the figure; the name goes underneath.
-    let (figure, label) = match (image, label) {
-        (Some(href), l) => {
+    match look {
+        Look::Figure | Look::Filled(_) => {}
+        Look::Picture(p) => {
+            // The picture replaces the figure; the name goes underneath.
+            let name = label.map(|l| l.text.as_str()).unwrap_or("");
             let _ = write!(
                 s,
-                r#"<image href="{}" x="{}" y="{}" width="{}" height="{}" preserveAspectRatio="xMidYMid meet"/>"#,
-                esc(href),
-                n(r.x),
-                n(r.y),
-                n(r.w),
-                n(r.h)
+                "<title>{}{}</title>",
+                esc(name),
+                esc(&format!(" · {}", type_words(shows)))
             );
-            if let Some(l) = l {
+            picture(s, p, shows, fill_colour, pics);
+            if let (Some(l), true) = (label, p.name_beside) {
+                let size = l.size.min(12.0);
+                let x = p.at.x + p.at.w + 5.0;
+                let lines = wrap(&l.text, (r.x + r.w - x).max(40.0), size);
+                let lines = &lines[..lines.len().min(3)];
+                let top = p.at.centre().y - (lines.len() as f64 - 1.0) * size * 0.6 + size * 0.35;
                 let _ = write!(
                     s,
-                    r#"<text x="{}" y="{}" font-size="{}" fill="{}" text-anchor="middle">{}</text>"#,
-                    n(r.x + r.w / 2.0),
-                    n(r.y + r.h + l.size * 1.1),
-                    n(l.size),
-                    l.colour.hex(),
-                    esc(&l.text)
+                    r#"<text font-size="{}" fill="{}">"#,
+                    n(size),
+                    l.colour.hex()
                 );
+                for (i, line) in lines.iter().enumerate() {
+                    let _ = write!(
+                        s,
+                        r#"<tspan x="{}" y="{}">{}</tspan>"#,
+                        n(x),
+                        n(top + i as f64 * size * 1.2),
+                        esc(line)
+                    );
+                }
+                s.push_str("</text></g>\n");
+                return;
+            }
+            if let Some(l) = label {
+                let size = l.size.min(12.0);
+                let c = p.at.centre();
+                let _ = write!(
+                    s,
+                    r#"<text font-size="{}" fill="{}" text-anchor="middle">"#,
+                    n(size),
+                    l.colour.hex()
+                );
+                for (i, line) in wrap(&l.text, r.w.max(96.0), size)
+                    .iter()
+                    .take(3)
+                    .enumerate()
+                {
+                    let _ = write!(
+                        s,
+                        r#"<tspan x="{}" y="{}">{}</tspan>"#,
+                        n(c.x),
+                        n(p.at.y + p.at.h + size * (1.0 + 1.2 * i as f64)),
+                        esc(line)
+                    );
+                }
+                s.push_str("</text>");
             }
             s.push_str("</g>\n");
             return;
         }
-        (None, l) => (figure, l),
-    };
+        Look::Region(p) => {
+            let tint = fill_colour.unwrap_or(Colour(232, 234, 238));
+            let _ = write!(
+                s,
+                r#"<rect x="{}" y="{}" width="{}" height="{}" rx="12" fill="{}" fill-opacity="0.35" stroke="{}" stroke-width="1.5"/>"#,
+                n(r.x),
+                n(r.y),
+                n(r.w),
+                n(r.h),
+                tint.hex(),
+                tint.hex()
+            );
+            let name = label.map(|l| l.text.as_str()).unwrap_or("");
+            match p {
+                Some(p) => {
+                    picture(s, p, shows, fill_colour, pics);
+                    let _ = write!(
+                        s,
+                        r##"<text x="{}" y="{}" font-size="12" font-weight="bold" fill="#1d1d1f">{}</text>"##,
+                        n(p.at.x + p.at.w + 2.0),
+                        n(r.y - 5.0),
+                        esc(name)
+                    );
+                }
+                None => {
+                    let _ = write!(
+                        s,
+                        r##"<text x="{}" y="{}" font-size="12" font-weight="bold" fill="#1d1d1f">{}</text>"##,
+                        n(r.x + 12.0),
+                        n(r.y + 18.0),
+                        esc(name)
+                    );
+                }
+            }
+            s.push_str("</g>\n");
+            return;
+        }
+    }
     match figure {
         Figure::Rectangle => {
             let _ = write!(
@@ -812,6 +1267,9 @@ fn draw_box(
             );
         }
     }
+    if let Look::Filled(p) = look {
+        picture(s, p, shows, fill_colour, pics);
+    }
     if let Some(l) = label {
         let placed = place_label(r, figure, l);
         let anchor = match placed.align {
@@ -837,6 +1295,71 @@ fn draw_box(
         s.push_str("</text>");
     }
     s.push_str("</g>\n");
+}
+
+/// A picture, or a token naming the type when there is none.
+fn picture(
+    s: &mut String,
+    p: &Picture,
+    shows: &TypeRef,
+    fill: Option<Colour>,
+    pics: &HashMap<&str, usize>,
+) {
+    let a = p.at;
+    match p.href.as_deref().and_then(|h| pics.get(h)) {
+        Some(i) => {
+            let _ = write!(
+                s,
+                r##"<use href="#pic{i}" transform="translate({} {}) scale({})"/>"##,
+                n(a.x),
+                n(a.y),
+                n(a.w / 64.0)
+            );
+        }
+        None => {
+            let inset = a.w * 0.08;
+            let _ = write!(
+                s,
+                r##"<rect x="{}" y="{}" width="{}" height="{}" rx="{}" fill="{}" stroke="#5c5c5c"/>"##,
+                n(a.x + inset),
+                n(a.y + inset),
+                n(a.w - 2.0 * inset),
+                n(a.h - 2.0 * inset),
+                n(a.w * 0.18),
+                fill.unwrap_or(Colour::WHITE).hex()
+            );
+            let size = (a.w / 6.0).clamp(7.0, 10.0);
+            let lines = wrap(&type_words(shows), a.w - 2.0 * inset - 4.0, size);
+            let top = a.y + a.h / 2.0 - (lines.len() as f64 - 1.0) * size * 0.6 + size * 0.35;
+            let _ = write!(
+                s,
+                r##"<text font-size="{}" fill="#1d1d1f" text-anchor="middle">"##,
+                n(size)
+            );
+            for (i, line) in lines.iter().enumerate() {
+                let _ = write!(
+                    s,
+                    r#"<tspan x="{}" y="{}">{}</tspan>"#,
+                    n(a.x + a.w / 2.0),
+                    n(top + i as f64 * size * 1.2),
+                    esc(line)
+                );
+            }
+            s.push_str("</text>");
+        }
+    }
+}
+
+/// A type's name in words: `BusinessActor` reads "Business Actor".
+pub fn type_words(ty: &TypeRef) -> String {
+    let mut out = String::new();
+    for (i, ch) in ty.local_name().chars().enumerate() {
+        if i > 0 && ch.is_uppercase() {
+            out.push(' ');
+        }
+        out.push(ch);
+    }
+    out
 }
 
 #[allow(clippy::too_many_arguments)]

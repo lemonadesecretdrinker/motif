@@ -11,6 +11,7 @@ motif-meta.workspace = true
 motif-archimate.workspace = true
 motif-model.workspace = true
 motif-explore.workspace = true
+motif-pack.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
