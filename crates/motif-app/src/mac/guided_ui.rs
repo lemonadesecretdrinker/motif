@@ -1476,14 +1476,14 @@ impl Delegate {
         }
         // MOTIF_SCOPE=<id> shows another scope of the design,
         // MOTIF_ADD_SCOPE=1 opens the gallery to add one, and
-        // MOTIF_PACKS=<key> opens the packs browser on a pack.
+        // MOTIF_PACK_BROWSER=<key> opens the packs browser on a pack.
         if let Ok(scope) = std::env::var("MOTIF_SCOPE") {
             self.guide_hit(Hit::ScopeTab(scope), 1);
         }
         if std::env::var_os("MOTIF_ADD_SCOPE").is_some() {
             self.guide_hit(Hit::AddScope, 1);
         }
-        if let Ok(key) = std::env::var("MOTIF_PACKS") {
+        if let Ok(key) = std::env::var("MOTIF_PACK_BROWSER") {
             self.guide_hit(Hit::OpenPacks, 1);
             if !key.is_empty() {
                 self.guide_hit(Hit::PackItem(key), 1);
