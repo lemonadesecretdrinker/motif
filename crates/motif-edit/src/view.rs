@@ -384,7 +384,8 @@ pub fn align(
     how: Align,
 ) -> Result<Vec<Command>, EditError> {
     let mut v = model.view(actor, view)?.clone();
-    let mut rects = vec![];
+    type Placed = (ObjectId, f64, f64, f64, f64);
+    let mut rects: Vec<Placed> = vec![];
     for id in shapes {
         let (at, w, h) = shape_rect(&v, id).ok_or_else(|| EditError::NotOnView(id.clone()))?;
         rects.push((id.clone(), at.x, at.y, w, h));
@@ -393,12 +394,8 @@ pub fn align(
     if rects.len() < 2 || (spread && rects.len() < 3) {
         return Ok(vec![]);
     }
-    let min = |f: &dyn Fn(&(ObjectId, f64, f64, f64, f64)) -> f64| {
-        rects.iter().map(f).fold(f64::INFINITY, f64::min)
-    };
-    let max = |f: &dyn Fn(&(ObjectId, f64, f64, f64, f64)) -> f64| {
-        rects.iter().map(f).fold(f64::NEG_INFINITY, f64::max)
-    };
+    let min = |f: &dyn Fn(&Placed) -> f64| rects.iter().map(f).fold(f64::INFINITY, f64::min);
+    let max = |f: &dyn Fn(&Placed) -> f64| rects.iter().map(f).fold(f64::NEG_INFINITY, f64::max);
     let mut moves: Vec<(ObjectId, f64, f64)> = vec![];
     match how {
         Align::Left => {
@@ -444,8 +441,8 @@ pub fn align(
                 let (ka, kb) = if across { (a.1, b.1) } else { (a.2, b.2) };
                 ka.total_cmp(&kb)
             });
-            let size = |r: &(ObjectId, f64, f64, f64, f64)| if across { r.3 } else { r.4 };
-            let pos = |r: &(ObjectId, f64, f64, f64, f64)| if across { r.1 } else { r.2 };
+            let size = |r: &Placed| if across { r.3 } else { r.4 };
+            let pos = |r: &Placed| if across { r.1 } else { r.2 };
             let first = pos(&sorted[0]);
             let last = sorted.last().expect("three or more");
             let end = pos(last) + size(last);
