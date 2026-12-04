@@ -85,7 +85,7 @@ pub fn run(cmd: AiCommand) -> Result<()> {
                     "{} {:<15} {:<16} {:<28} {} [{}{}]",
                     if p.id == c.default_provider { "*" } else { " " },
                     p.id,
-                    presets::placement(p).short(),
+                    presets::where_label(p),
                     if p.model.is_empty() {
                         "(no model)"
                     } else {

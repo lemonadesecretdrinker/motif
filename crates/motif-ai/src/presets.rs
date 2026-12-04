@@ -284,7 +284,7 @@ static PRESETS: [Preset; 12] = [
     },
     Preset {
         id: "claude-gateway",
-        name: "Claude via company gateway",
+        name: "Claude via your gateway",
         placement: Placement::PrivateNetwork,
         hosting: Hosting::Frontier,
         protocol: Protocol::AnthropicMessages,
@@ -294,7 +294,7 @@ static PRESETS: [Preset; 12] = [
         key: KeyNeed::Required,
         model: CLAUDE_MODEL,
         models: &CLAUDE_MODELS,
-        help: "A gateway (for example LiteLLM) that serves the Anthropic Messages API and forwards to Claude. Counted as frontier, because the data still reaches the model company.",
+        help: "A gateway (for example LiteLLM) that serves the Anthropic Messages API and forwards to Claude. For data rules it counts as frontier, because content still reaches the model company.",
     },
 ];
 
@@ -322,6 +322,15 @@ pub fn placement(p: &ProviderConfig) -> Placement {
         Hosting::Frontier => Placement::Frontier,
         Hosting::OnPremises if is_local(&p.base_url) => Placement::ThisMac,
         Hosting::OnPremises => Placement::PrivateNetwork,
+    }
+}
+
+/// A short label for where a provider runs, as lists show it. A gateway on
+/// the private network that forwards to a frontier model says so.
+pub fn where_label(p: &ProviderConfig) -> &'static str {
+    match (placement(p), p.hosting) {
+        (Placement::PrivateNetwork, Hosting::Frontier) => "Private gateway",
+        (place, _) => place.short(),
     }
 }
 

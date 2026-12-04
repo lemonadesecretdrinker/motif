@@ -614,7 +614,7 @@ impl SettingsController {
                 let title = format!(
                     "{star}{}{off} · {}",
                     p.display_name,
-                    presets::placement(p).short()
+                    presets::where_label(p)
                 );
                 let item = unsafe {
                     NSMenuItem::initWithTitle_action_keyEquivalent(
@@ -641,7 +641,7 @@ impl SettingsController {
             let runs = match (place, p.hosting) {
                 (Placement::ThisMac, _) => "On this Mac. Nothing leaves this computer.".to_string(),
                 (Placement::PrivateNetwork, Hosting::Frontier) => {
-                    "Through a gateway on your network to a frontier model. Content leaves your organisation.".to_string()
+                    "Frontier model, via your gateway. Content leaves your network.".to_string()
                 }
                 (Placement::PrivateNetwork, Hosting::OnPremises) => {
                     "On your private network. Data stays inside your organisation.".to_string()
