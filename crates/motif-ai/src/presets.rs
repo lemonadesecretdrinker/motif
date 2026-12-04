@@ -284,7 +284,7 @@ static PRESETS: [Preset; 12] = [
     },
     Preset {
         id: "claude-gateway",
-        name: "Claude through your company gateway",
+        name: "Claude via company gateway",
         placement: Placement::PrivateNetwork,
         hosting: Hosting::Frontier,
         protocol: Protocol::AnthropicMessages,

@@ -28,7 +28,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 const W: f64 = 640.0;
-const H: f64 = 790.0;
+const H: f64 = 776.0;
 const LABEL_X: f64 = 20.0;
 const LABEL_W: f64 = 122.0;
 const FIELD_X: f64 = 150.0;
@@ -278,6 +278,8 @@ impl SettingsController {
         self.note("");
         if let Some(ui) = self.ivars().ui.borrow().as_ref() {
             ui.window.makeKeyAndOrderFront(None);
+            // Nothing selected until the person clicks a field.
+            ui.window.makeFirstResponder(None);
         }
     }
 
@@ -431,8 +433,8 @@ impl SettingsController {
         // ---- Language models
         heading("Language models", 16.0);
         label("Provider", 48.0);
-        let providers = popup(48.0, FIELD_X, 290.0, false, Some(sel!(providerChosen:)));
-        let add_menu = popup(48.0, FIELD_X + 296.0, 92.0, true, None);
+        let providers = popup(48.0, FIELD_X, 306.0, false, Some(sel!(providerChosen:)));
+        let add_menu = popup(48.0, FIELD_X + 310.0, 84.0, true, None);
         if let Some(menu) = add_menu.menu() {
             menu.addItem(&self.menu_item("Add…", None, -1)); // the pull-down's title
             for place in Placement::ALL {
@@ -449,81 +451,81 @@ impl SettingsController {
                 }
             }
         }
-        let remove = button("Remove", 47.0, FIELD_X + 392.0, 78.0, sel!(removeProvider:));
-        let help = note(80.0, FIELD_X, FIELD_W, 44.0);
+        let remove = button("Remove", 47.0, FIELD_X + 396.0, 74.0, sel!(removeProvider:));
+        let help = note(80.0, FIELD_X, FIELD_W, 50.0);
 
-        label("Name", 130.0);
-        let name = field(130.0, "What Motif calls this provider");
-        label("Runs", 162.0);
+        label("Name", 138.0);
+        let name = field(138.0, "What Motif calls this provider");
+        label("Runs", 170.0);
         let runs = NSTextField::labelWithString(&s(""), mtm);
-        runs.setFrame(frame(165.0, FIELD_X, FIELD_W, 18.0));
+        runs.setFrame(frame(173.0, FIELD_X, FIELD_W, 18.0));
         add(&runs);
-        label("API", 190.0);
-        let protocol = popup(190.0, FIELD_X, 300.0, false, Some(sel!(controlChanged:)));
+        label("API", 198.0);
+        let protocol = popup(198.0, FIELD_X, 308.0, false, Some(sel!(controlChanged:)));
         protocol.addItemWithTitle(ns_string!("Anthropic Messages API"));
         protocol.addItemWithTitle(ns_string!("OpenAI-compatible API"));
-        label("Address", 224.0);
-        let address = field(224.0, "https://");
-        label("API path", 256.0);
-        let path = field(256.0, "/v1");
-        label("Model", 288.0);
+        label("Address", 232.0);
+        let address = field(232.0, "https://");
+        label("API path", 264.0);
+        let path = field(264.0, "/v1");
+        label("Model", 296.0);
         let model =
-            NSComboBox::initWithFrame(NSComboBox::alloc(mtm), frame(288.0, FIELD_X, FIELD_W, 26.0));
+            NSComboBox::initWithFrame(NSComboBox::alloc(mtm), frame(296.0, FIELD_X, FIELD_W, 26.0));
         model.setCompletes(true);
         model.setPlaceholderString(Some(ns_string!(
             "Choose or type a model; Check lists what the server has"
         )));
         add(&model);
-        label("API key", 322.0);
-        let key = secure(322.0);
-        label("Data allowed", 354.0);
+        label("API key", 330.0);
+        let key = secure(330.0);
+        label("Data allowed", 362.0);
         let data = NSTextField::labelWithString(&s(""), mtm);
-        data.setFrame(frame(357.0, FIELD_X, FIELD_W, 18.0));
+        data.setFrame(frame(365.0, FIELD_X, FIELD_W, 18.0));
         add(&data);
-        let enabled = checkbox("Switched on", 384.0, FIELD_X, 140.0);
+        let enabled = checkbox("Switched on", 392.0, FIELD_X, 148.0);
         let default = checkbox(
             "Use when no provider is named (default)",
-            384.0,
-            FIELD_X + 150.0,
-            320.0,
+            392.0,
+            FIELD_X + 158.0,
+            328.0,
         );
         let check = button(
             "Check Connection",
-            412.0,
+            420.0,
             FIELD_X - 6.0,
-            160.0,
+            168.0,
             sel!(checkConnection:),
         );
-        let check_note = note(416.0, FIELD_X + 162.0, FIELD_W - 162.0, 48.0);
+        let check_note = note(424.0, FIELD_X + 170.0, FIELD_W - 170.0, 48.0);
 
         let line = NSBox::initWithFrame(
             NSBox::alloc(mtm),
-            frame(478.0, LABEL_X, W - 2.0 * LABEL_X, 1.0),
+            frame(464.0, LABEL_X, W - 2.0 * LABEL_X, 1.0),
         );
         line.setBoxType(NSBoxType::Separator);
         add(&line);
 
         // ---- MCP servers
-        heading("MCP servers", 492.0);
-        label("Server", 524.0);
-        let servers = popup(524.0, FIELD_X, 290.0, false, Some(sel!(serverChosen:)));
-        let add_server = popup(524.0, FIELD_X + 296.0, 92.0, true, None);
+        heading("MCP servers", 478.0);
+        label("Server", 510.0);
+        let servers = popup(510.0, FIELD_X, 306.0, false, Some(sel!(serverChosen:)));
+        let add_server = popup(510.0, FIELD_X + 310.0, 84.0, true, None);
         if let Some(menu) = add_server.menu() {
             menu.addItem(&self.menu_item("Add…", None, -1));
             for (i, pr) in presets::mcp_presets().iter().enumerate() {
                 menu.addItem(&self.menu_item(pr.name, Some(sel!(addServer:)), i as isize));
             }
         }
-        let remove_server = button("Remove", 523.0, FIELD_X + 392.0, 78.0, sel!(removeServer:));
-        let server_note = note(556.0, FIELD_X, FIELD_W, 32.0);
-        label("Name", 594.0);
-        let server_name = field(594.0, "A short name for these tools");
-        let target_label = label("Command", 626.0);
-        let target = field(626.0, "");
-        let args_label = label("Arguments", 658.0);
-        let args = field(658.0, "Separated by spaces");
-        let server_key = secure(658.0);
-        let server_enabled = checkbox("Switched on", 690.0, FIELD_X, 140.0);
+        let remove_server = button("Remove", 509.0, FIELD_X + 396.0, 74.0, sel!(removeServer:));
+        let server_note = note(542.0, FIELD_X, FIELD_W, 32.0);
+        label("Name", 580.0);
+        let server_name = field(580.0, "A short name for these tools");
+        let target_label = label("Command", 612.0);
+        let target = field(612.0, "The command, or the server's URL");
+        let args_label = label("Arguments", 644.0);
+        let args = field(644.0, "Separated by spaces");
+        let server_key = secure(644.0);
+        let server_enabled = checkbox("Switched on", 676.0, FIELD_X, 140.0);
 
         // ---- Footer
         let footer = note(H - 52.0, LABEL_X, 380.0, 40.0);
@@ -638,6 +640,9 @@ impl SettingsController {
             ui.name.setStringValue(&s(&p.display_name));
             let runs = match (place, p.hosting) {
                 (Placement::ThisMac, _) => "On this Mac. Nothing leaves this computer.".to_string(),
+                (Placement::PrivateNetwork, Hosting::Frontier) => {
+                    "Through a gateway on your network to a frontier model. Content leaves your organisation.".to_string()
+                }
                 (Placement::PrivateNetwork, Hosting::OnPremises) => {
                     "On your private network. Data stays inside your organisation.".to_string()
                 }
@@ -713,9 +718,10 @@ impl SettingsController {
             } else {
                 NSControlStateValueOff
             });
-            // The default stays on; choose another default to switch it off.
-            ui.enabled.setEnabled(!managed && !is_default);
-            ui.default.setEnabled(!managed && !is_default);
+            // The default stays on; unticking either is undone in `commit`
+            // with a note, rather than greying the boxes out.
+            ui.enabled.setEnabled(!managed);
+            ui.default.setEnabled(!managed);
         }
         ui.remove.setEnabled(!managed && c.providers.len() > 1);
 
@@ -746,6 +752,10 @@ impl SettingsController {
         ivars.server.set(si);
         for v in [&ui.server_name, &ui.target, &ui.args] {
             v.setEnabled(has_server && !managed);
+            v.setEditable(has_server && !managed);
+        }
+        if !has_server {
+            ui.servers.addItemWithTitle(ns_string!("None"));
         }
         ui.server_enabled.setEnabled(has_server && !managed);
         ui.remove_server.setEnabled(has_server && !managed);
@@ -837,7 +847,7 @@ impl SettingsController {
                 "Managed by your organisation ({}). Ask your administrator to change these.",
                 p.display()
             ),
-            Some(Source::User(p)) => format!("Saved in {}", p.display()),
+            Some(Source::User(p)) => format!("Settings file: {}", p.display()),
             _ => "Claude is set up by default. Paste your key and Save.".to_string(),
         };
         if let Some(problem) = ivars.problem.borrow().as_ref() {
@@ -863,6 +873,8 @@ impl SettingsController {
         let mut c = ivars.config.borrow_mut();
         let at = ivars.current.get();
         let mut make_default = None;
+        let mut kept_default = false;
+        let c_default = c.default_provider.clone();
         if let Some(p) = c.providers.get_mut(at) {
             let name = ui.name.stringValue().to_string();
             if !name.trim().is_empty() {
@@ -890,10 +902,18 @@ impl SettingsController {
             if ui.default.state() == NSControlStateValueOn {
                 p.enabled = true;
                 make_default = Some(p.id.clone());
+            } else if p.id == c_default {
+                p.enabled = true;
+                kept_default = true;
             }
         }
         if let Some(id) = make_default {
             c.default_provider = id;
+        }
+        if kept_default {
+            ui.check_note.setStringValue(ns_string!(
+                "This is the default, so it stays on. Tick \"default\" on another provider first."
+            ));
         }
         let si = ivars.server.get();
         if let Some(m) = c.mcp_servers.get_mut(si) {
