@@ -84,6 +84,8 @@ struct Ui {
     draft_bar: Retained<Painted>,
     /// The tool's options under the toolbar.
     optbar: Retained<Painted>,
+    /// What a hop between views moved to, over the top of the canvas.
+    hop_card: Retained<Painted>,
 }
 
 pub struct DelegateIvars {
@@ -1047,6 +1049,28 @@ impl Delegate {
         draft_bar.setHidden(true);
         content.addSubview(&draft_bar);
 
+        // Where a hop between views landed, over the top of the canvas.
+        let hop_card = {
+            let state = self.ivars().canvas.clone();
+            Painted::new(
+                mtm,
+                Box::new(move |v, _| {
+                    if let Some(card) = &state.borrow().card {
+                        workbench::paint_hop_card(card, v.bounds());
+                    }
+                }),
+            )
+        };
+        {
+            let weak = weak.clone();
+            hop_card.on_click(Box::new(move |_, _, _| {
+                if let Some(d) = weak.load() {
+                    d.dismiss_hop_card();
+                }
+            }));
+        }
+        hop_card.setHidden(true);
+
         // The tool's options, across the top of the canvas.
         let optbar = {
             let state = self.ivars().work.clone();
@@ -1080,6 +1104,7 @@ impl Delegate {
             NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewMinYMargin,
         );
         content.addSubview(&optbar);
+        content.addSubview(&hop_card);
 
         // Zoom control.
         let zoom = {
@@ -1124,6 +1149,7 @@ impl Delegate {
             lens_bar,
             draft_bar,
             optbar,
+            hop_card,
         });
         self.build_guide(&content);
         self.load_library();
@@ -2087,7 +2113,7 @@ impl Delegate {
             }
             let hop = {
                 let c = ivars.canvas.borrow();
-                if c.hop.is_some() {
+                if c.hop.as_ref().is_some_and(|h| h.t < 1.0) {
                     return;
                 }
                 c.hop_at(at)

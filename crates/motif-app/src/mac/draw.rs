@@ -625,3 +625,73 @@ pub fn icon_tile(name: &str, r: NSRect, swatch: Swatch) {
         swatch.ink,
     );
 }
+
+// ---------------------------------------------------------------------------
+// Fading a group of drawing as one
+
+#[repr(C)]
+#[allow(dead_code)] // Only ever behind a pointer.
+struct CGContextOpaque {
+    _private: [u8; 0],
+}
+
+// SAFETY: `-[NSGraphicsContext CGContext]` returns a `CGContextRef`, a
+// pointer to the opaque `struct CGContext`.
+unsafe impl objc2::encode::RefEncode for CGContextOpaque {
+    const ENCODING_REF: objc2::encode::Encoding =
+        objc2::encode::Encoding::Pointer(&objc2::encode::Encoding::Struct("CGContext", &[]));
+}
+
+#[link(name = "CoreGraphics", kind = "framework")]
+unsafe extern "C" {
+    fn CGContextSetAlpha(c: *mut CGContextOpaque, alpha: f64);
+    fn CGContextBeginTransparencyLayer(c: *mut CGContextOpaque, aux: *const std::ffi::c_void);
+    fn CGContextEndTransparencyLayer(c: *mut CGContextOpaque);
+}
+
+/// Draw `f` as one layer at `alpha`, so overlapping shapes fade together
+/// rather than showing through each other.
+pub fn with_alpha(alpha: f64, f: impl FnOnce()) {
+    if alpha >= 0.999 {
+        f();
+        return;
+    }
+    if alpha <= 0.001 {
+        return;
+    }
+    let Some(ctx) = NSGraphicsContext::currentContext() else {
+        f();
+        return;
+    };
+    let cg: *mut CGContextOpaque = unsafe { objc2::msg_send![&*ctx, CGContext] };
+    if cg.is_null() {
+        f();
+        return;
+    }
+    NSGraphicsContext::saveGraphicsState_class();
+    // SAFETY: `cg` is the current context's live CGContext, used only
+    // while drawing into it, and every begin is matched by an end.
+    unsafe {
+        CGContextSetAlpha(cg, alpha);
+        CGContextBeginTransparencyLayer(cg, std::ptr::null());
+    }
+    f();
+    unsafe { CGContextEndTransparencyLayer(cg) };
+    NSGraphicsContext::restoreGraphicsState_class();
+}
+
+/// Slow at both ends.
+pub fn ease_in_out(t: f64) -> f64 {
+    let t = t.clamp(0.0, 1.0);
+    if t < 0.5 {
+        4.0 * t * t * t
+    } else {
+        1.0 - (-2.0 * t + 2.0).powi(3) / 2.0
+    }
+}
+
+/// 0 before `a`, 1 after `b`, smooth between.
+pub fn smooth(a: f64, b: f64, t: f64) -> f64 {
+    let x = ((t - a) / (b - a)).clamp(0.0, 1.0);
+    x * x * (3.0 - 2.0 * x)
+}

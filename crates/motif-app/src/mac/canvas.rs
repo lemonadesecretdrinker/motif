@@ -105,6 +105,20 @@ pub struct CanvasState {
     pub marks: HashMap<ObjectId, Mark>,
     /// Shapes the overlay leaves out are washed back.
     pub dim_unmarked: bool,
+    /// What the last hop moved to, shown over the canvas for a while.
+    pub card: Option<HopCard>,
+}
+
+/// Where a hop landed and why it is related, in words.
+#[derive(Clone, Debug, Default)]
+pub struct HopCard {
+    /// The view left, its layers, and the view arrived at with its layers.
+    pub from: (String, Vec<theme::Layer>),
+    pub to: (String, Vec<theme::Layer>),
+    /// The viewpoint's name, if the view has one.
+    pub viewpoint: Option<String>,
+    /// How the element is tied in on the new view, then what the view is for.
+    pub lines: Vec<String>,
 }
 
 /// What an overlay says about a shape.
@@ -116,23 +130,33 @@ pub enum Mark {
     Changed,
 }
 
-/// Moving to another view the selected element is in: the old view
-/// slides out and fades while the new one slides in, the element held
-/// still between them.
+/// Moving to another view the selected element is in. The element morphs
+/// from its old shape to its new one and stays where it is on screen; the
+/// old view recedes and fades as the new one rises into focus around it.
+/// After landing, the element's own lines glow for a moment.
 #[derive(Clone)]
 pub struct Hop {
-    /// The view being left.
+    /// The view being left, and the element's shape on it.
     pub old: Scene,
-    /// Moves the old view so its element sits on the new view's element.
-    pub shift: (f64, f64),
     pub old_decor: HashMap<ObjectId, Decor>,
+    pub old_anchor: ObjectId,
+    /// Moves the old view so its element is centred on the new one's.
+    pub shift: (f64, f64),
+    /// The element's old shape, moved into the new view's coordinates.
+    pub from: Rect,
     /// The element's shape on the new view.
     pub anchor: ObjectId,
-    /// 0 at the start, 1 when done.
+    /// 0 at the start, 1 when the views have changed; on to
+    /// `1 + HOP_GLOW` while the element's lines glow.
     pub t: f64,
-    /// +1 slides in from the right (next), -1 from the left (previous).
+    /// When it started; `None` holds it at `t` (for snapshots).
+    pub started: Option<std::time::Instant>,
+    /// +1 goes deeper (the new view rises from below), -1 back up.
     pub dir: f64,
 }
+
+/// How long the landing glow lasts, in hop lengths.
+pub const HOP_GLOW: f64 = 2.2;
 
 /// Where the hop arrows under the selected shape sit: (previous, next).
 pub fn hop_arrows(r: &Rect) -> (Rect, Rect) {
@@ -507,73 +531,8 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
     if let Some(lens) = &state.lens {
         lens_under(lens);
     }
-    if let Some(hop) = &state.hop {
-        // The old view slides away and fades; the new one slides in.
-        let ease = 1.0 - (1.0 - hop.t).powi(3);
-        let slide = 160.0;
-        NSGraphicsContext::saveGraphicsState_class();
-        let t = NSAffineTransform::transform();
-        t.translateXBy_yBy(hop.shift.0 - hop.dir * slide * ease, hop.shift.1);
-        t.concat();
-        paint_items(
-            &hop.old,
-            &hop.old_decor,
-            None,
-            &HashSet::new(),
-            &HashMap::new(),
-            false,
-        );
-        NSGraphicsContext::restoreGraphicsState_class();
-        let ob = hop.old.bounds;
-        let moved = Rect {
-            x: ob.x + hop.shift.0,
-            y: ob.y + hop.shift.1,
-            ..ob
-        };
-        let all = union(&moved, &scene.bounds);
-        nsa(theme::CANVAS, ease).setFill();
-        NSBezierPath::fillRect(rect(
-            all.x - 400.0,
-            all.y - 200.0,
-            all.w + 800.0,
-            all.h + 400.0,
-        ));
-        NSGraphicsContext::saveGraphicsState_class();
-        let t = NSAffineTransform::transform();
-        t.translateXBy_yBy(hop.dir * slide * (1.0 - ease), 0.0);
-        t.concat();
-        paint_items(
-            scene,
-            &state.decor,
-            None,
-            &HashSet::new(),
-            &HashMap::new(),
-            false,
-        );
-        NSGraphicsContext::restoreGraphicsState_class();
-        nsa(theme::CANVAS, 1.0 - ease).setFill();
-        let b = scene.bounds;
-        NSBezierPath::fillRect(rect(
-            b.x + hop.dir * slide * (1.0 - ease) - 20.0,
-            b.y - 20.0,
-            b.w + 40.0,
-            b.h + 40.0,
-        ));
-        // The element itself holds still on top.
-        let mut held = scene.clone();
-        held.items
-            .retain(|i| matches!(i, Item::Box { id, .. } if *id == hop.anchor));
-        paint_items(
-            &held,
-            &state.decor,
-            Some(&hop.anchor),
-            &HashSet::new(),
-            &HashMap::new(),
-            false,
-        );
-        if let Some(r) = state.rect_of(&hop.anchor) {
-            selection_ring(&r);
-        }
+    if let Some(hop) = state.hop.as_ref().filter(|h| h.t < 1.0) {
+        paint_hop(state, scene, hop);
         NSGraphicsContext::restoreGraphicsState_class();
         return;
     }
@@ -607,8 +566,159 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
             arrows(&r, prev, next, *n);
         }
     }
+    if let Some(hop) = state.hop.as_ref().filter(|h| h.t >= 1.0) {
+        landing_glow(state, scene, hop);
+    }
     feedback(&state.feedback);
     NSGraphicsContext::restoreGraphicsState_class();
+}
+
+fn centre(r: &Rect) -> (f64, f64) {
+    (r.x + r.w / 2.0, r.y + r.h / 2.0)
+}
+
+fn lerp_rect(a: &Rect, b: &Rect, k: f64) -> Rect {
+    let l = |x: f64, y: f64| x + (y - x) * k;
+    Rect {
+        x: l(a.x, b.x),
+        y: l(a.y, b.y),
+        w: l(a.w, b.w),
+        h: l(a.h, b.h),
+    }
+}
+
+/// A scene without one shape.
+fn without(scene: &Scene, id: &ObjectId) -> Scene {
+    let mut s = scene.clone();
+    s.items
+        .retain(|i| !matches!(i, Item::Box { id: b, .. } if b == id));
+    s
+}
+
+/// Zoom the drawing that follows about `c` by `k`, after moving it by
+/// `(dx, dy)`.
+fn about(c: (f64, f64), k: f64, dx: f64, dy: f64) {
+    let t = NSAffineTransform::transform();
+    t.translateXBy_yBy(c.0, c.1);
+    t.scaleBy(k);
+    t.translateXBy_yBy(-c.0 + dx, -c.1 + dy);
+    t.concat();
+}
+
+/// One frame of a hop between views.
+fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
+    let Some(to) = state.rect_of(&hop.anchor) else {
+        return;
+    };
+    let t = hop.t.clamp(0.0, 1.0);
+    let e = draw::ease_in_out(t);
+    let c = centre(&to);
+    // Deeper views rise from below; going back, they drop in from above.
+    let slide = 90.0 * hop.dir;
+    // The old view recedes: smaller, drifting the other way, fading.
+    let old_alpha = 1.0 - draw::smooth(0.0, 0.55, t);
+    draw::with_alpha(old_alpha, || {
+        NSGraphicsContext::saveGraphicsState_class();
+        about(c, 1.0 - 0.1 * e, -slide * e * 0.6, -slide * e);
+        let t = NSAffineTransform::transform();
+        t.translateXBy_yBy(hop.shift.0, hop.shift.1);
+        t.concat();
+        paint_items(
+            &without(&hop.old, &hop.old_anchor),
+            &hop.old_decor,
+            None,
+            &HashSet::new(),
+            &HashMap::new(),
+            false,
+        );
+        NSGraphicsContext::restoreGraphicsState_class();
+    });
+    // The new view comes into focus: from a little larger, settling.
+    let new_alpha = draw::smooth(0.2, 0.85, t);
+    draw::with_alpha(new_alpha, || {
+        NSGraphicsContext::saveGraphicsState_class();
+        about(c, 1.08 - 0.08 * e, 0.0, slide * (1.0 - e));
+        paint_items(
+            &without(scene, &hop.anchor),
+            &state.decor,
+            None,
+            &HashSet::new(),
+            &HashMap::new(),
+            false,
+        );
+        NSGraphicsContext::restoreGraphicsState_class();
+    });
+    // The element morphs from its old shape to its new one, in place.
+    let r = lerp_rect(&hop.from, &to, e);
+    let halo = rounded(
+        rect(r.x - 7.0, r.y - 7.0, r.w + 14.0, r.h + 14.0),
+        RADIUS + 7.0,
+    );
+    nsa(theme::ACCENT, 0.14).setFill();
+    halo.fill();
+    let mut held = scene.clone();
+    held.items
+        .retain(|i| matches!(i, Item::Box { id, .. } if *id == hop.anchor));
+    NSGraphicsContext::saveGraphicsState_class();
+    let m = NSAffineTransform::transform();
+    m.translateXBy_yBy(r.x, r.y);
+    m.scaleXBy_yBy(r.w / to.w.max(1.0), r.h / to.h.max(1.0));
+    m.translateXBy_yBy(-to.x, -to.y);
+    m.concat();
+    paint_items(
+        &held,
+        &state.decor,
+        None,
+        &HashSet::new(),
+        &HashMap::new(),
+        false,
+    );
+    NSGraphicsContext::restoreGraphicsState_class();
+    selection_ring(&r);
+}
+
+/// After a hop: the lines from the element light up and fade, so the
+/// relationships that brought you here stand out.
+fn landing_glow(state: &CanvasState, scene: &Scene, hop: &Hop) {
+    let Some(r) = state.rect_of(&hop.anchor) else {
+        return;
+    };
+    let k = 1.0 - draw::smooth(1.0 + HOP_GLOW * 0.4, 1.0 + HOP_GLOW, hop.t);
+    if k <= 0.0 {
+        return;
+    }
+    let near = |q: &Point| {
+        q.x >= r.x - 3.0 && q.x <= r.x + r.w + 3.0 && q.y >= r.y - 3.0 && q.y <= r.y + r.h + 3.0
+    };
+    for item in &scene.items {
+        let Item::Line { points, .. } = item else {
+            continue;
+        };
+        let (Some(a), Some(b)) = (points.first(), points.last()) else {
+            continue;
+        };
+        if !(near(a) || near(b)) {
+            continue;
+        }
+        let path = NSBezierPath::bezierPath();
+        path.moveToPoint(p(a.x, a.y));
+        for q in &points[1..] {
+            path.lineToPoint(p(q.x, q.y));
+        }
+        path.setLineWidth(6.0);
+        path.setLineCapStyle(objc2_app_kit::NSLineCapStyle::Round);
+        nsa(theme::ACCENT, 0.28 * k).setStroke();
+        path.stroke();
+        path.setLineWidth(2.0);
+        nsa(theme::ACCENT, 0.9 * k).setStroke();
+        path.stroke();
+    }
+    let halo = rounded(
+        rect(r.x - 7.0, r.y - 7.0, r.w + 14.0, r.h + 14.0),
+        RADIUS + 7.0,
+    );
+    nsa(theme::ACCENT, 0.14 * k).setFill();
+    halo.fill();
 }
 
 /// A drafted shape: washed and outlined with a dashed accent line.
@@ -1169,16 +1279,6 @@ fn mark(r: &Rect, m: Mark) {
     }
 }
 
-fn union(a: &Rect, b: &Rect) -> Rect {
-    let (x, y) = (a.x.min(b.x), a.y.min(b.y));
-    Rect {
-        x,
-        y,
-        w: (a.x + a.w).max(b.x + b.w) - x,
-        h: (a.y + a.h).max(b.y + b.h) - y,
-    }
-}
-
 /// Arrows under the selected element to the other views it is in.
 fn arrows(r: &Rect, prev: &str, next: &str, n: usize) {
     let (left, right) = hop_arrows(r);
@@ -1189,7 +1289,7 @@ fn arrows(r: &Rect, prev: &str, next: &str, n: usize) {
         left.h + 4.0,
     );
     fill_with_shadow(&rounded(pill, 13.0), theme::WHITE, 0.14, 3.0, 1.0);
-    for (a, glyph) in [(left, "chevron.left"), (right, "chevron.right")] {
+    for (a, glyph) in [(left, "chevron.up"), (right, "chevron.down")] {
         let cell = rect(a.x, a.y, a.w, a.h);
         ns(theme::ROW_SELECTED).setFill();
         rounded(cell, 11.0).fill();

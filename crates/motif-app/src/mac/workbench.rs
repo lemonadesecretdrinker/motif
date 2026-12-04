@@ -2,8 +2,8 @@
 //! bar (align and spread, Select similar), hopping between the views an
 //! element appears in, the overlays, and the Library.
 
-use super::canvas::{Hop, Kind, Mark};
-use super::draw::rect;
+use super::canvas::{Hop, HopCard, Kind, Mark, HOP_GLOW};
+use super::draw::{self, rect};
 use super::panels::Block;
 use super::theme::{self, Layer};
 use super::workspace::{self, OptKey};
@@ -16,9 +16,12 @@ use objc2::runtime::AnyObject;
 use objc2::{msg_send, sel, DefinedClass};
 use objc2_foundation::{NSPoint, NSRect};
 use std::collections::{HashMap, HashSet};
+use std::time::Instant;
 
 /// How long a hop between views takes, in seconds.
-const HOP_TIME: f64 = 0.5;
+const HOP_TIME: f64 = 0.7;
+/// How long the card stays after a hop, in hop lengths.
+const CARD_HOLD: f64 = 6.0;
 
 /// What a relationship says, read from source to target and back.
 pub fn verb(local: &str) -> (&'static str, &'static str) {
@@ -68,24 +71,6 @@ pub fn verbs(
     }
 }
 
-/// The layer most of a view's elements are on.
-fn main_layer(model: &Model, a: &Actor, view: &ObjectId) -> Option<Layer> {
-    let v = model.view(a, view).ok()?;
-    let mut count: HashMap<Layer, usize> = HashMap::new();
-    for o in v.objects() {
-        if let Some(c) = o.concept.as_ref().and_then(|c| model.get(a, c).ok()) {
-            if c.endpoints.is_none() {
-                *count.entry(Layer::of(model.registry(), &c.ty)).or_default() += 1;
-            }
-        }
-    }
-    count
-        .into_iter()
-        .filter(|(l, _)| *l != Layer::Other)
-        .max_by_key(|(l, n)| (*n, format!("{l:?}")))
-        .map(|(l, _)| l)
-}
-
 /// Views (by index) showing `concept`, in the app's view order.
 fn views_with(model: &Model, a: &Actor, views: &[ObjectId], concept: &ObjectId) -> Vec<usize> {
     views
@@ -102,7 +87,93 @@ fn views_with(model: &Model, a: &Actor, views: &[ObjectId], concept: &ObjectId) 
             })
         })
         .map(|(i, _)| i)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .map(|i| (depth(model, a, &views[i]), i))
+        .collect::<std::collections::BTreeMap<_, _>>()
+        .into_values()
         .collect()
+}
+
+/// How far down the stack a view sits: the average of its elements'
+/// layers, from motivation and strategy at the top to technology and
+/// migration at the bottom. Hops go down it with Next.
+fn depth(model: &Model, a: &Actor, view: &ObjectId) -> (i64, String) {
+    let rank = |l: Layer| match l {
+        Layer::Motivation => 0.0,
+        Layer::Strategy => 1.0,
+        Layer::Business => 2.0,
+        Layer::Application => 3.0,
+        Layer::Technology => 4.0,
+        Layer::Implementation => 5.0,
+        Layer::Other => -1.0,
+    };
+    let Ok(v) = model.view(a, view) else {
+        return (0, String::new());
+    };
+    let ranks: Vec<f64> = v
+        .objects()
+        .iter()
+        .filter_map(|o| o.concept.as_ref().and_then(|c| model.get(a, c).ok()))
+        .filter(|c| c.endpoints.is_none())
+        .map(|c| rank(Layer::of(model.registry(), &c.ty)))
+        .filter(|r| *r >= 0.0)
+        .collect();
+    let mean = if ranks.is_empty() {
+        9.0
+    } else {
+        ranks.iter().sum::<f64>() / ranks.len() as f64
+    };
+    (
+        (mean * 100.0).round() as i64,
+        format!("{}\u{0}{}", v.name, view.0.as_str()),
+    )
+}
+
+/// The layers a view's elements are on, top of the stack first, leaving
+/// out any with only one or two elements when others dominate.
+fn view_layers(model: &Model, a: &Actor, view: &ObjectId) -> Vec<Layer> {
+    let Ok(v) = model.view(a, view) else {
+        return vec![];
+    };
+    let mut count: HashMap<Layer, usize> = HashMap::new();
+    for o in v.objects() {
+        if let Some(c) = o.concept.as_ref().and_then(|c| model.get(a, c).ok()) {
+            if c.endpoints.is_none() {
+                *count.entry(Layer::of(model.registry(), &c.ty)).or_default() += 1;
+            }
+        }
+    }
+    let total: usize = count.values().sum();
+    let order = [
+        Layer::Motivation,
+        Layer::Strategy,
+        Layer::Business,
+        Layer::Application,
+        Layer::Technology,
+        Layer::Implementation,
+    ];
+    order
+        .into_iter()
+        .filter(|l| count.get(l).is_some_and(|n| *n * 10 >= total || *n >= 3))
+        .collect()
+}
+
+/// What a view covers, in words, from its layers.
+fn about_layers(layers: &[Layer]) -> String {
+    let names: Vec<String> = layers.iter().map(|l| l.name().to_lowercase()).collect();
+    match names.as_slice() {
+        [] => "This view has no layered elements.".into(),
+        [one] => format!("This view stays within the {one} layer."),
+        [first, rest @ ..] => {
+            let (last, mid) = rest.split_last().unwrap_or((first, &[]));
+            let mut middle = mid.join(", ");
+            if !middle.is_empty() {
+                middle = format!("{middle} and ");
+            }
+            format!("This view shows how the {first} layer is supported by {middle}{last}.")
+        }
+    }
 }
 
 /// Elements within `steps` relationships of `from`, either way.
@@ -202,6 +273,7 @@ impl Delegate {
             bottom + 12.0,
         ));
         ui.optbar.redraw();
+        self.place_hop_card();
     }
 
     /// Tab: hide or show the tools, drawer, dock and options bar.
@@ -427,8 +499,8 @@ impl Delegate {
         }
     }
 
-    /// Hop to the next (+1) or previous (-1) view the selected element is
-    /// in.
+    /// Hop to the next (+1, deeper) or previous (-1) view the selected
+    /// element is in.
     pub(super) fn hop(&self, dir: f64) {
         let ivars = self.ivars();
         let Some(concept) = self.selected_concept() else {
@@ -461,8 +533,10 @@ impl Delegate {
         self.hop_to(target, dir);
     }
 
-    /// Move to view `index` holding the selected element still, with the
-    /// new view sliding in around it and a caption saying what changed.
+    /// Move to view `index` holding the selected element still: it morphs
+    /// into its new shape while the old view recedes and the new one
+    /// comes into focus around it, then a card says where you are and how
+    /// the element ties in.
     pub(super) fn hop_to(&self, index: usize, dir: f64) {
         let ivars = self.ivars();
         let Some(concept) = self.selected_concept() else {
@@ -471,19 +545,23 @@ impl Delegate {
         let Some(from_view) = self.current_view() else {
             return;
         };
-        let (old, old_decor, old_rect, seen) = {
+        let (old, old_decor, old_anchor, old_rect, seen) = {
             let c = ivars.canvas.borrow();
             let Some(scene) = c.scene.clone() else { return };
-            let Some(r) = c.selected.as_ref().and_then(|s| c.rect_of(s)) else {
+            let Some(shape) = c.selected.clone() else {
                 return;
             };
-            // Where the element sits in the window now.
-            let at = c.to_view(motif_render::Point { x: r.x, y: r.y });
+            let Some(r) = c.rect_of(&shape) else { return };
+            // Where the element's centre sits in the window now.
+            let at = c.to_view(motif_render::Point {
+                x: r.x + r.w / 2.0,
+                y: r.y + r.h / 2.0,
+            });
             let seen = ivars.ui.borrow().as_ref().map(|ui| {
                 let o = ui.scroll.contentView().bounds().origin;
                 (at.x - o.x, at.y - o.y)
             });
-            (scene, c.decor.clone(), r, seen)
+            (scene, c.decor.clone(), shape, r, seen)
         };
         self.leave_lens();
         if !self.render_view(index) {
@@ -505,11 +583,11 @@ impl Delegate {
         };
         self.clicked(Some(shape.clone()), 1);
         self.refit();
-        // Keep the element where it was in the window.
+        // Keep the element's centre where it was in the window.
         if let (Some((sx, sy)), Some(ui)) = (seen, ivars.ui.borrow().as_ref()) {
             let at = ivars.canvas.borrow().to_view(motif_render::Point {
-                x: new_rect.x,
-                y: new_rect.y,
+                x: new_rect.x + new_rect.w / 2.0,
+                y: new_rect.y + new_rect.h / 2.0,
             });
             let clip = ui.scroll.contentView();
             let to = clip
@@ -521,38 +599,47 @@ impl Delegate {
             clip.scrollToPoint(to);
             ui.scroll.reflectScrolledClipView(&clip);
         }
-        ivars.canvas.borrow_mut().hop = Some(Hop {
-            old,
-            old_decor,
-            shift: (new_rect.x - old_rect.x, new_rect.y - old_rect.y),
-            anchor: shape,
-            t: 0.0,
-            dir: if dir < 0.0 { -1.0 } else { 1.0 },
-        });
-        let (title, detail) = self.hop_caption(&from_view, &concept);
-        self.set_bar(
-            &title,
-            &detail,
-            vec![("OK".into(), super::edit::BarKey::Close)],
-        );
+        let (ocx, ocy) = (old_rect.x + old_rect.w / 2.0, old_rect.y + old_rect.h / 2.0);
+        let (ncx, ncy) = (new_rect.x + new_rect.w / 2.0, new_rect.y + new_rect.h / 2.0);
+        let shift = (ncx - ocx, ncy - ocy);
+        let card = self.hop_card_for(&from_view, &concept);
+        {
+            let mut c = ivars.canvas.borrow_mut();
+            c.hop = Some(Hop {
+                old,
+                old_decor,
+                old_anchor,
+                shift,
+                from: motif_render::Rect {
+                    x: old_rect.x + shift.0,
+                    y: old_rect.y + shift.1,
+                    ..old_rect
+                },
+                anchor: shape,
+                t: 0.0,
+                started: Some(Instant::now()),
+                dir: if dir < 0.0 { -1.0 } else { 1.0 },
+            });
+            c.card = Some(card);
+        }
+        self.place_hop_card();
         self.reveal_card(index);
         self.schedule_hop();
     }
 
-    /// Say what the hop moved between: the layers, and the relationship
-    /// that ties the element to the new view.
-    fn hop_caption(&self, from: &ObjectId, concept: &ObjectId) -> (String, String) {
+    /// Where the hop landed and how the element ties in, for the card.
+    fn hop_card_for(&self, from: &ObjectId, concept: &ObjectId) -> HopCard {
         let ivars = self.ivars();
         let a = actor();
         let doc = ivars.doc.borrow();
         let Some(model) = doc.as_ref().map(Document::model) else {
-            return (String::new(), String::new());
+            return HopCard::default();
         };
         let Some(to) = self.current_view() else {
-            return (String::new(), String::new());
+            return HopCard::default();
         };
-        let Ok(v) = model.view(&a, &to) else {
-            return (String::new(), String::new());
+        let (Ok(v), Ok(fv)) = (model.view(&a, &to), model.view(&a, from)) else {
+            return HopCard::default();
         };
         let name = |id: &ObjectId| {
             model
@@ -570,11 +657,16 @@ impl Delegate {
             .iter()
             .filter_map(|c| c.relationship.clone())
             .collect();
-        let me = model.get(&a, concept).ok();
-        let my_layer = me.map(|c| Layer::of(model.registry(), &c.ty));
-        // The relationship drawn on the new view, preferring one that
-        // crosses layers.
-        let mut tie: Option<(bool, String, String, &'static str)> = None;
+        let layer_of = |id: &ObjectId| {
+            model
+                .get(&a, id)
+                .ok()
+                .map(|c| Layer::of(model.registry(), &c.ty))
+        };
+        let mine = layer_of(concept);
+        // The relationships drawn on the new view, those that cross into
+        // another layer first.
+        let mut ties: Vec<(bool, String)> = vec![];
         for r in model.relationships_of(concept) {
             if !shown.contains(&r.id) {
                 continue;
@@ -588,68 +680,67 @@ impl Delegate {
             if !here.contains(other) {
                 continue;
             }
-            let other_layer = model
-                .get(&a, other)
-                .ok()
-                .map(|c| Layer::of(model.registry(), &c.ty));
-            let crosses = other_layer != my_layer;
+            let other_layer = layer_of(other);
             let (act, pass) = verb(r.ty.local_name());
-            let phrase = if outgoing {
-                format!("{} {act} {}", name(concept), name(other))
-            } else {
-                format!("{} {pass} {}", name(concept), name(other))
+            let verb = if outgoing { act } else { pass };
+            let across = match (other_layer, mine) {
+                (Some(o), Some(m)) if o != m => format!(" (in {})", o.name().to_lowercase()),
+                _ => String::new(),
             };
-            let noun = theme::relation_label(r.ty.local_name()).to_lowercase();
-            let better = match &tie {
-                None => true,
-                Some((c, ..)) => crosses && !c,
-            };
-            if better {
-                tie = Some((crosses, phrase, noun, ""));
-            }
+            ties.push((
+                !across.is_empty(),
+                format!("{verb} {}{across}", name(other)),
+            ));
         }
-        let from_layer = main_layer(model, &a, from);
-        let to_layer = main_layer(model, &a, &to);
-        let view_name = display_name(&v.name).to_string();
-        let title = match (from_layer, to_layer, &tie) {
-            (Some(f), Some(t), Some((_, _, noun, _))) if f != t => {
-                format!("{} \u{2192} {}, via {noun}", f.name(), t.name())
-            }
-            (Some(f), Some(t), _) if f != t => format!("{} \u{2192} {}", f.name(), t.name()),
-            _ => format!("Now in {view_name}"),
-        };
-        let viewpoint = v
-            .viewpoint
-            .as_ref()
-            .and_then(|vp| model.registry().viewpoint(v.ty.package(), vp))
-            .map(|vp| format!(" ({} viewpoint)", vp.name.to_lowercase()))
-            .unwrap_or_default();
-        let mut detail = format!("{view_name}{viewpoint}");
+        ties.sort_by_key(|(crosses, _)| !*crosses);
+        let mut lines = vec![];
+        if !ties.is_empty() {
+            let n = ties.len();
+            let said: Vec<String> = ties.into_iter().take(2).map(|(_, t)| t).collect();
+            let more = if n > 2 {
+                format!(", and {} more", n - 2)
+            } else {
+                String::new()
+            };
+            lines.push(format!("{} {}{more}.", name(concept), said.join(" and ")));
+        } else {
+            lines.push(format!(
+                "{} sits here with {} other elements, with no lines drawn to it.",
+                name(concept),
+                here.len().saturating_sub(1)
+            ));
+        }
+        let layers = view_layers(model, &a, &to);
         let doc_line = v
             .documentation
             .split(['.', '\n'])
             .next()
             .unwrap_or("")
-            .trim();
+            .trim()
+            .to_string();
         if !doc_line.is_empty() {
-            detail.push_str(&format!(": {doc_line}."));
+            lines.push(format!("{doc_line}."));
         } else {
-            detail.push('.');
+            lines.push(about_layers(&layers));
         }
-        match tie {
-            Some((_, phrase, ..)) => detail.push_str(&format!(" Here, {phrase}.")),
-            None => detail.push_str(&format!(
-                " {} appears here with {} other elements.",
-                name(concept),
-                here.len().saturating_sub(1)
-            )),
+        HopCard {
+            from: (
+                display_name(&fv.name).to_string(),
+                view_layers(model, &a, from),
+            ),
+            to: (display_name(&v.name).to_string(), layers),
+            viewpoint: v
+                .viewpoint
+                .as_ref()
+                .and_then(|vp| model.registry().viewpoint(v.ty.package(), vp))
+                .map(|vp| format!("{} viewpoint", vp.name)),
+            lines,
         }
-        (title, detail)
     }
 
     pub(super) fn schedule_hop(&self) {
         let none: Option<&AnyObject> = None;
-        let delay: f64 = 1.0 / 60.0;
+        let delay: f64 = 1.0 / 120.0;
         unsafe {
             let _: () = msg_send![
                 self,
@@ -660,37 +751,82 @@ impl Delegate {
         }
     }
 
-    /// One frame of a hop.
+    /// One frame of a hop, timed by the clock so a slow frame does not
+    /// slow the hop down.
     pub(super) fn hop_tick(&self) {
         let ivars = self.ivars();
-        if std::env::var_os("MOTIF_HOP_T").is_some() {
-            // A snapshot holds the hop at a fixed moment.
+        let (redraw, t) = {
+            let mut c = ivars.canvas.borrow_mut();
+            let Some(h) = c.hop.as_mut() else {
+                return;
+            };
+            let Some(started) = h.started else {
+                // Held for a snapshot.
+                let t = h.t;
+                drop(c);
+                self.card_alpha(t);
+                if let Some(ui) = ivars.ui.borrow().as_ref() {
+                    ui.canvas.redraw();
+                }
+                return;
+            };
+            let t = started.elapsed().as_secs_f64() / HOP_TIME;
+            let redraw = h.t < 1.0 + HOP_GLOW;
+            h.t = t;
+            if t >= 1.0 + CARD_HOLD {
+                c.hop = None;
+            }
+            (redraw, t)
+        };
+        self.card_alpha(t);
+        if redraw {
             if let Some(ui) = ivars.ui.borrow().as_ref() {
                 ui.canvas.redraw();
             }
-            return;
         }
-        let running = {
-            let mut c = ivars.canvas.borrow_mut();
-            match c.hop.as_mut() {
-                Some(h) => {
-                    h.t += 1.0 / 60.0 / HOP_TIME;
-                    if h.t >= 1.0 {
-                        c.hop = None;
-                        false
-                    } else {
-                        true
-                    }
-                }
-                None => false,
-            }
-        };
-        if let Some(ui) = ivars.ui.borrow().as_ref() {
-            ui.canvas.redraw();
-        }
-        if running {
+        if ivars.canvas.borrow().hop.is_some() {
             self.schedule_hop();
         }
+    }
+
+    /// The card fades in as the view lands, stays a few seconds, and goes.
+    fn card_alpha(&self, t: f64) {
+        let alpha = draw::smooth(0.55, 0.9, t)
+            * (1.0 - draw::smooth(1.0 + CARD_HOLD - 0.6, 1.0 + CARD_HOLD, t));
+        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+            ui.hop_card.setAlphaValue(alpha);
+            ui.hop_card.setHidden(alpha <= 0.01);
+        }
+    }
+
+    pub(super) fn dismiss_hop_card(&self) {
+        self.ivars().canvas.borrow_mut().card = None;
+        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+            ui.hop_card.setHidden(true);
+        }
+    }
+
+    /// Put the hop card at the top of the canvas, sized to its words.
+    pub(super) fn place_hop_card(&self) {
+        let ivars = self.ivars();
+        let ui = ivars.ui.borrow();
+        let Some(ui) = ui.as_ref() else { return };
+        let f = ui.scroll.frame();
+        let w = (f.size.width - 48.0).clamp(280.0, 560.0);
+        let h = ivars
+            .canvas
+            .borrow()
+            .card
+            .as_ref()
+            .map(|c| hop_card_height(c, w))
+            .unwrap_or(0.0);
+        ui.hop_card.setFrame(rect(
+            f.origin.x + (f.size.width - w) / 2.0,
+            f.origin.y + f.size.height - h - 14.0,
+            w,
+            h,
+        ));
+        ui.hop_card.redraw();
     }
 
     /// Keys from the dock that belong to the workspace's newer parts.
@@ -927,12 +1063,118 @@ impl Delegate {
                 // hop_tick leaves a hop alone while MOTIF_HOP_T is set,
                 // so the snapshot catches this moment.
                 if let Some(hop) = self.ivars().canvas.borrow_mut().hop.as_mut() {
-                    hop.t = t.clamp(0.0, 0.99);
+                    hop.t = t.max(0.0);
+                    hop.started = None;
                 }
+                self.card_alpha(t);
             }
         }
         if env("MOTIF_PANELS").as_deref() == Some("0") {
             self.toggle_panels();
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The hop card
+
+const CARD_PAD: f64 = 16.0;
+
+fn card_line_style() -> draw::Style {
+    draw::Style::new(13.0, draw::Weight::Regular, theme::INK2).wrapped()
+}
+
+/// How tall the card is at width `w`.
+pub fn hop_card_height(card: &HopCard, w: f64) -> f64 {
+    let lines: f64 = card
+        .lines
+        .iter()
+        .map(|l| draw::measure(l, w - 2.0 * CARD_PAD, card_line_style()).height + 4.0)
+        .sum();
+    CARD_PAD + 20.0 + 10.0 + 22.0 + 6.0 + lines + CARD_PAD - 4.0
+}
+
+/// Small coloured pills naming layers, from `x`; returns where they end.
+fn layer_chips(layers: &[Layer], x: f64, y: f64) -> f64 {
+    let st = draw::Style::new(10.5, draw::Weight::Semibold, theme::INK);
+    let mut x = x;
+    for l in layers {
+        let sw = l.swatch();
+        let label = l.name();
+        let w = draw::width_of(label, st) + 14.0;
+        let r = rect(x, y, w, 18.0);
+        theme::ns(sw.fill).setFill();
+        draw::rounded(r, 9.0).fill();
+        theme::ns(sw.border).setStroke();
+        draw::rounded(r, 9.0).stroke();
+        draw::text(
+            label,
+            rect(x, y + 2.0, w, 14.0),
+            draw::Style::new(10.5, draw::Weight::Semibold, sw.ink)
+                .aligned(objc2_app_kit::NSTextAlignment::Center),
+        );
+        x += w + 4.0;
+    }
+    x
+}
+
+/// The card: the layers moved between, where you are, and how the element
+/// ties in here.
+pub fn paint_hop_card(card: &HopCard, bounds: NSRect) {
+    let w = bounds.size.width;
+    let h = bounds.size.height;
+    let frame = rect(1.0, 1.0, w - 2.0, h - 2.0);
+    draw::fill_with_shadow(&draw::rounded(frame, 12.0), theme::WHITE, 0.16, 8.0, 2.0);
+    theme::ns(theme::HAIRLINE).setStroke();
+    draw::rounded(frame, 12.0).stroke();
+    let x = CARD_PAD;
+    let mut y = CARD_PAD;
+    // From these layers to those.
+    let mut cx = layer_chips(&card.from.1, x, y);
+    workspace::symbol(
+        "arrow.right",
+        rect(cx + 2.0, y + 1.0, 16.0, 16.0),
+        11.0,
+        theme::INK3,
+    );
+    cx += 24.0;
+    let end = layer_chips(&card.to.1, cx, y);
+    let from = format!("from {}", card.from.0);
+    draw::text(
+        &from,
+        rect(
+            end + 6.0,
+            y + 2.0,
+            (w - CARD_PAD - end - 6.0).max(0.0),
+            14.0,
+        ),
+        draw::Style::new(11.0, draw::Weight::Regular, theme::INK3),
+    );
+    y += 20.0 + 10.0;
+    // Where you are now.
+    let title = draw::Style::new(15.5, draw::Weight::Bold, theme::INK);
+    let tw = draw::width_of(&card.to.0, title).min(w - 2.0 * CARD_PAD);
+    draw::text(&card.to.0, rect(x, y, tw, 20.0), title);
+    if let Some(vp) = &card.viewpoint {
+        draw::text(
+            vp,
+            rect(
+                x + tw + 10.0,
+                y + 3.0,
+                (w - CARD_PAD - x - tw - 10.0).max(0.0),
+                16.0,
+            ),
+            draw::Style::new(12.0, draw::Weight::Regular, theme::INK3),
+        );
+    }
+    y += 22.0 + 6.0;
+    for l in &card.lines {
+        let lh = draw::measure(l, w - 2.0 * CARD_PAD, card_line_style()).height;
+        draw::text(
+            l,
+            rect(x, y, w - 2.0 * CARD_PAD, lh + 2.0),
+            card_line_style(),
+        );
+        y += lh + 4.0;
     }
 }
