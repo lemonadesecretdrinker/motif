@@ -104,15 +104,11 @@ fn partner_finds_each_kind_of_problem_and_fixes_one() {
         "{titles:#?}"
     );
     assert!(
-        titles
-            .iter()
-            .any(|t| *t == "R3 is a Must with no way to check it"),
+        titles.contains(&"R3 is a Must with no way to check it"),
         "{titles:#?}"
     );
     assert!(
-        titles
-            .iter()
-            .any(|t| *t == "Score fraud risk: nobody answers for it"),
+        titles.contains(&"Score fraud risk: nobody answers for it"),
         "{titles:#?}"
     );
     assert!(cards.iter().any(|c| c.kind == CardKind::Guard));
