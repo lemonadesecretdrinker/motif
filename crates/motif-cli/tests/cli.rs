@@ -142,9 +142,20 @@ fn layout_rewrites_a_view_and_packs_change_pictures() {
     assert!(!ok && out.contains("no pack `nope`"), "{out}");
     let (ok, out) = motif(&["pictures", f, "off"]);
     assert!(ok && out.contains("1 views now show ArchiMate"), "{out}");
-    let (ok, out) = motif(&["packs", f, "--all"]);
+    // ArchiSense packs are shared through MOTIF_PACKS.
+    let shared = Path::new(env!("CARGO_MANIFEST_DIR")).join("../motif-pack/tests/data");
+    let out = Command::new(env!("CARGO_BIN_EXE_motif"))
+        .args(["packs", f, "--all"])
+        .env("MOTIF_PACKS", &shared)
+        .env("HOME", dir.path())
+        .env("XDG_DATA_HOME", dir.path())
+        .output()
+        .unwrap();
+    let out = String::from_utf8_lossy(&out.stdout);
     assert!(
-        ok && out.contains("field-kit") && out.contains("Location · Forward base: Tent"),
+        out.contains("app6  APP-6 military symbols")
+            && out.contains("Equipment · Tank · Affiliation = Hostile: Tank (hostile)")
+            && out.contains("Any element · SIDC = 10061500001202000000"),
         "{out}"
     );
 }

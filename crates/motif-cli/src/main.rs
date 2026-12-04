@@ -220,15 +220,23 @@ fn load(path: &Path, repair: bool) -> Result<Model> {
     }
 }
 
-/// The packs a model can draw with: the built-in ones, then those in the
+/// The packs a model can draw with: the built-in ones, then the shared
+/// ones (such as ArchiSense's, through `MOTIF_PACKS`), then those in the
 /// model folder's `packs/`, then any given on the command line. Later packs
-/// win when a view does not choose.
+/// win when a view does not choose. A shared pack that fails to load is
+/// reported and skipped.
 fn images_for(
     model: &Path,
     extra: &[PathBuf],
     registry: &motif_meta::Registry,
 ) -> Result<motif_pack::Images> {
     let mut packs = motif_pack::builtin(registry);
+    for p in motif_pack::shared(registry) {
+        match p {
+            Ok(p) => packs.push(p),
+            Err(e) => eprintln!("motif: shared pack not loaded: {e}"),
+        }
+    }
     if model.is_dir() {
         for p in motif_pack::discover(&model.join("packs"), registry) {
             packs.push(p.map_err(|e| e.to_string())?);
@@ -421,7 +429,7 @@ fn run(cli: Cli) -> Result<()> {
             let r = registry();
             let images = match &model {
                 Some(m) => images_for(m, &[], &r)?,
-                None => motif_pack::Images::new(motif_pack::builtin(&r)),
+                None => images_for(Path::new(""), &[], &r)?,
             };
             for p in images.packs() {
                 let where_ = p
@@ -430,10 +438,11 @@ fn run(cli: Cli) -> Result<()> {
                     .map(|d| d.display().to_string())
                     .unwrap_or_else(|| "built in".into());
                 println!(
-                    "{}  {} {}  ({} pictures, {where_})",
+                    "{}  {} {}  ({} pictures, {} rules, {where_})",
                     p.id(),
                     p.manifest.name,
                     p.manifest.version,
+                    p.pictures().count(),
                     p.images().count()
                 );
                 if !p.manifest.description.is_empty() {
@@ -450,7 +459,7 @@ fn run(cli: Cli) -> Result<()> {
                         }
                         println!(
                             "    {}{when}: {} ({})",
-                            rule.applies_to.local_name(),
+                            rule.applies_to.map_or("Any element", |t| t.local_name()),
                             rule.caption.unwrap_or("-"),
                             rule.file
                         );

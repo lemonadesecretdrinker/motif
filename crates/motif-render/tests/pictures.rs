@@ -58,7 +58,7 @@ fn look_of<'s>(scene: &'s motif_render::Scene, shape: &str) -> &'s Look {
 #[test]
 fn flipping_a_view_changes_only_how_it_is_drawn() {
     let (mut m, a) = archisurance();
-    let images = motif_pack::Images::new(motif_pack::builtin(m.registry()));
+    let images = images(&m);
     let id = layered(&m, &a);
     let before = motif_render::scene_with(&m, &a, &id, &images).unwrap();
     assert!(looks(&before).iter().all(|(_, l)| **l == Look::Figure));
@@ -131,16 +131,25 @@ fn flipping_a_view_changes_only_how_it_is_drawn() {
     }
 }
 
+/// The built-in packs, then a few of ArchiSense's APP-6 symbols.
+fn images(m: &Model) -> motif_pack::Images {
+    let mut packs = motif_pack::builtin(m.registry());
+    let app6 =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../motif-pack/tests/data/app6");
+    packs.push(motif_pack::Pack::load(&app6, m.registry()).unwrap());
+    motif_pack::Images::new(packs)
+}
+
 #[test]
 fn shapes_can_override_their_view() {
     let (mut m, a) = archisurance();
-    let images = motif_pack::Images::new(motif_pack::builtin(m.registry()));
+    let images = images(&m);
     let id = layered(&m, &a);
     edit_view(&mut m, &a, &id, |v| {
         v.object_mut(&ObjectId("4071".into())).unwrap().picture = Some(PictureChoice::Picture);
         v.object_mut(&ObjectId("4072".into())).unwrap().picture = Some(PictureChoice::PackImage {
-            pack: "field-kit".into(),
-            file: "images/tent.svg".into(),
+            pack: "app6".into(),
+            file: "assets/forward-base-friend.svg".into(),
         });
     });
     let s = motif_render::scene_with(&m, &a, &id, &images).unwrap();
@@ -149,8 +158,8 @@ fn shapes_can_override_their_view() {
         Look::Picture(p) => assert_eq!(
             p.source,
             Some(PictureSource::Pack {
-                pack: "field-kit".into(),
-                file: "images/tent.svg".into()
+                pack: "app6".into(),
+                file: "assets/forward-base-friend.svg".into()
             })
         ),
         other => panic!("{other:?}"),
@@ -170,12 +179,12 @@ fn shapes_can_override_their_view() {
 #[test]
 fn views_choose_their_packs_and_missing_pictures_are_tokens() {
     let (mut m, a) = archisurance();
-    let images = motif_pack::Images::new(motif_pack::builtin(m.registry()));
+    let images = images(&m);
     let id = layered(&m, &a);
-    // Field kit has no picture for a Business Actor.
+    // The APP-6 pack has no picture for a plain Business Actor.
     edit_view(&mut m, &a, &id, |v| {
         v.representation = Representation::Pictures;
-        v.packs = vec!["field-kit".into()];
+        v.packs = vec!["app6".into()];
     });
     let s = motif_render::scene_with(&m, &a, &id, &images).unwrap();
     match look_of(&s, "4071") {
@@ -211,7 +220,7 @@ fn archi_fill_images_are_kept() {
         o.style
             .insert("imagePath".into(), "images/client.png".into());
     });
-    let images = motif_pack::Images::new(motif_pack::builtin(m.registry()));
+    let images = images(&m);
     // In notation, as Archi draws it: the image fills the figure.
     let s = motif_render::scene_with(&m, &a, &id, &images).unwrap();
     match look_of(&s, "4071") {

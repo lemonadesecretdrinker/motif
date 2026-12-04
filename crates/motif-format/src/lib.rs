@@ -466,8 +466,8 @@ mod tests {
             view_ref: None,
             style: BTreeMap::from([("fillColor".into(), "#ffffb5".into())]),
             picture: Some(PictureChoice::PackImage {
-                pack: "field-kit".into(),
-                file: "images/tent.svg".into(),
+                pack: "app6".into(),
+                file: "assets/forward-base-friend.svg".into(),
             }),
             texts: BTreeMap::new(),
             properties: vec![],

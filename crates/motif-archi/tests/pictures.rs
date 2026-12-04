@@ -22,7 +22,7 @@ fn picture_settings_survive_a_round_trip_through_archi() {
         .clone();
     let mut v = m.view(&a, &id).unwrap().clone();
     v.representation = Representation::Pictures;
-    v.packs = vec!["everyday".into(), "field-kit".into()];
+    v.packs = vec!["everyday".into(), "app6".into()];
     v.features.push(Property {
         key: "other".into(),
         value: "kept".into(),
@@ -33,8 +33,8 @@ fn picture_settings_survive_a_round_trip_through_archi() {
         (
             "4094",
             PictureChoice::PackImage {
-                pack: "field-kit".into(),
-                file: "images/tent.svg".into(),
+                pack: "app6".into(),
+                file: "assets/forward-base-friend.svg".into(),
             },
         ),
     ];
@@ -47,9 +47,9 @@ fn picture_settings_survive_a_round_trip_through_archi() {
     let xml = motif_archi::export(&m, &a).unwrap();
     let text = String::from_utf8_lossy(&xml);
     assert!(text.contains(r#"<feature name="motif:representation" value="pictures"/>"#));
-    assert!(
-        text.contains(r#"<feature name="motif:picture" value="pack:field-kit/images/tent.svg"/>"#)
-    );
+    assert!(text.contains(
+        r#"<feature name="motif:picture" value="pack:app6/assets/forward-base-friend.svg"/>"#
+    ));
 
     let back = motif_archi::import(&xml, r, &a).unwrap();
     let w = back.view(&a, &id).unwrap();

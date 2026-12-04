@@ -200,17 +200,21 @@ use motif_model::view::{PictureChoice, Representation, View};
 use motif_model::{Command, ObjectId};
 use motif_render::{Item, Look, PictureSource};
 
-/// The packs a document can draw with: the built-in ones, then those in
-/// its folder's `packs/`. A pack that fails to load is reported and skipped.
+/// The packs a document can draw with: the built-in ones, then the shared
+/// ones (Motif's packs folder and `MOTIF_PACKS`, where ArchiSense's packs
+/// go), then those in its folder's `packs/`. A pack that fails to load is
+/// reported and skipped.
 pub fn images_for(doc: &Document) -> motif_pack::Images {
     let registry = doc.model().registry();
     let mut packs = motif_pack::builtin(registry);
-    if let Some(folder) = doc.folder() {
-        for p in motif_pack::discover(&folder.join("packs"), registry) {
-            match p {
-                Ok(p) => packs.push(p),
-                Err(e) => eprintln!("Motif: image pack not loaded: {e}"),
-            }
+    let local = doc
+        .folder()
+        .map(|f| motif_pack::discover(&f.join("packs"), registry))
+        .unwrap_or_default();
+    for p in motif_pack::shared(registry).into_iter().chain(local) {
+        match p {
+            Ok(p) => packs.push(p),
+            Err(e) => eprintln!("Motif: image pack not loaded: {e}"),
         }
     }
     motif_pack::Images::new(packs)
@@ -234,7 +238,13 @@ pub fn view_section(b: &mut Vec<Block>, view: &View, images: &motif_pack::Images
         key: "pictures".into(),
         primary: false,
     });
-    for p in images.packs() {
+    // Packs with no rules (such as ArchiSense's drawings) choose nothing on
+    // their own; their pictures are offered for one shape at a time.
+    for p in images
+        .packs()
+        .iter()
+        .filter(|p| p.images().next().is_some())
+    {
         let on = view.packs.is_empty() || view.packs.iter().any(|id| id == p.id());
         b.push(Block::Row {
             label: p.manifest.name.clone(),

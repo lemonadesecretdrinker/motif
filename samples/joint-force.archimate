@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<archimate:model xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:archimate="http://www.archimatetool.com/archimate" name="Joint force (example)" id="jf" version="5.0.0">
+  <folder name="Business" id="f-business" type="business">
+    <element xsi:type="archimate:BusinessActor" name="1 Bde HQ" id="hq" profiles="p0"/>
+    <element xsi:type="archimate:BusinessActor" name="1 Rifles" id="inf" profiles="p1"/>
+    <element xsi:type="archimate:BusinessActor" name="Royal Dragoons" id="arm" profiles="p2"/>
+    <element xsi:type="archimate:BusinessActor" name="Bde Signals" id="sig" profiles="p3"/>
+    <element xsi:type="archimate:BusinessActor" name="Field Hospital" id="med" profiles="p4"/>
+  </folder>
+  <folder name="Technology &amp; Physical" id="f-technology" type="technology">
+    <element xsi:type="archimate:Equipment" name="Wildcat" id="helo" profiles="p6"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Skynet link" id="sat" profiles="p7"/>
+    <element xsi:type="archimate:Equipment" name="HMS Example" id="ship" profiles="p8"/>
+    <element xsi:type="archimate:Equipment" name="Enemy armour" id="tank" profiles="p9">
+      <property key="Affiliation" value="Hostile"/>
+    </element>
+    <element xsi:type="archimate:Node" name="SA-x battery" id="sam">
+      <property key="SIDC" value="10061500001111000000"/>
+    </element>
+    <element xsi:type="archimate:Equipment" name="Logistics convoy" id="truck" profiles="p10"/>
+    <element xsi:type="archimate:Equipment" name="Unidentified vessel" id="unk" profiles="p8">
+      <property key="Affiliation" value="Unknown"/>
+    </element>
+  </folder>
+  <folder name="Other" id="f-other" type="other">
+    <element xsi:type="archimate:Location" name="FOB Kestrel" id="fob" profiles="p5"/>
+  </folder>
+  <folder name="Relations" id="f-rel" type="relations">
+    <element xsi:type="archimate:CompositionRelationship" id="r1" source="hq" target="inf"/>
+    <element xsi:type="archimate:CompositionRelationship" id="r2" source="hq" target="arm"/>
+    <element xsi:type="archimate:CompositionRelationship" id="r3" source="hq" target="sig"/>
+    <element xsi:type="archimate:CompositionRelationship" id="r4" source="hq" target="med"/>
+    <element xsi:type="archimate:AssociationRelationship" id="r5" source="inf" target="fob"/>
+    <element xsi:type="archimate:AssociationRelationship" id="r6" source="sig" target="sat"/>
+    <element xsi:type="archimate:ServingRelationship" id="r7" source="helo" target="arm"/>
+    <element xsi:type="archimate:ServingRelationship" id="r8" source="truck" target="fob"/>
+  </folder>
+  <folder name="Views" id="f-views" type="diagrams">
+    <element xsi:type="archimate:ArchimateDiagramModel" name="Joint force" id="v1">
+      <child xsi:type="archimate:DiagramObject" id="d-hq" archimateElement="hq">
+        <bounds x="300" y="40" width="140" height="55"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c-r1" source="d-hq" target="d-inf" archimateRelationship="r1"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c-r2" source="d-hq" target="d-arm" archimateRelationship="r2"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c-r3" source="d-hq" target="d-sig" archimateRelationship="r3"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c-r4" source="d-hq" target="d-med" archimateRelationship="r4"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="d-inf" archimateElement="inf">
+        <bounds x="80" y="200" width="140" height="55"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c-r5" source="d-inf" target="d-fob" archimateRelationship="r5"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="d-arm" archimateElement="arm">
+        <bounds x="300" y="200" width="140" height="55"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="d-sig" archimateElement="sig">
+        <bounds x="520" y="200" width="140" height="55"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c-r6" source="d-sig" target="d-sat" archimateRelationship="r6"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="d-med" archimateElement="med">
+        <bounds x="740" y="200" width="140" height="55"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="d-fob" archimateElement="fob">
+        <bounds x="80" y="380" width="140" height="55"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="d-helo" archimateElement="helo">
+        <bounds x="300" y="380" width="140" height="55"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c-r7" source="d-helo" target="d-arm" archimateRelationship="r7"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="d-sat" archimateElement="sat">
+        <bounds x="520" y="380" width="140" height="55"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="d-ship" archimateElement="ship">
+        <bounds x="740" y="380" width="140" height="55"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="d-tank" archimateElement="tank">
+        <bounds x="80" y="560" width="140" height="55"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="d-sam" archimateElement="sam">
+        <bounds x="300" y="560" width="140" height="55"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="d-truck" archimateElement="truck">
+        <bounds x="520" y="560" width="140" height="55"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c-r8" source="d-truck" target="d-fob" archimateRelationship="r8"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="d-unk" archimateElement="unk">
+        <bounds x="740" y="560" width="140" height="55"/>
+      </child>
+    </element>
+  </folder>
+  <profile name="Headquarters" id="p0" conceptType="BusinessActor"/>
+  <profile name="Infantry" id="p1" conceptType="BusinessActor"/>
+  <profile name="Armour" id="p2" conceptType="BusinessActor"/>
+  <profile name="Signals" id="p3" conceptType="BusinessActor"/>
+  <profile name="Medical" id="p4" conceptType="BusinessActor"/>
+  <profile name="Forward base" id="p5" conceptType="Location"/>
+  <profile name="Helicopter" id="p6" conceptType="Equipment"/>
+  <profile name="Satellite link" id="p7" conceptType="CommunicationNetwork"/>
+  <profile name="Warship" id="p8" conceptType="Equipment"/>
+  <profile name="Tank" id="p9" conceptType="Equipment"/>
+  <profile name="Truck" id="p10" conceptType="Equipment"/>
+</archimate:model>

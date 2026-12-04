@@ -17,7 +17,7 @@ own MIT-licensed data files), with C4, SysML v2, UML and NAF to follow.
 | `motif-archi` | Import and export of Archi `.archimate` files, plain or zipped; Archi's own test models import and export back unchanged |
 | `motif-render` | Views as a backend-neutral display list (boxes, lines, ArchiMate notation, Archi colours), drawn as deterministic SVG; the app canvas draws the same list. A view shown as pictures draws pack pictures in place of figures, with the same typed shapes underneath |
 | `motif-layout` | Automatic layout behind the `LayoutEngine` seam, using ELK's option names; ships a built-in layered layout until ELK is plugged in |
-| `motif-pack` | One `pack.json` manifest for image packs and report templates; image packs change how types look, never what they mean. Picture rules by type, specialisation and property; built-in packs `everyday` (every ArchiMate element type) and `field-kit` |
+| `motif-pack` | One `pack.json` manifest for image packs and report templates; image packs change how types look, never what they mean. Picture rules by type, specialisation and property; built-in pack `everyday` (every ArchiMate element type); reads ArchiSense picture packs, including its APP-6 military symbols |
 | `motif-explore` | Relationship exploration behind Lens: per-element growth by lens and by meaning (needs / needed by), "via" links through hidden layers, impact downstream and upstream, shortest routes, and ArchiMate 3.2 derivation rules (DR 1-8, PDR 1-11) checked against the metamodel |
 | `motif-ingest` | Documents to typed model proposals: Markdown, Word, PDF and text read into sections and tables with their places; tables mapped column by column, lists under typed headings and verb-pattern sentences read by rule; prose optionally read by a language model through a types-only tool that must quote the document; candidates merged and matched against the model, checked against ArchiMate, kept with confidence and sources; applied as one edit with starter views and gap findings. Marked documents never reach a provider that may not receive them |
 | `motif-cli` | The `motif` command: `validate`, `import`, `export`, `svg` (with `--pictures` and `--pack`), `pictures`, `packs`, `layout`, `explore`, `impact`, `path`, `draft` and `ingest`, on Motif folders or `.archimate` files |
@@ -44,11 +44,18 @@ The core crates build and test on Linux and macOS. The app crate is macOS only.
 
 Any view can be shown as pictures instead of ArchiMate notation, and back. Pictures are appearance only: every shape still
 shows its typed element, and the model does not change. A view keeps its representation and the packs it draws from
-(`motif pictures <folder> on --view "Layered View" --packs everyday,field-kit`); a shape can override its view. The picture
+(`motif pictures <folder> on --view "Layered View" --packs everyday,app6`); a shape can override its view. The picture
 for a shape is, in order: the shape's own choice, an image Archi fills the shape with (`imagePosition` 9), then the
 narrowest matching pack rule (property, then specialisation, then type, later packs winning). With nothing matching, a
-token naming the type is drawn. Packs come built in, from a model folder's `packs/`, or from `--pack`. Settings travel
-through Archi as `motif:` features, which Archi keeps.
+token naming the type is drawn. Packs come built in, from the shared packs folders, from a model folder's `packs/`, or from
+`--pack`. Settings travel through Archi as `motif:` features, which Archi keeps.
+
+Military pictures come from ArchiSense, which reads the same way: its picture packs load as they are. Point
+`MOTIF_PACKS` at ArchiSense's `archisense/scenes/packs` (or link that folder into
+`~/Library/Application Support/Motif/Packs`) and its `app6` pack draws APP-6 / MIL-STD-2525 symbols. An element gets its
+symbol by type and specialisation (Equipment specialised as Tank, Business Actor as Infantry, Location as Forward
+base), its hostile, neutral or unknown form through an `Affiliation` property, or exactly the symbol a `SIDC` property
+names, whatever its type.
 
 ## Third-party data
 
