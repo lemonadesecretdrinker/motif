@@ -325,8 +325,12 @@ impl Delegate {
         measure(&g.gallery_scroll, &g.gallery, &|s, b| {
             guided::gallery(s, b, false)
         });
-        if let Some(r) = state.borrow().gallery.door {
-            g.door_field.setFrame(r);
+        match state.borrow().gallery.door {
+            Some(r) => {
+                g.door_field.setFrame(r);
+                g.door_field.setHidden(false);
+            }
+            None => g.door_field.setHidden(true),
         }
         // Put the gallery's text fields where it drew room for them.
         match state.borrow().gallery.fields {
@@ -497,7 +501,11 @@ impl Delegate {
             status.hint = None;
             status.selection = None;
             status.left = if s.gallery.open {
-                "Choose a scope to begin".into()
+                if s.packs.is_some() {
+                    "Packs: scopes, methods, languages, techniques and translations".into()
+                } else {
+                    "Choose a scope to begin".into()
+                }
             } else {
                 match &s.design {
                     Some(d) => format!(

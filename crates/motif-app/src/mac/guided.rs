@@ -1798,6 +1798,9 @@ const CARD_H: f64 = 54.0;
 fn packs_page(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
     use motif_guide::library::{library, Kind};
     let mut hits = Hits::new();
+    // The gallery's text fields have no place here.
+    state.gallery.door = None;
+    state.gallery.fields = None;
     let w = bounds.size.width;
     if draw_it {
         fill_rect(bounds, theme::WINDOW);

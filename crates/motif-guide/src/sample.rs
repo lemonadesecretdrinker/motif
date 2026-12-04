@@ -366,8 +366,20 @@ fn layout(
             .map(|(k, _)| *k)
             .collect();
         let per_row = if def.id == "logical" { 3 } else { 4 };
+        // Ways and means read top down: what we do or have, then the
+        // capabilities it builds.
+        let layered = matches!(def.id.as_str(), "ways" | "means");
+        let mut in_row: HashMap<usize, usize> = HashMap::new();
         for (i, key) in mine.iter().enumerate() {
-            let (col, row) = ((i % per_row) as f64, (i / per_row) as f64);
+            let (col, row) = if layered {
+                let ty = model.get(actor, &ids[key])?.ty.local_name().to_string();
+                let r = usize::from(ty == "Capability");
+                let c = in_row.entry(r).or_default();
+                *c += 1;
+                ((*c - 1) as f64, r as f64)
+            } else {
+                ((i % per_row) as f64, (i / per_row) as f64)
+            };
             let at = Point {
                 x: 40.0 + col * 180.0,
                 y: 40.0 + row * 120.0,
@@ -585,6 +597,8 @@ fn add_strategy(model: &mut Model, actor: &Actor) -> Result<(), ModelError> {
             placed.insert(placed.len().min(11), (k, "ends"));
         }
     }
+    // The means show the capability they are assigned to.
+    placed.push(("w3", "means"));
     let placed: Vec<(&str, &str)> = placed
         .into_iter()
         .filter(|(k, _)| ids.contains_key(k))
