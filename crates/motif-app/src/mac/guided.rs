@@ -634,14 +634,18 @@ fn table(head: &[String], rows: &[Vec<String>], x: f64, y: f64, width: f64, draw
     // Wider columns for longer text, within limits.
     let mut weights: Vec<f64> = (0..n)
         .map(|i| {
-            let longest = rows
-                .iter()
-                .filter_map(|r| r.get(i))
-                .map(|c| c.chars().count())
+            let cells = rows.iter().filter_map(|r| r.get(i));
+            let longest = cells.clone().map(|c| c.chars().count()).max().unwrap_or(0);
+            // A column is never narrower than its longest word or header.
+            let word = cells
+                .flat_map(|c| c.split_whitespace())
+                .chain(head.get(i).map(String::as_str))
+                .map(|w| w.chars().count())
                 .max()
-                .unwrap_or(0)
-                .max(head.get(i).map(|h| h.chars().count()).unwrap_or(0));
-            (longest as f64).clamp(6.0, 60.0)
+                .unwrap_or(0);
+            (longest as f64)
+                .clamp(6.0, 60.0)
+                .max(word as f64 * 1.25 + 2.0)
         })
         .collect();
     let total: f64 = weights.iter().sum();
@@ -740,7 +744,7 @@ pub fn spine(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
     };
     head("Scope", y);
     y += 20.0;
-    let box_r = rect(x, y, inner, 54.0);
+    let box_r = rect(x, y, inner, 62.0);
     if draw_it {
         let path = rounded(box_r, 8.0);
         ns(theme::WHITE).setFill();
@@ -755,14 +759,14 @@ pub fn spine(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
         );
         draw::text(
             &format!("{} · {}", d.scope, d.effort),
-            rect(x + 10.0, y + 27.0, inner - 20.0, 30.0),
+            rect(x + 10.0, y + 28.0, inner - 20.0, 30.0),
             st(11.0, Weight::Regular, theme::INK2).wrapped(),
         );
     }
     let tr = rect(x + inner - 62.0, y + 8.0, 52.0, 22.0);
     button("Tailor", tr, false, draw_it);
     hits.push((tr, Hit::OpenGallery));
-    y += 68.0;
+    y += 76.0;
     head("Sections", y);
     y += 22.0;
     let pro = state.pro;
@@ -772,7 +776,7 @@ pub fn spine(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
             Some(n) => format!("{n}. {}", s.title),
             None => s.title.clone(),
         };
-        let title_w = inner - 30.0 - 44.0;
+        let title_w = if owed { inner - 74.0 } else { inner - 34.0 };
         let ts = st(
             12.5,
             Weight::Medium,
@@ -812,11 +816,12 @@ pub fn spine(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
             draw::text(&title, rect(x + 30.0, y + 6.0, title_w, th + 2.0), ts);
             if !owed {
                 let tw = draw::measure(&title, title_w, ts).width.min(title_w);
-                hairline(
-                    p(x + 30.0, y + 6.0 + th / 2.0 + 1.0),
-                    p(x + 30.0 + tw, y + 6.0 + th / 2.0 + 1.0),
-                    theme::INK2,
-                );
+                let lh = ts.line_height();
+                let lines = (th / lh).round().max(1.0) as usize;
+                for l in 0..lines {
+                    let ly = y + 6.0 + lh * (l as f64 + 0.5) + 1.0;
+                    hairline(p(x + 30.0, ly), p(x + 30.0 + tw, ly), theme::INK2);
+                }
                 draw::text(
                     &sub,
                     rect(x + 30.0, y + 6.0 + th, title_w, sh + 2.0),
@@ -1002,18 +1007,14 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
                 );
             }
             y += fh + 2.0;
-        } else if draw_it {
+        } else if draw_it && s.surface == Surface::Prose {
             draw::text(
-                if s.surface == Surface::Prose {
-                    "Not written yet. Write it, and name elements as you go: each name becomes a chip."
-                } else {
-                    "Add a line of prose to introduce this section, if it helps the reader."
-                },
+                "Not written yet. Write it, and name elements as you go: each name becomes a chip.",
                 rect(x, y, w, 18.0),
                 st(13.5, Weight::Regular, theme::INK3),
             );
         }
-        if !has_prose {
+        if !has_prose && s.surface == Surface::Prose {
             y += 22.0;
         }
         // The prose area is where a double-click edits it.
@@ -1025,7 +1026,11 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
             ),
         );
         // Write link.
-        let wl = if has_prose { "Edit text" } else { "Write" };
+        let wl = match (has_prose, s.surface) {
+            (true, _) => "Edit text",
+            (false, Surface::Prose) => "Write",
+            (false, _) => "Write an introduction",
+        };
         let ws = st(12.0, Weight::Medium, theme::ACCENT);
         let lw = draw::width_of(wl, ws) + 4.0;
         let lr = rect(x, y + 2.0, lw, 16.0);

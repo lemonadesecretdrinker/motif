@@ -311,6 +311,27 @@ impl Delegate {
                 v.setHidden(!guided || gallery);
             }
             g.ask.setHidden(!guided || gallery || mode == Mode::Publish);
+            // Without the ask box, the partner runs down to the status bar.
+            if let Some(content) = self
+                .ivars()
+                .ui
+                .borrow()
+                .as_ref()
+                .and_then(|ui| ui.window.contentView())
+            {
+                let size = content.frame().size;
+                let bottom = if mode == Mode::Publish {
+                    STATUS_H
+                } else {
+                    STATUS_H + ASK_H
+                };
+                g.partner_scroll.setFrame(rect(
+                    size.width - PARTNER_W,
+                    bottom,
+                    PARTNER_W,
+                    size.height - bottom,
+                ));
+            }
             g.gallery_scroll.setHidden(!gallery);
             g.page_scroll.scrollPoint(NSPoint::new(0.0, 0.0));
         }
