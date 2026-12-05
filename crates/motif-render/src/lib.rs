@@ -310,7 +310,34 @@ pub fn scene_with(
     view: &ObjectId,
     images: &Images,
 ) -> Result<Scene, RenderError> {
-    let v = model.view(actor, view)?;
+    scene_as(model, actor, view, images, None)
+}
+
+/// As [`scene_with`], but shown as pictures (`Some(true)`) or as ArchiMate
+/// (`Some(false)`) whatever the view is saved as. Shapes with their own
+/// choice keep it. Nothing in the model changes.
+pub fn scene_as(
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    images: &Images,
+    pictures: Option<bool>,
+) -> Result<Scene, RenderError> {
+    let saved = model.view(actor, view)?;
+    let shown;
+    let v = match pictures {
+        Some(p) if p != (saved.representation == motif_model::view::Representation::Pictures) => {
+            let mut c = saved.clone();
+            c.representation = if p {
+                motif_model::view::Representation::Pictures
+            } else {
+                motif_model::view::Representation::Notation
+            };
+            shown = c;
+            &shown
+        }
+        _ => saved,
+    };
     let mut b = Builder {
         images,
         view: v,

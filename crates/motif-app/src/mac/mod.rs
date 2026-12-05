@@ -111,6 +111,9 @@ pub struct DelegateIvars {
     images: RefCell<motif_pack::Images>,
     /// A Lens animation frame is queued.
     ticking: Cell<bool>,
+    /// Pictures or ArchiMate for every view this session, once chosen:
+    /// moving to another view keeps the look. Each view still saves its own.
+    pictures_everywhere: Cell<Option<bool>>,
     /// Where the inspector's buttons are.
     hits: Rc<RefCell<Hits>>,
     /// The Lens session, while Lens is showing.
@@ -514,6 +517,7 @@ impl Delegate {
             pictures: RefCell::new(None),
             images: RefCell::default(),
             ticking: Cell::new(false),
+            pictures_everywhere: Cell::new(None),
             hits: Rc::default(),
             lens: Rc::default(),
             edit: RefCell::default(),
@@ -1289,6 +1293,7 @@ impl Delegate {
     /// Show a document: its views, where it lives, and its first view.
     fn install(&self, doc: Document) {
         let ivars = self.ivars();
+        ivars.pictures_everywhere.set(None);
         *ivars.images.borrow_mut() = pictures::images_for(&doc);
         pictures::index(doc.model(), &ivars.images.borrow());
         let baseline = {
@@ -1474,8 +1479,9 @@ impl Delegate {
         let Ok(view) = model.view(&a, &id) else {
             return false;
         };
-        let mut scene = motif_render::scene_with(model, &a, &id, &ivars.images.borrow()).ok();
-        let pictures = view.representation == Representation::Pictures;
+        let chosen = ivars.pictures_everywhere.get();
+        let mut scene = motif_render::scene_as(model, &a, &id, &ivars.images.borrow(), chosen).ok();
+        let pictures = chosen.unwrap_or(view.representation == Representation::Pictures);
         if let Some(seg) = ivars.pictures.borrow().as_ref() {
             seg.setSelectedSegment(pictures as isize);
         }

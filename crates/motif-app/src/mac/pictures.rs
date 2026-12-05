@@ -420,9 +420,17 @@ impl Delegate {
         let Some(mut view) = self.current_view_clone() else {
             return;
         };
-        let now = view.representation == Representation::Pictures;
+        let now = self
+            .ivars()
+            .pictures_everywhere
+            .get()
+            .unwrap_or(view.representation == Representation::Pictures);
         let want = pictures.unwrap_or(!now);
-        if want == now {
+        // The choice holds as you move between views, and is saved with
+        // this one.
+        self.ivars().pictures_everywhere.set(Some(want));
+        if want == (view.representation == Representation::Pictures) {
+            self.after_edit(None);
             return;
         }
         view.representation = if want {
@@ -493,6 +501,9 @@ impl Delegate {
 
     /// Whether the view on the canvas is shown as pictures.
     pub(super) fn view_shows_pictures(&self) -> bool {
+        if let Some(p) = self.ivars().pictures_everywhere.get() {
+            return p;
+        }
         self.current_view_clone()
             .is_some_and(|v| v.representation == Representation::Pictures)
     }
