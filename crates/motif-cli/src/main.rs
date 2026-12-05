@@ -119,6 +119,14 @@ enum Command {
         #[arg(long, default_value = "RIGHT")]
         direction: String,
     },
+    /// Draw "made of", "groups" and "assigned to" lines as nesting instead,
+    /// and save the model folder.
+    Contain {
+        folder: PathBuf,
+        /// Views to change, by name or id (repeatable).
+        #[arg(long = "view", required = true)]
+        views: Vec<String>,
+    },
     /// Show what is connected to an element, step by step, as Lens does.
     Explore {
         model: PathBuf,
@@ -582,6 +590,47 @@ fn run(cli: Cli) -> Result<()> {
                 .save(&m, &a, &folder)
                 .map_err(|e| format!("{}: {e}", folder.display()))?;
             println!("laid out {n} views in {}", folder.display());
+        }
+        Command::Contain { folder, views } => {
+            if !folder.is_dir() {
+                return Err(format!(
+                    "{}: contain works on Motif folders",
+                    folder.display()
+                ));
+            }
+            let mut m = load(&folder, false)?;
+            let a = actor();
+            let ids: Vec<(motif_model::ObjectId, String)> = m
+                .visible_views(&a)
+                .filter(|v| views.iter().any(|s| *s == v.name || *s == v.id.0))
+                .map(|v| (v.id.clone(), v.name.clone()))
+                .collect();
+            if ids.is_empty() {
+                return Err(format!("no view named {}", views.join(", ")));
+            }
+            for (id, name) in ids {
+                let v = m.view(&a, &id).map_err(|e| e.to_string())?;
+                let chosen = motif_edit::contain::candidates(&m, &a, v);
+                let plan =
+                    motif_edit::contain::contain(&m, &a, &id, chosen).map_err(|e| e.to_string())?;
+                let n = plan.nested.len();
+                for c in &plan.nested {
+                    let nm = |x| m.get(&a, x).map(|c| c.name.clone()).unwrap_or_default();
+                    println!("  {name}: {} now holds {}", nm(&c.parent), nm(&c.child));
+                }
+                m.apply(&a, plan.commands).map_err(|e| e.to_string())?;
+                println!(
+                    "{name}: {n} line(s) drawn as nesting{}",
+                    if plan.emptied > 0 {
+                        format!(", {} empty group(s) taken away", plan.emptied)
+                    } else {
+                        String::new()
+                    }
+                );
+            }
+            motif_format::Store::default()
+                .save(&m, &a, &folder)
+                .map_err(|e| format!("{}: {e}", folder.display()))?;
         }
         Command::Explore {
             model,

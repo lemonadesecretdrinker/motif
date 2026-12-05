@@ -9,6 +9,7 @@
 //! made on any path, and each edit is one undo step.
 
 pub mod compare;
+pub mod contain;
 pub mod nesting;
 pub mod palette;
 pub mod view;

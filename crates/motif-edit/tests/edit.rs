@@ -619,3 +619,51 @@ fn archisurance_nesting_is_mostly_unrelated() {
     assert!(nested > 50, "{nested}");
     assert!(loose > 40 && loose < nested, "{loose} of {nested}");
 }
+
+#[test]
+fn lines_that_mean_inside_become_nesting() {
+    use motif_edit::{contain, nesting};
+    let a = actor();
+    let mut doc = Document::new(registry(), &a, "Test").unwrap();
+    let v = first_view(&doc);
+    let add = |doc: &mut Document, ty: &str, name: &str, x: f64, y: f64| {
+        let mut p = view::add_element(doc.model(), &a, &v, &t(ty), name, at(x, y), None).unwrap();
+        doc.apply(&a, std::mem::take(&mut p.commands)).unwrap();
+        p
+    };
+    let org = add(&mut doc, "BusinessActor", "Trust", 0.0, 0.0);
+    let r1 = add(&mut doc, "BusinessRole", "Paramedic", 0.0, 200.0);
+    let r2 = add(&mut doc, "BusinessRole", "Call handler", 200.0, 200.0);
+    let other = add(&mut doc, "BusinessActor", "Patient", 200.0, 0.0);
+    for (s, tg, ty) in [
+        (&org, &r1, "AssignmentRelationship"),
+        (&org, &r2, "AssignmentRelationship"),
+        (&other, &r1, "ServingRelationship"),
+    ] {
+        let c = view::connect(doc.model(), &a, &v, &s.shape, &tg.shape, &t(ty)).unwrap();
+        doc.apply(&a, c.commands).unwrap();
+    }
+    let vw = doc.model().view(&a, &v).unwrap();
+    let chosen = contain::candidates(doc.model(), &a, vw);
+    assert_eq!(chosen.len(), 2);
+    let plan = contain::contain(doc.model(), &a, &v, chosen).unwrap();
+    doc.apply(&a, plan.commands).unwrap();
+    let vw = doc.model().view(&a, &v).unwrap();
+    // Both roles sit in the trust, side by side, and its lines are hidden.
+    assert_eq!(view::parent_of(vw, &r1.shape), Some(org.shape.clone()));
+    assert_eq!(view::parent_of(vw, &r2.shape), Some(org.shape.clone()));
+    assert!(nesting::line_is_nesting(vw, &org.shape, &r1.shape));
+    assert!(nesting::unrelated(doc.model(), &a, vw).is_empty());
+    let rect = |s| view::shape_rect(vw, s).unwrap();
+    let (o, ow, oh) = rect(&org.shape);
+    for s in [&r1.shape, &r2.shape] {
+        let (p, w, h) = rect(s);
+        assert!(p.x >= o.x && p.y >= o.y && p.x + w <= o.x + ow && p.y + h <= o.y + oh);
+    }
+    // The patient moved along to make room, and nothing overlaps.
+    let (pp, _, _) = rect(&other.shape);
+    assert!(pp.x >= o.x + ow, "{pp:?} {o:?} {ow}");
+    // The serving line stays a line; the model is unchanged.
+    assert_eq!(vw.connections().len(), 3);
+    assert!(contain::candidates(doc.model(), &a, vw).is_empty());
+}

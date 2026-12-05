@@ -268,6 +268,22 @@ fn place_level(
         by_layer[*r].push(i);
     }
     order_layers(&mut by_layer, &succ);
+    // A long layer wraps into several shorter ones side by side, closer
+    // together than layers are, so unconnected shapes form a grid rather
+    // than one long row. `tight[i]` marks a layer that continues the one
+    // before it.
+    let mut wrapped: Vec<Vec<usize>> = vec![];
+    let mut tight: Vec<bool> = vec![];
+    for layer in by_layer {
+        let per = wrap_at(layer.len());
+        for (k, chunk) in layer.chunks(per).enumerate() {
+            wrapped.push(chunk.to_vec());
+            tight.push(k > 0);
+        }
+    }
+    let by_layer = wrapped;
+    let layers = by_layer.len();
+    let gap_before = |li: usize| if tight[li] { s.node_gap } else { s.layer_gap };
 
     let horizontal = matches!(s.direction, Direction::Right | Direction::Left);
     // Along = the direction of flow; across = within a layer.
@@ -283,7 +299,7 @@ fn place_level(
             l.iter().map(|&i| across(i)).sum::<f64>() + s.node_gap * (l.len().max(1) - 1) as f64
         })
         .collect();
-    let total_along = thickness.iter().sum::<f64>() + s.layer_gap * (layers.max(1) - 1) as f64;
+    let total_along = thickness.iter().sum::<f64>() + (1..layers).map(gap_before).sum::<f64>();
     let total_across = breadth.iter().copied().fold(0.0, f64::max);
 
     let mut pos_along = 0.0;
@@ -307,13 +323,25 @@ fn place_level(
             );
             pos_across += across(i) + s.node_gap;
         }
-        pos_along += thickness[li] + s.layer_gap;
+        pos_along += thickness[li]
+            + if li + 1 < layers {
+                gap_before(li + 1)
+            } else {
+                0.0
+            };
     }
     if horizontal {
         (total_along, total_across)
     } else {
         (total_across, total_along)
     }
+}
+
+/// How many shapes a layer of `n` holds before wrapping: about the square
+/// root, so a set of unconnected shapes comes out roughly square, and never
+/// fewer than four.
+fn wrap_at(n: usize) -> usize {
+    ((n as f64).sqrt().ceil() as usize).max(4)
 }
 
 /// Longest-path ranks, ignoring edges that close a cycle.

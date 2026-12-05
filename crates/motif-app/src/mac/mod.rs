@@ -18,6 +18,7 @@ mod panels;
 mod pictures;
 mod settings;
 mod theme;
+mod tidy;
 mod workbench;
 mod workspace;
 
@@ -1206,6 +1207,7 @@ impl Delegate {
                 None => eprintln!("Motif: MOTIF_VIEW: no view named {name:?}"),
             }
         }
+        self.scripted_tidy();
         if let Ok(name) = std::env::var("MOTIF_SELECT") {
             let target = {
                 let model = ivars.doc.borrow();
@@ -1648,7 +1650,7 @@ impl Delegate {
         self.refresh_all();
     }
 
-    fn zoom(&self, action: ZoomAction) {
+    pub(super) fn zoom(&self, action: ZoomAction) {
         {
             let ui = self.ivars().ui.borrow();
             let Some(ui) = ui.as_ref() else { return };
@@ -2258,6 +2260,14 @@ impl Delegate {
             self.relate_nested_shape(&ObjectId(id.to_string()));
             return;
         }
+        if key == "contain" {
+            self.contain_view(true);
+            return;
+        }
+        if key == "arrange" {
+            self.arrange_view();
+            return;
+        }
         if key == "nest-all" {
             self.relate_all_nested();
             return;
@@ -2706,6 +2716,7 @@ fn view_blocks(
     properties(&mut b, &view.properties);
     pictures::view_section(&mut b, view, images, pictures);
     nesting::view_section(&mut b, model, &actor(), view);
+    tidy::view_section(&mut b, model, &actor(), view);
     b.push(Block::Section("Tip".into()));
     b.push(Block::Muted(
         "Click an element or relationship to inspect it. Pinch or use ⌘+ and ⌘− to zoom.".into(),
