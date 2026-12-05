@@ -329,7 +329,7 @@ fn build(model: &mut Model, actor: &Actor, pack: &ScopePack) -> Result<(), Model
     model.apply(actor, words)
 }
 
-/// The sample's words for the method's items: (section, item, words).
+/// The sample's words for some Template A items: (section, item, words).
 const ITEMS: &[(&str, &str, &str)] = &[
     (
         "method",
@@ -337,12 +337,12 @@ const ITEMS: &[(&str, &str, &str)] = &[
         "Inside: Online claims for home and travel cover, from filing a claim to payment of a simple claim. Outside: Motor and broker-submitted claims. The broker desk keeps those.",
     ),
     (
-        "method",
+        "context",
         "3.1",
         "Today a Customer reports a claim by phone or by post. A simple claim takes about nine days to settle, and the customer cannot see where the claim is.",
     ),
     (
-        "method",
+        "context",
         "3.4",
         "A Customer files a claim on a phone or a laptop, often on the day of the loss, with photos taken at the scene. Customers have no training, and most file one claim in several years. Claims handlers review flagged claims during office hours.",
     ),
