@@ -319,7 +319,9 @@ fn run(cli: Cli) -> Result<()> {
                         v.name,
                         name(&n.parent),
                         name(&n.child),
-                        t.local_name().trim_end_matches("Relationship").to_lowercase()
+                        t.local_name()
+                            .trim_end_matches("Relationship")
+                            .to_lowercase()
                     ));
                 }
             }
