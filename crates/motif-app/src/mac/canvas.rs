@@ -307,17 +307,26 @@ impl CanvasState {
                 label,
                 ..
             } if b == id && !p.name_beside => {
-                let f = motif_render::fit::picture_footprint(
-                    *rect,
-                    label.as_ref().map_or("", |l| l.text.as_str()),
-                );
-                // The name as the Mac draws it runs a little wider than
-                // the estimate: leave it room on both sides.
+                // The picture and its name as the Mac sets it, with room.
+                let name = label.as_ref().map_or("", |l| l.text.as_str());
+                let mut out = p.at;
+                if !name.is_empty() {
+                    let n = super::pictures::name_box(rect, p, name);
+                    let (x0, y0) = (out.x.min(n.origin.x), out.y.min(n.origin.y));
+                    let x1 = (out.x + out.w).max(n.origin.x + n.size.width);
+                    let y1 = (out.y + out.h).max(n.origin.y + n.size.height);
+                    out = Rect {
+                        x: x0,
+                        y: y0,
+                        w: x1 - x0,
+                        h: y1 - y0,
+                    };
+                }
                 Some(Rect {
-                    x: f.x - 8.0,
-                    y: f.y,
-                    w: f.w + 16.0,
-                    h: f.h,
+                    x: out.x - 4.0,
+                    y: out.y,
+                    w: out.w + 8.0,
+                    h: out.h + 2.0,
                 })
             }
             Item::Box { id: b, rect, .. } if b == id => Some(*rect),
