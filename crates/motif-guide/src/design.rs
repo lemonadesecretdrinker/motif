@@ -27,6 +27,9 @@ pub const DEPTH: &str = "motif:depth";
 pub const TRIGGERS: &str = "motif:triggers";
 pub const BRIEF: &str = "motif:brief";
 pub const VERSION: &str = "motif:version";
+/// How strictly assured writing follows Simplified Technical English, 0 to
+/// 100 (see [`crate::ste`]).
+pub const STE: &str = "motif:ste";
 pub const SECTION: &str = "motif:section";
 pub const STATUS: &str = "motif:status";
 pub const OWNER: &str = "motif:owner";
@@ -143,6 +146,8 @@ pub struct Design {
     pub triggers: Vec<String>,
     pub brief: String,
     pub version: String,
+    /// Simplified Technical English strength, 0 to 100.
+    pub ste: u8,
 }
 
 impl Design {
@@ -175,6 +180,10 @@ impl Design {
                 .unwrap_or_default(),
             brief: prop(p, BRIEF).unwrap_or_default().to_string(),
             version: prop(p, VERSION).unwrap_or("0.1").to_string(),
+            ste: prop(p, STE)
+                .and_then(|n| n.trim().trim_end_matches('%').parse::<u8>().ok())
+                .unwrap_or(crate::ste::DEFAULT)
+                .min(100),
         })
     }
 }
@@ -211,6 +220,11 @@ impl Section<'_> {
 }
 
 impl Design {
+    /// The writing rules the design keeps to.
+    pub fn rules(&self) -> crate::ste::Rules {
+        crate::ste::Rules::new(self.ste)
+    }
+
     /// Every scope on the model, the first one first.
     pub fn scopes(&self) -> Vec<String> {
         std::iter::once(self.scope.clone())
@@ -460,6 +474,14 @@ pub fn start(
 }
 
 /// The command that sets a section's prose.
+/// Set how strictly the design's writing follows Simplified Technical
+/// English, 0 to 100.
+pub fn set_ste(model: &Model, strength: u8) -> Command {
+    let mut meta = model.meta().clone();
+    meta.properties = with_prop(&meta.properties, STE, &strength.min(100).to_string());
+    Command::SetMeta(Box::new(meta))
+}
+
 pub fn set_prose(view: &View, text: &str) -> Command {
     let mut v = view.clone();
     v.documentation = text.to_string();

@@ -386,6 +386,17 @@ pub fn document(
             "Confirmed".to_string(),
             format!("{done} of {all} model items"),
         ),
+        (
+            "Writing".to_string(),
+            if design.ste == 0 {
+                "Plain English, with no Simplified Technical English rules".to_string()
+            } else {
+                format!(
+                    "ASD-STE100 Simplified Technical English, {}% strictness",
+                    design.ste
+                )
+            },
+        ),
     ];
     if !model.meta().purpose.trim().is_empty() {
         control.insert(0, ("Purpose".into(), model.meta().purpose.clone()));
@@ -409,9 +420,9 @@ pub fn document(
         }
         // No words of its own: the model writes them.
         if s.prose().trim().is_empty() {
-            let words = crate::prose::from_model(model, actor, &s.elements);
-            if !words.is_empty() {
-                blocks.push(Block::Para(words));
+            let words = crate::prose::from_model(model, actor, &s.elements, &design.rules());
+            for para in crate::ste::paragraphs(&words) {
+                blocks.push(Block::Para(para.to_string()));
             }
         }
         // The section's view, when anything is drawn on it.

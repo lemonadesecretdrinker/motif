@@ -13,6 +13,7 @@
 //!   section's words, on any provider from Settings.
 //! - [`surface`]: the MoSCoW board, RACI grid and goal cards a section
 //!   works with on the page.
+//! - [`ste`]: Simplified Technical English rules for assured writing.
 //! - [`sample`]: a worked sample design.
 
 pub mod checks;
@@ -24,6 +25,7 @@ pub mod partner;
 pub mod prose;
 pub mod publish;
 pub mod sample;
+pub mod ste;
 pub mod surface;
 
 pub use checks::{checks, Card, CardKind, Fix};

@@ -694,9 +694,28 @@ fn the_model_feeds_the_document_by_default() {
     assert!(logical.view.unwrap().children.is_empty());
     assert!(logical.elements.len() > 5, "{}", logical.elements.len());
     assert_eq!(logical.fed.len(), logical.elements.len());
-    let words = motif_guide::prose::from_model(&m, &a, &logical.elements);
+    let words = motif_guide::prose::from_model(
+        &m,
+        &a,
+        &logical.elements,
+        &motif_guide::ste::Rules::new(80),
+    );
     assert!(!words.is_empty());
     eprintln!("{words}");
+    // They keep to the design's Simplified Technical English limits.
+    let rules = d.rules();
+    assert_eq!(rules.strength, 80, "80% by default");
+    let long: Vec<_> = rules
+        .check(&words)
+        .into_iter()
+        .filter(|f| {
+            matches!(
+                f.rule,
+                motif_guide::ste::Rule::Long | motif_guide::ste::Rule::Paragraph
+            )
+        })
+        .collect();
+    assert!(long.is_empty(), "{long:?}");
     // The document prints them, in words and in its table.
     let doc = document(&m, &a, &hld, &d, None);
     let text = format!("{:?}", doc.blocks);
@@ -712,4 +731,52 @@ fn the_model_feeds_the_document_by_default() {
     assert_eq!(logical.elements.len(), n);
     assert!(logical.fed.is_empty());
     assert!(!logical.view.unwrap().connections().is_empty());
+}
+
+#[test]
+fn ste_strength_is_set_per_design_and_checks_own_words() {
+    let a = actor();
+    let mut m = sample(Arc::new(motif_archimate::registry()), &a).unwrap();
+    let hld = scope_pack("hld").unwrap();
+    let d = Design::read(&m).unwrap();
+    assert_eq!(d.ste, 80);
+    // Write words that break the rules into the purpose section.
+    let v = design::section_view(&m, &a, "purpose").unwrap().clone();
+    m.apply(
+        &a,
+        vec![design::set_prose(
+            &v,
+            "We utilise the portal in order to commence each claim. The claim is stored by Claim intake.",
+        )],
+    )
+    .unwrap();
+    let cards = checks(&m, &a, &hld, &d, false);
+    let card = cards
+        .iter()
+        .find(|c| c.kind == CardKind::Writing && c.section.as_deref() == Some("purpose"))
+        .expect("an STE card for purpose");
+    let fix = card
+        .actions
+        .iter()
+        .find(|x| matches!(x.fix, motif_guide::Fix::Simplify(_)))
+        .expect("a simpler-words fix");
+    let cmds = fix_commands(&m, &a, &fix.fix);
+    m.apply(&a, cmds).unwrap();
+    let v = design::section_view(&m, &a, "purpose").unwrap();
+    assert!(
+        v.documentation
+            .starts_with("We use the portal to start each claim."),
+        "{}",
+        v.documentation
+    );
+    // At 0% nothing is checked, and the document says which rules it keeps.
+    m.apply(&a, vec![design::set_ste(&m, 0)]).unwrap();
+    let d = Design::read(&m).unwrap();
+    assert!(!checks(&m, &a, &hld, &d, false)
+        .iter()
+        .any(|c| c.kind == CardKind::Writing));
+    m.apply(&a, vec![design::set_ste(&m, 100)]).unwrap();
+    let d = Design::read(&m).unwrap();
+    let doc = document(&m, &a, &hld, &d, None);
+    assert!(format!("{:?}", doc.control).contains("Simplified Technical English, 100%"));
 }

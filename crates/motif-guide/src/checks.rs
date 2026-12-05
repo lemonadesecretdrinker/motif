@@ -21,6 +21,8 @@ pub enum CardKind {
     Guard,
     /// Another scope this one builds on.
     Depends,
+    /// Words that break the design's Simplified Technical English rules.
+    Writing,
 }
 
 impl CardKind {
@@ -31,6 +33,7 @@ impl CardKind {
             CardKind::Owner => "Owner",
             CardKind::Guard => "Guard rule",
             CardKind::Depends => "Depends on",
+            CardKind::Writing => "STE",
         }
     }
 }
@@ -41,6 +44,8 @@ pub enum Fix {
     GoTo(String),
     /// Add a scope to the design (the app opens it to start).
     AddScope(String),
+    /// Swap a section's words for their simpler STE forms.
+    Simplify(String),
     /// Set a property on an element.
     Set {
         element: ObjectId,
@@ -69,6 +74,21 @@ pub struct Card {
 pub fn fix_commands(model: &Model, actor: &Actor, fix: &Fix) -> Vec<Command> {
     match fix {
         Fix::GoTo(_) | Fix::AddScope(_) => vec![],
+        Fix::Simplify(section) => {
+            let Some(d) = Design::read(model) else {
+                return vec![];
+            };
+            design::section_view(model, actor, section)
+                .map(|v| {
+                    let text = d.rules().simplify(&v.documentation);
+                    if text == v.documentation {
+                        vec![]
+                    } else {
+                        vec![design::set_prose(v, &text)]
+                    }
+                })
+                .unwrap_or_default()
+        }
         Fix::Set {
             element,
             key,
@@ -496,6 +516,54 @@ pub fn checks(
                     actions: vec![goto(s, "Show me")],
                 });
             }
+        }
+        // The section's own words against the STE rules. Words the model
+        // writes keep to them already.
+        let found = design.rules().check(s.prose());
+        if !found.is_empty() {
+            let simpler = found.iter().any(|f| {
+                matches!(
+                    f.rule,
+                    crate::ste::Rule::Word | crate::ste::Rule::Abbreviation
+                ) && f.text != "etc."
+            });
+            let shown: Vec<String> = found
+                .iter()
+                .take(3)
+                .map(|f| match &f.instead {
+                    Some(i) => format!("{}: \"{}\", say \"{i}\"", f.rule.label(), f.text),
+                    None => format!("{}: {}", f.rule.label(), f.text),
+                })
+                .collect();
+            let more = found.len().saturating_sub(3);
+            let mut actions = vec![];
+            if simpler {
+                actions.push(Action {
+                    label: "Use the simpler words".into(),
+                    fix: Fix::Simplify(def.id.clone()),
+                });
+            }
+            actions.push(goto(s, "Go to it"));
+            cards.push(Card {
+                kind: CardKind::Writing,
+                section: Some(def.id.clone()),
+                title: format!(
+                    "§{n} has {} thing{} to make simpler",
+                    found.len(),
+                    if found.len() == 1 { "" } else { "s" }
+                ),
+                body: format!(
+                    "This design writes in Simplified Technical English at {}%. {}{}",
+                    design.ste,
+                    shown.join(". "),
+                    if more > 0 {
+                        format!(". And {more} more.")
+                    } else {
+                        ".".into()
+                    }
+                ),
+                actions,
+            });
         }
     }
     // Placeholders with no owner: nobody will ever fill them in.

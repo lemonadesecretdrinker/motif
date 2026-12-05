@@ -654,6 +654,21 @@ impl Delegate {
     pub(super) fn guide_hit(&self, hit: Hit, clicks: isize) {
         match hit {
             Hit::Section(id) => self.go_to_section(&id),
+            Hit::Ste(step) => {
+                let commands = {
+                    let doc = self.ivars().doc.borrow();
+                    let Some(doc) = doc.as_ref() else { return };
+                    let Some(d) = Design::read(doc.model()) else {
+                        return;
+                    };
+                    let to = (d.ste as i16 + step as i16).clamp(0, 100) as u8;
+                    if to == d.ste {
+                        return;
+                    }
+                    vec![design::set_ste(doc.model(), to)]
+                };
+                self.apply_edit(commands, None);
+            }
             Hit::Chip(id) => {
                 let chip = {
                     let s = self.ivars().guide.borrow();
@@ -1650,6 +1665,31 @@ impl Delegate {
     /// selects an element on the page, `MOTIF_PICK=<scope>` picks a scope
     /// in the gallery.
     pub(super) fn scripted_guide(&self) {
+        // MOTIF_STE=<0-100> sets the STE strength, and
+        // MOTIF_PROSE=<section>=<text> writes a section's words.
+        let mut commands = vec![];
+        {
+            let doc = self.ivars().doc.borrow();
+            if let Some(doc) = doc.as_ref() {
+                let model = doc.model();
+                if let Some(n) = std::env::var("MOTIF_STE")
+                    .ok()
+                    .and_then(|n| n.parse::<u8>().ok())
+                {
+                    commands.push(design::set_ste(model, n));
+                }
+                if let Ok(spec) = std::env::var("MOTIF_PROSE") {
+                    if let Some((id, text)) = spec.split_once('=') {
+                        if let Some(v) = design::section_view(model, &actor(), id) {
+                            commands.push(design::set_prose(v, text));
+                        }
+                    }
+                }
+            }
+        }
+        if !commands.is_empty() {
+            self.apply_edit(commands, None);
+        }
         if std::env::var_os("MOTIF_PRO").is_some() {
             self.set_pro(true);
         }

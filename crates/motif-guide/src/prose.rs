@@ -171,17 +171,22 @@ pub fn guard_hits(text: &str) -> Vec<String> {
 /// to the others, by the relationships between them, then the elements
 /// nothing links. Every name is an element, so the words become chips. A
 /// section with no prose of its own shows this, and the document prints
-/// it, so the model always reaches the page.
+/// it, so the model always reaches the page. The words keep to the
+/// design's Simplified Technical English rules: long lists split into
+/// sentences under the word limit, and sentences into paragraphs under
+/// the sentence limit.
 pub fn from_model(
     model: &motif_model::Model,
     actor: &motif_model::security::Actor,
     elements: &[&Concept],
+    rules: &crate::ste::Rules,
 ) -> String {
     use crate::design::{relation_verb, type_label};
     const MOST: usize = 14;
     if elements.is_empty() {
         return String::new();
     }
+    let _ = actor;
     let ids: Vec<&ObjectId> = elements.iter().map(|c| &c.id).collect();
     let name = |id: &ObjectId| {
         elements
@@ -203,7 +208,6 @@ pub fn from_model(
             {
                 continue;
             }
-            let _ = actor;
             let verb = relation_verb(r.ty.local_name(), true);
             let target = name(&e.target);
             match said
@@ -220,16 +224,16 @@ pub fn from_model(
             }
         }
     }
-    let mut out: Vec<String> = said
-        .iter()
-        .take(MOST)
-        .map(|(s, v, ts)| format!("{} {v} {}.", name(s), join(ts)))
-        .collect();
+    let limit = rules.max_words();
+    let mut out: Vec<String> = vec![];
+    for (s, v, ts) in said.iter().take(MOST) {
+        let lead = format!("{} {v}", name(s));
+        for part in fit(&lead, ts, limit) {
+            out.push(format!("{lead} {}.", join(&part)));
+        }
+    }
     if said.len() > MOST {
-        out.push(format!(
-            "There are {} more links in the model.",
-            said.len() - MOST
-        ));
+        out.push(format!("The model has {} more links.", said.len() - MOST));
     }
     let alone: Vec<&&Concept> = elements
         .iter()
@@ -245,22 +249,70 @@ pub fn from_model(
                 None => kinds.push((k, vec![c.name.clone()])),
             }
         }
-        let lead = if out.is_empty() {
-            "It holds"
-        } else {
-            "It also holds"
-        };
-        let parts: Vec<String> = kinds
-            .iter()
-            .map(|(k, v)| {
+        let mut first = out.is_empty();
+        if rules.is_on() {
+            // One sentence for each kind, so each stays short.
+            for (k, v) in &kinds {
                 let k = k.to_lowercase();
                 let k = if v.len() == 1 { k } else { format!("{k}s") };
-                format!("the {k} {}", join(v))
-            })
-            .collect();
-        out.push(format!("{lead} {}.", join(&parts)));
+                let lead = format!(
+                    "{} the {k}",
+                    if first { "It holds" } else { "It also holds" }
+                );
+                for part in fit(&lead, v, limit) {
+                    out.push(format!("{lead} {}.", join(&part)));
+                }
+                first = false;
+            }
+        } else {
+            let parts: Vec<String> = kinds
+                .iter()
+                .map(|(k, v)| {
+                    let k = k.to_lowercase();
+                    let k = if v.len() == 1 { k } else { format!("{k}s") };
+                    format!("the {k} {}", join(v))
+                })
+                .collect();
+            let lead = if first { "It holds" } else { "It also holds" };
+            out.push(format!("{lead} {}.", join(&parts)));
+        }
     }
-    out.join(" ")
+    match rules.max_sentences() {
+        Some(n) => out
+            .chunks(n)
+            .map(|c| c.join(" "))
+            .collect::<Vec<_>>()
+            .join("\n\n"),
+        None => out.join(" "),
+    }
+}
+
+/// Split `items` into runs that each make a sentence of `lead` and the run
+/// within `limit` words. An item longer than the limit stands alone.
+fn fit(lead: &str, items: &[String], limit: Option<usize>) -> Vec<Vec<String>> {
+    let Some(limit) = limit else {
+        return vec![items.to_vec()];
+    };
+    let count = |s: &str| s.split_whitespace().count();
+    let base = count(lead);
+    let mut out: Vec<Vec<String>> = vec![];
+    let mut run: Vec<String> = vec![];
+    let mut words = base;
+    for it in items {
+        // Each item adds its words and a joining word ("and", or a comma
+        // that the next "and" moves).
+        let add = count(it) + usize::from(!run.is_empty());
+        if !run.is_empty() && words + add > limit {
+            out.push(std::mem::take(&mut run));
+            words = base;
+        }
+        words += count(it) + usize::from(!run.is_empty());
+        run.push(it.clone());
+    }
+    if !run.is_empty() {
+        out.push(run);
+    }
+    out
 }
 
 fn join(v: &[String]) -> String {

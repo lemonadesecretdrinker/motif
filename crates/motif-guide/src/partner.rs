@@ -333,7 +333,14 @@ pub fn prose_request(
         prompt.push_str(&format!("\nEarlier sections, for context:\n{before}"));
     }
     Some(ChatRequest {
-        system: PROSE_SYSTEM.into(),
+        system: {
+            let ste = design.rules().instructions();
+            if ste.is_empty() {
+                PROSE_SYSTEM.to_string()
+            } else {
+                format!("{PROSE_SYSTEM} {ste}")
+            }
+        },
         messages: vec![Message::user(prompt)],
         tools: vec![],
         max_tokens: 800,

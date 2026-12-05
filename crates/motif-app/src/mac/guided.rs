@@ -63,6 +63,8 @@ impl Mode {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Hit {
     Section(String),
+    /// Change the design's STE strength by this many points.
+    Ste(i8),
     Chip(ObjectId),
     /// A partner card's action: card index, action index.
     Action(usize, usize),
@@ -342,6 +344,8 @@ pub struct DesignInfo {
     pub progress: (usize, usize),
     /// Where an HLD was started from: (work package, parent folder name).
     pub parent: Option<(String, String)>,
+    /// Simplified Technical English strength, 0 to 100.
+    pub ste: u8,
 }
 
 impl GuideState {
@@ -394,6 +398,7 @@ impl GuideState {
                 .unwrap_or_else(|| format!("D{}", d.depth)),
             effort: depth.map(|x| x.effort.clone()).unwrap_or_default(),
             version: d.version.clone(),
+            ste: d.ste,
             progress: design::progress(&secs),
             parent: motif_guide::handoff::parent_of(model).map(|(path, work)| {
                 let work = model
@@ -417,7 +422,7 @@ impl GuideState {
             // No words of its own: the model writes them.
             let model_written = s.prose().trim().is_empty() && !s.elements.is_empty();
             let words = if model_written {
-                motif_guide::prose::from_model(model, actor, &s.elements)
+                motif_guide::prose::from_model(model, actor, &s.elements, &d.rules())
             } else {
                 s.prose().to_string()
             };
@@ -1069,7 +1074,54 @@ pub fn spine(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
     let tr = rect(x + inner - 62.0, y + 8.0, 52.0, 22.0);
     button("Tailor", tr, false, draw_it);
     hits.push((tr, Hit::OpenGallery));
-    y += 76.0;
+    y += 70.0;
+    // How strictly the writing keeps to Simplified Technical English.
+    let ste_r = rect(x, y, inner, 44.0);
+    if draw_it {
+        let path = rounded(ste_r, 8.0);
+        ns(theme::WHITE).setFill();
+        path.fill();
+        ns(theme::HAIRLINE).setStroke();
+        path.setLineWidth(1.0);
+        path.stroke();
+        draw::text(
+            "Simplified Technical English",
+            rect(x + 10.0, y + 6.0, inner - 90.0, 16.0),
+            st(12.0, Weight::Medium, theme::INK),
+        );
+        draw::text(
+            if d.ste == 0 {
+                "Off: plain English only"
+            } else {
+                "ASD-STE100 rules for all assured words"
+            },
+            rect(x + 10.0, y + 23.0, inner - 90.0, 16.0),
+            st(10.5, Weight::Regular, theme::INK2),
+        );
+        draw::text(
+            &format!("{}%", d.ste),
+            rect(x + inner - 76.0, y + 13.0, 40.0, 18.0),
+            st(13.0, Weight::Semibold, theme::ACCENT).aligned(NSTextAlignment::Center),
+        );
+    }
+    let minus = rect(x + inner - 96.0, y + 12.0, 20.0, 20.0);
+    let plus = rect(x + inner - 32.0, y + 12.0, 20.0, 20.0);
+    for (r, label) in [(minus, "−"), (plus, "+")] {
+        if draw_it {
+            let path = rounded(r, 10.0);
+            ns(theme::HAIRLINE).setStroke();
+            path.setLineWidth(1.0);
+            path.stroke();
+            draw::text(
+                label,
+                rect(r.origin.x, r.origin.y + 1.0, r.size.width, 18.0),
+                st(13.0, Weight::Medium, theme::INK).aligned(NSTextAlignment::Center),
+            );
+        }
+    }
+    hits.push((minus, Hit::Ste(-10)));
+    hits.push((plus, Hit::Ste(10)));
+    y += 58.0;
     head("Sections", y);
     y += 22.0;
     let pro = state.pro;
