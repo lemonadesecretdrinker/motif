@@ -293,7 +293,12 @@ impl CanvasState {
         if self.lens.is_some() {
             return None;
         }
-        let id = self.selected.as_ref()?;
+        self.outline_of(self.selected.as_ref()?)
+    }
+
+    /// What a selection outlines: the shape, with its name where a picture
+    /// puts the name below it.
+    pub fn outline_of(&self, id: &ObjectId) -> Option<Rect> {
         self.scene.as_ref()?.items.iter().find_map(|i| match i {
             Item::Box {
                 id: b,
@@ -613,11 +618,16 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
         lens_over(lens);
     }
     for id in &state.also {
-        if let Some(r) = state.rect_of(id) {
+        if let Some(r) = state.outline_of(id) {
             selection_ring(&r);
         }
     }
     if let Some(r) = selection {
+        let r = state
+            .selected
+            .as_ref()
+            .and_then(|id| state.outline_of(id))
+            .unwrap_or(r);
         selection_ring(&r);
         let element = state
             .selected

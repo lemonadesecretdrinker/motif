@@ -40,8 +40,9 @@ impl LensNode {
     pub fn badge(&self) -> (Point, f64) {
         (
             Point {
-                x: self.rect.x + self.rect.w - 4.0,
-                y: self.rect.y + 2.0,
+                // Just above the top-right corner, clear of the type icon.
+                x: self.rect.x + self.rect.w + 2.0,
+                y: self.rect.y - 8.0,
             },
             10.0,
         )
