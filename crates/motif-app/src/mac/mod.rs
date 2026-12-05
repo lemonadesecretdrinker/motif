@@ -1265,6 +1265,29 @@ impl Delegate {
         self.scripted_art();
         self.scripted_edit();
         self.scripted_lens();
+        // `MOTIF_FLIP=archimate,pictures,diagram,lens`: press the switches
+        // in turn after everything else, as a person would.
+        if let Ok(list) = std::env::var("MOTIF_FLIP") {
+            for step in list.split(',').map(str::trim) {
+                match step {
+                    "pictures" => self.set_view_pictures(Some(true)),
+                    "archimate" => self.set_view_pictures(Some(false)),
+                    "lens" => {
+                        let c = self.selected_concept();
+                        self.set_mode(1);
+                        self.enter_lens(c);
+                    }
+                    "diagram" => {
+                        self.set_mode(0);
+                        self.exit_lens();
+                    }
+                    "write" => self.set_guide_mode(Mode::Write),
+                    "model" => self.set_guide_mode(Mode::Model),
+                    "publish" => self.set_guide_mode(Mode::Publish),
+                    _ => eprintln!("Motif: MOTIF_FLIP: unknown step {step:?}"),
+                }
+            }
+        }
         self.scripted_work();
         // MOTIF_SETTINGS=1 opens Settings; MOTIF_SETTINGS=<provider id>
         // opens it on that provider. A snapshot is then of that window.
