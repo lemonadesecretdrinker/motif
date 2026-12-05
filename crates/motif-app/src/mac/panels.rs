@@ -339,6 +339,9 @@ pub enum ZoomAction {
     Fit,
     /// Fit the width only (used when a view opens).
     FitWidth,
+    /// Fill the window's width, larger than actual size if need be (after
+    /// arranging a view), and scroll for the rest.
+    Fill,
 }
 
 const ZOOM_PARTS: [(ZoomAction, f64); 4] = [
@@ -364,7 +367,7 @@ pub fn zoom_control(zoom: f64, bounds: NSRect) {
             ZoomAction::Out => "−".to_string(),
             ZoomAction::Actual => format!("{:.0}%", zoom * 100.0),
             ZoomAction::In => "+".to_string(),
-            ZoomAction::Fit | ZoomAction::FitWidth => "Fit".to_string(),
+            ZoomAction::Fit | ZoomAction::FitWidth | ZoomAction::Fill => "Fit".to_string(),
         };
         let size = if matches!(action, ZoomAction::Out | ZoomAction::In) {
             14.0

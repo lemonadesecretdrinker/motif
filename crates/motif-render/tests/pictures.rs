@@ -389,6 +389,35 @@ fn arranging_a_layered_view_keeps_its_layers_stacked() {
         .collect();
     spans.sort();
     assert!(spans.windows(2).all(|w| w[1].0 >= w[0].1));
+    // Each layer keeps its shapes' left-to-right order.
+    let across = |o: &motif_model::view::ViewObject| {
+        let mut c: Vec<(i32, i32, String)> = o
+            .children
+            .iter()
+            .map(|c| {
+                let b = c.bounds.clone().unwrap_or_default();
+                (b.y.unwrap_or(0) / 40, b.x.unwrap_or(0), c.id.0.clone())
+            })
+            .collect();
+        c.sort();
+        c.into_iter().map(|t| t.2).collect::<Vec<_>>()
+    };
+    for o in &v.children {
+        let n = new.children.iter().find(|x| x.id == o.id).unwrap();
+        let mut now: Vec<(i32, String)> = n
+            .children
+            .iter()
+            .map(|c| {
+                (
+                    c.bounds.as_ref().and_then(|b| b.x).unwrap_or(0),
+                    c.id.0.clone(),
+                )
+            })
+            .collect();
+        now.sort();
+        let now: Vec<String> = now.into_iter().map(|t| t.1).collect();
+        assert_eq!(across(o), now, "{} reordered", o.name);
+    }
     // Layers read across: no layer is much taller than it is wide.
     assert!(new.children.iter().all(|o| {
         let b = o.bounds.clone().unwrap_or_default();

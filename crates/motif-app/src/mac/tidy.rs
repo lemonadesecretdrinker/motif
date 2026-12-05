@@ -162,7 +162,7 @@ impl Delegate {
         match made {
             Ok(c) => {
                 self.apply_edit(c, None);
-                self.zoom(super::panels::ZoomAction::Fit);
+                self.zoom(super::panels::ZoomAction::Fill);
             }
             Err(e) => self.alert("The view could not be arranged", &e),
         }

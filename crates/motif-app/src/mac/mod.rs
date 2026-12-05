@@ -1693,9 +1693,10 @@ impl Delegate {
                 ZoomAction::In => scroll.setMagnification_centeredAtPoint(now * 1.25, centre),
                 ZoomAction::Out => scroll.setMagnification_centeredAtPoint(now / 1.25, centre),
                 ZoomAction::Actual => scroll.setMagnification_centeredAtPoint(1.0, centre),
-                ZoomAction::Fit | ZoomAction::FitWidth => {
+                ZoomAction::Fit | ZoomAction::FitWidth | ZoomAction::Fill => {
                     let room = scroll.contentSize();
-                    let width_only = action == ZoomAction::FitWidth;
+                    let width_only = action != ZoomAction::Fit;
+                    let most = if action == ZoomAction::Fill { 1.5 } else { 1.0 };
                     let fit = self
                         .ivars()
                         .canvas
@@ -1713,13 +1714,16 @@ impl Delegate {
                             }
                         })
                         .unwrap_or(1.0)
-                        .clamp(0.25, 1.0);
+                        .clamp(0.25, most);
                     scroll.setMagnification(fit);
                 }
             }
         }
         self.refit();
-        if matches!(action, ZoomAction::Fit | ZoomAction::FitWidth) {
+        if matches!(
+            action,
+            ZoomAction::Fit | ZoomAction::FitWidth | ZoomAction::Fill
+        ) {
             if let Some(ui) = self.ivars().ui.borrow().as_ref() {
                 ui.canvas.scrollPoint(NSPoint::new(0.0, 0.0));
             }

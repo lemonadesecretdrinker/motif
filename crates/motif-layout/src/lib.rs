@@ -152,8 +152,16 @@ pub fn keep_stack(before: &View, after: &mut View) {
     }
     // A layer reads across: what the layout stacked in one column (shapes
     // with no lines between them) goes into a row.
+    let was: HashMap<ObjectId, (i32, i32)> = before
+        .objects()
+        .iter()
+        .map(|o| {
+            let b = o.bounds.clone().unwrap_or_default();
+            (o.id.clone(), (b.x.unwrap_or(0), b.y.unwrap_or(0)))
+        })
+        .collect();
     for (_, i) in &tops {
-        row_up(&mut after.children[*i]);
+        row_up(&mut after.children[*i], &was);
     }
     let x = tops
         .iter()
@@ -170,13 +178,14 @@ pub fn keep_stack(before: &View, after: &mut View) {
 }
 
 /// Lay a container's shapes in one row when the layout put them in one
-/// column, and size the container round them.
-fn row_up(o: &mut ViewObject) {
+/// column or one row, and size the container round them.
+/// Shapes keep the left-to-right order they had before.
+fn row_up(o: &mut ViewObject, was: &HashMap<ObjectId, (i32, i32)>) {
     const PAD: i32 = 12;
     const TITLE: i32 = 28;
     const GAP: i32 = 16;
     for c in &mut o.children {
-        row_up(c);
+        row_up(c, was);
     }
     if o.children.len() < 2 {
         return;
@@ -195,12 +204,22 @@ fn row_up(o: &mut ViewObject) {
         .iter()
         .map(|c| c.bounds.as_ref().and_then(|b| b.y).unwrap_or(0))
         .collect();
-    // One column: every shape on its own row, their left edges close.
-    if hi - lo >= narrowest || rows.len() < o.children.len() {
+    // One column (every shape on its own row, left edges close) becomes a
+    // row; one row is put back in its old order.
+    let column = hi - lo < narrowest && rows.len() == o.children.len();
+    let top = |c: &ViewObject| c.bounds.as_ref().and_then(|b| b.y).unwrap_or(0);
+    let bottom = |c: &ViewObject| top(c) + c.bounds.as_ref().and_then(|b| b.height).unwrap_or(55);
+    // One row: every shape level with every other.
+    let row = o.children.iter().map(top).max() < o.children.iter().map(bottom).min();
+    if !column && !row {
         return;
     }
-    o.children
-        .sort_by_key(|c| c.bounds.as_ref().and_then(|b| b.y).unwrap_or(0));
+    // Reading order before: rows of about a shape's height, then across.
+    o.children.sort_by_key(|c| {
+        let now = c.bounds.as_ref().and_then(|b| b.y).unwrap_or(0);
+        was.get(&c.id)
+            .map_or((i32::MAX, 0, now), |&(x, y)| (y.div_euclid(40), x, now))
+    });
     let (mut x, mut tall) = (PAD, 0);
     for c in &mut o.children {
         let b = c.bounds.get_or_insert_with(Bounds::default);
