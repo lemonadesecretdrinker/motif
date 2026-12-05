@@ -127,6 +127,16 @@ enum Command {
         #[arg(long = "view", required = true)]
         views: Vec<String>,
     },
+    /// Write a view's many-to-many relationships as matrices (SVG), one
+    /// file per relationship type, in place of their tangled lines.
+    Matrix {
+        model: PathBuf,
+        /// The view, by name or id.
+        view: String,
+        /// Folder to write the SVG files into.
+        #[arg(long, default_value = ".")]
+        out: PathBuf,
+    },
     /// Show what is connected to an element, step by step, as Lens does.
     Explore {
         model: PathBuf,
@@ -590,6 +600,36 @@ fn run(cli: Cli) -> Result<()> {
                 .save(&m, &a, &folder)
                 .map_err(|e| format!("{}: {e}", folder.display()))?;
             println!("laid out {n} views in {}", folder.display());
+        }
+        Command::Matrix { model, view, out } => {
+            let m = load(&model, false)?;
+            let a = actor();
+            let v = m
+                .visible_views(&a)
+                .find(|v| v.name == view || v.id.0 == view)
+                .ok_or_else(|| format!("no view named {view}"))?;
+            let all = motif_render::matrix::many_to_many(&m, &a, v);
+            if all.is_empty() {
+                println!("{}: no relationship type joins many to many", v.name);
+            }
+            std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
+            for mx in &all {
+                let file = out.join(format!(
+                    "{}-{}.svg",
+                    slug(&v.name),
+                    slug(mx.ty.local_name())
+                ));
+                std::fs::write(&file, motif_render::matrix::svg(mx))
+                    .map_err(|e| format!("{}: {e}", file.display()))?;
+                println!(
+                    "{}: {} lines, {} x {} -> {}",
+                    mx.ty.local_name(),
+                    mx.lines.len(),
+                    mx.rows.len(),
+                    mx.cols.len(),
+                    file.display()
+                );
+            }
         }
         Command::Contain { folder, views } => {
             if !folder.is_dir() {
@@ -1199,4 +1239,20 @@ fn file_name(name: &str, id: &str) -> String {
     } else {
         format!("{n}-{}", clean(id))
     }
+}
+
+fn slug(s: &str) -> String {
+    s.chars()
+        .map(|c| {
+            if c.is_alphanumeric() {
+                c.to_ascii_lowercase()
+            } else {
+                '-'
+            }
+        })
+        .collect::<String>()
+        .split('-')
+        .filter(|p| !p.is_empty())
+        .collect::<Vec<_>>()
+        .join("-")
 }

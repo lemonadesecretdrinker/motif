@@ -6,8 +6,10 @@
 //! view for Archi and is hidden while the child sits inside, and the view
 //! is one undo step away from how it was.
 //!
-//! Each child goes into one parent (composition first, then aggregation,
-//! then assignment). Children line up in a grid inside their parent, the
+//! A child goes into a parent only when that parent is its one holder on
+//! the view, and only when it has at most one other line (moving a shape
+//! with many lines would stretch them across the view); the rest stay as
+//! they are. Children line up in a grid inside their parent, the
 //! parent grows to hold them, and shapes beside and below move along to
 //! make room. Plain groups left empty are taken away.
 
@@ -81,8 +83,12 @@ pub fn candidates(model: &Model, actor: &Actor, v: &View) -> Vec<Contained> {
         if l.source == l.target || holds(&v.children, &l.target, &l.source) {
             continue;
         }
-        // Already directly inside: nothing to do.
-        if parent_of(&v.children, &l.target).as_ref() == Some(&l.source) {
+        // Already inside an element: that nesting already means something
+        // (it may be this very relationship), so it stays where it is.
+        let held_by_element = parent_of(&v.children, &l.target)
+            .and_then(|p| shapes.get(&p).and_then(|o| o.concept.clone()))
+            .is_some();
+        if held_by_element {
             continue;
         }
         found.push((
@@ -96,6 +102,38 @@ pub fn candidates(model: &Model, actor: &Actor, v: &View) -> Vec<Contained> {
             },
         ));
     }
+    // A child with two holders on the view (say, a role in two
+    // collaborations) belongs to neither more than the other: it stays out,
+    // with its lines.
+    let mut holders: HashMap<ObjectId, HashSet<ObjectId>> = HashMap::new();
+    for (_, c) in &found {
+        holders
+            .entry(c.child_shape.clone())
+            .or_default()
+            .insert(c.parent_shape.clone());
+    }
+    found.retain(|(_, c)| holders[&c.child_shape].len() == 1);
+    // Moving a shape with lines elsewhere would stretch those lines across
+    // the view: only shapes with at most one other line move.
+    let lines = v.connections();
+    found.retain(|(_, c)| {
+        let mut inside: HashSet<&ObjectId> = HashSet::new();
+        if let Some(o) = shapes.get(&c.child_shape) {
+            fn all<'a>(o: &'a ViewObject, out: &mut HashSet<&'a ObjectId>) {
+                out.insert(&o.id);
+                for k in &o.children {
+                    all(k, out);
+                }
+            }
+            all(o, &mut inside);
+        }
+        let others = lines
+            .iter()
+            .filter(|l| l.relationship.as_ref() != Some(&c.relationship))
+            .filter(|l| inside.contains(&l.source) != inside.contains(&l.target))
+            .count();
+        others <= 1
+    });
     found.sort_by_key(|f| f.0);
     // One parent per child, and no loops.
     let mut chosen: Vec<Contained> = vec![];

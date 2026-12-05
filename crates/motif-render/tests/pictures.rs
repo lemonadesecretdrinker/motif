@@ -321,3 +321,32 @@ fn lines_to_nested_shapes_are_hidden_as_in_archi() {
         .iter()
         .any(|i| matches!(i, Item::Line { id, .. } if *id == line)));
 }
+
+#[test]
+fn many_to_many_lines_read_as_a_matrix() {
+    let (m, a) = archisurance();
+    let v = m
+        .visible_views(&a)
+        .find(|v| v.name == "Business Process View")
+        .expect("Business Process View");
+    let all = motif_render::matrix::many_to_many(&m, &a, v);
+    let access = all
+        .iter()
+        .find(|x| x.ty.local_name() == "AccessRelationship")
+        .expect("access lines join many to many");
+    // Two lines for the same pair make one dot.
+    assert!(access.cells.len() <= access.lines.len() && access.cells.len() >= 6);
+    assert!(access.rows.len() >= 3 && access.cols.len() >= 3);
+    // Rows follow the view left to right: the process steps in order.
+    let rows: Vec<&str> = access.rows.iter().map(|r| r.1.as_str()).collect();
+    assert_eq!(rows, ["Register", "Accept", "Valuate", "Pay"]);
+    let svg = motif_render::matrix::svg(access);
+    assert_eq!(svg.matches("<circle").count(), access.cells.len());
+    assert!(svg.contains("Damage Claim"));
+    // A view whose lines are one to one has no matrix.
+    let few = m
+        .visible_views(&a)
+        .find(|v| v.name == "Organisation Tree View")
+        .expect("Organisation Tree View");
+    assert!(motif_render::matrix::many_to_many(&m, &a, few).is_empty());
+}

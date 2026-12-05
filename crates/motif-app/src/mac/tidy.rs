@@ -6,23 +6,51 @@ use super::panels::Block;
 use super::{actor, display_name, rect, Delegate};
 use motif_edit::contain;
 use motif_layout::LayoutEngine;
+use motif_meta::TypeRef;
 use motif_model::security::Actor;
 use motif_model::view::View;
-use motif_model::{Command, Model};
+use motif_model::{Command, Model, ObjectId};
+use motif_render::matrix;
 use objc2::{DefinedClass, MainThreadOnly};
 use objc2_app_kit::{
     NSAlert, NSAlertFirstButtonReturn, NSAutoresizingMaskOptions, NSScrollView, NSTextView,
 };
 use objc2_foundation::{ns_string, NSString};
+use std::collections::HashSet;
 
 /// The view inspector's "Fewer lines" section.
-pub fn view_section(b: &mut Vec<Block>, model: &Model, a: &Actor, v: &View) {
+pub fn view_section(
+    b: &mut Vec<Block>,
+    model: &Model,
+    a: &Actor,
+    v: &View,
+    matrices: &HashSet<(ObjectId, TypeRef)>,
+) {
     let n = contain::candidates(model, a, v).len();
     let lines = v.connections().len();
     if lines == 0 && n == 0 {
         return;
     }
     b.push(Block::Section("Fewer lines".into()));
+    for m in matrix::many_to_many(model, a, v) {
+        let shown = matrices.contains(&(v.id.clone(), m.ty.clone()));
+        let word = matrix::verb(&m.ty);
+        b.push(Block::Muted(format!(
+            "{} \u{201c}{word}\u{201d} lines join {} elements to {} others. A matrix says the same with no lines.",
+            m.lines.len(),
+            m.rows.len(),
+            m.cols.len(),
+        )));
+        b.push(Block::Button {
+            label: if shown {
+                format!("Show \u{201c}{word}\u{201d} as Lines")
+            } else {
+                format!("Show \u{201c}{word}\u{201d} as a Matrix")
+            },
+            key: format!("matrix:{}", m.ty),
+            primary: !shown,
+        });
+    }
     if n > 0 {
         b.push(Block::Muted(format!(
             "{n} of the {lines} lines say one element is made of, groups or is assigned to another. They can be drawn as one inside the other instead."
@@ -136,6 +164,25 @@ impl Delegate {
         }
     }
 
+    /// Show one relationship type's lines on this view as a matrix, or
+    /// as lines again. Only how the view looks this session changes.
+    pub(super) fn toggle_matrix(&self, ty: &str) {
+        let Some(view) = self.current_view() else {
+            return;
+        };
+        let Ok(ty) = TypeRef::parse(ty) else { return };
+        {
+            let mut w = self.ivars().work.borrow_mut();
+            let key = (view, ty);
+            if !w.overlays.matrices.remove(&key) {
+                w.overlays.matrices.insert(key);
+            }
+        }
+        self.rerender();
+        self.refresh_marks();
+        self.fit_panels();
+    }
+
     /// `MOTIF_CONTAIN=1` draws the view's nesting lines as nesting, and
     /// `MOTIF_ARRANGE=1` lays it out, without asking, for screenshots.
     pub(super) fn scripted_tidy(&self) {
@@ -144,6 +191,25 @@ impl Delegate {
         }
         if std::env::var("MOTIF_ARRANGE").is_ok() {
             self.arrange_view();
+        }
+        // `MOTIF_MATRIX=1` shows every many-to-many type as a matrix.
+        if std::env::var("MOTIF_MATRIX").is_ok() {
+            let types: Vec<String> = {
+                let doc = self.ivars().doc.borrow();
+                let (Some(doc), Some(view)) = (doc.as_ref(), self.current_view()) else {
+                    return;
+                };
+                let Ok(v) = doc.model().view(&actor(), &view) else {
+                    return;
+                };
+                matrix::many_to_many(doc.model(), &actor(), v)
+                    .iter()
+                    .map(|m| m.ty.to_string())
+                    .collect()
+            };
+            for t in types {
+                self.toggle_matrix(&t);
+            }
         }
     }
 }

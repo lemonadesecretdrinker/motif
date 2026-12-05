@@ -12,6 +12,7 @@
 
 mod fit;
 pub mod lens;
+pub mod matrix;
 
 use motif_meta::{Registry, TypeRef};
 use motif_model::security::Actor;

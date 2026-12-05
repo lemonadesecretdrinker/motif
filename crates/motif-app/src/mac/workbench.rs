@@ -281,6 +281,7 @@ impl Delegate {
             bottom + 12.0,
         ));
         ui.optbar.redraw();
+        place_matrix(ui);
         self.place_hop_card();
     }
 
@@ -420,7 +421,47 @@ impl Delegate {
             }
         }
         // Lines on demand: busy views draw only the selection's lines.
-        let lines = c.line_ends.len();
+        // Only lines the scene draws count (not those nesting shows).
+        let drawn: HashSet<ObjectId> = c
+            .scene
+            .as_ref()
+            .map(|s| {
+                s.items
+                    .iter()
+                    .filter_map(|i| match i {
+                        Item::Line { id, .. } => Some(id.clone()),
+                        _ => None,
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        // Many-to-many lines shown as a matrix are not drawn.
+        let view_id = current.and_then(|i| views.get(i)).cloned();
+        let as_matrix: Vec<motif_render::matrix::Matrix> = match &view_id {
+            Some(vid) if work.overlays.matrices.iter().any(|(v, _)| v == vid) => model
+                .view(&a, vid)
+                .map(|v| {
+                    motif_render::matrix::many_to_many(model, &a, v)
+                        .into_iter()
+                        .filter(|m| {
+                            work.overlays
+                                .matrices
+                                .contains(&(vid.clone(), m.ty.clone()))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+            _ => vec![],
+        };
+        let in_matrix: HashSet<ObjectId> = as_matrix
+            .iter()
+            .flat_map(|m| m.lines.iter().cloned())
+            .collect();
+        let drawn: HashSet<ObjectId> = drawn.difference(&in_matrix).cloned().collect();
+        let svg = (!as_matrix.is_empty()).then(|| motif_render::matrix::stacked(&as_matrix));
+        let matrix_changed = work.overlays.matrix_svg != svg;
+        work.overlays.matrix_svg = svg;
+        let lines = drawn.len();
         let quiet = work
             .overlays
             .quiet
@@ -431,15 +472,30 @@ impl Delegate {
         if quiet && lines > 0 {
             let picked: HashSet<ObjectId> =
                 c.selected.iter().chain(c.also.iter()).cloned().collect();
-            let lit = c.lit_for(&picked);
+            let lit: HashSet<ObjectId> = c
+                .lit_for(&picked)
+                .into_iter()
+                .filter(|l| drawn.contains(l))
+                .collect();
             if lit.is_empty() {
                 note = Some(format!(
                     "{lines} relationships hidden: select an element to see its lines"
                 ));
             }
             c.lit = Some(lit);
+        } else if !in_matrix.is_empty() {
+            c.lit = Some(drawn.clone());
+        }
+        if note.is_none() && !in_matrix.is_empty() {
+            note = Some(format!("{} lines shown as a matrix", in_matrix.len()));
         }
         ivars.status.borrow_mut().note = note;
+        if matrix_changed {
+            let svg = work.overlays.matrix_svg.clone();
+            if let Some(ui) = ivars.ui.borrow().as_ref() {
+                show_matrix(ui, svg.as_deref());
+            }
+        }
         // Overlays.
         c.marks.clear();
         c.dim_unmarked = false;
@@ -1220,4 +1276,39 @@ pub fn paint_hop_card(card: &HopCard, bounds: NSRect) {
         );
         y += lh + 4.0;
     }
+}
+
+/// Show a view's matrix card, or take it away.
+pub(super) fn show_matrix(ui: &super::Ui, svg: Option<&str>) {
+    use objc2::AllocAnyThread;
+    let img = svg.and_then(|s| {
+        objc2_app_kit::NSImage::initWithData(
+            objc2_app_kit::NSImage::alloc(),
+            &objc2_foundation::NSData::with_bytes(s.as_bytes()),
+        )
+    });
+    ui.matrix.setHidden(img.is_none());
+    ui.matrix.setImage(img.as_deref());
+    place_matrix(ui);
+}
+
+/// The matrix card sits in the canvas's lower right corner, at its own
+/// size when it fits, smaller when the canvas is.
+fn place_matrix(ui: &super::Ui) {
+    let Some(img) = ui.matrix.image() else { return };
+    let s = img.size();
+    if s.width <= 0.0 || s.height <= 0.0 {
+        return;
+    }
+    let f = ui.scroll.frame();
+    let k = (f.size.width * 0.5 / s.width)
+        .min(f.size.height * 0.7 / s.height)
+        .min(1.0);
+    let (w, h) = (s.width * k, s.height * k);
+    ui.matrix.setFrame(rect(
+        f.origin.x + f.size.width - w - 18.0,
+        f.origin.y + 18.0,
+        w,
+        h,
+    ));
 }

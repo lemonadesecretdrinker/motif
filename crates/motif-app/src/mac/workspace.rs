@@ -109,6 +109,10 @@ pub struct Overlays {
     pub quiet: Option<bool>,
     /// Whether the current view shows lines on demand now.
     pub quiet_now: bool,
+    /// (view, relationship type) shown as a matrix in place of its lines.
+    pub matrices: HashSet<(ObjectId, motif_meta::TypeRef)>,
+    /// The matrix card's drawing now, if any.
+    pub matrix_svg: Option<String>,
     /// What the changes are compared with, in words.
     pub since: String,
     /// What the changes overlay found, in words.

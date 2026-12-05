@@ -89,6 +89,8 @@ struct Ui {
     optbar: Retained<Painted>,
     /// What a hop between views moved to, over the top of the canvas.
     hop_card: Retained<Painted>,
+    /// Many-to-many lines as a matrix, in the canvas's corner.
+    matrix: Retained<objc2_app_kit::NSImageView>,
 }
 
 pub struct DelegateIvars {
@@ -1130,6 +1132,16 @@ impl Delegate {
         );
         content.addSubview(&optbar);
         content.addSubview(&hop_card);
+        let matrix = objc2_app_kit::NSImageView::initWithFrame(
+            objc2_app_kit::NSImageView::alloc(mtm),
+            rect(0.0, 0.0, 10.0, 10.0),
+        );
+        matrix.setImageScaling(objc2_app_kit::NSImageScaling::ScaleProportionallyUpOrDown);
+        matrix.setToolTip(Some(ns_string!(
+            "These lines are shown as a matrix. Choose Show as Lines in the inspector to draw them again."
+        )));
+        matrix.setHidden(true);
+        content.addSubview(&matrix);
 
         // Zoom control.
         let zoom = {
@@ -1175,6 +1187,7 @@ impl Delegate {
             draft_bar,
             optbar,
             hop_card,
+            matrix,
         });
         self.build_guide(&content);
         self.load_library();
@@ -1230,7 +1243,20 @@ impl Delegate {
                 })
             };
             if target.is_some() {
-                self.clicked(target, 1);
+                self.clicked(target.clone(), 1);
+                // Bring it into sight.
+                if let (Some(t), Some(ui)) = (target, ivars.ui.borrow().as_ref()) {
+                    let c = ivars.canvas.borrow();
+                    if let Some(r) = c.rect_of(&t) {
+                        let o = c.to_view(motif_render::Point { x: r.x, y: r.y });
+                        ui.canvas.scrollRectToVisible(rect(
+                            o.x - 200.0,
+                            o.y - 160.0,
+                            r.w + 400.0,
+                            r.h + 320.0,
+                        ));
+                    }
+                }
             } else {
                 eprintln!("Motif: MOTIF_SELECT: no element in this view named like {name:?}");
             }
@@ -1517,6 +1543,7 @@ impl Delegate {
             relationships,
             &ivars.images.borrow(),
             pictures,
+            &ivars.work.borrow().overlays.matrices,
         );
         if let Some(sc) = scene.as_mut() {
             workspace::hide(sc, view, model, &ivars.work.borrow());
@@ -1633,6 +1660,7 @@ impl Delegate {
                                 relationships,
                                 &ivars.images.borrow(),
                                 pictures,
+                                &ivars.work.borrow().overlays.matrices,
                             )
                         }
                         None => vec![],
@@ -2268,6 +2296,10 @@ impl Delegate {
             self.arrange_view();
             return;
         }
+        if let Some(ty) = key.strip_prefix("matrix:") {
+            self.toggle_matrix(ty);
+            return;
+        }
         if key == "nest-all" {
             self.relate_all_nested();
             return;
@@ -2687,6 +2719,7 @@ fn view_blocks(
     relationships: usize,
     images: &motif_pack::Images,
     pictures: bool,
+    matrices: &std::collections::HashSet<(ObjectId, motif_meta::TypeRef)>,
 ) -> Vec<Block> {
     let viewpoint = view
         .viewpoint
@@ -2716,7 +2749,7 @@ fn view_blocks(
     properties(&mut b, &view.properties);
     pictures::view_section(&mut b, view, images, pictures);
     nesting::view_section(&mut b, model, &actor(), view);
-    tidy::view_section(&mut b, model, &actor(), view);
+    tidy::view_section(&mut b, model, &actor(), view, matrices);
     b.push(Block::Section("Tip".into()));
     b.push(Block::Muted(
         "Click an element or relationship to inspect it. Pinch or use ⌘+ and ⌘− to zoom.".into(),
