@@ -190,6 +190,7 @@ fn scene_in(
                     source_head: sh,
                     target_head: th,
                     label: None,
+                    label_at: None,
                 });
             }
             Edge::Via { a, b, through } => {
@@ -209,6 +210,7 @@ fn scene_in(
                         align: Align::Centre,
                         position: Align::Centre,
                     }),
+                    label_at: None,
                 });
             }
         }

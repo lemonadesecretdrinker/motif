@@ -178,16 +178,18 @@ pub fn shape(r: &Rect, p: &Picture, d: &Decor, label: Option<&Label>) {
             st,
         );
     } else {
-        let w = r.w.max(96.0);
+        // The whole name, never split inside a word: the scene left room
+        // for it.
+        let longest = name
+            .split_whitespace()
+            .map(|w| draw::width_of(w, st))
+            .fold(0.0, f64::max);
+        let w = r.w.max(96.0).max(longest + 2.0);
         let c = p.at.x + p.at.w / 2.0;
+        let h = draw::measure(name, w, st).height + 2.0;
         draw::text(
             name,
-            rect(
-                c - w / 2.0,
-                p.at.y + p.at.h + 1.0,
-                w,
-                st.line_height() * 3.0,
-            ),
+            rect(c - w / 2.0, p.at.y + p.at.h + 1.0, w, h),
             st.aligned(NSTextAlignment::Center),
         );
     }

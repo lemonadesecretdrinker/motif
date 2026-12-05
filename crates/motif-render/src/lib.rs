@@ -10,6 +10,7 @@
 //! a view shown as pictures (or a shape that asks for one) draws a pack
 //! picture in place of the figure, without touching the model. See [`Look`].
 
+mod fit;
 pub mod lens;
 
 use motif_meta::{Registry, TypeRef};
@@ -17,7 +18,7 @@ use motif_model::security::Actor;
 use motif_model::view::{PictureChoice, View, ViewConnection, ViewObject};
 use motif_model::{Concept, Model, ModelError, ObjectId};
 use motif_pack::Images;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -168,6 +169,9 @@ pub enum Item {
         source_head: Head,
         target_head: Head,
         label: Option<Label>,
+        /// Where the label's centre goes: a spot along the line clear of
+        /// shapes and other labels. `None` puts it at the line's middle.
+        label_at: Option<Point>,
     },
 }
 
@@ -243,8 +247,8 @@ pub enum RenderError {
 }
 
 /// Archi's default size for a shape without one.
-const DEFAULT_W: f64 = 120.0;
-const DEFAULT_H: f64 = 55.0;
+pub(crate) const DEFAULT_W: f64 = 120.0;
+pub(crate) const DEFAULT_H: f64 = 55.0;
 const MARGIN: f64 = 10.0;
 
 /// Lay out one view with no image packs: shapes the view shows as pictures
@@ -317,9 +321,11 @@ pub fn scene_with(
         rects: HashMap::new(),
         pictorial: HashMap::new(),
         items: vec![],
+        fitted: fit::fit(model, actor, v),
+        worded: HashSet::new(),
     };
     let origin = Point { x: 0.0, y: 0.0 };
-    let top = level_rects(&v.children, origin);
+    let top = level_rects(&v.children, origin, &b.fitted);
     for o in &v.children {
         b.shape(o, origin, &top);
     }
@@ -344,6 +350,8 @@ pub fn scene_with(
             break; // ends that cannot be placed; validation prevents this
         }
     }
+    let worded = std::mem::take(&mut b.worded);
+    place_line_labels(&mut b.items, |id| worded.contains(id));
     let bounds = extent(&b.items);
     Ok(Scene {
         title: title(v),
@@ -366,7 +374,9 @@ pub(crate) fn extent(items: &[Item]) -> Rect {
     };
     for i in items {
         match i {
-            Item::Box { rect, look, .. } => {
+            Item::Box {
+                rect, look, label, ..
+            } => {
                 add(Point {
                     x: rect.x,
                     y: rect.y,
@@ -375,19 +385,19 @@ pub(crate) fn extent(items: &[Item]) -> Rect {
                     x: rect.x + rect.w,
                     y: rect.y + rect.h,
                 });
-                if let Some(p) = look.picture() {
-                    // Badges sit above regions; names sit under pictures.
-                    let under = match look {
-                        Look::Picture(p) if !p.name_beside => 44.0,
-                        _ => 0.0,
-                    };
+                // Badges sit above regions; names sit under pictures.
+                let over = match look {
+                    Look::Picture(p) if !p.name_beside => Some(fit::picture_footprint(
+                        *rect,
+                        label.as_ref().map_or("", |l| l.text.as_str()),
+                    )),
+                    _ => look.picture().map(|p| p.at),
+                };
+                if let Some(r) = over {
+                    add(Point { x: r.x, y: r.y });
                     add(Point {
-                        x: p.at.x,
-                        y: p.at.y,
-                    });
-                    add(Point {
-                        x: p.at.x + p.at.w,
-                        y: p.at.y + p.at.h + under,
+                        x: r.x + r.w,
+                        y: r.y + r.h,
                     });
                 }
             }
@@ -426,6 +436,11 @@ struct Builder<'m> {
     /// Shapes drawn the pictures way, whose lines are drawn softly.
     pictorial: HashMap<ObjectId, bool>,
     items: Vec<Item>,
+    /// Each shape's box with room for its name, relative to its parent.
+    fitted: HashMap<ObjectId, Rect>,
+    /// Lines whose label is a verb Motif added, which may be left out
+    /// where there is no room for it.
+    worded: HashSet<ObjectId>,
 }
 
 impl Builder<'_> {
@@ -437,25 +452,19 @@ impl Builder<'_> {
     /// Place a shape. `level` holds the boxes of the shapes beside it, so a
     /// picture can keep clear of them.
     fn shape(&mut self, o: &ViewObject, origin: Point, level: &[(ObjectId, Rect)]) {
-        let b = o.bounds.clone().unwrap_or_default();
-        let dim = |v: Option<i32>, d: f64| match v {
-            Some(v) if v > 0 => v as f64,
-            _ => d,
-        };
         let concept = self.concept(&o.concept).cloned();
         let junction = concept
             .as_ref()
             .is_some_and(|c| c.ty == motif_archimate::t("Junction"));
-        let (dw, dh) = if junction {
-            (15.0, 15.0)
-        } else {
-            (DEFAULT_W, DEFAULT_H)
-        };
+        let at = self
+            .fitted
+            .get(&o.id)
+            .copied()
+            .unwrap_or_else(|| fit::saved(o));
         let rect = Rect {
-            x: origin.x + b.x.unwrap_or(0) as f64,
-            y: origin.y + b.y.unwrap_or(0) as f64,
-            w: dim(b.width, dw),
-            h: dim(b.height, dh),
+            x: origin.x + at.x,
+            y: origin.y + at.y,
+            ..at
         };
         self.rects.insert(o.id.clone(), rect);
 
@@ -550,15 +559,7 @@ impl Builder<'_> {
             let at = if p.name_beside {
                 rect
             } else {
-                let lines = label.as_ref().map_or(0, |l| {
-                    let size = l.size.min(12.0);
-                    wrap(&l.text, rect.w.max(96.0), size).len().min(3)
-                });
-                let size = label.as_ref().map_or(12.0, |l| l.size.min(12.0));
-                Rect {
-                    h: p.at.h + lines as f64 * size * 1.2 + 4.0,
-                    ..p.at
-                }
+                fit::picture_footprint(rect, label.as_ref().map_or("", |l| l.text.as_str()))
             };
             self.rects.insert(o.id.clone(), at);
         }
@@ -577,7 +578,7 @@ impl Builder<'_> {
             x: rect.x,
             y: rect.y,
         };
-        let level = level_rects(&o.children, inner);
+        let level = level_rects(&o.children, inner, &self.fitted);
         for c in &o.children {
             self.shape(c, inner, &level);
         }
@@ -832,6 +833,7 @@ impl Builder<'_> {
         if soft && text.is_empty() && self.verbs {
             if let Some(r) = &rel {
                 text = verb(r).to_string();
+                self.worded.insert(l.id.clone());
             }
         }
         let mid = midpoint(&points);
@@ -864,6 +866,7 @@ impl Builder<'_> {
                 colour: Colour::BLACK,
                 size: font_size(l.style.get("font")),
             }),
+            label_at: None,
         });
         Some(mid)
     }
@@ -873,25 +876,100 @@ impl Builder<'_> {
 const SOFT_LINE: Colour = Colour(138, 145, 158);
 
 /// The boxes of shapes side by side, in absolute coordinates.
-fn level_rects(objs: &[ViewObject], origin: Point) -> Vec<(ObjectId, Rect)> {
+fn level_rects(
+    objs: &[ViewObject],
+    origin: Point,
+    fitted: &HashMap<ObjectId, Rect>,
+) -> Vec<(ObjectId, Rect)> {
     objs.iter()
         .map(|o| {
-            let b = o.bounds.clone().unwrap_or_default();
-            let dim = |v: Option<i32>, d: f64| match v {
-                Some(v) if v > 0 => v as f64,
-                _ => d,
-            };
+            let r = fitted.get(&o.id).copied().unwrap_or_else(|| fit::saved(o));
             (
                 o.id.clone(),
                 Rect {
-                    x: origin.x + b.x.unwrap_or(0) as f64,
-                    y: origin.y + b.y.unwrap_or(0) as f64,
-                    w: dim(b.width, DEFAULT_W),
-                    h: dim(b.height, DEFAULT_H),
+                    x: origin.x + r.x,
+                    y: origin.y + r.y,
+                    ..r
                 },
             )
         })
         .collect()
+}
+
+/// Put each line's label where it covers no shape and no other label,
+/// trying from the middle of the line outwards. A label `optional` says
+/// Motif added (a verb between pictures) is left out where there is no
+/// room; any other goes in the middle.
+pub fn place_line_labels(items: &mut [Item], optional: impl Fn(&ObjectId) -> bool) {
+    // Shapes that hold others are left out: lines run inside them.
+    let holders: HashSet<ObjectId> = {
+        let boxes: Vec<(&ObjectId, Rect)> = items
+            .iter()
+            .filter_map(|i| match i {
+                Item::Box { id, rect, .. } => Some((id, *rect)),
+                _ => None,
+            })
+            .collect();
+        boxes
+            .iter()
+            .filter(|(id, r)| {
+                boxes.iter().any(|(o, q)| {
+                    o != id
+                        && q.x >= r.x
+                        && q.y >= r.y
+                        && q.x + q.w <= r.x + r.w
+                        && q.y + q.h <= r.y + r.h
+                })
+            })
+            .map(|(id, _)| (*id).clone())
+            .collect()
+    };
+    let mut taken: Vec<Rect> = items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Box {
+                id,
+                rect,
+                look,
+                label,
+                ..
+            } if !holders.contains(id) => Some(match look {
+                Look::Picture(p) if !p.name_beside => {
+                    fit::picture_footprint(*rect, label.as_ref().map_or("", |l| l.text.as_str()))
+                }
+                _ => *rect,
+            }),
+            _ => None,
+        })
+        .collect();
+    for item in items.iter_mut() {
+        let Item::Line {
+            id,
+            points,
+            label,
+            label_at,
+            ..
+        } = item
+        else {
+            continue;
+        };
+        let Some(l) = label.as_ref() else { continue };
+        let w = text_width(&l.text, l.size.min(12.0)) + 10.0;
+        let h = l.size.min(12.0) * 1.4;
+        match fit::label_spot(points, w, h, &taken) {
+            Some(p) => {
+                *label_at = Some(p);
+                taken.push(Rect {
+                    x: p.x - w / 2.0,
+                    y: p.y - h / 2.0,
+                    w,
+                    h,
+                });
+            }
+            None if optional(id) => *label = None,
+            None => {}
+        }
+    }
 }
 
 /// Where a shape's picture goes: a square centred a little above the
@@ -1107,6 +1185,7 @@ pub fn svg(scene: &Scene) -> String {
                 source_head,
                 target_head,
                 label,
+                label_at,
             } => draw_line(
                 &mut s,
                 id,
@@ -1117,6 +1196,7 @@ pub fn svg(scene: &Scene) -> String {
                 *source_head,
                 *target_head,
                 label.as_ref(),
+                *label_at,
             ),
         }
     }
@@ -1191,11 +1271,7 @@ fn draw_box(
                     n(size),
                     l.colour.hex()
                 );
-                for (i, line) in wrap(&l.text, r.w.max(96.0), size)
-                    .iter()
-                    .take(3)
-                    .enumerate()
-                {
+                for (i, line) in fit::picture_name(*r, &l.text).iter().enumerate() {
                     let _ = write!(
                         s,
                         r#"<tspan x="{}" y="{}">{}</tspan>"#,
@@ -1418,6 +1494,7 @@ fn draw_line(
     source_head: Head,
     target_head: Head,
     label: Option<&Label>,
+    label_at: Option<Point>,
 ) {
     let st = stroke.hex();
     let d: Vec<String> = points
@@ -1448,12 +1525,13 @@ fn draw_line(
         );
     }
     if let Some(l) = label {
-        let m = midpoint(points);
+        // On a halo of the page's colour, so the line never runs through it.
+        let m = label_at.unwrap_or_else(|| midpoint(points));
         let _ = write!(
             s,
-            r#"<text x="{}" y="{}" font-size="{}" fill="{}" text-anchor="middle">{}</text>"#,
+            r#"<text x="{}" y="{}" font-size="{}" fill="{}" text-anchor="middle" stroke="white" stroke-width="3" stroke-linejoin="round" paint-order="stroke">{}</text>"#,
             n(m.x),
-            n(m.y - 3.0),
+            n(m.y + l.size * 0.35),
             n(l.size),
             l.colour.hex(),
             esc(&l.text)
@@ -1604,18 +1682,42 @@ fn group_tab_width(r: &Rect, label: Option<&Label>) -> f64 {
     text.max(60.0).min(r.w)
 }
 
-fn text_width(text: &str, size: f64) -> f64 {
-    text.chars().count() as f64 * size * 0.55
+/// How wide text is drawn, from Helvetica's widths and a little over, so
+/// a name measured to fit does fit in the system font too.
+pub(crate) fn text_width(text: &str, size: f64) -> f64 {
+    let units: u32 = text.chars().map(advance).sum();
+    units as f64 / 1000.0 * size * 1.1
 }
 
-/// Greedy word wrap using an average character width.
+/// Helvetica's advance width of a character, in thousandths of an em.
+fn advance(c: char) -> u32 {
+    match c {
+        ' ' | 'f' | 't' | 'I' | '.' | ',' | ':' | ';' | '!' | '/' | '[' | ']' => 278,
+        'i' | 'j' | 'l' | '\'' | '|' => 222,
+        'r' | '-' | '(' | ')' => 333,
+        'c' | 'k' | 's' | 'v' | 'x' | 'y' | 'z' | 'J' => 500,
+        'm' | 'M' => 833,
+        'w' | 'C' | 'D' | 'H' | 'N' | 'R' | 'U' => 722,
+        'F' | 'T' | 'Z' => 611,
+        'G' | 'O' | 'Q' => 778,
+        'W' => 944,
+        'A' | 'B' | 'E' | 'K' | 'P' | 'S' | 'V' | 'X' | 'Y' | '&' => 667,
+        '"' => 355,
+        _ if c.is_ascii() => 556,
+        // Wide scripts and symbols: a full em.
+        _ if (c as u32) >= 0x2E80 => 1000,
+        _ => 600,
+    }
+}
+
+/// Greedy word wrap at measured widths. Words are never split: a word
+/// wider than the line has a line of its own.
 fn wrap(text: &str, width: f64, size: f64) -> Vec<String> {
-    let per_line = ((width / (size * 0.55)).floor() as usize).max(1);
     let mut out = vec![];
     for para in text.lines() {
         let mut line = String::new();
         for word in para.split_whitespace() {
-            if !line.is_empty() && line.chars().count() + 1 + word.chars().count() > per_line {
+            if !line.is_empty() && text_width(&format!("{line} {word}"), size) > width {
                 out.push(std::mem::take(&mut line));
             }
             if !line.is_empty() {

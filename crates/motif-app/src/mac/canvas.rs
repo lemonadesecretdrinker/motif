@@ -468,6 +468,7 @@ fn paint_items(
                 source_head,
                 target_head,
                 label,
+                label_at,
             } => {
                 let selected = selected == Some(id);
                 let colour = if selected || ghost.contains(id) {
@@ -492,7 +493,10 @@ fn paint_items(
                 }
                 if let Some(l) = label {
                     if !l.text.is_empty() {
-                        line_label(&l.text, motif_render::midpoint(points));
+                        line_label(
+                            &l.text,
+                            label_at.unwrap_or_else(|| motif_render::midpoint(points)),
+                        );
                     }
                 }
             }

@@ -95,9 +95,10 @@ fn flipping_a_view_changes_only_how_it_is_drawn() {
     }
     // The Mainframe holds its system software: a region with a badge.
     assert!(matches!(look_of(&after, "4131"), Look::Region(Some(_))));
-    // CICS, DBMS and Message Queuing are stacked tightly: names beside.
+    // CICS, DBMS and Message Queuing were stacked tightly; the Mainframe
+    // makes room, so their names go underneath and nothing overlaps.
     match look_of(&after, "4133") {
-        Look::Picture(p) => assert!(p.name_beside),
+        Look::Picture(p) => assert!(!p.name_beside),
         other => panic!("{other:?}"),
     }
     // Client has room: name underneath.

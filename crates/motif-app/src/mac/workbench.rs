@@ -47,6 +47,7 @@ pub fn verbs(
     a: &Actor,
     lines: &HashMap<ObjectId, Option<ObjectId>>,
 ) {
+    let mut added = std::collections::HashSet::new();
     for item in &mut scene.items {
         if let Item::Line { id, label, .. } = item {
             let Some(Some(rel)) = lines.get(id) else {
@@ -56,8 +57,12 @@ pub fn verbs(
             let text = verb(c.ty.local_name()).0.to_string();
             match label {
                 Some(l) if !l.text.trim().is_empty() => {}
-                Some(l) => l.text = text,
+                Some(l) => {
+                    l.text = text;
+                    added.insert(id.clone());
+                }
                 None => {
+                    added.insert(id.clone());
                     *label = Some(motif_render::Label {
                         text,
                         colour: theme::INK2,
@@ -69,6 +74,9 @@ pub fn verbs(
             }
         }
     }
+    // Where the verbs go: clear of shapes, or left out where there is no
+    // room for them.
+    motif_render::place_line_labels(&mut scene.items, |id| added.contains(id));
 }
 
 /// Views (by index) showing `concept`, in the app's view order.
