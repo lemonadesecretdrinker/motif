@@ -9,8 +9,11 @@ use super::theme::{self, ns, nsa, Swatch};
 use motif_render::{Label, Picture, Rect};
 use objc2::rc::Retained;
 use objc2::{AnyThread, DefinedClass};
-use objc2_app_kit::{NSCompositingOperation, NSImage, NSTextAlignment};
-use objc2_foundation::{NSData, NSRect, NSSize};
+use objc2_app_kit::{
+    NSBitmapImageRep, NSCompositingOperation, NSDeviceRGBColorSpace, NSGraphicsContext, NSImage,
+    NSTextAlignment,
+};
+use objc2_foundation::{NSData, NSPoint, NSRect, NSSize};
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -34,10 +37,56 @@ pub fn image(href: &str) -> Option<Retained<NSImage>> {
             .or_insert_with(|| {
                 let bytes = motif_pack::data_uri_bytes(href)?;
                 let data = NSData::with_bytes(&bytes);
-                NSImage::initWithData(NSImage::alloc(), &data)
+                let img = NSImage::initWithData(NSImage::alloc(), &data)?;
+                // Drawn from a bitmap made once: an SVG redrawn live at each
+                // zoom and scroll can come back blank.
+                Some(raster(&img).unwrap_or(img))
             })
             .clone()
     })
+}
+
+/// The image drawn once into a bitmap, at most `RASTER` pixels on its long
+/// side: sharp at the canvas's largest zoom on a Retina screen.
+fn raster(img: &NSImage) -> Option<Retained<NSImage>> {
+    const RASTER: f64 = 640.0;
+    let size = img.size();
+    let (w, h) = if size.width > 0.0 && size.height > 0.0 {
+        (size.width, size.height)
+    } else {
+        (1.0, 1.0)
+    };
+    let k = RASTER / w.max(h);
+    let (pw, ph) = ((w * k).round().max(1.0), (h * k).round().max(1.0));
+    let rep = unsafe {
+        NSBitmapImageRep::initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bytesPerRow_bitsPerPixel(
+            NSBitmapImageRep::alloc(),
+            std::ptr::null_mut(),
+            pw as isize,
+            ph as isize,
+            8,
+            4,
+            true,
+            false,
+            NSDeviceRGBColorSpace,
+            0,
+            0,
+        )
+    }?;
+    let ctx = NSGraphicsContext::graphicsContextWithBitmapImageRep(&rep)?;
+    NSGraphicsContext::saveGraphicsState_class();
+    NSGraphicsContext::setCurrentContext(Some(&ctx));
+    img.drawInRect_fromRect_operation_fraction(
+        NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(pw, ph)),
+        NSRect::ZERO,
+        NSCompositingOperation::Copy,
+        1.0,
+    );
+    ctx.flushGraphics();
+    NSGraphicsContext::restoreGraphicsState_class();
+    let out = NSImage::initWithSize(NSImage::alloc(), NSSize::new(w * k / 4.0, h * k / 4.0));
+    out.addRepresentation(&rep);
+    Some(out)
 }
 
 /// Work out every element's picture, for boards, cards and chips. Called
