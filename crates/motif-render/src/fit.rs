@@ -456,6 +456,13 @@ mod tests {
         let blocked = r(70.0, -10.0, 60.0, 20.0);
         let p = label_spot(&line, 40.0, 14.0, &[blocked]).unwrap();
         assert!(!blocked.overlaps(&r(p.x - 20.0, -7.0, 40.0, 14.0)));
-        assert!(label_spot(&line, 40.0, 14.0, &[r(-10.0, -10.0, 220.0, 20.0)]).is_none());
+        // With the line itself covered, the label steps beside it.
+        let over = r(-10.0, -10.0, 220.0, 20.0);
+        let beside = label_spot(&line, 40.0, 14.0, &[over]).unwrap();
+        assert!(!over.overlaps(&r(beside.x - 20.0, beside.y - 7.0, 40.0, 14.0)));
+        let all = r(-10.0, -60.0, 220.0, 120.0);
+        assert!(label_spot(&line, 40.0, 14.0, &[all]).is_none());
+        // A label that must show goes where it overlaps least.
+        assert!(least_crowded(&line, 40.0, 14.0, &[all], &[]).is_some());
     }
 }
