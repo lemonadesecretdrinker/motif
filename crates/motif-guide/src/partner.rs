@@ -322,6 +322,19 @@ pub fn prose_request(
     if def.guard {
         prompt.push_str("This section must stay product-free.\n");
     }
+    if !s.items.is_empty() {
+        prompt.push_str("\nThe method says this section must state, item by item:\n");
+        for item in &s.items {
+            prompt.push_str(&format!(
+                "- {} {}: {} {}\n",
+                item.reference,
+                item.title,
+                item.purpose,
+                item.ask.join(" ")
+            ));
+        }
+        prompt.push_str("Write the section's lead-in: two or three sentences that say what came before and what this section adds. The items are written on their own.\n");
+    }
     prompt.push_str(&format!("\nElements in this section:\n{elements}"));
     if !s.prose().trim().is_empty() {
         prompt.push_str(&format!(

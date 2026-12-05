@@ -272,7 +272,7 @@ const RELATIONS: &[(&str, &str, &str, &str)] = &[
     ("ap2", "ap6", "Flow", ""),
 ];
 
-const PURPOSE: &str = "Today a Customer reports a claim by phone or post, and a simple claim takes about nine days to settle. This design adds Online claims: file a home or travel claim with photos, follow it as it moves, and get simple claims paid within two days. Out of scope: Motor and broker-submitted claims.";
+const PURPOSE: &str = "This design adds Online claims: a Customer files a home or travel claim with photos, follows it as it moves, and gets a simple claim paid within two days. This section sets the boundary and states the problem it solves.";
 const LOGICAL: &str = "The Claim portal hands each claim to Claim intake, which stores it in PostgreSQL 16 and calls Fraud scoring over gRPC on port 8443 before Payment release.";
 const DECISIONS: &str = "We chose Web first, native apps later.";
 
@@ -339,8 +339,54 @@ fn build(model: &mut Model, actor: &Actor, pack: &ScopePack) -> Result<(), Model
         "logical" => LOGICAL,
         "decisions" => DECISIONS,
         _ => "",
-    })
+    })?;
+    // What the method asks each section to state. Some stay open, as in
+    // any design under way: blank is not yes.
+    let mut words = vec![];
+    for (section, item, text) in ITEMS {
+        if let Some(v) = design::section_view(model, actor, section) {
+            let mut v = v.clone();
+            if let Some(Command::ReplaceView(nv)) = words
+                .iter()
+                .rev()
+                .find(|c| matches!(c, Command::ReplaceView(x) if x.id == v.id))
+            {
+                v = (**nv).clone();
+            }
+            words.push(design::set_item_words(&v, item, text));
+        }
+    }
+    model.apply(actor, words)
 }
+
+/// The sample's words for the method's items: (section, item, words).
+const ITEMS: &[(&str, &str, &str)] = &[
+    (
+        "purpose",
+        "2.1",
+        "Inside: Online claims for home and travel cover, from filing a claim to payment of a simple claim. Outside: Motor and broker-submitted claims. The broker desk keeps those.",
+    ),
+    (
+        "purpose",
+        "3.1",
+        "Today a Customer reports a claim by phone or by post. A simple claim takes about nine days to settle, and the customer cannot see where the claim is.",
+    ),
+    (
+        "purpose",
+        "3.4",
+        "A Customer files a claim on a phone or a laptop, often on the day of the loss, with photos taken at the scene. Customers have no training, and most file one claim in several years. Claims handlers review flagged claims during office hours.",
+    ),
+    (
+        "decisions",
+        "4.1",
+        "Online claims takes each claim on the web, scores it for fraud, and releases payment for a simple claim with no person in the loop.",
+    ),
+    (
+        "decisions",
+        "4.3",
+        "Native apps first: rejected, because they reach fewer customers in the first year. A partner's claims portal: rejected, because we then do not control the fraud check. We chose Web first, native apps later.",
+    ),
+];
 
 /// Lay each section out in rows, and draw the relationships whose ends
 /// share a section. `placed` is (element key, section) pairs.

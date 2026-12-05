@@ -722,6 +722,7 @@ impl Delegate {
             }
             Hit::ShowInModel(id) => self.show_in_model(&id),
             Hit::EditProse(id) => self.edit_prose(&id),
+            Hit::EditItem(id, item) => self.edit_item(&id, &item),
             Hit::ProseArea(id) => {
                 if clicks >= 2 {
                     self.edit_prose(&id);
@@ -1181,6 +1182,72 @@ impl Delegate {
             return;
         }
         self.apply_edit(vec![design::set_prose(&view, new.trim())], None);
+    }
+
+    /// Write one of a section's items: the method's question above, the
+    /// words below, kept on the section's view.
+    fn edit_item(&self, section: &str, item: &str) {
+        self.set_current_section(section);
+        let found = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let model = doc.model();
+            let a = actor();
+            let Some(d) = Design::read(model) else { return };
+            let Some(v) = design::section_view(model, &a, section) else {
+                return;
+            };
+            let def = d
+                .scopes()
+                .iter()
+                .filter_map(|id| motif_guide::scope_pack(id))
+                .find_map(|p| {
+                    p.section(section)
+                        .and_then(|s| s.items.iter().find(|i| i.reference == item).cloned())
+                });
+            let Some(def) = def else { return };
+            let current = design::prop(&v.properties, &format!("{}{item}", design::ITEM))
+                .unwrap_or("")
+                .to_string();
+            (v.clone(), def, current)
+        };
+        let (view, def, current) = found;
+        let mtm = self.mtm();
+        let alert = NSAlert::new(mtm);
+        alert.setMessageText(&NSString::from_str(&format!(
+            "{} {}",
+            def.reference, def.title
+        )));
+        let mut info = def.purpose.clone();
+        for q in &def.ask {
+            info.push_str(&format!("\n• {q}"));
+        }
+        if !def.good.is_empty() {
+            info.push_str(&format!("\n\nGood enough: {}", def.good));
+        }
+        alert.setInformativeText(&NSString::from_str(&info));
+        alert.addButtonWithTitle(ns_string!("Done"));
+        alert.addButtonWithTitle(ns_string!("Cancel"));
+        let scroll =
+            NSScrollView::initWithFrame(NSScrollView::alloc(mtm), rect(0.0, 0.0, 520.0, 180.0));
+        scroll.setHasVerticalScroller(true);
+        scroll.setBorderType(objc2_app_kit::NSBorderType::BezelBorder);
+        let text = NSTextView::initWithFrame(NSTextView::alloc(mtm), rect(0.0, 0.0, 516.0, 180.0));
+        text.setString(&NSString::from_str(&current));
+        text.setRichText(false);
+        text.setFont(Some(&objc2_app_kit::NSFont::systemFontOfSize(14.0)));
+        text.setAutoresizingMask(NSAutoresizingMaskOptions::ViewWidthSizable);
+        scroll.setDocumentView(Some(&text));
+        alert.setAccessoryView(Some(&scroll));
+        alert.window().setInitialFirstResponder(Some(&text));
+        if alert.runModal() != NSAlertFirstButtonReturn {
+            return;
+        }
+        let new = text.string().to_string();
+        if new.trim() == current.trim() {
+            return;
+        }
+        self.apply_edit(vec![design::set_item_words(&view, item, &new)], None);
     }
 
     /// The types a section usually holds, to add one.

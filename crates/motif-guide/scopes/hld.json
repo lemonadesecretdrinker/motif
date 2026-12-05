@@ -2,22 +2,62 @@
   "id": "hld",
   "name": "High-Level Design",
   "short": "HLD",
-  "method": "Motif HLD method (seeded from TARS template A)",
+  "method": "TARS Template A (SiXworks Architecture Guidebook), as Motif's HLD method",
   "levels": "L0 to L2",
   "summary": "Need, concept and the product-free logical design. Feeds the Low-Level Design.",
   "triggers": [
-    { "id": "data", "text": "Handles personal or financial data", "depth": 2 },
-    { "id": "cust", "text": "Customers use it directly", "depth": 2 },
-    { "id": "brown", "text": "Changes an existing system", "depth": 2 },
-    { "id": "part", "text": "Another organisation builds or runs part of it", "depth": 2 },
-    { "id": "harm", "text": "A failure could harm someone", "depth": 4 },
-    { "id": "exp", "text": "A quick experiment to learn something", "depth": 1 }
+    {
+      "id": "data",
+      "text": "Handles personal or financial data",
+      "depth": 2
+    },
+    {
+      "id": "cust",
+      "text": "Customers use it directly",
+      "depth": 2
+    },
+    {
+      "id": "brown",
+      "text": "Changes an existing system",
+      "depth": 2
+    },
+    {
+      "id": "part",
+      "text": "Another organisation builds or runs part of it",
+      "depth": 2
+    },
+    {
+      "id": "harm",
+      "text": "A failure could harm someone",
+      "depth": 4
+    },
+    {
+      "id": "exp",
+      "text": "A quick experiment to learn something",
+      "depth": 1
+    }
   ],
   "depths": [
-    { "depth": 1, "name": "D1 Sketch", "effort": "About 1 to 2 days" },
-    { "depth": 2, "name": "D2 Standard", "effort": "About 5 to 8 days" },
-    { "depth": 3, "name": "D3 Engineered", "effort": "About 15 to 25 days" },
-    { "depth": 4, "name": "D4 Assured", "effort": "About 30 days or more" }
+    {
+      "depth": 1,
+      "name": "D1 Sketch",
+      "effort": "About 1 to 2 days"
+    },
+    {
+      "depth": 2,
+      "name": "D2 Standard",
+      "effort": "About 5 to 8 days"
+    },
+    {
+      "depth": 3,
+      "name": "D3 Engineered",
+      "effort": "About 15 to 25 days"
+    },
+    {
+      "depth": 4,
+      "name": "D4 Assured",
+      "effort": "About 30 days or more"
+    }
   ],
   "sections": [
     {
@@ -29,8 +69,67 @@
         "guided": "What problem is this solving, and for whom? Good enough: a boundary, not a list.",
         "pro": "Answers: problem, beneficiary, boundary. Good enough: scope stated as a boundary."
       },
-      "types": ["BusinessActor", "BusinessService", "Constraint", "Driver", "WorkPackage", "Capability"],
-      "feed": ["Driver", "BusinessActor", "BusinessService"]
+      "types": [
+        "BusinessActor",
+        "BusinessService",
+        "Constraint",
+        "Driver",
+        "WorkPackage",
+        "Capability"
+      ],
+      "items": [
+        {
+          "ref": "2.1",
+          "title": "Purpose and scope",
+          "purpose": "What is in and out of scope, stated as a boundary rather than a list.",
+          "ask": [
+            "State the boundary: what is inside this system and what is outside it?",
+            "What is explicitly out of scope, and who owns those things instead?"
+          ],
+          "good": "A reader can tell whether any given thing is your responsibility."
+        },
+        {
+          "ref": "2.3",
+          "title": "Standards and compliance baseline",
+          "purpose": "The standards this system must meet.",
+          "ask": [
+            "Which standards are contractual, and which are chosen?"
+          ],
+          "good": "Named standards with issue numbers, not \"industry best practice\".",
+          "min_depth": 2
+        },
+        {
+          "ref": "3.1",
+          "title": "Problem statement",
+          "purpose": "The operational problem in the operator's words.",
+          "ask": [
+            "What can the operator not do today?",
+            "What happens today when they try?"
+          ],
+          "good": "Written so the operator would recognise it. No technology in it."
+        },
+        {
+          "ref": "3.4",
+          "title": "Concept of use",
+          "purpose": "Who uses it, where, under what conditions, at what tempo, with what training. The primary input to validation.",
+          "ask": [
+            "Who uses it, and in what conditions?",
+            "What training can you assume?",
+            "What is the tempo of use?"
+          ],
+          "good": "Specific enough to design a field trial from."
+        },
+        {
+          "ref": "3.5",
+          "title": "Operational environment",
+          "purpose": "The physical, threat and connectivity environment. Constraints on connectivity are stated here, not deferred.",
+          "ask": [
+            "What connectivity can you assume, and for how long can it be absent?",
+            "What physical conditions apply?"
+          ],
+          "good": "The disconnected case is stated here, not discovered during the build."
+        }
+      ]
     },
     {
       "id": "stakeholders",
@@ -41,8 +140,29 @@
         "guided": "Who cares about this, what do they need, and where does the design answer them?",
         "pro": "Stakeholders, concerns (ISO/IEC/IEEE 42010), and the view addressing each. A concern with no view is a gap or is descoped."
       },
-      "types": ["Stakeholder", "Assessment"],
-      "feed": ["Stakeholder"]
+      "types": [
+        "Stakeholder",
+        "Assessment"
+      ],
+      "feed": [
+        "Stakeholder"
+      ],
+      "items": [
+        {
+          "ref": "2.4",
+          "title": "Stakeholders and concerns",
+          "purpose": "Stakeholder, concern, and the view that addresses it. A concern with no view is descoped or a gap.",
+          "ask": [
+            "Who will use it, assure it, support it, and pay for it?",
+            "Write their concerns in their own words, not yours.",
+            "Which view answers each concern?"
+          ],
+          "good": "Real concerns from real conversations, each mapped to a view.",
+          "types": [
+            "Stakeholder"
+          ]
+        }
+      ]
     },
     {
       "id": "goals",
@@ -53,8 +173,49 @@
         "guided": "What will be better, how will we measure it, and who owns the number?",
         "pro": "Goals with outcome measures, baseline and target, each with an owner."
       },
-      "types": ["Goal", "Outcome"],
-      "feed": ["Goal", "Outcome"]
+      "types": [
+        "Goal",
+        "Outcome"
+      ],
+      "feed": [
+        "Driver",
+        "Goal",
+        "Outcome",
+        "Capability",
+        "CourseOfAction"
+      ],
+      "items": [
+        {
+          "ref": "3.2",
+          "title": "Drivers, goals and outcomes",
+          "purpose": "What is forcing this, what good looks like, and how it will be measured.",
+          "ask": [
+            "What external force created this need?",
+            "What measurable outcome tells you it worked?"
+          ],
+          "good": "Outcomes are measurable. \"Improved situational awareness\" is not an outcome.",
+          "types": [
+            "Driver",
+            "Goal",
+            "Outcome",
+            "Principle"
+          ]
+        },
+        {
+          "ref": "3.3",
+          "title": "Capability requirements",
+          "purpose": "Capabilities to be enabled, in the organisational sense.",
+          "ask": [
+            "Would this capability still be named if we deleted every system we own? If not, it is not a capability."
+          ],
+          "good": "Abilities of the organisation, not features of the system.",
+          "types": [
+            "Capability",
+            "CourseOfAction"
+          ],
+          "min_depth": 2
+        }
+      ]
     },
     {
       "id": "requirements",
@@ -65,8 +226,59 @@
         "guided": "What must be true for it to work, and how will we know?",
         "pro": "EARS requirements, MoSCoW priority, verification method on every Must."
       },
-      "types": ["Requirement", "Constraint"],
-      "feed": ["Requirement", "Constraint"]
+      "types": [
+        "Requirement",
+        "Constraint"
+      ],
+      "feed": [
+        "Requirement",
+        "Constraint"
+      ],
+      "items": [
+        {
+          "ref": "3.6",
+          "title": "Constraints and assumptions",
+          "purpose": "Each with an owner and an expiry date.",
+          "ask": [
+            "What are you assuming that nobody has confirmed?",
+            "Who owns each assumption and by when must it be closed?"
+          ],
+          "good": "Every assumption has an owner and a date. Otherwise it is a hope.",
+          "types": [
+            "Constraint"
+          ],
+          "fields": [
+            {
+              "key": "motif:owner",
+              "label": "owner"
+            },
+            {
+              "key": "motif:expires",
+              "label": "confirm-by date"
+            }
+          ]
+        },
+        {
+          "ref": "5.6",
+          "title": "Quality attribute requirements",
+          "purpose": "The attributes that determine the architecture. State a position on every one, even if it is \"not applicable\".",
+          "ask": [
+            "Percentile latency at a stated load, not \"fast\".",
+            "Availability over what period, excluding what?",
+            "How long must it work disconnected?"
+          ],
+          "good": "Every figure is testable. A claim nobody can check is not a requirement.",
+          "types": [
+            "Requirement"
+          ],
+          "fields": [
+            {
+              "key": "motif:verify",
+              "label": "verification method"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "roles",
@@ -77,8 +289,16 @@
         "guided": "For each activity: who does it, who answers for it, who is asked and who is told.",
         "pro": "RACI: assignment relationships, Business Role to Business Process. Exactly one A per row."
       },
-      "types": ["BusinessRole", "BusinessProcess", "BusinessActor"],
-      "feed": ["BusinessRole", "BusinessProcess", "BusinessFunction"]
+      "types": [
+        "BusinessRole",
+        "BusinessProcess",
+        "BusinessActor"
+      ],
+      "feed": [
+        "BusinessRole",
+        "BusinessProcess",
+        "BusinessFunction"
+      ]
     },
     {
       "id": "logical",
@@ -90,8 +310,101 @@
         "guided": "What are the parts and what does each do? No products yet: say what the thing must be, not what it is called.",
         "pro": "Application cooperation, product-free. Guard rule: no products, versions, protocols, ports or addresses."
       },
-      "types": ["ApplicationComponent", "ApplicationInterface", "ApplicationService", "DataObject", "ApplicationProcess"],
-      "feed": ["ApplicationComponent", "ApplicationInterface", "ApplicationService", "ApplicationProcess", "ApplicationFunction", "DataObject"]
+      "types": [
+        "ApplicationComponent",
+        "ApplicationInterface",
+        "ApplicationService",
+        "DataObject",
+        "ApplicationProcess"
+      ],
+      "feed": [
+        "ApplicationComponent",
+        "ApplicationCollaboration",
+        "ApplicationInterface",
+        "TechnologyInterface",
+        "ApplicationService",
+        "BusinessService",
+        "ApplicationProcess",
+        "ApplicationFunction",
+        "DataObject",
+        "BusinessObject"
+      ],
+      "items": [
+        {
+          "ref": "5.1",
+          "title": "Logical node structure",
+          "purpose": "The solution-independent building blocks and what each is responsible for. No products.",
+          "ask": [
+            "Name each block by its responsibility, in one sentence.",
+            "If a block needs two sentences, split it."
+          ],
+          "good": "A reader could procure this from three different suppliers.",
+          "types": [
+            "ApplicationComponent",
+            "ApplicationCollaboration"
+          ]
+        },
+        {
+          "ref": "5.2",
+          "title": "Logical activities and behaviour",
+          "purpose": "What the system does, product-free.",
+          "ask": [
+            "What does the system do, described without saying how?"
+          ],
+          "good": "Verbs, not products.",
+          "types": [
+            "ApplicationFunction",
+            "ApplicationProcess",
+            "BusinessProcess"
+          ],
+          "min_depth": 2
+        },
+        {
+          "ref": "5.3",
+          "title": "Service catalogue",
+          "purpose": "Every service provided or consumed, with consumer, purpose and quality expectation.",
+          "ask": [
+            "Who consumes each service?",
+            "If nothing outside consumes it, it is a function, not a service."
+          ],
+          "good": "Each service has a named consumer.",
+          "types": [
+            "ApplicationService",
+            "BusinessService",
+            "TechnologyService"
+          ],
+          "min_depth": 2
+        },
+        {
+          "ref": "5.4",
+          "title": "Interface catalogue (logical)",
+          "purpose": "Every boundary crossing: information, direction, trigger, criticality, partner flag, expected standard.",
+          "ask": [
+            "Which interfaces cross the boundary, and what information does each carry?",
+            "Flag every partner-facing interface."
+          ],
+          "good": "Complete. The undocumented integration is what breaks the cutover.",
+          "types": [
+            "ApplicationInterface",
+            "TechnologyInterface"
+          ]
+        },
+        {
+          "ref": "5.5",
+          "title": "Logical information model",
+          "purpose": "Entities, their meaning and relationships. Not database tables.",
+          "ask": [
+            "What does each entity mean to the people who use it?",
+            "Units, reference systems, time base?"
+          ],
+          "good": "Semantics stated. Most integration failures are a datum, a timezone or an enumeration.",
+          "types": [
+            "BusinessObject",
+            "DataObject"
+          ],
+          "min_depth": 2
+        }
+      ]
     },
     {
       "id": "decisions",
@@ -102,35 +415,110 @@
         "guided": "What did we choose, what else did we consider, and what did we give up?",
         "pro": "Decision records: context, options, decision, consequences, trade."
       },
-      "types": ["Assessment", "Principle"],
-      "feed": ["Principle"]
+      "types": [
+        "Assessment",
+        "Principle"
+      ],
+      "feed": [
+        "Principle"
+      ],
+      "items": [
+        {
+          "ref": "4.1",
+          "title": "Solution concept",
+          "purpose": "Narrative plus a single picture the sponsor can hold in their head.",
+          "ask": [
+            "Say the concept in one sentence.",
+            "What is the one decision that shapes everything else?"
+          ],
+          "good": "One sentence and one picture. If it needs three diagrams it is not a concept."
+        },
+        {
+          "ref": "4.2",
+          "title": "Mission threads",
+          "purpose": "Three to seven named end-to-end threads. These become system test cases and validation scenarios.",
+          "ask": [
+            "Trace one thread from trigger to the user's action.",
+            "Include a degradation thread: what happens when a link drops?"
+          ],
+          "good": "Each thread can be run as a test."
+        },
+        {
+          "ref": "4.3",
+          "title": "Solution options considered",
+          "purpose": "The options assessed and the recommendation, with the decision records.",
+          "ask": [
+            "What else could have been done?",
+            "Why was each rejected? One line each."
+          ],
+          "good": "At least two rejected options. A design with no rejected options was assumed, not chosen."
+        },
+        {
+          "ref": "5.8",
+          "title": "Deferred decisions register",
+          "purpose": "Decisions deliberately left open, with the latest responsible moment and an owner.",
+          "ask": [
+            "What are you deliberately not deciding yet?",
+            "When does each have to be decided, and by whom?"
+          ],
+          "good": "Deferral is legitimate. Silence is not.",
+          "min_depth": 2
+        }
+      ]
     },
     {
       "id": "collaboration",
       "title": "Collaboration statement",
       "level": "L0",
       "surface": "prose",
-      "owed": { "trigger": "part" },
+      "owed": {
+        "trigger": "part"
+      },
       "not_owed": "No partner organisation",
       "ask": {
         "guided": "Who else builds or runs part of this, and what does each side promise?",
         "pro": "Partner obligations and interfaces, per ISO 44001 collaborative working."
       },
-      "types": ["BusinessActor", "BusinessCollaboration", "Contract"],
-      "feed": ["BusinessCollaboration", "Contract"]
+      "types": [
+        "BusinessActor",
+        "BusinessCollaboration",
+        "Contract"
+      ],
+      "feed": [
+        "BusinessCollaboration",
+        "Contract"
+      ],
+      "items": [
+        {
+          "ref": "2.5",
+          "title": "Collaboration statement",
+          "purpose": "Parties, shared objectives, joint interfaces and risks, release rules, and the exit strategy.",
+          "ask": [
+            "Which interfaces cross to a partner?",
+            "What happens to joint interfaces and shared data when the collaboration ends?"
+          ],
+          "good": "An exit strategy exists. Most collaboration statements forget it."
+        }
+      ]
     },
     {
       "id": "safety",
       "title": "Safety argument",
       "level": "L2",
       "surface": "prose",
-      "owed": { "depth": 4 },
+      "owed": {
+        "depth": 4
+      },
       "not_owed": "Nothing can harm anyone",
       "ask": {
         "guided": "How could this hurt someone, and why are we sure it won't?",
         "pro": "Hazards, mitigations and the claim, argument and evidence that the residual risk is acceptable."
       },
-      "types": ["Assessment", "Requirement", "Constraint"]
+      "types": [
+        "Assessment",
+        "Requirement",
+        "Constraint"
+      ]
     },
     {
       "id": "physical",
@@ -139,9 +527,19 @@
       "surface": "diagram",
       "owed": "never",
       "not_owed": "Belongs in the LLD",
-      "ask": { "guided": "", "pro": "" },
+      "ask": {
+        "guided": "",
+        "pro": ""
+      },
       "types": [],
-      "feed": ["Node", "Device", "SystemSoftware", "TechnologyService", "Artifact", "CommunicationNetwork"]
+      "feed": [
+        "Node",
+        "Device",
+        "SystemSoftware",
+        "TechnologyService",
+        "Artifact",
+        "CommunicationNetwork"
+      ]
     }
   ]
 }

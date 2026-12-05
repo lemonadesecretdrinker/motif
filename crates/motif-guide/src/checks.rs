@@ -100,6 +100,13 @@ pub fn fix_commands(model: &Model, actor: &Actor, fix: &Fix) -> Vec<Command> {
     }
 }
 
+fn lower(s: &str) -> String {
+    let mut c = s.chars();
+    c.next()
+        .map(|f| f.to_lowercase().chain(c).collect())
+        .unwrap_or_default()
+}
+
 fn is(c: &Concept, local: &str) -> bool {
     c.ty.local_name() == local
 }
@@ -181,6 +188,39 @@ pub fn checks(
                 body: "Your tailoring answers now owe this section. Start it to write it.".into(),
                 actions: vec![],
             });
+            continue;
+        }
+        // What the method says the section must contain, item by item.
+        for a in s.answers() {
+            let item = a.item;
+            if !a.stated() {
+                let mut body = item.ask.join(" ");
+                if !item.good.is_empty() {
+                    body.push_str(&format!(" Good enough: {}", item.good));
+                }
+                cards.push(Card {
+                    kind: CardKind::Gap,
+                    section: Some(def.id.clone()),
+                    title: format!("{} {} is not stated", item.reference, item.title),
+                    body,
+                    actions: vec![goto(s, "Go to it")],
+                });
+            }
+            for line in crate::publish::missing_lines(&a) {
+                cards.push(Card {
+                    kind: CardKind::Check,
+                    section: Some(def.id.clone()),
+                    title: format!("{} {}: {}", item.reference, item.title, lower(&line)),
+                    body: if item.good.is_empty() {
+                        item.purpose.clone()
+                    } else {
+                        item.good.clone()
+                    },
+                    actions: vec![goto(s, "Go to it")],
+                });
+            }
+        }
+        if s.is_empty() && !s.items.is_empty() {
             continue;
         }
         if s.is_empty() {

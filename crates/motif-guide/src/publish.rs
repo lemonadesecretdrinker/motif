@@ -14,6 +14,8 @@ use motif_model::{Concept, Model, ObjectId};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Block {
     Heading(String),
+    /// One of a section's items, by the method's number and title.
+    Subheading(String),
     Para(String),
     /// Shown when an owed section has nothing yet.
     Missing(String),
@@ -374,14 +376,23 @@ pub fn document(
             "Model commit".to_string(),
             commit.unwrap_or("Not committed yet").to_string(),
         ),
-        (
-            "Tailoring".to_string(),
-            if not_owed.is_empty() {
+        ("Tailoring".to_string(), {
+            let mut t = if not_owed.is_empty() {
                 format!("{depth}.")
             } else {
                 format!("{depth}. Not included: {}.", not_owed.join("; "))
-            },
-        ),
+            };
+            let items: Vec<String> = sections
+                .iter()
+                .filter(|s| s.plan.owed())
+                .flat_map(|s| s.not_owed.iter())
+                .map(|(i, why)| format!("{} {} ({why})", i.reference, i.title))
+                .collect();
+            if !items.is_empty() {
+                t.push_str(&format!(" Items left out: {}.", items.join("; ")));
+            }
+            t
+        }),
         (
             "Confirmed".to_string(),
             format!("{done} of {all} model items"),
@@ -406,23 +417,34 @@ pub fn document(
     for s in sections.iter().filter(|s| s.plan.owed()) {
         let n = s.plan.number.unwrap_or_default();
         blocks.push(Block::Heading(format!("{n}. {}", s.plan.def.title)));
-        if s.is_empty() {
+        if !s.items.is_empty() {
+            // The method says what the section contains: its own words
+            // lead in, then each item it owes, stated or shown as open.
+            for para in crate::ste::paragraphs(s.prose()) {
+                blocks.push(Block::Para(para.to_string()));
+            }
+            for a in s.answers() {
+                blocks.push(Block::Subheading(format!(
+                    "{} {}",
+                    a.item.reference, a.item.title
+                )));
+                for b in item_blocks(model, actor, &a, &design.rules()) {
+                    blocks.push(b);
+                }
+            }
+        } else if s.is_empty() {
             blocks.push(Block::Missing("Open: not written yet.".into()));
             continue;
-        }
-        for para in s
-            .prose()
-            .split("\n\n")
-            .map(str::trim)
-            .filter(|p| !p.is_empty())
-        {
-            blocks.push(Block::Para(para.to_string()));
-        }
-        // No words of its own: the model writes them.
-        if s.prose().trim().is_empty() {
-            let words = crate::prose::from_model(model, actor, &s.elements, &design.rules());
-            for para in crate::ste::paragraphs(&words) {
+        } else {
+            for para in crate::ste::paragraphs(s.prose()) {
                 blocks.push(Block::Para(para.to_string()));
+            }
+            // No words of its own: the model writes them.
+            if s.prose().trim().is_empty() {
+                let words = crate::prose::from_model(model, actor, &s.elements, &design.rules());
+                for para in crate::ste::paragraphs(&words) {
+                    blocks.push(Block::Para(para.to_string()));
+                }
             }
         }
         // The section's view, when anything is drawn on it.
@@ -476,6 +498,63 @@ pub fn document(
     }
 }
 
+/// One item's content: the author's words, else what the model holds for
+/// it, else an open line with the method's question. Then any element
+/// missing a property the method requires.
+pub fn item_blocks(
+    model: &Model,
+    actor: &Actor,
+    a: &design::Answer<'_>,
+    rules: &crate::ste::Rules,
+) -> Vec<Block> {
+    let mut out = vec![];
+    if !a.words.trim().is_empty() {
+        for p in crate::ste::paragraphs(a.words) {
+            out.push(Block::Para(p.to_string()));
+        }
+    } else if !a.elements.is_empty() {
+        let words = crate::prose::from_model(model, actor, &a.elements, rules);
+        for p in crate::ste::paragraphs(&words) {
+            out.push(Block::Para(p.to_string()));
+        }
+    } else {
+        out.push(Block::Missing(open_line(a.item)));
+    }
+    for line in missing_lines(a) {
+        out.push(Block::Missing(line));
+    }
+    out
+}
+
+/// "Not stated yet." with the method's first question.
+pub fn open_line(item: &crate::pack::Item) -> String {
+    match item.ask.first() {
+        Some(q) => format!("Not stated yet. {q}"),
+        None => format!("Not stated yet: {}", lower_first(&item.purpose)),
+    }
+}
+
+/// "Owner not given: A, B." for each property the method requires.
+pub fn missing_lines(a: &design::Answer<'_>) -> Vec<String> {
+    let mut by: Vec<(String, Vec<String>)> = vec![];
+    for (c, what) in &a.missing {
+        match by.iter_mut().find(|(w, _)| w == what) {
+            Some((_, v)) => v.push(c.name.clone()),
+            None => by.push((what.clone(), vec![c.name.clone()])),
+        }
+    }
+    by.into_iter()
+        .map(|(what, names)| {
+            let mut w = what.chars();
+            let what: String = w
+                .next()
+                .map(|f| f.to_uppercase().chain(w).collect())
+                .unwrap_or_default();
+            format!("{what} not given: {}.", names.join(", "))
+        })
+        .collect()
+}
+
 fn md_cell(s: &str) -> String {
     s.replace('|', "\\|").replace('\n', " ")
 }
@@ -490,6 +569,7 @@ impl Doc {
             out.push('\n');
             match b {
                 Block::Heading(h) => out.push_str(&format!("## {h}\n")),
+                Block::Subheading(h) => out.push_str(&format!("### {h}\n")),
                 Block::Para(p) => out.push_str(&format!("{p}\n")),
                 Block::Missing(m) => out.push_str(&format!("*{m}*\n")),
                 Block::Figure { caption, file, .. } => {

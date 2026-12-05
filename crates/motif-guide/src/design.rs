@@ -12,7 +12,7 @@
 //!   confirmed), and may carry `motif:owner` and `motif:evidence`. An
 //!   element with no status is proposed: blank is not yes.
 
-use crate::pack::{Planned, ScopePack};
+use crate::pack::{Item, Planned, ScopePack};
 use motif_meta::Registry;
 use motif_model::security::Actor;
 use motif_model::view::{View, ViewObject};
@@ -30,6 +30,9 @@ pub const VERSION: &str = "motif:version";
 /// How strictly assured writing follows Simplified Technical English, 0 to
 /// 100 (see [`crate::ste`]).
 pub const STE: &str = "motif:ste";
+/// On a section's view: the author's words for one of its items, e.g.
+/// `motif:item.3.1`.
+pub const ITEM: &str = "motif:item.";
 pub const SECTION: &str = "motif:section";
 pub const STATUS: &str = "motif:status";
 pub const OWNER: &str = "motif:owner";
@@ -200,6 +203,69 @@ pub struct Section<'a> {
     /// Elements the model feeds the section that are not on its view: of
     /// a type the section takes, and placed in no section yet.
     pub fed: Vec<ObjectId>,
+    /// The method's items the section owes at this depth, in order.
+    pub items: Vec<&'a Item>,
+    /// Items it does not owe, with the reason.
+    pub not_owed: Vec<(&'a Item, String)>,
+}
+
+/// How an item is answered so far.
+#[derive(Clone, Debug)]
+pub struct Answer<'a> {
+    pub item: &'a Item,
+    /// The author's words for it.
+    pub words: &'a str,
+    /// The section's elements of the types that answer it.
+    pub elements: Vec<&'a Concept>,
+    /// Elements missing a property the method requires: (element, what).
+    pub missing: Vec<(&'a Concept, String)>,
+}
+
+impl Answer<'_> {
+    /// Stated at all: blank is not yes.
+    pub fn stated(&self) -> bool {
+        !self.words.trim().is_empty() || !self.elements.is_empty()
+    }
+}
+
+impl<'a> Section<'a> {
+    /// The author's words for an item.
+    pub fn item_words(&self, reference: &str) -> &'a str {
+        self.view
+            .and_then(|v| prop(&v.properties, &format!("{ITEM}{reference}")))
+            .unwrap_or("")
+    }
+
+    /// Each owed item and how the model and the author answer it.
+    pub fn answers(&self) -> Vec<Answer<'a>> {
+        self.items
+            .iter()
+            .map(|item| {
+                let elements: Vec<&'a Concept> = self
+                    .elements
+                    .iter()
+                    .copied()
+                    .filter(|c| item.types.iter().any(|t| t == c.ty.local_name()))
+                    .collect();
+                let missing = elements
+                    .iter()
+                    .flat_map(|c| {
+                        item.fields.iter().filter_map(move |f| {
+                            let set =
+                                prop(&c.properties, &f.key).is_some_and(|v| !v.trim().is_empty());
+                            (!set).then(|| (*c, f.label.clone()))
+                        })
+                    })
+                    .collect();
+                Answer {
+                    item,
+                    words: self.item_words(&item.reference),
+                    elements,
+                    missing,
+                }
+            })
+            .collect()
+    }
 }
 
 impl Section<'_> {
@@ -297,11 +363,26 @@ pub fn sections<'a>(
             let elements = view
                 .map(|v| elements_on(model, actor, v))
                 .unwrap_or_default();
+            let depth = design.depth_in(pack);
+            let (items, not_owed) =
+                plan.def
+                    .items
+                    .iter()
+                    .fold((vec![], vec![]), |(mut owed, mut not), item| {
+                        if item.owed(depth, &design.triggers) {
+                            owed.push(item);
+                        } else {
+                            not.push((item, item.not_owed_reason(depth)));
+                        }
+                        (owed, not)
+                    });
             Section {
                 plan,
                 view,
                 elements,
                 fed: vec![],
+                items,
+                not_owed,
             }
         })
         .collect();
@@ -480,6 +561,13 @@ pub fn set_ste(model: &Model, strength: u8) -> Command {
     let mut meta = model.meta().clone();
     meta.properties = with_prop(&meta.properties, STE, &strength.min(100).to_string());
     Command::SetMeta(Box::new(meta))
+}
+
+/// Set the author's words for one of a section's items.
+pub fn set_item_words(view: &View, reference: &str, text: &str) -> Command {
+    let mut v = view.clone();
+    v.properties = with_prop(&v.properties, &format!("{ITEM}{reference}"), text.trim());
+    Command::ReplaceView(Box::new(v))
 }
 
 pub fn set_prose(view: &View, text: &str) -> Command {

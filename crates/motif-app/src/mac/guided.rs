@@ -71,6 +71,8 @@ pub enum Hit {
     SetStatus(ObjectId, Status),
     ShowInModel(ObjectId),
     EditProse(String),
+    /// Write one of a section's items: section, item number.
+    EditItem(String, String),
     /// The prose itself: a double-click edits it.
     ProseArea(String),
     Add(String),
@@ -219,6 +221,23 @@ pub struct SectionInfo {
     pub model_written: bool,
     /// Elements the model feeds the section that are not on its diagram.
     pub fed: usize,
+    /// What the method says the section must contain, item by item.
+    pub items: Vec<ItemInfo>,
+}
+
+/// One item a section owes, as the page shows it.
+#[derive(Clone, Debug)]
+pub struct ItemInfo {
+    pub reference: String,
+    pub title: String,
+    /// The author's words, else what the model holds for it.
+    pub prose: Vec<Bit>,
+    pub model_written: bool,
+    /// "Not stated yet." and the method's question, when nothing answers it.
+    pub open: Option<String>,
+    pub good: String,
+    /// Properties the method requires that elements lack, in words.
+    pub missing: Vec<String>,
 }
 
 /// What a section works with on the page, beyond its prose.
@@ -419,24 +438,51 @@ impl GuideState {
                 .iter()
                 .map(|c| Chip::of(model, actor, c))
                 .collect();
-            // No words of its own: the model writes them.
-            let model_written = s.prose().trim().is_empty() && !s.elements.is_empty();
+            // No words of its own: the model writes them, unless the
+            // method's items carry the content (then the section's own
+            // words are only its lead-in).
+            let model_written =
+                s.prose().trim().is_empty() && !s.elements.is_empty() && s.items.is_empty();
             let words = if model_written {
                 motif_guide::prose::from_model(model, actor, &s.elements, &d.rules())
             } else {
                 s.prose().to_string()
             };
-            let prose = pieces(&words, &s.elements)
-                .into_iter()
-                .map(|piece| match piece {
-                    Piece::Text(t) => Bit::Text(t),
-                    Piece::Chip { text, element } => {
-                        let chip = elements
-                            .iter()
-                            .find(|c| c.id == element)
-                            .cloned()
-                            .expect("chips come from the section's elements");
-                        Bit::Chip(text, chip)
+            let bits = |words: &str| -> Vec<Bit> {
+                pieces(words, &s.elements)
+                    .into_iter()
+                    .map(|piece| match piece {
+                        Piece::Text(t) => Bit::Text(t),
+                        Piece::Chip { text, element } => {
+                            let chip = elements
+                                .iter()
+                                .find(|c| c.id == element)
+                                .cloned()
+                                .expect("chips come from the section's elements");
+                            Bit::Chip(text, chip)
+                        }
+                    })
+                    .collect()
+            };
+            let prose = bits(&words);
+            let items: Vec<ItemInfo> = s
+                .answers()
+                .iter()
+                .map(|a| {
+                    let own = !a.words.trim().is_empty();
+                    let text = if own {
+                        a.words.to_string()
+                    } else {
+                        motif_guide::prose::from_model(model, actor, &a.elements, &d.rules())
+                    };
+                    ItemInfo {
+                        reference: a.item.reference.clone(),
+                        title: a.item.title.clone(),
+                        prose: bits(&text),
+                        model_written: !own && !a.elements.is_empty(),
+                        open: (!a.stated()).then(|| publish::open_line(a.item)),
+                        good: a.item.good.clone(),
+                        missing: publish::missing_lines(a),
                     }
                 })
                 .collect();
@@ -526,6 +572,7 @@ impl GuideState {
             };
             self.sections.push(SectionInfo {
                 model_written,
+                items,
                 fed: s.fed.len(),
                 work,
                 id: def.id.clone(),
@@ -752,6 +799,106 @@ pub(super) fn chip(text: &str, c: &Chip, pro: bool, at: NSPoint, size: f64, draw
 }
 
 /// Lay out prose with chips, wrapping at `width`. Returns the height used.
+/// One item: its number and title, then what answers it or an open line
+/// with the method's question, and a link to write it. Returns the height.
+#[allow(clippy::too_many_arguments)]
+fn item_block(
+    section: &str,
+    it: &ItemInfo,
+    guard: &[String],
+    pro: bool,
+    x: f64,
+    y0: f64,
+    w: f64,
+    draw_it: bool,
+    hits: &mut Hits,
+) -> f64 {
+    let mut y = y0 + 4.0;
+    let head = format!("{} {}", it.reference, it.title);
+    let hs = st(14.0, Weight::Semibold, theme::INK);
+    if draw_it {
+        draw::text(&head, rect(x, y, w - 120.0, 18.0), hs);
+    }
+    let link = if it.open.is_some() {
+        "Write it"
+    } else if it.model_written {
+        "Write your own"
+    } else {
+        "Edit"
+    };
+    let ks = st(12.0, Weight::Medium, theme::ACCENT);
+    let kw = draw::width_of(link, ks) + 4.0;
+    let kr = rect(x + w - kw, y + 1.0, kw, 16.0);
+    if draw_it {
+        draw::text(link, kr, ks);
+    }
+    hits.push((kr, Hit::EditItem(section.to_string(), it.reference.clone())));
+    y += 22.0;
+    match &it.open {
+        Some(open) => {
+            let os = st(13.0, Weight::Regular, WARN).wrapped();
+            let oh = draw::measure(open, w - 12.0, os).height;
+            if draw_it {
+                fill_rect(rect(x, y + 1.0, 3.0, oh), theme::tint(WARN, 0.5));
+                draw::text(open, rect(x + 12.0, y, w - 12.0, oh + 2.0), os);
+            }
+            y += oh + 4.0;
+            if !it.good.is_empty() {
+                let g = format!("Good enough: {}", it.good);
+                let gs = st(11.5, Weight::Regular, theme::INK3).wrapped();
+                let gh = draw::measure(&g, w - 12.0, gs).height;
+                if draw_it {
+                    draw::text(&g, rect(x + 12.0, y, w - 12.0, gh + 2.0), gs);
+                }
+                y += gh + 4.0;
+            }
+        }
+        None => {
+            let fh = flow(
+                &it.prose,
+                guard,
+                pro,
+                x + 12.0,
+                y,
+                w - 12.0,
+                14.0,
+                draw_it,
+                hits,
+            );
+            if draw_it {
+                fill_rect(
+                    rect(x, y + 2.0, 3.0, (fh - 6.0).max(4.0)),
+                    if it.model_written {
+                        theme::HAIRLINE
+                    } else {
+                        theme::tint(theme::ACCENT, 0.55)
+                    },
+                );
+            }
+            y += fh;
+            if it.model_written {
+                if draw_it {
+                    draw::text(
+                        "✦ From the model. Write your own words to replace it.",
+                        rect(x + 12.0, y, w - 12.0, 15.0),
+                        st(11.0, Weight::Regular, theme::INK3),
+                    );
+                }
+                y += 17.0;
+            }
+        }
+    }
+    for m in &it.missing {
+        let ms = st(12.5, Weight::Regular, WARN).wrapped();
+        let mh = draw::measure(m, w - 12.0, ms).height;
+        if draw_it {
+            draw::text(m, rect(x + 12.0, y, w - 12.0, mh + 2.0), ms);
+        }
+        y += mh + 4.0;
+    }
+    y - y0 + 6.0
+}
+
 #[allow(clippy::too_many_arguments)]
 fn flow(
     bits: &[Bit],
@@ -1391,14 +1538,14 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
                 }
                 y += 18.0;
             }
-        } else if draw_it && s.surface == Surface::Prose {
+        } else if draw_it && s.surface == Surface::Prose && s.items.is_empty() {
             draw::text(
                 "Not written yet. Write it, and name elements as you go: each name becomes a chip.",
                 rect(x, y, w, 18.0),
                 st(13.5, Weight::Regular, theme::INK3),
             );
         }
-        if !has_prose && s.surface == Surface::Prose {
+        if !has_prose && s.surface == Surface::Prose && s.items.is_empty() {
             y += 22.0;
         }
         // The prose area is where a double-click edits it.
@@ -1413,6 +1560,7 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
         let wl = match (has_prose, s.surface) {
             (true, _) if s.model_written => "Write your own",
             (true, _) => "Edit text",
+            (false, _) if !s.items.is_empty() => "Write a lead-in",
             (false, Surface::Prose) => "Write",
             (false, _) => "Write an introduction",
         };
@@ -1465,6 +1613,13 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
             hits.push((rect(kx, y, kw, 20.0), Hit::PlaceFed(s.id.clone())));
         }
         y += 26.0;
+        // What the method says the section must contain, item by item.
+        for it in &s.items {
+            y += item_block(&s.id, it, &s.guard, pro, x, y, w, draw_it, &mut hits);
+        }
+        if !s.items.is_empty() {
+            y += 6.0;
+        }
         let sel = state.selected.as_ref().map(|c| c.id.clone());
         let shown: Vec<ObjectId> = match &s.work {
             Work::Table => {
@@ -1714,11 +1869,24 @@ pub fn publish_page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it
                 }
                 y += h + 10.0;
             }
-            Block::Missing(t) => {
+            Block::Subheading(h) => {
+                y += 4.0;
                 if draw_it {
-                    draw::text(t, rect(x, y, w, 18.0), st(14.0, Weight::Regular, WARN));
+                    draw::text(
+                        h,
+                        rect(x, y, w, 20.0),
+                        st(14.5, Weight::Semibold, theme::INK),
+                    );
                 }
                 y += 24.0;
+            }
+            Block::Missing(t) => {
+                let s = st(14.0, Weight::Regular, WARN).wrapped();
+                let h = draw::measure(t, w, s).height;
+                if draw_it {
+                    draw::text(t, rect(x, y, w, h + 4.0), s);
+                }
+                y += h + 8.0;
             }
             Block::Table { head, rows } => {
                 y += table(head, rows, x, y, w, draw_it) + 10.0;

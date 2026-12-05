@@ -80,7 +80,7 @@ fn sample_design_reads_back_from_the_model() {
         .iter()
         .filter(|p| matches!(p, motif_guide::prose::Piece::Chip { .. }))
         .count();
-    assert_eq!(chip_count, 3);
+    assert_eq!(chip_count, 2);
 }
 
 #[test]
@@ -371,7 +371,9 @@ mod partner {
         };
         assert!(prompt.contains("- Claim intake (Application Component"));
         assert!(prompt.contains("must stay product-free"));
-        assert!(prompt.contains("Purpose and scope: Today a Customer"));
+        assert!(prompt.contains("Purpose and scope: This design adds"));
+        // The method's items for the section are in the ask.
+        assert!(prompt.contains("5.1 Logical node structure"));
         let p = Canned {
             reply: vec![Part::Text {
                 text: "## Logical\nThe Claim portal hands claims to Claim intake.".into(),
@@ -779,4 +781,91 @@ fn ste_strength_is_set_per_design_and_checks_own_words() {
     let d = Design::read(&m).unwrap();
     let doc = document(&m, &a, &hld, &d, None);
     assert!(format!("{:?}", doc.control).contains("Simplified Technical English, 100%"));
+}
+
+#[test]
+fn sections_owe_what_tars_says_and_blank_is_not_yes() {
+    let a = actor();
+    let bytes = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../motif-archi/tests/data/Archisurance.archimate"
+    ))
+    .unwrap();
+    let mut m = motif_archi::import(&bytes, Arc::new(motif_archimate::registry()), &a).unwrap();
+    let hld = scope_pack("hld").unwrap();
+    m.apply(
+        &a,
+        design::start(&m, &a, &hld, "", "", &["data".to_string()]),
+    )
+    .unwrap();
+    let d = Design::read(&m).unwrap();
+    let secs = design::sections(&m, &a, &hld, &d);
+    let purpose = secs.iter().find(|s| s.plan.def.id == "purpose").unwrap();
+    // Purpose takes the author's words only: the model does not write it.
+    assert!(purpose.elements.is_empty());
+    let refs: Vec<&str> = purpose.items.iter().map(|i| i.reference.as_str()).collect();
+    assert_eq!(refs, ["2.1", "2.3", "3.1", "3.4", "3.5"]);
+    assert!(purpose.answers().iter().all(|a| !a.stated()));
+    // Each unstated item is a gap, with the method's questions.
+    let cards = checks(&m, &a, &hld, &d, false);
+    let problem = cards
+        .iter()
+        .find(|c| c.title == "3.1 Problem statement is not stated")
+        .expect("a gap for 3.1");
+    assert!(problem.body.contains("What can the operator not do today?"));
+    // The model answers the logical items it can, and the rest stay open.
+    let logical = secs.iter().find(|s| s.plan.def.id == "logical").unwrap();
+    let answers = logical.answers();
+    let nodes = answers.iter().find(|a| a.item.reference == "5.1").unwrap();
+    assert!(nodes.stated() && nodes.words.is_empty());
+    let interfaces = answers.iter().find(|a| a.item.reference == "5.4").unwrap();
+    assert!(!interfaces.stated(), "Archisurance has no interfaces");
+    // The document shows each item under its number, and open ones as open.
+    let doc = document(&m, &a, &hld, &d, None);
+    let text = doc.to_markdown();
+    assert!(text.contains("### 3.1 Problem statement"));
+    assert!(text.contains("*Not stated yet. What can the operator not do today?*"));
+    assert!(text.contains("### 5.1 Logical node structure"));
+    // Writing the item answers it.
+    let v = design::section_view(&m, &a, "purpose").unwrap().clone();
+    m.apply(
+        &a,
+        vec![design::set_item_words(
+            &v,
+            "3.1",
+            "Customers cannot file a claim outside office hours.",
+        )],
+    )
+    .unwrap();
+    let cards = checks(&m, &a, &hld, &d, false);
+    assert!(!cards.iter().any(|c| c.title.starts_with("3.1 ")));
+    let doc = document(&m, &a, &hld, &d, None).to_markdown();
+    assert!(doc.contains("Customers cannot file a claim outside office hours."));
+    // Items above the depth are left out, and the tailoring says so.
+    assert!(doc.contains("Items left out:") || d.depth >= 2);
+}
+
+#[test]
+fn an_assumption_needs_an_owner_and_a_date() {
+    let a = actor();
+    let mut m = model();
+    // An assumption nobody owns, anywhere in the model: it feeds 3.6.
+    let c =
+        motif_model::Concept::element(motif_archimate::t("Constraint"), "Photos are under 10 MB");
+    m.apply(&a, vec![Command::Create(Box::new(c))]).unwrap();
+    let hld = scope_pack("hld").unwrap();
+    let d = Design::read(&m).unwrap();
+    let cards = checks(&m, &a, &hld, &d, false);
+    let on: Vec<&str> = cards
+        .iter()
+        .filter(|c| c.title.starts_with("3.6 Constraints and assumptions:"))
+        .map(|c| c.title.as_str())
+        .collect();
+    assert_eq!(
+        on,
+        [
+            "3.6 Constraints and assumptions: owner not given: Photos are under 10 MB.",
+            "3.6 Constraints and assumptions: confirm-by date not given: Photos are under 10 MB."
+        ]
+    );
 }

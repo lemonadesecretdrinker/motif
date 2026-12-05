@@ -92,6 +92,73 @@ pub struct SectionDef {
     /// element of these types that no section has placed shows here.
     #[serde(default)]
     pub feed: Vec<String>,
+    /// What the method says the section must contain, item by item (the
+    /// numbered subsections of the TARS template). Each owed item must be
+    /// answered before the section is complete: blank is not yes.
+    #[serde(default)]
+    pub items: Vec<Item>,
+}
+
+/// One piece of information a section must contain, from the method.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Item {
+    /// The method's number for it, e.g. `3.1`.
+    #[serde(rename = "ref")]
+    pub reference: String,
+    pub title: String,
+    /// What it states.
+    pub purpose: String,
+    /// The questions that draw it out.
+    #[serde(default)]
+    pub ask: Vec<String>,
+    /// The method's test for good enough.
+    #[serde(default)]
+    pub good: String,
+    /// Element types that answer it. None: the author's words answer it.
+    #[serde(default)]
+    pub types: Vec<String>,
+    /// Properties every element that answers it must carry: (key, what
+    /// it is, in words).
+    #[serde(default)]
+    pub fields: Vec<Field>,
+    /// Owed from this depth.
+    #[serde(default = "one")]
+    pub min_depth: u8,
+    /// Owed only when one of these triggers is ticked.
+    #[serde(default)]
+    pub triggers: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Field {
+    pub key: String,
+    pub label: String,
+}
+
+fn one() -> u8 {
+    1
+}
+
+impl Item {
+    /// Owed at this depth with these triggers ticked.
+    pub fn owed(&self, depth: u8, ticked: &[String]) -> bool {
+        depth >= self.min_depth
+            && (self.triggers.is_empty() || self.triggers.iter().any(|t| ticked.contains(t)))
+    }
+
+    /// Answered by elements rather than words.
+    pub fn by_elements(&self) -> bool {
+        !self.types.is_empty()
+    }
+
+    /// Why it is not owed, for the tailoring statement.
+    pub fn not_owed_reason(&self, depth: u8) -> String {
+        if depth < self.min_depth {
+            format!("from D{}", self.min_depth)
+        } else {
+            "its triggers are not ticked".into()
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
