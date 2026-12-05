@@ -1530,6 +1530,11 @@ impl Delegate {
             c.scene = scene;
             c.decor = decor;
             c.anchored = true;
+            c.line_ends = view
+                .connections()
+                .into_iter()
+                .map(|l| (l.id.clone(), (l.source.clone(), l.target.clone())))
+                .collect();
         }
         *ivars.lines.borrow_mut() = lines;
         self.refresh_marks();

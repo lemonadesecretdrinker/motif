@@ -107,6 +107,11 @@ pub struct CanvasState {
     pub dim_unmarked: bool,
     /// What the last hop moved to, shown over the canvas for a while.
     pub card: Option<HopCard>,
+    /// Lines on demand: when set, only these lines are drawn (and can be
+    /// clicked); the rest stay in the model and come back with a selection.
+    pub lit: Option<HashSet<ObjectId>>,
+    /// Each line's ends on the view (shapes or other lines).
+    pub line_ends: HashMap<ObjectId, (ObjectId, ObjectId)>,
 }
 
 /// Where a hop landed and why it is related, in words.
@@ -299,6 +304,35 @@ impl CanvasState {
         }
     }
 
+    /// Whether a line is drawn now (lines on demand hide the rest).
+    pub fn shows_line(&self, id: &ObjectId) -> bool {
+        self.lit.as_ref().map_or(true, |l| l.contains(id))
+    }
+
+    /// The lines to draw when lines show on demand: those at the selected
+    /// shapes (or the selected line), and lines ending on those.
+    pub fn lit_for(&self, picked: &HashSet<ObjectId>) -> HashSet<ObjectId> {
+        let mut lit: HashSet<ObjectId> = self
+            .line_ends
+            .iter()
+            .filter(|(id, (s, t))| picked.contains(*id) || picked.contains(s) || picked.contains(t))
+            .map(|(id, _)| id.clone())
+            .collect();
+        loop {
+            let more: Vec<ObjectId> = self
+                .line_ends
+                .iter()
+                .filter(|(id, (s, t))| !lit.contains(*id) && (lit.contains(s) || lit.contains(t)))
+                .map(|(id, _)| id.clone())
+                .collect();
+            if more.is_empty() {
+                break;
+            }
+            lit.extend(more);
+        }
+        lit
+    }
+
     /// The topmost shape or line under a point in view coordinates.
     pub fn hit(&self, at: NSPoint) -> Option<ObjectId> {
         let scene = self.scene.as_ref()?;
@@ -309,6 +343,7 @@ impl CanvasState {
         };
         for item in scene.items.iter().rev() {
             match item {
+                Item::Line { id, .. } if !self.shows_line(id) => {}
                 Item::Line { id, points, .. } => {
                     if points
                         .windows(2)
@@ -359,6 +394,7 @@ fn paint_items(
     ghost: &HashSet<ObjectId>,
     marks: &HashMap<ObjectId, Mark>,
     dim: bool,
+    lit: Option<&HashSet<ObjectId>>,
 ) -> Option<Rect> {
     let mut faded: Vec<Rect> = vec![];
     // Group titles go on top of everything, so lines never cross them.
@@ -459,6 +495,7 @@ fn paint_items(
                     selection = Some(*r);
                 }
             }
+            Item::Line { id, .. } if lit.is_some_and(|l| !l.contains(id)) => {}
             Item::Line {
                 id,
                 points,
@@ -547,6 +584,7 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
         &state.ghost,
         &state.marks,
         state.dim_unmarked,
+        state.lit.as_ref(),
     );
     if let Some(lens) = &state.lens {
         lens_over(lens);
@@ -634,6 +672,7 @@ fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
             &HashSet::new(),
             &HashMap::new(),
             false,
+            None,
         );
         NSGraphicsContext::restoreGraphicsState_class();
     });
@@ -673,6 +712,7 @@ fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
             &HashSet::new(),
             &HashMap::new(),
             false,
+            None,
         );
         NSGraphicsContext::restoreGraphicsState_class();
     });
@@ -695,6 +735,7 @@ fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
         &HashSet::new(),
         &HashMap::new(),
         false,
+        None,
     );
     if !inner.items.is_empty() {
         let (rc, tc) = (centre(&r), c);
@@ -710,6 +751,7 @@ fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
                 &HashSet::new(),
                 &HashMap::new(),
                 false,
+                None,
             );
             NSGraphicsContext::restoreGraphicsState_class();
         });

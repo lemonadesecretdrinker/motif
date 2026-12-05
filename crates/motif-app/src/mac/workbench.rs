@@ -419,6 +419,27 @@ impl Delegate {
                 c.hops = Some((name((pos + n - 1) % n), name((pos + 1) % n), n - 1));
             }
         }
+        // Lines on demand: busy views draw only the selection's lines.
+        let lines = c.line_ends.len();
+        let quiet = work
+            .overlays
+            .quiet
+            .unwrap_or(lines > super::workspace::BUSY_LINES);
+        work.overlays.quiet_now = quiet;
+        c.lit = None;
+        let mut note = None;
+        if quiet && lines > 0 {
+            let picked: HashSet<ObjectId> =
+                c.selected.iter().chain(c.also.iter()).cloned().collect();
+            let lit = c.lit_for(&picked);
+            if lit.is_empty() {
+                note = Some(format!(
+                    "{lines} relationships hidden: select an element to see its lines"
+                ));
+            }
+            c.lit = Some(lit);
+        }
+        ivars.status.borrow_mut().note = note;
         // Overlays.
         c.marks.clear();
         c.dim_unmarked = false;
@@ -864,6 +885,7 @@ impl Delegate {
                     "impact" => o.impact = !o.impact,
                     "changes" => o.changes = !o.changes,
                     "verbs" => o.verbs = !o.verbs,
+                    "quiet" => o.quiet = Some(!o.quiet_now),
                     _ => return false,
                 }
             }
