@@ -1507,8 +1507,14 @@ impl Delegate {
             "{}   ·   {viewpoint}   ·   {elements} elements   ·   {relationships} relationships",
             display_name(&view.name)
         );
-        *ivars.inspector.borrow_mut() =
-            view_blocks(model, view, elements, relationships, &ivars.images.borrow());
+        *ivars.inspector.borrow_mut() = view_blocks(
+            model,
+            view,
+            elements,
+            relationships,
+            &ivars.images.borrow(),
+            pictures,
+        );
         if let Some(sc) = scene.as_mut() {
             workspace::hide(sc, view, model, &ivars.work.borrow());
         }
@@ -1600,7 +1606,18 @@ impl Delegate {
                             let elements =
                                 c.decor.values().filter(|d| d.kind == Kind::Element).count();
                             let relationships = ivars.lines.borrow().len();
-                            view_blocks(model, &v, elements, relationships, &ivars.images.borrow())
+                            let pictures = ivars
+                                .pictures_everywhere
+                                .get()
+                                .unwrap_or(v.representation == Representation::Pictures);
+                            view_blocks(
+                                model,
+                                &v,
+                                elements,
+                                relationships,
+                                &ivars.images.borrow(),
+                                pictures,
+                            )
                         }
                         None => vec![],
                     }
@@ -2637,6 +2654,7 @@ fn view_blocks(
     elements: usize,
     relationships: usize,
     images: &motif_pack::Images,
+    pictures: bool,
 ) -> Vec<Block> {
     let viewpoint = view
         .viewpoint
@@ -2664,7 +2682,7 @@ fn view_blocks(
         relationships.to_string(),
     ));
     properties(&mut b, &view.properties);
-    pictures::view_section(&mut b, view, images);
+    pictures::view_section(&mut b, view, images, pictures);
     b.push(Block::Section("Tip".into()));
     b.push(Block::Muted(
         "Click an element or relationship to inspect it. Pinch or use ⌘+ and ⌘− to zoom.".into(),

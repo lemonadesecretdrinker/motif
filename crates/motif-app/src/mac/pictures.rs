@@ -335,8 +335,9 @@ pub fn images_for(doc: &Document) -> motif_pack::Images {
 
 /// The inspector's "Pictures" section for a view: how it is shown and
 /// which packs it draws from. Each pack row turns that pack on or off.
-pub fn view_section(b: &mut Vec<Block>, view: &View, images: &motif_pack::Images) {
-    let pictures = view.representation == Representation::Pictures;
+/// `pictures` is what the canvas shows now, which may be the session's
+/// choice rather than the view's saved one.
+pub fn view_section(b: &mut Vec<Block>, view: &View, images: &motif_pack::Images, pictures: bool) {
     b.push(Block::Section("Pictures".into()));
     b.push(Block::Field(
         "Showing".into(),
