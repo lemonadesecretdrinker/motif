@@ -17,6 +17,7 @@
 
 pub mod checks;
 pub mod design;
+pub mod handoff;
 pub mod library;
 pub mod pack;
 pub mod partner;

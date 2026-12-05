@@ -18,6 +18,7 @@ use objc2_app_kit::{
     NSMenuItem, NSModalResponseOK, NSSavePanel, NSScrollView, NSTextField, NSTextView, NSView,
 };
 use objc2_foundation::{ns_string, NSPoint, NSSize, NSString};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 /// The guided panes.
@@ -838,6 +839,9 @@ impl Delegate {
                 self.apply_edit(commands, None);
             }
             Hit::Relate(id) => self.relate_menu(&id),
+            Hit::StartHld(id) => self.start_hld(&id),
+            Hit::OpenHld(id) => self.open_hld(&id),
+            Hit::OpenParent => self.open_parent(),
             Hit::DiagramStyle(archimate) => {
                 self.ivars().guide.borrow_mut().archimate = Some(archimate);
                 self.fit_guide();
@@ -1277,6 +1281,166 @@ impl Delegate {
         }
     }
 
+    /// The folder the open model is saved in, if it is.
+    fn model_folder(&self) -> Option<PathBuf> {
+        match self.ivars().doc.borrow().as_ref()?.origin() {
+            Origin::Folder(p) => Some(p.clone()),
+            _ => None,
+        }
+    }
+
+    /// Open a model folder in a window of its own. A scripted run opens it
+    /// in this window instead, so a snapshot shows it.
+    fn open_beside(&self, path: PathBuf) {
+        if std::env::var_os("MOTIF_SNAPSHOT").is_some() {
+            self.open(path);
+            return;
+        }
+        let spawned = std::env::current_exe()
+            .and_then(|exe| std::process::Command::new(exe).arg(&path).spawn());
+        if let Err(e) = spawned {
+            self.alert("The design could not be opened", &e.to_string());
+        }
+    }
+
+    /// Start an HLD for a work package: a model of its own beside this one,
+    /// started from the work, its capabilities and goals, and opened in a
+    /// new window. The roadmap has to be saved first, so the two can find
+    /// each other.
+    fn start_hld(&self, work: &ObjectId) {
+        if self.model_folder().is_none() {
+            match std::env::var("MOTIF_HLD_DIR") {
+                // A scripted run saves where it is told.
+                Ok(dir) => {
+                    let name = motif_guide::handoff::folder_name(&self.model_name_now(), "");
+                    let path = PathBuf::from(dir).join(name);
+                    let result = {
+                        let mut doc = self.ivars().doc.borrow_mut();
+                        let Some(doc) = doc.as_mut() else { return };
+                        doc.save_as(&actor(), &path)
+                    };
+                    if let Err(e) = result {
+                        self.alert("The model could not be saved", &e.to_string());
+                        return;
+                    }
+                }
+                Err(_) => {
+                    self.alert(
+                        "Save this design first",
+                        "The HLD is a model of its own beside this one, and each keeps the way back to the other. Choose where to save this one.",
+                    );
+                    self.save_as();
+                }
+            }
+        }
+        let Some(parent_dir) = self.model_folder() else {
+            return;
+        };
+        let a = actor();
+        let made = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let model = doc.model();
+            let Ok(w) = model.get(&a, work) else { return };
+            let parent_folder = parent_dir
+                .file_name()
+                .map(|f| f.to_string_lossy().to_string())
+                .unwrap_or_default();
+            let base = motif_guide::handoff::folder_name(&parent_folder, &w.name);
+            let up = parent_dir.parent().map(PathBuf::from).unwrap_or_default();
+            let mut child_dir = up.join(&base);
+            let mut n = 2;
+            while child_dir.exists() {
+                child_dir = up.join(format!("{base}-{n}"));
+                n += 1;
+            }
+            let child_name = child_dir
+                .file_name()
+                .map(|f| f.to_string_lossy().to_string())
+                .unwrap_or_default();
+            match motif_guide::handoff::start_hld(model, &a, work, &format!("../{parent_folder}")) {
+                Ok(child) => Ok((
+                    child,
+                    child_dir,
+                    motif_guide::handoff::link_work(w, &format!("../{child_name}")),
+                )),
+                Err(e) => Err(e.to_string()),
+            }
+        };
+        let (child, child_dir, link) = match made {
+            Ok(x) => x,
+            Err(e) => {
+                self.alert("The HLD could not be started", &e);
+                return;
+            }
+        };
+        let mut doc = Document::from_model(child, Origin::New);
+        if let Err(e) = doc.save_as(&a, &child_dir) {
+            self.alert("The HLD could not be saved", &e.to_string());
+            return;
+        }
+        if self.apply_edit(vec![link], None) {
+            self.save();
+        }
+        self.open_beside(child_dir);
+    }
+
+    /// Open the HLD a work package started.
+    fn open_hld(&self, work: &ObjectId) {
+        let rel = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            doc.model()
+                .get(&actor(), work)
+                .ok()
+                .and_then(motif_guide::handoff::hld_of)
+                .map(str::to_string)
+        };
+        let (Some(rel), Some(dir)) = (rel, self.model_folder()) else {
+            return;
+        };
+        let path = dir.join(rel);
+        if path.exists() {
+            self.open_beside(path);
+        } else {
+            self.alert(
+                "That HLD is not where it was",
+                &format!("Motif looked for it at {}.", path.display()),
+            );
+        }
+    }
+
+    /// Open the roadmap this HLD was started from.
+    fn open_parent(&self) {
+        let rel = {
+            let doc = self.ivars().doc.borrow();
+            doc.as_ref()
+                .and_then(|d| motif_guide::handoff::parent_of(d.model()))
+                .map(|(p, _)| p)
+        };
+        let (Some(rel), Some(dir)) = (rel, self.model_folder()) else {
+            return;
+        };
+        let path = dir.join(rel);
+        if path.exists() {
+            self.open_beside(path);
+        } else {
+            self.alert(
+                "The roadmap is not where it was",
+                &format!("Motif looked for it at {}.", path.display()),
+            );
+        }
+    }
+
+    fn model_name_now(&self) -> String {
+        self.ivars()
+            .doc
+            .borrow()
+            .as_ref()
+            .map(|d| d.model().meta().name.clone())
+            .unwrap_or_default()
+    }
+
     /// Make the chosen relationship, drawn on every section view that
     /// shows both ends.
     pub(super) fn guide_relate(&self, index: isize) {
@@ -1492,6 +1656,20 @@ impl Delegate {
         if let Ok(pick) = std::env::var("MOTIF_PICK") {
             self.ivars().guide.borrow_mut().gallery.pick = pick;
             self.fit_guide();
+        }
+        // MOTIF_START_HLD=<work package> starts its HLD, saving the model
+        // under MOTIF_HLD_DIR first when it is new.
+        if let Ok(name) = std::env::var("MOTIF_START_HLD") {
+            let id = self.ivars().doc.borrow().as_ref().and_then(|d| {
+                d.model()
+                    .visible(&actor())
+                    .find(|c| c.name == name && c.ty.local_name() == "WorkPackage")
+                    .map(|c| c.id.clone())
+            });
+            match id {
+                Some(id) => self.start_hld(&id),
+                None => eprintln!("Motif: MOTIF_START_HLD: no work package named {name:?}"),
+            }
         }
         if let Ok(name) = std::env::var("MOTIF_CHIP") {
             let id = self

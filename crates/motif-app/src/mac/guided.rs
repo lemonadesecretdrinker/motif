@@ -97,6 +97,12 @@ pub enum Hit {
     Level(ObjectId, bool, u8),
     /// Relate an element to another in the design.
     Relate(ObjectId),
+    /// Start an HLD for a work package, in its own window.
+    StartHld(ObjectId),
+    /// Open the HLD a work package started.
+    OpenHld(ObjectId),
+    /// Open the model this HLD was started from.
+    OpenParent,
     /// Simple (false) or ArchiMate (true) for page diagrams.
     DiagramStyle(bool),
     OpenDiagram(String),
@@ -146,12 +152,18 @@ pub struct Chip {
     pub documentation: String,
     /// What it is linked to: (verb, other element).
     pub links: Vec<(String, String)>,
+    /// A work package, which can start its own HLD.
+    pub work: bool,
+    /// The HLD it started, if any.
+    pub hld: Option<String>,
 }
 
 impl Chip {
     fn of(model: &Model, actor: &Actor, c: &Concept) -> Chip {
         Chip {
             links: design::links(model, actor, &c.id),
+            work: c.ty.local_name() == "WorkPackage",
+            hld: motif_guide::handoff::hld_of(c).map(str::to_string),
             id: c.id.clone(),
             name: c.name.clone(),
             type_label: design::type_label(c.ty.local_name()),
@@ -174,6 +186,7 @@ impl Chip {
 }
 
 #[derive(Clone, Debug)]
+#[allow(clippy::large_enum_variant)]
 pub enum Bit {
     Text(String),
     Chip(String, Chip),
@@ -321,6 +334,8 @@ pub struct DesignInfo {
     pub effort: String,
     pub version: String,
     pub progress: (usize, usize),
+    /// Where an HLD was started from: (work package, parent folder name).
+    pub parent: Option<(String, String)>,
 }
 
 impl GuideState {
@@ -374,6 +389,17 @@ impl GuideState {
             effort: depth.map(|x| x.effort.clone()).unwrap_or_default(),
             version: d.version.clone(),
             progress: design::progress(&secs),
+            parent: motif_guide::handoff::parent_of(model).map(|(path, work)| {
+                let work = model
+                    .get(actor, &work)
+                    .map(|c| c.name.clone())
+                    .unwrap_or_else(|_| "a work package".into());
+                let folder = std::path::Path::new(&path)
+                    .file_name()
+                    .map(|f| f.to_string_lossy().to_string())
+                    .unwrap_or(path);
+                (work, folder)
+            }),
         });
         for s in &secs {
             let def = s.plan.def;
@@ -1197,6 +1223,28 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
         );
     }
     y += 16.0;
+    // An HLD started from a roadmap says where it came from.
+    if let Some((work, folder)) = &d.parent {
+        y += 6.0;
+        let lead = format!("Delivers the work package \u{201c}{work}\u{201d} from {folder}.");
+        let ls = st(12.5, Weight::Medium, theme::INK);
+        let lw = draw::width_of(&lead, ls);
+        let link = "Open the roadmap ↗";
+        let ks = st(12.5, Weight::Medium, theme::ACCENT);
+        let kw = draw::width_of(link, ks) + 4.0;
+        if draw_it {
+            ns(theme::tint(theme::ACCENT, 0.92)).setFill();
+            rounded(
+                rect(x - 8.0, y - 4.0, (lw + kw + 30.0).min(w + 16.0), 24.0),
+                6.0,
+            )
+            .fill();
+            draw::text(&lead, rect(x, y, lw + 2.0, 16.0), ls);
+            draw::text(link, rect(x + lw + 12.0, y, kw, 16.0), ks);
+        }
+        hits.push((rect(x + lw + 12.0, y - 2.0, kw, 20.0), Hit::OpenParent));
+        y += 20.0;
+    }
     state.tops.clear();
     let sections = state.sections.clone();
     for s in sections.iter().filter(|s| s.number.is_some()) {
@@ -1781,6 +1829,12 @@ pub fn partner(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
                 "Placeholder".into(),
                 Hit::SetStatus(c.id.clone(), Status::Placeholder),
             ));
+        }
+        if c.work {
+            match &c.hld {
+                Some(_) => acts.push(("Open its HLD ↗".into(), Hit::OpenHld(c.id.clone()))),
+                None => acts.push(("Start an HLD".into(), Hit::StartHld(c.id.clone()))),
+            }
         }
         acts.push(("Relate to…".into(), Hit::Relate(c.id.clone())));
         acts.push(("Show in model".into(), Hit::ShowInModel(c.id.clone())));

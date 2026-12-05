@@ -149,6 +149,8 @@ pub struct BoardCard {
     pub name: String,
     pub text: String,
     pub status: Status,
+    /// The HLD a work package started, if any.
+    pub hld: Option<String>,
 }
 
 /// The section's cards by column, with a last column for those not placed.
@@ -164,6 +166,7 @@ pub fn board(s: &Section<'_>, spec: &Board) -> Vec<Vec<BoardCard>> {
             name: c.name.clone(),
             text: c.documentation.clone(),
             status: Status::of(c),
+            hld: crate::handoff::hld_of(c).map(str::to_string),
         });
     }
     cols
@@ -671,6 +674,7 @@ fn card(c: &Concept) -> BoardCard {
         name: c.name.clone(),
         text: c.documentation.clone(),
         status: Status::of(c),
+        hld: crate::handoff::hld_of(c).map(str::to_string),
     }
 }
 

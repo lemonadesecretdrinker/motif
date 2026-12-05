@@ -29,7 +29,7 @@
         "guided": "What problem is this solving, and for whom? Good enough: a boundary, not a list.",
         "pro": "Answers: problem, beneficiary, boundary. Good enough: scope stated as a boundary."
       },
-      "types": ["BusinessActor", "BusinessService", "Constraint", "Driver"]
+      "types": ["BusinessActor", "BusinessService", "Constraint", "Driver", "WorkPackage", "Capability"]
     },
     {
       "id": "stakeholders",

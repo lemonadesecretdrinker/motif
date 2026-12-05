@@ -614,3 +614,63 @@ fn a_tom_without_a_strategy_asks_for_one() {
         motif_guide::checks::Fix::AddScope("soap".into())
     );
 }
+
+#[test]
+fn a_roadmap_work_package_starts_its_own_hld() {
+    use motif_guide::handoff::{self, hld_of, link_work, parent_of, start_hld};
+    let (mut m, a) = (model(), actor());
+    let pilot = m
+        .visible(&a)
+        .find(|c| c.name == "Claim portal pilot")
+        .unwrap()
+        .clone();
+    let h = handoff::handoff(&m, &a, &pilot.id);
+    let name = |id: &motif_model::ObjectId| m.get(&a, id).unwrap().name.clone();
+    let caps: Vec<String> = h.capabilities.iter().map(name).collect();
+    assert_eq!(caps, ["Claims management", "Customer communication"]);
+    assert_eq!(name(h.plateau.as_ref().unwrap()), "Pilot, mid 2027");
+    let goals: Vec<String> = h.goals.iter().map(name).collect();
+    assert!(
+        goals.contains(&"Digitise claim intake".to_string()),
+        "{goals:?}"
+    );
+
+    let child = start_hld(&m, &a, &pilot.id, "../claims").unwrap();
+    let d = Design::read(&child).unwrap();
+    assert_eq!(d.scope, "hld");
+    assert_eq!(child.meta().name, "Claim portal pilot");
+    assert_eq!(
+        parent_of(&child),
+        Some(("../claims".to_string(), pilot.id.clone()))
+    );
+    // The same elements, by id, typed as they were.
+    let w = child.get(&a, &pilot.id).unwrap();
+    assert_eq!(w.ty.local_name(), "WorkPackage");
+    assert_eq!(design::prop(&w.properties, handoff::REF), Some("../claims"));
+    let hld = scope_pack("hld").unwrap();
+    let secs = design::sections(&child, &a, &hld, &d);
+    let purpose = secs.iter().find(|s| s.plan.def.id == "purpose").unwrap();
+    assert_eq!(purpose.elements.len(), 3);
+    assert!(purpose.prose().contains("landing in Pilot, mid 2027"));
+    let goal_sec = secs.iter().find(|s| s.plan.def.id == "goals").unwrap();
+    assert!(goal_sec
+        .elements
+        .iter()
+        .any(|c| c.name == "Digitise claim intake"));
+    // Carried relationships are the parent's, and legal.
+    for r in child.visible(&a).filter(|c| c.endpoints.is_some()) {
+        assert!(m.get(&a, &r.id).is_ok());
+    }
+
+    // The parent remembers it.
+    m.apply(&a, vec![link_work(&pilot, "../claims-pilot")])
+        .unwrap();
+    assert_eq!(
+        hld_of(m.get(&a, &pilot.id).unwrap()),
+        Some("../claims-pilot")
+    );
+    assert_eq!(
+        handoff::folder_name("ArchiSurance online claims", "Claim portal pilot"),
+        "archisurance-online-claims-claim-portal-pilot"
+    );
+}
