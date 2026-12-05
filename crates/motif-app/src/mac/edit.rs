@@ -1135,7 +1135,7 @@ impl Delegate {
         }
     }
 
-    fn model_name(&self) -> String {
+    pub(super) fn model_name(&self) -> String {
         let s = self.ivars().sidebar.borrow().model.clone();
         if s.is_empty() {
             "Untitled".into()
@@ -1144,7 +1144,11 @@ impl Delegate {
         }
     }
 
-    fn ask_path(&self, message: &str, name: &str, prompt: &str) -> Option<PathBuf> {
+    pub(super) fn ask_path(&self, message: &str, name: &str, prompt: &str) -> Option<PathBuf> {
+        // A scripted export says where, in MOTIF_EXPORT_TO.
+        if let Some(to) = std::env::var_os("MOTIF_EXPORT_TO") {
+            return Some(PathBuf::from(to));
+        }
         let panel = NSSavePanel::savePanel(self.mtm());
         panel.setMessage(Some(&NSString::from_str(message)));
         panel.setNameFieldStringValue(&NSString::from_str(name));
@@ -1181,32 +1185,11 @@ impl Delegate {
         self.fit_panels();
     }
 
-    /// Write an Archi `.archimate` file.
-    pub(super) fn export_archi(&self) {
-        self.finish_rename(true);
-        let name = format!("{}.archimate", self.model_name());
-        let Some(mut file) = self.ask_path(
-            "Write the model as an Archi file. Motif keeps saving to its own folder.",
-            &name,
-            "Export",
-        ) else {
-            return;
-        };
-        if file.extension().map_or(true, |e| e != "archimate") {
-            file.set_extension("archimate");
-        }
-        let result = {
-            let doc = self.ivars().doc.borrow();
-            let Some(doc) = doc.as_ref() else { return };
-            doc.export_archi(&actor(), &file)
-        };
-        if let Err(e) = result {
-            self.alert("The Archi file could not be written", &e.to_string());
-        }
-    }
-
     /// A new, empty model.
     pub(super) fn new_document(&self) {
+        if !self.confirm_discard("start a new model") {
+            return;
+        }
         let registry = std::sync::Arc::new(motif_archimate::registry());
         match Document::new(registry, &actor(), "Untitled") {
             Ok(doc) => self.install(doc),
@@ -1215,6 +1198,11 @@ impl Delegate {
     }
 
     pub(super) fn alert(&self, title: &str, detail: &str) {
+        // A scripted run has nobody to press OK.
+        if std::env::var_os("MOTIF_SNAPSHOT").is_some() {
+            eprintln!("Motif: {title}\n{detail}");
+            return;
+        }
         let alert = NSAlert::new(self.mtm());
         alert.setMessageText(&NSString::from_str(title));
         alert.setInformativeText(&NSString::from_str(detail));

@@ -903,3 +903,20 @@ fn an_assumption_needs_an_owner_and_a_date() {
         ]
     );
 }
+
+#[test]
+fn the_document_exports_as_one_web_page() {
+    let a = actor();
+    let m = model();
+    let hld = scope_pack("hld").unwrap();
+    let d = Design::read(&m).unwrap();
+    let doc = document(&m, &a, &hld, &d, None);
+    let html = doc.to_html(&|_| Some("<svg></svg>".into()));
+    assert!(html.starts_with("<!doctype html>"));
+    assert!(
+        html.contains("<h2>2. Introduction and method</h2>"),
+        "{html}"
+    );
+    assert!(html.contains("<figure><svg></svg>"));
+    assert!(!html.contains("<script"));
+}

@@ -603,7 +603,85 @@ fn md_cell(s: &str) -> String {
     s.replace('|', "\\|").replace('\n', " ")
 }
 
+fn html(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+const HTML_STYLE: &str = "body{font:15px/1.5 -apple-system,Helvetica,Arial,sans-serif;max-width:52em;margin:2em auto;padding:0 1em;color:#1d1d1f}\
+h1{font-size:1.8em}h2{margin-top:1.8em}h3{margin-top:1.2em}\
+table{border-collapse:collapse;width:100%;margin:.8em 0}td,th{border:1px solid #d2d2d7;padding:.35em .6em;text-align:left;vertical-align:top}\
+th{background:#f5f5f7}.missing{color:#b25000}figure{margin:1em 0}figure svg{max-width:100%;height:auto}\
+figcaption{color:#6e6e73;font-size:.9em}@media print{body{margin:0}}";
+
 impl Doc {
+    /// The document as one HTML page, with each figure drawn inline by
+    /// `figure` (an SVG for the view), so it opens, prints and converts
+    /// to PDF or Word without other files.
+    pub fn to_html(&self, figure: &dyn Fn(&ObjectId) -> Option<String>) -> String {
+        let mut out = format!(
+            "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>{t}</title><style>{HTML_STYLE}</style></head><body>\n<h1>{t}</h1>\n<table>\n",
+            t = html(&self.title)
+        );
+        for (k, v) in &self.control {
+            out.push_str(&format!(
+                "<tr><th>{}</th><td>{}</td></tr>\n",
+                html(k),
+                html(v)
+            ));
+        }
+        out.push_str("</table>\n");
+        for b in &self.blocks {
+            match b {
+                Block::Heading(h) => out.push_str(&format!("<h2>{}</h2>\n", html(h))),
+                Block::Subheading(h) => out.push_str(&format!("<h3>{}</h3>\n", html(h))),
+                Block::Para(p) => out.push_str(&format!("<p>{}</p>\n", html(p))),
+                Block::Missing(m) => {
+                    out.push_str(&format!("<p class=\"missing\"><em>{}</em></p>\n", html(m)))
+                }
+                Block::Figure { view, caption, .. } => {
+                    out.push_str("<figure>");
+                    if let Some(svg) = figure(view) {
+                        out.push_str(&svg);
+                    }
+                    out.push_str(&format!(
+                        "<figcaption>{}</figcaption></figure>\n",
+                        html(caption)
+                    ));
+                }
+                Block::Table { head, rows } => {
+                    out.push_str("<table><tr>");
+                    for h in head {
+                        out.push_str(&format!("<th>{}</th>", html(h)));
+                    }
+                    out.push_str("</tr>\n");
+                    for r in rows {
+                        out.push_str("<tr>");
+                        for c in r {
+                            out.push_str(&format!("<td>{}</td>", html(c)));
+                        }
+                        out.push_str("</tr>\n");
+                    }
+                    out.push_str("</table>\n");
+                }
+            }
+        }
+        if !self.open.is_empty() {
+            out.push_str(&format!(
+                "<h2>Still open ({}). Blank is not yes.</h2>\n<ul>\n",
+                self.open.len()
+            ));
+            for o in &self.open {
+                out.push_str(&format!("<li>{}</li>\n", html(o)));
+            }
+            out.push_str("</ul>\n");
+        }
+        out.push_str("</body></html>\n");
+        out
+    }
+
     pub fn to_markdown(&self) -> String {
         let mut out = format!("# {}\n\n| | |\n|---|---|\n", self.title);
         for (k, v) in &self.control {

@@ -572,6 +572,9 @@ impl Delegate {
 
     /// Open the worked sample design.
     pub(super) fn open_sample(&self) {
+        if !self.confirm_discard("open the sample design") {
+            return;
+        }
         let registry = Arc::new(motif_archimate::registry());
         match motif_guide::sample::sample(registry, &actor()) {
             Ok(model) => {
@@ -606,6 +609,9 @@ impl Delegate {
             Design::read(d.model()).map_or(true, |x| adding || x.scopes().contains(&pack.id))
         });
         if !reuse {
+            if !self.confirm_discard("start a new design") {
+                return;
+            }
             let registry = Arc::new(motif_archimate::registry());
             let title = if name.trim().is_empty() {
                 "Untitled design"
@@ -1674,7 +1680,7 @@ impl Delegate {
         }
     }
 
-    fn export_markdown(&self) {
+    pub(super) fn export_markdown(&self) {
         let (md, name, figures) = {
             let s = self.ivars().guide.borrow();
             let Some(doc) = s.doc.as_ref() else { return };
