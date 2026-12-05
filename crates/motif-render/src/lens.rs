@@ -42,7 +42,7 @@ impl LensNode {
             Point {
                 // Just above the top-right corner, clear of the type icon.
                 x: self.rect.x + self.rect.w + 2.0,
-                y: self.rect.y - 8.0,
+                y: self.rect.y - 11.0,
             },
             10.0,
         )

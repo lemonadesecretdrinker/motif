@@ -306,10 +306,20 @@ impl CanvasState {
                 look: motif_render::Look::Picture(p),
                 label,
                 ..
-            } if b == id && !p.name_beside => Some(motif_render::fit::picture_footprint(
-                *rect,
-                label.as_ref().map_or("", |l| l.text.as_str()),
-            )),
+            } if b == id && !p.name_beside => {
+                let f = motif_render::fit::picture_footprint(
+                    *rect,
+                    label.as_ref().map_or("", |l| l.text.as_str()),
+                );
+                // The name as the Mac draws it runs a little wider than
+                // the estimate: leave it room on both sides.
+                Some(Rect {
+                    x: f.x - 8.0,
+                    y: f.y,
+                    w: f.w + 16.0,
+                    h: f.h,
+                })
+            }
             Item::Box { id: b, rect, .. } if b == id => Some(*rect),
             _ => None,
         })
