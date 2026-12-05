@@ -303,6 +303,41 @@ pub fn concept_picture(
     ))
 }
 
+/// Draw every element box of a scene that is not a view (Lens) as its
+/// picture, with the name beside it, as the view's crowded shapes are.
+/// Boxes are keyed by the concept they show. Elements no pack covers get
+/// their type token, so nothing looks untyped.
+pub fn as_pictures(scene: &mut Scene, model: &Model, actor: &Actor, images: &Images) {
+    for item in &mut scene.items {
+        let Item::Box { id, rect, look, .. } = item else {
+            continue;
+        };
+        let Ok(c) = model.get(actor, id) else {
+            continue;
+        };
+        if c.endpoints.is_some() {
+            continue;
+        }
+        let (source, href, caption) = match concept_picture(model, images, c) {
+            Some((s, h, cap)) => (Some(s), Some(h), cap),
+            None => (None, None, None),
+        };
+        let side = (rect.h - 4.0).clamp(20.0, 48.0);
+        *look = Look::Picture(Picture {
+            at: Rect {
+                x: rect.x + 4.0,
+                y: rect.centre().y - side / 2.0,
+                w: side,
+                h: side,
+            },
+            source,
+            href,
+            caption,
+            name_beside: true,
+        });
+    }
+}
+
 /// Lay out one view, drawing pictures from these image packs wherever the
 /// view, or a shape's own choice, asks for pictures.
 pub fn scene_with(

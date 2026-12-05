@@ -424,3 +424,39 @@ fn arranging_a_layered_view_keeps_its_layers_stacked() {
         b.width.unwrap_or(0) >= b.height.unwrap_or(0)
     }));
 }
+
+#[test]
+fn any_scene_can_be_drawn_as_pictures() {
+    let (m, a) = archisurance();
+    let id = layered(&m, &a);
+    let mut s = motif_render::scene(&m, &a, &id).unwrap();
+    // Lens keys boxes by concept; a view keys them by shape, so rekey.
+    let v = m.view(&a, &id).unwrap();
+    for i in &mut s.items {
+        if let Item::Box { id, .. } = i {
+            if let Some(c) = v
+                .objects()
+                .into_iter()
+                .find(|o| o.id == *id)
+                .and_then(|o| o.concept.clone())
+            {
+                *id = c;
+            }
+        }
+    }
+    motif_render::as_pictures(&mut s, &m, &a, &images(&m));
+    let boxes: Vec<&Look> = s
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Box { id, look, .. } if m.get(&a, id).is_ok_and(|c| c.endpoints.is_none()) => {
+                Some(look)
+            }
+            _ => None,
+        })
+        .collect();
+    assert!(boxes.len() > 20);
+    assert!(boxes
+        .iter()
+        .all(|l| matches!(l, Look::Picture(p) if p.name_beside)));
+}

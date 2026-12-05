@@ -1497,6 +1497,12 @@ impl Delegate {
     /// leaving the selection and zoom alone.
     fn render_view(&self, index: usize) -> bool {
         let ivars = self.ivars();
+        // While Lens shows, the canvas is Lens's: redraw that instead.
+        if ivars.lens.borrow().is_some() {
+            self.lens_frame();
+            return true;
+        }
+        ivars.canvas.borrow_mut().lens = None;
         let a = actor();
         let model = ivars.doc.borrow();
         let Some(model) = model.as_ref().map(Document::model) else {
@@ -2118,7 +2124,7 @@ impl Delegate {
 
     /// Put the current Lens picture on the canvas. Only the canvas changes,
     /// so this is cheap enough for every animation frame.
-    fn lens_frame(&self) {
+    pub(super) fn lens_frame(&self) {
         let ivars = self.ivars();
         {
             let lens = ivars.lens.borrow();
@@ -2127,7 +2133,11 @@ impl Delegate {
             let Some(model) = model.as_ref().map(Document::model) else {
                 return;
             };
-            let (scene, decor, overlay) = l.frame(model.registry());
+            let (mut scene, decor, overlay) = l.frame(model.registry());
+            // Lens follows the Pictures / ArchiMate switch.
+            if self.pictures_on() {
+                motif_render::as_pictures(&mut scene, model, &actor(), &ivars.images.borrow());
+            }
             let mut c = ivars.canvas.borrow_mut();
             c.scene = Some(scene);
             c.decor = decor;

@@ -417,7 +417,31 @@ pub fn shape_section(
 impl Delegate {
     /// Show the view on the canvas as pictures (`Some(true)`), as ArchiMate
     /// (`Some(false)`), or the other way from now (`None`). One undo step.
+    /// Whether the canvas shows pictures now: the session's choice, else
+    /// the current view's own.
+    pub(super) fn pictures_on(&self) -> bool {
+        self.ivars().pictures_everywhere.get().unwrap_or_else(|| {
+            self.current_view_clone()
+                .is_some_and(|v| v.representation == Representation::Pictures)
+        })
+    }
+
     pub(super) fn set_view_pictures(&self, pictures: Option<bool>) {
+        // In Lens the switch changes how Lens draws, and Lens stays.
+        if self.ivars().lens.borrow().is_some() {
+            let want = pictures.unwrap_or(!self.pictures_on());
+            self.ivars().pictures_everywhere.set(Some(want));
+            if let Some(seg) = self.ivars().pictures.borrow().as_ref() {
+                seg.setSelectedSegment(want as isize);
+            }
+            self.ivars().work.borrow_mut().pictures_on = want;
+            self.lens_frame();
+            if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+                ui.canvas.redraw();
+                ui.tools.redraw();
+            }
+            return;
+        }
         let Some(mut view) = self.current_view_clone() else {
             return;
         };
