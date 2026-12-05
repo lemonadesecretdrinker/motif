@@ -495,3 +495,175 @@ fn changes_since_open_and_since_commit() {
         assert_eq!(deleted, 0);
     }
 }
+
+#[test]
+fn nesting_stands_for_a_relationship() {
+    use motif_edit::nesting::{self, Tie};
+    let a = actor();
+    let mut doc = Document::new(registry(), &a, "Test").unwrap();
+    let v = first_view(&doc);
+    let host = view::add_element(
+        doc.model(),
+        &a,
+        &v,
+        &t("Node"),
+        "Host",
+        at(100.0, 100.0),
+        None,
+    )
+    .unwrap();
+    doc.apply(&a, host.commands).unwrap();
+    let os = view::add_element(
+        doc.model(),
+        &a,
+        &v,
+        &t("SystemSoftware"),
+        "OS",
+        at(400.0, 100.0),
+        None,
+    )
+    .unwrap();
+    doc.apply(&a, os.commands).unwrap();
+    let vw = doc.model().view(&a, &v).unwrap();
+    assert!(nesting::nested(doc.model(), &a, vw).is_empty());
+
+    // Dragged inside the host, it keeps where it is drawn.
+    let into = view::move_into(
+        doc.model(),
+        &a,
+        &v,
+        std::slice::from_ref(&os.shape),
+        -290.0,
+        20.0,
+        Some(&host.shape),
+    )
+    .unwrap();
+    doc.apply(&a, into).unwrap();
+    let vw = doc.model().view(&a, &v).unwrap();
+    assert_eq!(view::parent_of(vw, &os.shape), Some(host.shape.clone()));
+    assert_eq!(
+        view::shape_rect(vw, &os.shape).map(|(p, _, _)| (p.x, p.y)),
+        Some((110.0, 120.0))
+    );
+    // A shape can't go inside what it holds.
+    assert!(view::move_into(
+        doc.model(),
+        &a,
+        &v,
+        std::slice::from_ref(&host.shape),
+        0.0,
+        0.0,
+        Some(&os.shape)
+    )
+    .is_err());
+
+    // Nested, but nothing in the model says how: composition is offered
+    // first, as in Archi.
+    let loose = nesting::unrelated(doc.model(), &a, vw);
+    assert_eq!(loose.len(), 1);
+    assert_eq!(loose[0].1, t("CompositionRelationship"));
+    match nesting::tie(doc.model(), &a, &host.element, &os.element) {
+        Tie::Unrelated(c) => assert!(c.contains(&t("AssignmentRelationship"))),
+        other => panic!("{other:?}"),
+    }
+    let assign = vec![(loose[0].0.clone(), t("AssignmentRelationship"))];
+    let cmds = nesting::relate(doc.model(), &a, &v, &assign).unwrap();
+    doc.apply(&a, cmds).unwrap();
+    let vw = doc.model().view(&a, &v).unwrap();
+    assert!(nesting::unrelated(doc.model(), &a, vw).is_empty());
+    let Tie::Related(r) = nesting::tie(doc.model(), &a, &host.element, &os.element) else {
+        panic!("not related");
+    };
+    assert_eq!(
+        doc.model().get(&a, &r).unwrap().ty,
+        t("AssignmentRelationship")
+    );
+    // Its line is on the view, for Archi, and is the nesting's to show.
+    let line = vw
+        .connections()
+        .into_iter()
+        .find(|l| l.relationship.as_ref() == Some(&r))
+        .unwrap();
+    assert!(nesting::line_is_nesting(vw, &line.source, &line.target));
+
+    // Taken back out, the line is an ordinary one again.
+    let out = view::move_into(
+        doc.model(),
+        &a,
+        &v,
+        std::slice::from_ref(&os.shape),
+        300.0,
+        0.0,
+        None,
+    )
+    .unwrap();
+    doc.apply(&a, out).unwrap();
+    let vw = doc.model().view(&a, &v).unwrap();
+    assert_eq!(view::parent_of(vw, &os.shape), None);
+    assert!(!nesting::line_is_nesting(vw, &host.shape, &os.shape));
+    assert_eq!(vw.connections().len(), 1);
+}
+
+#[test]
+fn archisurance_nesting_is_mostly_unrelated() {
+    use motif_edit::nesting;
+    let a = actor();
+    let doc = Document::open(&archisurance(), registry(), &a).unwrap();
+    let m = doc.model();
+    let (mut nested, mut loose) = (0, 0);
+    for v in m.visible_views(&a) {
+        nested += nesting::nested(m, &a, v).len();
+        loose += nesting::unrelated(m, &a, v).len();
+    }
+    // Archisurance predates nested relations in Archi.
+    assert!(nested > 50, "{nested}");
+    assert!(loose > 40 && loose < nested, "{loose} of {nested}");
+}
+
+#[test]
+fn lines_that_mean_inside_become_nesting() {
+    use motif_edit::{contain, nesting};
+    let a = actor();
+    let mut doc = Document::new(registry(), &a, "Test").unwrap();
+    let v = first_view(&doc);
+    let add = |doc: &mut Document, ty: &str, name: &str, x: f64, y: f64| {
+        let mut p = view::add_element(doc.model(), &a, &v, &t(ty), name, at(x, y), None).unwrap();
+        doc.apply(&a, std::mem::take(&mut p.commands)).unwrap();
+        p
+    };
+    let org = add(&mut doc, "BusinessActor", "Trust", 0.0, 0.0);
+    let r1 = add(&mut doc, "BusinessRole", "Paramedic", 0.0, 200.0);
+    let r2 = add(&mut doc, "BusinessRole", "Call handler", 200.0, 200.0);
+    let other = add(&mut doc, "BusinessActor", "Patient", 200.0, 0.0);
+    for (s, tg, ty) in [
+        (&org, &r1, "AssignmentRelationship"),
+        (&org, &r2, "AssignmentRelationship"),
+        (&other, &r1, "ServingRelationship"),
+    ] {
+        let c = view::connect(doc.model(), &a, &v, &s.shape, &tg.shape, &t(ty)).unwrap();
+        doc.apply(&a, c.commands).unwrap();
+    }
+    let vw = doc.model().view(&a, &v).unwrap();
+    let chosen = contain::candidates(doc.model(), &a, vw);
+    assert_eq!(chosen.len(), 2);
+    let plan = contain::contain(doc.model(), &a, &v, chosen).unwrap();
+    doc.apply(&a, plan.commands).unwrap();
+    let vw = doc.model().view(&a, &v).unwrap();
+    // Both roles sit in the trust, side by side, and its lines are hidden.
+    assert_eq!(view::parent_of(vw, &r1.shape), Some(org.shape.clone()));
+    assert_eq!(view::parent_of(vw, &r2.shape), Some(org.shape.clone()));
+    assert!(nesting::line_is_nesting(vw, &org.shape, &r1.shape));
+    assert!(nesting::unrelated(doc.model(), &a, vw).is_empty());
+    let rect = |s| view::shape_rect(vw, s).unwrap();
+    let (o, ow, oh) = rect(&org.shape);
+    for s in [&r1.shape, &r2.shape] {
+        let (p, w, h) = rect(s);
+        assert!(p.x >= o.x && p.y >= o.y && p.x + w <= o.x + ow && p.y + h <= o.y + oh);
+    }
+    // The patient moved along to make room, and nothing overlaps.
+    let (pp, _, _) = rect(&other.shape);
+    assert!(pp.x >= o.x + ow, "{pp:?} {o:?} {ow}");
+    // The serving line stays a line; the model is unchanged.
+    assert_eq!(vw.connections().len(), 3);
+    assert!(contain::candidates(doc.model(), &a, vw).is_empty());
+}

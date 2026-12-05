@@ -57,6 +57,18 @@ symbol by type and specialisation (Equipment specialised as Tank, Business Actor
 base), its hostile, neutral or unknown form through an `Affiliation` property, or exactly the symbol a `SIDC` property
 names, whatever its type.
 
+ArchiSense's scene packs (medical, logistics, space, defence and the rest) choose pictures the way ArchiSense's scenes
+do: by words in the element's name, from the keywords in each pack's kits. An actor, role, application, node, device,
+equipment, facility or location named "NHS ambulance trust" shows the ambulance; the head of the name decides ("A330
+Voyager with satellite communications" is a tanker). A specialisation or property still wins over the name.
+
+Packs grow as they are needed. Select an element and choose Edit ▸ New Picture… (or `motif art "a fuel tanker lorry"
+--type Equipment --specialisation Tanker --save`): the language model chosen in Settings, local or frontier, draws an SVG
+in the house style, the picture is cleaned (drawing only: no scripts, styles or outside links, by ArchiSense's rules) and,
+once you keep it, it joins the `my-pictures` pack in Motif's packs folder, tied to the element's type and
+specialisation. The pack is written in ArchiSense's format, so ArchiSense draws with it too. Elements also show their
+picture outside views: on guided pages, in the model workspace and on the strategy boards.
+
 ## Third-party data
 
 `crates/motif-archimate/data/` and `crates/motif-archi/tests/data/` contain files from Archi, used under the MIT licence in

@@ -47,6 +47,7 @@ pub fn verbs(
     a: &Actor,
     lines: &HashMap<ObjectId, Option<ObjectId>>,
 ) {
+    let mut added = std::collections::HashSet::new();
     for item in &mut scene.items {
         if let Item::Line { id, label, .. } = item {
             let Some(Some(rel)) = lines.get(id) else {
@@ -56,8 +57,12 @@ pub fn verbs(
             let text = verb(c.ty.local_name()).0.to_string();
             match label {
                 Some(l) if !l.text.trim().is_empty() => {}
-                Some(l) => l.text = text,
+                Some(l) => {
+                    l.text = text;
+                    added.insert(id.clone());
+                }
                 None => {
+                    added.insert(id.clone());
                     *label = Some(motif_render::Label {
                         text,
                         colour: theme::INK2,
@@ -69,6 +74,9 @@ pub fn verbs(
             }
         }
     }
+    // Where the verbs go: clear of shapes, or left out where there is no
+    // room for them.
+    motif_render::place_line_labels(&mut scene.items, |id| added.contains(id));
 }
 
 /// Views (by index) showing `concept`, in the app's view order.
@@ -273,6 +281,7 @@ impl Delegate {
             bottom + 12.0,
         ));
         ui.optbar.redraw();
+        place_matrix(ui, &ivars.canvas.borrow());
         self.place_hop_card();
     }
 
@@ -410,6 +419,83 @@ impl Delegate {
                 };
                 c.hops = Some((name((pos + n - 1) % n), name((pos + 1) % n), n - 1));
             }
+        }
+        // Lines on demand: busy views draw only the selection's lines.
+        // Only lines the scene draws count (not those nesting shows).
+        let drawn: HashSet<ObjectId> = c
+            .scene
+            .as_ref()
+            .map(|s| {
+                s.items
+                    .iter()
+                    .filter_map(|i| match i {
+                        Item::Line { id, .. } => Some(id.clone()),
+                        _ => None,
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        // Many-to-many lines shown as a matrix are not drawn.
+        let view_id = current.and_then(|i| views.get(i)).cloned();
+        let as_matrix: Vec<motif_render::matrix::Matrix> = match &view_id {
+            Some(vid) if work.overlays.matrices.iter().any(|(v, _)| v == vid) => model
+                .view(&a, vid)
+                .map(|v| {
+                    motif_render::matrix::many_to_many(model, &a, v)
+                        .into_iter()
+                        .filter(|m| {
+                            work.overlays
+                                .matrices
+                                .contains(&(vid.clone(), m.ty.clone()))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+            _ => vec![],
+        };
+        let in_matrix: HashSet<ObjectId> = as_matrix
+            .iter()
+            .flat_map(|m| m.lines.iter().cloned())
+            .collect();
+        let drawn: HashSet<ObjectId> = drawn.difference(&in_matrix).cloned().collect();
+        let svg = (!as_matrix.is_empty()).then(|| motif_render::matrix::stacked(&as_matrix));
+        let matrix_changed = work.overlays.matrix_svg != svg;
+        work.overlays.matrix_svg = svg;
+        let lines = drawn.len();
+        let quiet = work
+            .overlays
+            .quiet
+            .unwrap_or(lines > super::workspace::BUSY_LINES);
+        work.overlays.quiet_now = quiet;
+        c.lit = None;
+        let mut note = None;
+        if quiet && lines > 0 {
+            let picked: HashSet<ObjectId> =
+                c.selected.iter().chain(c.also.iter()).cloned().collect();
+            let lit: HashSet<ObjectId> = c
+                .lit_for(&picked)
+                .into_iter()
+                .filter(|l| drawn.contains(l))
+                .collect();
+            if lit.is_empty() {
+                note = Some(format!(
+                    "{lines} relationships hidden: select an element to see its lines"
+                ));
+            }
+            c.lit = Some(lit);
+        } else if !in_matrix.is_empty() {
+            c.lit = Some(drawn.clone());
+        }
+        if note.is_none() && !in_matrix.is_empty() {
+            note = Some(format!("{} lines shown as a matrix", in_matrix.len()));
+        }
+        ivars.status.borrow_mut().note = note;
+        if let Some(ui) = ivars.ui.borrow().as_ref() {
+            if matrix_changed {
+                let svg = work.overlays.matrix_svg.clone();
+                show_matrix(ui, svg.as_deref());
+            }
+            place_matrix(ui, c);
         }
         // Overlays.
         c.marks.clear();
@@ -856,6 +942,7 @@ impl Delegate {
                     "impact" => o.impact = !o.impact,
                     "changes" => o.changes = !o.changes,
                     "verbs" => o.verbs = !o.verbs,
+                    "quiet" => o.quiet = Some(!o.quiet_now),
                     _ => return false,
                 }
             }
@@ -1190,4 +1277,79 @@ pub fn paint_hop_card(card: &HopCard, bounds: NSRect) {
         );
         y += lh + 4.0;
     }
+}
+
+/// Show a view's matrix card, or take it away.
+pub(super) fn show_matrix(ui: &super::Ui, svg: Option<&str>) {
+    use objc2::AllocAnyThread;
+    let img = svg.and_then(|s| {
+        objc2_app_kit::NSImage::initWithData(
+            objc2_app_kit::NSImage::alloc(),
+            &objc2_foundation::NSData::with_bytes(s.as_bytes()),
+        )
+    });
+    ui.matrix.setHidden(img.is_none());
+    ui.matrix.setImage(img.as_deref());
+}
+
+/// The matrix card goes in whichever corner of the canvas covers the
+/// fewest shapes as they sit on screen, lower right when it is a tie, at
+/// its own size when that fits and smaller when the canvas is.
+fn place_matrix(ui: &super::Ui, st: &super::canvas::CanvasState) {
+    if ui.matrix.isHidden() {
+        return;
+    }
+    let Some(img) = ui.matrix.image() else { return };
+    let s = img.size();
+    if s.width <= 0.0 || s.height <= 0.0 {
+        return;
+    }
+    let f = ui.scroll.frame();
+    let k = (f.size.width * 0.4 / s.width)
+        .min(f.size.height * 0.55 / s.height)
+        .min(1.0);
+    let (w, h) = (s.width * k, s.height * k);
+    const M: f64 = 18.0;
+    let (l, r) = (f.origin.x + M, f.origin.x + f.size.width - w - M);
+    let (b, t) = (f.origin.y + M, f.origin.y + f.size.height - h - M);
+    // Shapes with nothing inside, in window coordinates.
+    let shapes: Vec<NSRect> = st
+        .scene
+        .as_ref()
+        .map(|sc| {
+            sc.items
+                .iter()
+                .filter_map(|i| match i {
+                    Item::Box { id, rect: q, .. }
+                        if st.decor.get(id).is_some_and(|d| !d.has_children) =>
+                    {
+                        let a = st.to_view(motif_render::Point { x: q.x, y: q.y });
+                        let local = rect(a.x, a.y, q.w, q.h);
+                        Some(ui.canvas.convertRect_toView(local, None))
+                    }
+                    _ => None,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let covered = |x: f64, y: f64| -> f64 {
+        shapes
+            .iter()
+            .map(|q| {
+                let ox = (x + w).min(q.origin.x + q.size.width) - x.max(q.origin.x);
+                let oy = (y + h).min(q.origin.y + q.size.height) - y.max(q.origin.y);
+                ox.max(0.0) * oy.max(0.0)
+            })
+            .sum()
+    };
+    let (x, y) = [(r, b), (l, b), (r, t), (l, t)]
+        .into_iter()
+        .map(|(x, y)| (covered(x, y), x, y))
+        .fold(None::<(f64, f64, f64)>, |best, c| match best {
+            Some(bst) if bst.0 <= c.0 => Some(bst),
+            _ => Some(c),
+        })
+        .map(|(_, x, y)| (x, y))
+        .unwrap_or((r, b));
+    ui.matrix.setFrame(rect(x, y, w, h));
 }

@@ -761,6 +761,7 @@ dependencies = [
  "motif-format",
  "motif-guide",
  "motif-ingest",
+ "motif-layout",
  "motif-library",
  "motif-meta",
  "motif-model",
@@ -949,6 +950,7 @@ version = "0.1.0"
 dependencies = [
  "motif-archimate",
  "motif-meta",
+ "quick-xml",
  "serde",
  "serde_json",
  "tempfile",
@@ -962,6 +964,7 @@ dependencies = [
  "motif-archi",
  "motif-archimate",
  "motif-explore",
+ "motif-layout",
  "motif-meta",
  "motif-model",
  "motif-pack",

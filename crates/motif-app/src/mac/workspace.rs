@@ -90,6 +90,10 @@ impl Tab {
     }
 }
 
+/// A view with more lines than this shows them on demand unless the
+/// modeller chose otherwise.
+pub const BUSY_LINES: usize = 20;
+
 /// Overlays over the canvas, like adjustment layers: each marks shapes
 /// without changing the view.
 #[derive(Clone, Debug, Default)]
@@ -100,6 +104,15 @@ pub struct Overlays {
     pub changes: bool,
     /// Relationships labelled with what they mean ("serves").
     pub verbs: bool,
+    /// Lines only for the selection: chosen on or off, or `None` to let
+    /// busy views (more than [`BUSY_LINES`] lines) start quiet.
+    pub quiet: Option<bool>,
+    /// Whether the current view shows lines on demand now.
+    pub quiet_now: bool,
+    /// (view, relationship type) shown as a matrix in place of its lines.
+    pub matrices: HashSet<(ObjectId, motif_meta::TypeRef)>,
+    /// The matrix card's drawing now, if any.
+    pub matrix_svg: Option<String>,
     /// What the changes are compared with, in words.
     pub since: String,
     /// What the changes overlay found, in words.
@@ -674,6 +687,7 @@ pub fn layers(state: &WorkState, bounds: NSRect, draw_it: bool, hits: &mut Hits)
             "overlay:changes",
         ),
         ("Relationship verbs", o.verbs, "overlay:verbs"),
+        ("Lines only for the selection", o.quiet_now, "overlay:quiet"),
     ] {
         let r = rect(8.0, y, w - 16.0, ROW);
         hits.push((r, key.to_string()));

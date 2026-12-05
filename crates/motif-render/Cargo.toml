@@ -16,4 +16,5 @@ thiserror.workspace = true
 
 [dev-dependencies]
 motif-archi.workspace = true
+motif-layout.workspace = true
 quick-xml.workspace = true

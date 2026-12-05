@@ -717,9 +717,15 @@ pub(super) fn chip(text: &str, c: &Chip, pro: bool, at: NSPoint, size: f64, draw
     let label = c.label(pro);
     let nw = draw::width_of(text, name_st);
     let lw = draw::width_of(label, lab_st);
-    let w = nw + lw + 16.0;
+    let h = name_st.line_height() + 2.0;
+    // The element's picture, from its packs, before its name.
+    let pic = if super::pictures::has_badge(&c.id) {
+        h - 2.0
+    } else {
+        0.0
+    };
+    let w = nw + lw + 16.0 + pic;
     if draw_it {
-        let h = name_st.line_height() + 2.0;
         let r = rect(at.x, at.y, w, h);
         let path = rounded(r, 5.0);
         let sw = c.layer.swatch();
@@ -746,6 +752,10 @@ pub(super) fn chip(text: &str, c: &Chip, pro: bool, at: NSPoint, size: f64, draw
         } else {
             theme::INK
         };
+        if pic > 0.0 {
+            super::pictures::badge(&c.id, rect(at.x + 4.0, at.y + 1.0, pic, pic), true);
+        }
+        let at = NSPoint::new(at.x + pic, at.y);
         draw::text(
             text,
             rect(at.x + 6.0, at.y + 1.0, nw + 2.0, h),
