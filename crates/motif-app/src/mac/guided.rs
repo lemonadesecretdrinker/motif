@@ -505,7 +505,9 @@ impl GuideState {
                     )
                 }
                 Surface::Plateaus => Work::Plateaus(surface::plateaus(model, s)),
-                Surface::Diagram => match s.view {
+                // An empty view shows nothing; the table of what the model
+                // fed stands in until it is placed on the diagram.
+                Surface::Diagram => match s.view.filter(|v| !v.children.is_empty()) {
                     Some(v) => match motif_render::scene(model, actor, &v.id) {
                         Ok(scene) => Work::Diagram(Diagram {
                             decor: super::decorate(model, actor, v).0,
