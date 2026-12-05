@@ -121,6 +121,99 @@ pub fn apply(view: &View, placement: &Placement) -> View {
     v
 }
 
+/// Where a view's top level is a stack of containers (a Layered view's
+/// layer groups), keep them stacked in their old order after a layout,
+/// so the view still reads top to bottom. Each container keeps the
+/// arrangement the layout gave its contents. Other views are left as laid.
+pub fn keep_stack(before: &View, after: &mut View) {
+    const GAP: i32 = 24;
+    let old: HashMap<&ObjectId, Bounds> = before
+        .children
+        .iter()
+        .map(|o| (&o.id, o.bounds.clone().unwrap_or_default()))
+        .collect();
+    let mut tops: Vec<(Bounds, usize)> = after
+        .children
+        .iter()
+        .enumerate()
+        .filter_map(|(i, o)| Some((old.get(&o.id)?.clone(), i)))
+        .collect();
+    if tops.len() < 2 || after.children.iter().any(|o| o.children.is_empty()) {
+        return;
+    }
+    tops.sort_by_key(|(b, _)| (b.y.unwrap_or(0), b.x.unwrap_or(0)));
+    // Stacked: each starts below the one before.
+    let stacked = tops.windows(2).all(|w| {
+        let (a, b) = (&w[0].0, &w[1].0);
+        b.y.unwrap_or(0) + 4 >= a.y.unwrap_or(0) + a.height.unwrap_or(0)
+    });
+    if !stacked {
+        return;
+    }
+    // A layer reads across: what the layout stacked in one column (shapes
+    // with no lines between them) goes into a row.
+    for (_, i) in &tops {
+        row_up(&mut after.children[*i]);
+    }
+    let x = tops
+        .iter()
+        .map(|(b, _)| b.x.unwrap_or(0))
+        .min()
+        .unwrap_or(0);
+    let mut y = tops[0].0.y.unwrap_or(0);
+    for (_, i) in tops {
+        let b = after.children[i].bounds.get_or_insert_with(Bounds::default);
+        b.x = Some(x);
+        b.y = Some(y);
+        y += b.height.unwrap_or(0) + GAP;
+    }
+}
+
+/// Lay a container's shapes in one row when the layout put them in one
+/// column, and size the container round them.
+fn row_up(o: &mut ViewObject) {
+    const PAD: i32 = 12;
+    const TITLE: i32 = 28;
+    const GAP: i32 = 16;
+    for c in &mut o.children {
+        row_up(c);
+    }
+    if o.children.len() < 2 {
+        return;
+    }
+    let left = |c: &ViewObject| c.bounds.as_ref().and_then(|b| b.x).unwrap_or(0);
+    let lo = o.children.iter().map(left).min().unwrap_or(0);
+    let hi = o.children.iter().map(left).max().unwrap_or(0);
+    let narrowest = o
+        .children
+        .iter()
+        .map(|c| c.bounds.as_ref().and_then(|b| b.width).unwrap_or(120))
+        .min()
+        .unwrap_or(120);
+    let rows: HashSet<i32> = o
+        .children
+        .iter()
+        .map(|c| c.bounds.as_ref().and_then(|b| b.y).unwrap_or(0))
+        .collect();
+    // One column: every shape on its own row, their left edges close.
+    if hi - lo >= narrowest || rows.len() < o.children.len() {
+        return;
+    }
+    o.children
+        .sort_by_key(|c| c.bounds.as_ref().and_then(|b| b.y).unwrap_or(0));
+    let (mut x, mut tall) = (PAD, 0);
+    for c in &mut o.children {
+        let b = c.bounds.get_or_insert_with(Bounds::default);
+        b.x = Some(x);
+        b.y = Some(TITLE);
+        x += b.width.unwrap_or(120) + GAP;
+        tall = tall.max(b.height.unwrap_or(55));
+    }
+    let b = o.bounds.get_or_insert_with(Bounds::default);
+    b.width = Some(x - GAP + PAD);
+    b.height = Some(TITLE + tall + PAD);
+}
+
 /// A layered (Sugiyama-style) layout: shapes are ranked along the edges,
 /// ordered within each rank to reduce crossings, and containers are sized
 /// around what they hold.

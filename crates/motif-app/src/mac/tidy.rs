@@ -152,7 +152,11 @@ impl Delegate {
             options.insert(motif_layout::options::DIRECTION.into(), "RIGHT".into());
             motif_layout::Layered
                 .layout(&motif_layout::graph_of(v), &options)
-                .map(|p| vec![Command::ReplaceView(Box::new(motif_layout::apply(v, &p)))])
+                .map(|p| {
+                    let mut new = motif_layout::apply(v, &p);
+                    motif_layout::keep_stack(v, &mut new);
+                    vec![Command::ReplaceView(Box::new(new))]
+                })
                 .map_err(|e| e.to_string())
         };
         match made {

@@ -964,6 +964,7 @@ dependencies = [
  "motif-archi",
  "motif-archimate",
  "motif-explore",
+ "motif-layout",
  "motif-meta",
  "motif-model",
  "motif-pack",

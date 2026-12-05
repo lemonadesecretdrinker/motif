@@ -587,7 +587,8 @@ fn run(cli: Cli) -> Result<()> {
                     let placement = motif_layout::Layered
                         .layout(&motif_layout::graph_of(v), &options)
                         .map_err(|e| e.to_string())?;
-                    let new = motif_layout::apply(v, &placement);
+                    let mut new = motif_layout::apply(v, &placement);
+                    motif_layout::keep_stack(v, &mut new);
                     commands.push(motif_model::Command::ReplaceView(Box::new(new)));
                 }
             }

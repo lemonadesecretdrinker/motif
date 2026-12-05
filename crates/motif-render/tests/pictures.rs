@@ -350,3 +350,48 @@ fn many_to_many_lines_read_as_a_matrix() {
         .expect("Organisation Tree View");
     assert!(motif_render::matrix::many_to_many(&m, &a, few).is_empty());
 }
+
+#[test]
+fn arranging_a_layered_view_keeps_its_layers_stacked() {
+    use motif_layout::LayoutEngine;
+    let (m, a) = archisurance();
+    let v = m.view(&a, &layered(&m, &a)).unwrap().clone();
+    let mut options = motif_layout::LayoutOptions::new();
+    options.insert(motif_layout::options::DIRECTION.into(), "RIGHT".into());
+    let p = motif_layout::Layered
+        .layout(&motif_layout::graph_of(&v), &options)
+        .unwrap();
+    let mut new = motif_layout::apply(&v, &p);
+    motif_layout::keep_stack(&v, &mut new);
+    let top = |view: &motif_model::view::View| {
+        let mut t: Vec<(i32, String)> = view
+            .children
+            .iter()
+            .map(|o| {
+                (
+                    o.bounds.as_ref().and_then(|b| b.y).unwrap_or(0),
+                    o.id.0.clone(),
+                )
+            })
+            .collect();
+        t.sort();
+        t.into_iter().map(|(_, id)| id).collect::<Vec<_>>()
+    };
+    // Same layers, same order, top to bottom, none overlapping.
+    assert_eq!(top(&v), top(&new));
+    let mut spans: Vec<(i32, i32)> = new
+        .children
+        .iter()
+        .map(|o| {
+            let b = o.bounds.clone().unwrap_or_default();
+            (b.y.unwrap_or(0), b.y.unwrap_or(0) + b.height.unwrap_or(0))
+        })
+        .collect();
+    spans.sort();
+    assert!(spans.windows(2).all(|w| w[1].0 >= w[0].1));
+    // Layers read across: no layer is much taller than it is wide.
+    assert!(new.children.iter().all(|o| {
+        let b = o.bounds.clone().unwrap_or_default();
+        b.width.unwrap_or(0) >= b.height.unwrap_or(0)
+    }));
+}

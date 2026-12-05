@@ -281,7 +281,7 @@ impl Delegate {
             bottom + 12.0,
         ));
         ui.optbar.redraw();
-        place_matrix(ui);
+        place_matrix(ui, &ivars.canvas.borrow());
         self.place_hop_card();
     }
 
@@ -490,11 +490,12 @@ impl Delegate {
             note = Some(format!("{} lines shown as a matrix", in_matrix.len()));
         }
         ivars.status.borrow_mut().note = note;
-        if matrix_changed {
-            let svg = work.overlays.matrix_svg.clone();
-            if let Some(ui) = ivars.ui.borrow().as_ref() {
+        if let Some(ui) = ivars.ui.borrow().as_ref() {
+            if matrix_changed {
+                let svg = work.overlays.matrix_svg.clone();
                 show_matrix(ui, svg.as_deref());
             }
+            place_matrix(ui, c);
         }
         // Overlays.
         c.marks.clear();
@@ -1289,26 +1290,66 @@ pub(super) fn show_matrix(ui: &super::Ui, svg: Option<&str>) {
     });
     ui.matrix.setHidden(img.is_none());
     ui.matrix.setImage(img.as_deref());
-    place_matrix(ui);
 }
 
-/// The matrix card sits in the canvas's lower right corner, at its own
-/// size when it fits, smaller when the canvas is.
-fn place_matrix(ui: &super::Ui) {
+/// The matrix card goes in whichever corner of the canvas covers the
+/// fewest shapes as they sit on screen, lower right when it is a tie, at
+/// its own size when that fits and smaller when the canvas is.
+fn place_matrix(ui: &super::Ui, st: &super::canvas::CanvasState) {
+    if ui.matrix.isHidden() {
+        return;
+    }
     let Some(img) = ui.matrix.image() else { return };
     let s = img.size();
     if s.width <= 0.0 || s.height <= 0.0 {
         return;
     }
     let f = ui.scroll.frame();
-    let k = (f.size.width * 0.5 / s.width)
-        .min(f.size.height * 0.7 / s.height)
+    let k = (f.size.width * 0.4 / s.width)
+        .min(f.size.height * 0.55 / s.height)
         .min(1.0);
     let (w, h) = (s.width * k, s.height * k);
-    ui.matrix.setFrame(rect(
-        f.origin.x + f.size.width - w - 18.0,
-        f.origin.y + 18.0,
-        w,
-        h,
-    ));
+    const M: f64 = 18.0;
+    let (l, r) = (f.origin.x + M, f.origin.x + f.size.width - w - M);
+    let (b, t) = (f.origin.y + M, f.origin.y + f.size.height - h - M);
+    // Shapes with nothing inside, in window coordinates.
+    let shapes: Vec<NSRect> = st
+        .scene
+        .as_ref()
+        .map(|sc| {
+            sc.items
+                .iter()
+                .filter_map(|i| match i {
+                    Item::Box { id, rect: q, .. }
+                        if st.decor.get(id).is_some_and(|d| !d.has_children) =>
+                    {
+                        let a = st.to_view(motif_render::Point { x: q.x, y: q.y });
+                        let local = rect(a.x, a.y, q.w, q.h);
+                        Some(ui.canvas.convertRect_toView(local, None))
+                    }
+                    _ => None,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let covered = |x: f64, y: f64| -> f64 {
+        shapes
+            .iter()
+            .map(|q| {
+                let ox = (x + w).min(q.origin.x + q.size.width) - x.max(q.origin.x);
+                let oy = (y + h).min(q.origin.y + q.size.height) - y.max(q.origin.y);
+                ox.max(0.0) * oy.max(0.0)
+            })
+            .sum()
+    };
+    let (x, y) = [(r, b), (l, b), (r, t), (l, t)]
+        .into_iter()
+        .map(|(x, y)| (covered(x, y), x, y))
+        .fold(None::<(f64, f64, f64)>, |best, c| match best {
+            Some(bst) if bst.0 <= c.0 => Some(bst),
+            _ => Some(c),
+        })
+        .map(|(_, x, y)| (x, y))
+        .unwrap_or((r, b));
+    ui.matrix.setFrame(rect(x, y, w, h));
 }
