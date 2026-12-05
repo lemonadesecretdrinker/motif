@@ -16,11 +16,14 @@ use motif_model::view::{PictureChoice, View, ViewObject};
 use motif_model::{security::Actor, Model, ObjectId};
 use std::collections::HashMap;
 
-/// Size names are fitted at: a little under the 12px they are drawn at, so
-/// a box that is nearly right is left alone.
-const SIZE: f64 = 11.5;
+/// Size names are fitted at: the size the app and exports draw them at.
+const SIZE: f64 = 12.0;
 /// Padding inside a box, each side.
 const PAD: f64 = 7.0;
+/// The column on the right of a box its type icon sits in, beside the name.
+const ICON: f64 = 16.0;
+/// Size titles of groups and holders are drawn at, a little bolder.
+const TITLE: f64 = 13.0;
 /// Space kept between shapes when making room.
 const GAP: f64 = 12.0;
 /// How far a box may widen before it grows taller instead.
@@ -89,7 +92,7 @@ fn level(
             (r, picture_footprint(r, &text))
         } else if o.ty.local_name() == "Group" {
             let r = Rect {
-                w: r.w.max(text_width(&text, SIZE) + 3.0 * PAD),
+                w: r.w.max(text_width(&text, TITLE) + 4.0 * PAD + 2.0),
                 ..r
             };
             (r, r)
@@ -128,7 +131,7 @@ fn name(model: &Model, actor: &Actor, o: &ViewObject) -> String {
 /// A box holding other shapes grows to hold them (as fitted), with its
 /// title.
 fn holder(r: Rect, o: &ViewObject, fitted: &HashMap<ObjectId, (Rect, Rect)>, text: &str) -> Rect {
-    let mut w = r.w.max(text_width(text, SIZE) + 3.0 * PAD);
+    let mut w = r.w.max(text_width(text, TITLE) + 2.0 * PAD + ICON + 4.0);
     let mut h = r.h;
     for c in &o.children {
         // What each draws over, names under pictures included.
@@ -141,27 +144,50 @@ fn holder(r: Rect, o: &ViewObject, fitted: &HashMap<ObjectId, (Rect, Rect)>, tex
 }
 
 /// A box in notation: wide enough for its longest word, then wider (up to
-/// a point) or taller until the whole name fits.
-fn notation(r: Rect, text: &str) -> Rect {
-    let words = text
-        .split_whitespace()
-        .map(|w| text_width(w, SIZE))
-        .fold(0.0, f64::max);
+/// a point) or taller until the whole name fits beside its type icon, at
+/// the size it is drawn.
+pub(crate) fn notation(r: Rect, text: &str) -> Rect {
     if text.trim().is_empty() {
         return r;
     }
-    let lh = SIZE * 1.25;
-    let needs = |w: f64| wrap(text, w - 2.0 * PAD, SIZE).len() as f64 * lh + 2.0 * PAD;
-    let mut w = r.w.max(words + 2.0 * PAD);
+    let mut w = r.w.max(words(text) + 2.0 * PAD + ICON);
     let widest = (r.w * WIDEN).max(w);
-    while needs(w) > r.h && w + 10.0 <= widest {
+    while needs(text, w) > r.h && w + 10.0 <= widest {
         w += 10.0;
     }
     Rect {
         w,
-        h: r.h.max(needs(w)),
+        h: r.h.max(needs(text, w)),
         ..r
     }
+}
+
+/// A box that keeps its width and grows taller (from its centre) until its
+/// name fits, for layouts that place boxes by their centres, such as Lens.
+pub fn taller(r: Rect, text: &str) -> Rect {
+    if text.trim().is_empty() {
+        return r;
+    }
+    let w = r.w.max(words(text) + 2.0 * PAD + ICON);
+    let h = r.h.max(needs(text, w));
+    Rect {
+        x: r.x - (w - r.w) / 2.0,
+        y: r.y - (h - r.h) / 2.0,
+        w,
+        h,
+    }
+}
+
+/// The widest word of a name.
+fn words(text: &str) -> f64 {
+    text.split_whitespace()
+        .map(|w| text_width(w, SIZE))
+        .fold(0.0, f64::max)
+}
+
+/// The height a name needs in a box `w` wide.
+fn needs(text: &str, w: f64) -> f64 {
+    wrap(text, w - 2.0 * PAD - ICON, SIZE).len() as f64 * SIZE * 1.25 + 2.0 * PAD
 }
 
 /// What a picture and the name under it cover.
@@ -464,5 +490,60 @@ mod tests {
         assert!(label_spot(&line, 40.0, 14.0, &[all]).is_none());
         // A label that must show goes where it overlaps least.
         assert!(least_crowded(&line, 40.0, 14.0, &[all], &[]).is_some());
+    }
+
+    /// Every name fits its box as the app draws it (beside the type icon,
+    /// at 12px), on every view, wherever the saved box was too small.
+    #[test]
+    fn every_archisurance_name_fits_as_drawn() {
+        use motif_model::security::Actor;
+        let bytes = std::fs::read(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../motif-archi/tests/data/Archisurance.archimate"),
+        )
+        .unwrap();
+        let a = Actor::person("andy");
+        let m = motif_archi::import(&bytes, std::sync::Arc::new(motif_archimate::registry()), &a)
+            .unwrap();
+        let fits = |r: &Rect, text: &str| {
+            words(text) + 2.0 * PAD + ICON <= r.w + 0.5 && needs(text, r.w) <= r.h + 0.5
+        };
+        let (mut boxes, mut tight) = (0, 0);
+        for v in m.visible_views(&a) {
+            for o in v.objects() {
+                let named = o.concept.is_some() && o.children.is_empty();
+                let text = name(&m, &a, o);
+                if named && !text.trim().is_empty() && o.ty.local_name() != "Junction" {
+                    boxes += 1;
+                    tight += usize::from(!fits(&saved(o), &text));
+                }
+            }
+            let scene =
+                crate::scene_as(&m, &a, &v.id, &motif_pack::Images::new(vec![]), Some(false))
+                    .unwrap();
+            let holders: Vec<&ObjectId> = v
+                .objects()
+                .into_iter()
+                .filter(|o| !o.children.is_empty() || o.concept.is_none())
+                .map(|o| &o.id)
+                .collect();
+            for i in &scene.items {
+                if let crate::Item::Box {
+                    id,
+                    rect,
+                    label: Some(l),
+                    look: crate::Look::Figure,
+                    ..
+                } = i
+                {
+                    if !holders.contains(&id) && !l.text.trim().is_empty() {
+                        assert!(fits(rect, &l.text), "{}: {:?} in {rect:?}", v.name, l.text);
+                    }
+                }
+            }
+        }
+        // Archisurance's own boxes are often too small for their names.
+        assert!(tight > 10, "{tight} of {boxes}");
+        eprintln!("{tight} of {boxes} saved boxes were too small for their names");
     }
 }

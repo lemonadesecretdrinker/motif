@@ -986,7 +986,7 @@ fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
     // name, as in the mockups.
     let type_st = Style::new(11.0, Weight::Regular, d.swatch.ink).aligned(align);
     let type_h = type_st.line_height();
-    let show_type = !d.type_label.is_empty() && !d.has_children && r.h >= 72.0 && r.w >= 110.0;
+    let mut show_type = !d.type_label.is_empty() && !d.has_children && r.h >= 72.0 && r.w >= 110.0;
     let pad = 7.0;
     let icon_band = 16.0;
     let wants_icon = !d.icon.is_empty() && r.h >= 30.0 && r.w >= 56.0;
@@ -1032,7 +1032,7 @@ fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
         min_top: r.y + pad - 1.0,
         icon: false,
     };
-    let fits = |f: &Fit, st: Style| {
+    let fits = |f: &Fit, st: Style, show_type: bool| {
         let room = r.y + r.h - pad - f.min_top - if show_type { type_h + 2.0 } else { 0.0 };
         let longest = name
             .split_whitespace()
@@ -1045,17 +1045,23 @@ fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
     } else {
         vec![&across]
     };
+    // The type under the name goes first when room is short: the name
+    // always comes before it.
     let mut chosen: Option<(&Fit, Style)> = None;
-    'search: for f in &fits_icon {
-        if fits(f, base) {
-            chosen = Some((f, base));
-            break 'search;
+    'search: for with_type in [show_type, false] {
+        for f in &fits_icon {
+            if fits(f, base, with_type) {
+                chosen = Some((f, base));
+                show_type = with_type;
+                break 'search;
+            }
         }
     }
     let (fit, st) = chosen.unwrap_or_else(|| {
         // Without the icon, at the usual size if it fits; shrink last.
+        show_type = false;
         let mut st = base;
-        while !fits(&across, st) && st.size > 9.0 {
+        while !fits(&across, st, false) && st.size > 9.0 {
             st.size -= 0.5;
         }
         (&across, st)
