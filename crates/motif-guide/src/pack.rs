@@ -88,6 +88,10 @@ pub struct SectionDef {
     /// or addresses above the commitment line.
     #[serde(default)]
     pub guard: bool,
+    /// Element types the model feeds into the section by default: any
+    /// element of these types that no section has placed shows here.
+    #[serde(default)]
+    pub feed: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

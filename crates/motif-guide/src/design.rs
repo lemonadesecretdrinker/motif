@@ -185,8 +185,12 @@ pub struct Section<'a> {
     pub plan: Planned<'a>,
     /// The view holding it, once the design has one.
     pub view: Option<&'a View>,
-    /// The elements on its view, in the order they were placed.
+    /// The elements on its view, in the order they were placed, then
+    /// those the model feeds it.
     pub elements: Vec<&'a Concept>,
+    /// Elements the model feeds the section that are not on its view: of
+    /// a type the section takes, and placed in no section yet.
+    pub fed: Vec<ObjectId>,
 }
 
 impl Section<'_> {
@@ -252,14 +256,27 @@ pub fn elements_on<'a>(model: &'a Model, actor: &Actor, view: &View) -> Vec<&'a 
         .collect()
 }
 
-/// Every section of the design, owed or not.
+/// Every section of the design, owed or not. Each holds the elements on
+/// its view and, by default, the elements the model feeds it: every
+/// element of a type the section takes that no section view shows, so
+/// what is modelled anywhere reaches the document.
 pub fn sections<'a>(
     model: &'a Model,
     actor: &'a Actor,
     pack: &'a ScopePack,
     design: &Design,
 ) -> Vec<Section<'a>> {
-    pack.plan(design.depth_in(pack), &design.triggers)
+    // Elements already placed on a section, in any scope.
+    let mut placed: BTreeSet<ObjectId> = BTreeSet::new();
+    for v in model.visible_views(actor) {
+        if prop(&v.properties, SECTION).is_some() {
+            for c in elements_on(model, actor, v) {
+                placed.insert(c.id.clone());
+            }
+        }
+    }
+    let mut out: Vec<Section<'a>> = pack
+        .plan(design.depth_in(pack), &design.triggers)
         .into_iter()
         .map(|plan| {
             let view = section_view(model, actor, &plan.def.id);
@@ -270,9 +287,84 @@ pub fn sections<'a>(
                 plan,
                 view,
                 elements,
+                fed: vec![],
             }
         })
-        .collect()
+        .collect();
+    for s in out
+        .iter_mut()
+        .filter(|s| s.plan.owed() && !s.plan.def.feed.is_empty())
+    {
+        let feed = &s.plan.def.feed;
+        let fed: Vec<&'a Concept> = model
+            .visible(actor)
+            .filter(|c| {
+                c.endpoints.is_none()
+                    && !placed.contains(&c.id)
+                    && feed.iter().any(|t| t == c.ty.local_name())
+            })
+            .collect();
+        for c in fed {
+            placed.insert(c.id.clone());
+            s.fed.push(c.id.clone());
+            s.elements.push(c);
+        }
+    }
+    out
+}
+
+/// Put the elements the model fed a section onto its view, in rows below
+/// what is there. One undo step.
+pub fn place_fed(model: &Model, actor: &Actor, s: &Section<'_>) -> Vec<Command> {
+    let Some(view) = s.view else { return vec![] };
+    if s.fed.is_empty() {
+        return vec![];
+    }
+    let mut v = view.clone();
+    let bottom = v
+        .children
+        .iter()
+        .filter_map(|o| o.bounds.as_ref())
+        .map(|b| f64::from(b.y.unwrap_or(0) + b.height.unwrap_or(55)))
+        .fold(0.0, f64::max);
+    let mut shapes: Vec<(ObjectId, ObjectId)> = v
+        .objects()
+        .iter()
+        .filter_map(|o| Some((o.concept.clone()?, o.id.clone())))
+        .collect();
+    for (i, id) in s.fed.iter().enumerate() {
+        let at = motif_edit::view::Point {
+            x: 40.0 + (i % 4) as f64 * 180.0,
+            y: bottom + 40.0 + (i / 4) as f64 * 100.0,
+        };
+        if let Ok(shape) =
+            motif_edit::view::put_shape(&mut v, id, at, motif_edit::view::DEFAULT_SIZE, None)
+        {
+            shapes.push((id.clone(), shape));
+        }
+    }
+    // Draw the relationships whose ends are both on the view now.
+    let find = |x: &ObjectId| shapes.iter().find(|(c, _)| c == x).map(|(_, s)| s.clone());
+    let drawn: BTreeSet<ObjectId> = v
+        .connections()
+        .iter()
+        .filter_map(|c| c.relationship.clone())
+        .collect();
+    for id in &s.fed {
+        for r in model.relationships_of(id) {
+            let Some(e) = r.endpoints.as_ref() else {
+                continue;
+            };
+            if drawn.contains(&r.id) {
+                continue;
+            }
+            if let (Some(a), Some(b)) = (find(&e.source), find(&e.target)) {
+                let _ = motif_edit::view::put_line(&mut v, &a, &b, &r.id);
+            }
+        }
+    }
+    let _ = actor;
+    vec![Command::ReplaceView(Box::new(v))]
 }
 
 /// Elements in the design: those on any section view, each once.

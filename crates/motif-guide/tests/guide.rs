@@ -674,3 +674,42 @@ fn a_roadmap_work_package_starts_its_own_hld() {
         "archisurance-online-claims-claim-portal-pilot"
     );
 }
+
+#[test]
+fn the_model_feeds_the_document_by_default() {
+    let a = actor();
+    let bytes = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../motif-archi/tests/data/Archisurance.archimate"
+    ))
+    .unwrap();
+    let mut m = motif_archi::import(&bytes, Arc::new(motif_archimate::registry()), &a).unwrap();
+    let hld = scope_pack("hld").unwrap();
+    let start = design::start(&m, &a, &hld, "", "", &["data".to_string()]);
+    m.apply(&a, start).unwrap();
+    let d = Design::read(&m).unwrap();
+    let secs = design::sections(&m, &a, &hld, &d);
+    let logical = secs.iter().find(|s| s.plan.def.id == "logical").unwrap();
+    // Nothing is placed yet, and still the model's applications are there.
+    assert!(logical.view.unwrap().children.is_empty());
+    assert!(logical.elements.len() > 5, "{}", logical.elements.len());
+    assert_eq!(logical.fed.len(), logical.elements.len());
+    let words = motif_guide::prose::from_model(&m, &a, &logical.elements);
+    assert!(!words.is_empty());
+    eprintln!("{words}");
+    // The document prints them, in words and in its table.
+    let doc = document(&m, &a, &hld, &d, None);
+    let text = format!("{:?}", doc.blocks);
+    assert!(text.contains(&logical.elements[0].name));
+
+    // Placing them puts them on the section's diagram; they stay in the
+    // section, now placed.
+    let cmds = design::place_fed(&m, &a, logical);
+    let n = logical.elements.len();
+    m.apply(&a, cmds).unwrap();
+    let secs = design::sections(&m, &a, &hld, &d);
+    let logical = secs.iter().find(|s| s.plan.def.id == "logical").unwrap();
+    assert_eq!(logical.elements.len(), n);
+    assert!(logical.fed.is_empty());
+    assert!(!logical.view.unwrap().connections().is_empty());
+}

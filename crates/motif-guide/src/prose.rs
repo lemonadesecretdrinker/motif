@@ -167,6 +167,110 @@ pub fn guard_hits(text: &str) -> Vec<String> {
     out
 }
 
+/// The section in words, written from the model: what each element does
+/// to the others, by the relationships between them, then the elements
+/// nothing links. Every name is an element, so the words become chips. A
+/// section with no prose of its own shows this, and the document prints
+/// it, so the model always reaches the page.
+pub fn from_model(
+    model: &motif_model::Model,
+    actor: &motif_model::security::Actor,
+    elements: &[&Concept],
+) -> String {
+    use crate::design::{relation_verb, type_label};
+    const MOST: usize = 14;
+    if elements.is_empty() {
+        return String::new();
+    }
+    let ids: Vec<&ObjectId> = elements.iter().map(|c| &c.id).collect();
+    let name = |id: &ObjectId| {
+        elements
+            .iter()
+            .find(|c| &c.id == id)
+            .map(|c| c.name.clone())
+            .unwrap_or_default()
+    };
+    // (source, verb) → targets, in the order the elements are placed.
+    let mut said: Vec<(ObjectId, &'static str, Vec<String>)> = vec![];
+    let mut linked: Vec<&ObjectId> = vec![];
+    let mut seen = std::collections::BTreeSet::new();
+    for c in elements {
+        for r in model.relationships_of(&c.id) {
+            let Some(e) = r.endpoints.as_ref() else {
+                continue;
+            };
+            if !ids.contains(&&e.source) || !ids.contains(&&e.target) || !seen.insert(r.id.clone())
+            {
+                continue;
+            }
+            let _ = actor;
+            let verb = relation_verb(r.ty.local_name(), true);
+            let target = name(&e.target);
+            match said
+                .iter_mut()
+                .find(|(s, v, _)| *s == e.source && *v == verb)
+            {
+                Some((_, _, ts)) => ts.push(target),
+                None => said.push((e.source.clone(), verb, vec![target])),
+            }
+            for end in [&e.source, &e.target] {
+                if let Some(i) = ids.iter().position(|x| *x == end) {
+                    linked.push(ids[i]);
+                }
+            }
+        }
+    }
+    let mut out: Vec<String> = said
+        .iter()
+        .take(MOST)
+        .map(|(s, v, ts)| format!("{} {v} {}.", name(s), join(ts)))
+        .collect();
+    if said.len() > MOST {
+        out.push(format!(
+            "There are {} more links in the model.",
+            said.len() - MOST
+        ));
+    }
+    let alone: Vec<&&Concept> = elements
+        .iter()
+        .filter(|c| !linked.contains(&&c.id))
+        .collect();
+    if !alone.is_empty() {
+        // Group the unlinked by what they are: "Applications: A, B."
+        let mut kinds: Vec<(String, Vec<String>)> = vec![];
+        for c in alone {
+            let k = type_label(c.ty.local_name());
+            match kinds.iter_mut().find(|(x, _)| *x == k) {
+                Some((_, v)) => v.push(c.name.clone()),
+                None => kinds.push((k, vec![c.name.clone()])),
+            }
+        }
+        let lead = if out.is_empty() {
+            "It holds"
+        } else {
+            "It also holds"
+        };
+        let parts: Vec<String> = kinds
+            .iter()
+            .map(|(k, v)| {
+                let k = k.to_lowercase();
+                let k = if v.len() == 1 { k } else { format!("{k}s") };
+                format!("the {k} {}", join(v))
+            })
+            .collect();
+        out.push(format!("{lead} {}.", join(&parts)));
+    }
+    out.join(" ")
+}
+
+fn join(v: &[String]) -> String {
+    match v {
+        [] => String::new(),
+        [a] => a.clone(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

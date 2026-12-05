@@ -407,6 +407,13 @@ pub fn document(
         {
             blocks.push(Block::Para(para.to_string()));
         }
+        // No words of its own: the model writes them.
+        if s.prose().trim().is_empty() {
+            let words = crate::prose::from_model(model, actor, &s.elements);
+            if !words.is_empty() {
+                blocks.push(Block::Para(words));
+            }
+        }
         // The section's view, when anything is drawn on it.
         if let Some(v) = s.view.filter(|v| !v.children.is_empty()) {
             figures += 1;
@@ -431,9 +438,6 @@ pub fn document(
         }
         if let Some(t) = section_table(model, actor, s, &sections) {
             blocks.push(t);
-        } else if s.prose().trim().is_empty() {
-            let names: Vec<String> = s.elements.iter().map(|c| c.name.clone()).collect();
-            blocks.push(Block::Para(names.join(", ")));
         }
     }
     let open = design::design_elements(&sections)

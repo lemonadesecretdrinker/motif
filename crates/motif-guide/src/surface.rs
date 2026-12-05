@@ -295,10 +295,12 @@ pub fn cycle_raci(
             }
         }
         None => {
-            let (Some(s), Some(t)) = (shape_of(view, role), shape_of(view, activity)) else {
-                return vec![];
-            };
             let ty = motif_archimate::t("AssignmentRelationship");
+            // Fed from the model and not drawn yet: relate them in the model
+            // alone, where the language allows it.
+            let (Some(s), Some(t)) = (shape_of(view, role), shape_of(view, activity)) else {
+                return related_only(model, actor, role, activity, &ty, RACI, "R");
+            };
             let Ok(done) = motif_edit::view::connect(model, actor, &view.id, &s, &t, &ty) else {
                 return vec![];
             };
@@ -720,11 +722,14 @@ pub fn set_plateau(
     // old links are deleted after it, lines and all.
     let mut commands = vec![];
     if let Some(p) = plateau {
-        if let (Some(s), Some(t)) = (shape_of(view, work), shape_of(view, p)) {
-            let ty = motif_archimate::t("RealizationRelationship");
-            if let Ok(done) = motif_edit::view::connect(model, actor, &view.id, &s, &t, &ty) {
-                commands.extend(done.commands);
+        let ty = motif_archimate::t("RealizationRelationship");
+        match (shape_of(view, work), shape_of(view, p)) {
+            (Some(s), Some(t)) => {
+                if let Ok(done) = motif_edit::view::connect(model, actor, &view.id, &s, &t, &ty) {
+                    commands.extend(done.commands);
+                }
             }
+            _ => commands.extend(related_only(model, actor, work, p, &ty, "", "")),
         }
     }
     commands.extend(
@@ -741,4 +746,33 @@ pub fn set_plateau(
             .map(|r| Command::Delete { id: r.id.clone() }),
     );
     commands
+}
+
+/// A relationship made in the model alone, for elements the model fed a
+/// section that its view does not show yet; none where the language does
+/// not allow it. `key` and `value` set a property on it when not empty.
+fn related_only(
+    model: &Model,
+    actor: &Actor,
+    source: &ObjectId,
+    target: &ObjectId,
+    ty: &motif_meta::TypeRef,
+    key: &str,
+    value: &str,
+) -> Vec<Command> {
+    let (Ok(s), Ok(t)) = (model.get(actor, source), model.get(actor, target)) else {
+        return vec![];
+    };
+    if !model
+        .registry()
+        .allowed_relations(&s.ty, &t.ty)
+        .contains(ty)
+    {
+        return vec![];
+    }
+    let mut r = Concept::relationship(ty.clone(), source.clone(), target.clone());
+    if !key.is_empty() {
+        r.properties = crate::design::with_prop(&[], key, value);
+    }
+    vec![Command::Create(Box::new(r))]
 }

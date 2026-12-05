@@ -842,6 +842,28 @@ impl Delegate {
             Hit::StartHld(id) => self.start_hld(&id),
             Hit::OpenHld(id) => self.open_hld(&id),
             Hit::OpenParent => self.open_parent(),
+            Hit::PlaceFed(section) => {
+                let commands = {
+                    let doc = self.ivars().doc.borrow();
+                    let Some(doc) = doc.as_ref() else { return };
+                    let model = doc.model();
+                    let a = actor();
+                    let Some(d) = Design::read(model) else { return };
+                    d.scopes()
+                        .iter()
+                        .filter_map(|id| motif_guide::scope_pack(id))
+                        .find(|p| p.section(&section).is_some())
+                        .map(|pack| {
+                            design::sections(model, &a, &pack, &d)
+                                .iter()
+                                .find(|s| s.plan.def.id == section)
+                                .map(|s| design::place_fed(model, &a, s))
+                                .unwrap_or_default()
+                        })
+                        .unwrap_or_default()
+                };
+                self.apply_edit(commands, None);
+            }
             Hit::DiagramStyle(archimate) => {
                 self.ivars().guide.borrow_mut().archimate = Some(archimate);
                 self.fit_guide();
@@ -1656,6 +1678,10 @@ impl Delegate {
         if let Ok(pick) = std::env::var("MOTIF_PICK") {
             self.ivars().guide.borrow_mut().gallery.pick = pick;
             self.fit_guide();
+            // MOTIF_BUILD=1 then starts the picked scope on the open model.
+            if std::env::var_os("MOTIF_BUILD").is_some() {
+                self.build_design();
+            }
         }
         // MOTIF_START_HLD=<work package> starts its HLD, saving the model
         // under MOTIF_HLD_DIR first when it is new.

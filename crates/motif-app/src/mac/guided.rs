@@ -103,6 +103,8 @@ pub enum Hit {
     OpenHld(ObjectId),
     /// Open the model this HLD was started from.
     OpenParent,
+    /// Put what the model fed a section onto its diagram.
+    PlaceFed(String),
     /// Simple (false) or ArchiMate (true) for page diagrams.
     DiagramStyle(bool),
     OpenDiagram(String),
@@ -211,6 +213,10 @@ pub struct SectionInfo {
     pub work: Work,
     /// The section's view drawn below a surface that is not a diagram.
     pub figure: Option<Diagram>,
+    /// The prose shown was written from the model, not by a person.
+    pub model_written: bool,
+    /// Elements the model feeds the section that are not on its diagram.
+    pub fed: usize,
 }
 
 /// What a section works with on the page, beyond its prose.
@@ -408,7 +414,14 @@ impl GuideState {
                 .iter()
                 .map(|c| Chip::of(model, actor, c))
                 .collect();
-            let prose = pieces(s.prose(), &s.elements)
+            // No words of its own: the model writes them.
+            let model_written = s.prose().trim().is_empty() && !s.elements.is_empty();
+            let words = if model_written {
+                motif_guide::prose::from_model(model, actor, &s.elements)
+            } else {
+                s.prose().to_string()
+            };
+            let prose = pieces(&words, &s.elements)
                 .into_iter()
                 .map(|piece| match piece {
                     Piece::Text(t) => Bit::Text(t),
@@ -505,6 +518,8 @@ impl GuideState {
                 _ => Work::Table,
             };
             self.sections.push(SectionInfo {
+                model_written,
+                fed: s.fed.len(),
                 work,
                 id: def.id.clone(),
                 number: s.plan.number,
@@ -1309,12 +1324,24 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
                     rect(bar_x, y + 2.0, 3.0, fh - 6.0),
                     if marked {
                         WARN
+                    } else if s.model_written {
+                        theme::HAIRLINE
                     } else {
                         theme::tint(theme::ACCENT, 0.55)
                     },
                 );
             }
             y += fh + 2.0;
+            if s.model_written {
+                if draw_it {
+                    draw::text(
+                        "✦ Written from the model, and kept up to date with it. Write your own words to replace it.",
+                        rect(x + 12.0, y, w - 12.0, 15.0),
+                        st(11.5, Weight::Regular, theme::INK3),
+                    );
+                }
+                y += 18.0;
+            }
         } else if draw_it && s.surface == Surface::Prose {
             draw::text(
                 "Not written yet. Write it, and name elements as you go: each name becomes a chip.",
@@ -1335,6 +1362,7 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
         );
         // Write link.
         let wl = match (has_prose, s.surface) {
+            (true, _) if s.model_written => "Write your own",
             (true, _) => "Edit text",
             (false, Surface::Prose) => "Write",
             (false, _) => "Write an introduction",
@@ -1364,6 +1392,28 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
         }
         if !busy {
             hits.push((dr, Hit::DraftProse(s.id.clone())));
+        }
+        // What the model fed the section that its diagram does not show.
+        if s.fed > 0 {
+            let link = "Place on the diagram";
+            let ks = st(12.0, Weight::Medium, theme::ACCENT);
+            let kw = draw::width_of(link, ks) + 4.0;
+            let note = format!(
+                "{} from the model ·",
+                if s.fed == 1 {
+                    "1 element".to_string()
+                } else {
+                    format!("{} elements", s.fed)
+                }
+            );
+            let ns_ = st(12.0, Weight::Regular, theme::INK2);
+            let nw = draw::width_of(&note, ns_) + 4.0;
+            let kx = x + w - kw;
+            if draw_it {
+                draw::text(&note, rect(kx - nw - 4.0, y + 2.0, nw, 16.0), ns_);
+                draw::text(link, rect(kx, y + 2.0, kw, 16.0), ks);
+            }
+            hits.push((rect(kx, y, kw, 20.0), Hit::PlaceFed(s.id.clone())));
         }
         y += 26.0;
         let sel = state.selected.as_ref().map(|c| c.id.clone());
