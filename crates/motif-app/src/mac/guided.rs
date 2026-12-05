@@ -1075,8 +1075,11 @@ pub fn spine(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
     button("Tailor", tr, false, draw_it);
     hits.push((tr, Hit::OpenGallery));
     y += 70.0;
-    // How strictly the writing keeps to Simplified Technical English.
-    let ste_r = rect(x, y, inner, 44.0);
+    // How strictly the writing keeps to Simplified Technical English:
+    // the name on one line, the rule set and the stepper below it.
+    let ste_r = rect(x, y, inner, 52.0);
+    let minus = rect(x + inner - 90.0, y + 26.0, 20.0, 20.0);
+    let plus = rect(x + inner - 30.0, y + 26.0, 20.0, 20.0);
     if draw_it {
         let path = rounded(ste_r, 8.0);
         ns(theme::WHITE).setFill();
@@ -1086,28 +1089,20 @@ pub fn spine(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
         path.stroke();
         draw::text(
             "Simplified Technical English",
-            rect(x + 10.0, y + 6.0, inner - 90.0, 16.0),
+            rect(x + 10.0, y + 7.0, inner - 20.0, 16.0),
             st(12.0, Weight::Medium, theme::INK),
         );
         draw::text(
-            if d.ste == 0 {
-                "Off: plain English only"
-            } else {
-                "ASD-STE100 rules for all assured words"
-            },
-            rect(x + 10.0, y + 23.0, inner - 90.0, 16.0),
-            st(10.5, Weight::Regular, theme::INK2),
+            if d.ste == 0 { "Off" } else { "ASD-STE100" },
+            rect(x + 10.0, y + 29.0, inner - 110.0, 16.0),
+            st(11.0, Weight::Regular, theme::INK2),
         );
         draw::text(
             &format!("{}%", d.ste),
-            rect(x + inner - 76.0, y + 13.0, 40.0, 18.0),
+            rect(x + inner - 70.0, y + 27.0, 40.0, 18.0),
             st(13.0, Weight::Semibold, theme::ACCENT).aligned(NSTextAlignment::Center),
         );
-    }
-    let minus = rect(x + inner - 96.0, y + 12.0, 20.0, 20.0);
-    let plus = rect(x + inner - 32.0, y + 12.0, 20.0, 20.0);
-    for (r, label) in [(minus, "−"), (plus, "+")] {
-        if draw_it {
+        for (r, label) in [(minus, "−"), (plus, "+")] {
             let path = rounded(r, 10.0);
             ns(theme::HAIRLINE).setStroke();
             path.setLineWidth(1.0);
@@ -1121,7 +1116,7 @@ pub fn spine(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
     }
     hits.push((minus, Hit::Ste(-10)));
     hits.push((plus, Hit::Ste(10)));
-    y += 58.0;
+    y += 66.0;
     head("Sections", y);
     y += 22.0;
     let pro = state.pro;
