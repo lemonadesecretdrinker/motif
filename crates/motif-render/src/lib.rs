@@ -968,24 +968,36 @@ pub fn place_line_labels(items: &mut [Item], optional: impl Fn(&ObjectId) -> boo
             .map(|(id, _)| (*id).clone())
             .collect()
     };
-    let mut taken: Vec<Rect> = items
-        .iter()
-        .filter_map(|i| match i {
-            Item::Box {
-                id,
-                rect,
-                look,
-                label,
-                ..
-            } if !holders.contains(id) => Some(match look {
+    let mut taken: Vec<Rect> = vec![];
+    // A holder's name sits across its top edge: inside it in notation,
+    // just above it as a region of pictures.
+    let mut bands: Vec<Rect> = vec![];
+    for i in items.iter() {
+        let Item::Box {
+            id,
+            rect,
+            look,
+            label,
+            ..
+        } = i
+        else {
+            continue;
+        };
+        if holders.contains(id) {
+            bands.push(Rect {
+                y: rect.y - 24.0,
+                h: 24.0 + 22.0_f64.min(rect.h),
+                ..*rect
+            });
+        } else {
+            taken.push(match look {
                 Look::Picture(p) if !p.name_beside => {
                     fit::picture_footprint(*rect, label.as_ref().map_or("", |l| l.text.as_str()))
                 }
                 _ => *rect,
-            }),
-            _ => None,
-        })
-        .collect();
+            });
+        }
+    }
     for item in items.iter_mut() {
         let Item::Line {
             id,
@@ -1000,7 +1012,15 @@ pub fn place_line_labels(items: &mut [Item], optional: impl Fn(&ObjectId) -> boo
         let Some(l) = label.as_ref() else { continue };
         let w = text_width(&l.text, l.size.min(12.0)) + 10.0;
         let h = l.size.min(12.0) * 1.4;
-        match fit::label_spot(points, w, h, &taken) {
+        let all: Vec<Rect> = taken.iter().chain(&bands).copied().collect();
+        let spot = match fit::label_spot(points, w, h, &all) {
+            Some(p) => Some(p),
+            None if optional(id) => None,
+            // A name the line was given is always shown, where it covers
+            // least.
+            None => fit::least_crowded(points, w, h, &taken, &bands),
+        };
+        match spot {
             Some(p) => {
                 *label_at = Some(p);
                 taken.push(Rect {

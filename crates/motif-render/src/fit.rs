@@ -291,18 +291,14 @@ fn room(
         .collect()
 }
 
-/// Where a line's label can sit: the first spot along it, from the middle
-/// out, where the label covers no shape and no other label.
-pub(crate) fn label_spot(points: &[Point], w: f64, h: f64, taken: &[Rect]) -> Option<Point> {
-    if points.len() < 2 {
-        return None;
-    }
+/// The point a fraction `t` of the way along a polyline (two points or more).
+fn along(points: &[Point]) -> impl Fn(f64) -> Point + '_ {
     let lens: Vec<f64> = points
         .windows(2)
         .map(|s| ((s[1].x - s[0].x).powi(2) + (s[1].y - s[0].y).powi(2)).sqrt())
         .collect();
     let total: f64 = lens.iter().sum();
-    let at = |t: f64| {
+    move |t: f64| {
         let mut d = t * total;
         for (i, l) in lens.iter().enumerate() {
             if d <= *l || i == lens.len() - 1 {
@@ -315,19 +311,88 @@ pub(crate) fn label_spot(points: &[Point], w: f64, h: f64, taken: &[Rect]) -> Op
             d -= l;
         }
         points[points.len() - 1]
-    };
-    [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78]
+    }
+}
+
+/// Where a line's label can sit: the first spot along it, from the middle
+/// out, where the label covers no shape and no other label.
+pub(crate) fn label_spot(points: &[Point], w: f64, h: f64, taken: &[Rect]) -> Option<Point> {
+    if points.len() < 2 {
+        return None;
+    }
+    let at = along(points);
+    candidates(&at, h)
         .into_iter()
-        .find_map(|t| {
-            let p = at(t);
-            let r = Rect {
-                x: p.x - w / 2.0,
-                y: p.y - h / 2.0,
-                w,
-                h,
-            };
-            (!taken.iter().any(|o| o.overlaps(&r))).then_some(p)
-        })
+        .map(|p| (p, box_at(p, w, h)))
+        .find(|(_, r)| !taken.iter().any(|o| o.overlaps(r)))
+        .map(|(p, _)| p)
+}
+
+fn box_at(p: Point, w: f64, h: f64) -> Rect {
+    Rect {
+        x: p.x - w / 2.0,
+        y: p.y - h / 2.0,
+        w,
+        h,
+    }
+}
+
+/// Spots along a line for its label, best first: on the line near its
+/// middle, then just beside it on either side.
+fn candidates(at: &dyn Fn(f64) -> Point, h: f64) -> Vec<Point> {
+    let ts = [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78, 0.15, 0.85, 0.08, 0.92];
+    let mut out: Vec<Point> = ts.iter().map(|t| at(*t)).collect();
+    for t in ts {
+        // The line's direction here, to step off it at right angles.
+        let (a, b) = (at((t - 0.02).max(0.0)), at((t + 0.02).min(1.0)));
+        let (dx, dy) = (b.x - a.x, b.y - a.y);
+        let len = (dx * dx + dy * dy).sqrt();
+        let (nx, ny) = if len > 0.0 {
+            (-dy / len, dx / len)
+        } else {
+            (0.0, 1.0)
+        };
+        let p = at(t);
+        for step in [h * 0.85, h * 1.7, h * 2.6] {
+            for side in [1.0, -1.0] {
+                out.push(Point {
+                    x: p.x + nx * step * side,
+                    y: p.y + ny * step * side,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// Where a label that must be shown goes when nowhere is clear: the spot
+/// it overlaps least, counting overlap with `soft` (such as the band a
+/// holder's name sits in) at a third.
+pub(crate) fn least_crowded(
+    points: &[Point],
+    w: f64,
+    h: f64,
+    taken: &[Rect],
+    soft: &[Rect],
+) -> Option<Point> {
+    if points.len() < 2 {
+        return None;
+    }
+    let at = along(points);
+    let area = |r: &Rect, o: &Rect| {
+        let x = (r.x + r.w).min(o.x + o.w) - r.x.max(o.x);
+        let y = (r.y + r.h).min(o.y + o.h) - r.y.max(o.y);
+        x.max(0.0) * y.max(0.0)
+    };
+    let overlap = |r: &Rect| -> f64 {
+        taken.iter().map(|o| area(r, o)).sum::<f64>()
+            + soft.iter().map(|o| area(r, o) / 3.0).sum::<f64>()
+    };
+    candidates(&at, h)
+        .into_iter()
+        .map(|p| (p, overlap(&box_at(p, w, h))))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(p, _)| p)
 }
 
 #[cfg(test)]
