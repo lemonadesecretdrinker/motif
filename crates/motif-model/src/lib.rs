@@ -399,6 +399,11 @@ impl Model {
         &self.history
     }
 
+    /// Undone transactions, the next one to redo last.
+    pub fn undone(&self) -> &[Transaction] {
+        &self.redo
+    }
+
     fn rollback(&mut self, actor: &Actor, inverse: Vec<Command>) {
         for cmd in inverse.into_iter().rev() {
             // Inverses restore a state that was valid a moment ago.

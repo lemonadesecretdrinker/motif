@@ -758,8 +758,11 @@ dependencies = [
  "motif-draft",
  "motif-edit",
  "motif-explore",
+ "motif-export",
  "motif-format",
+ "motif-guide",
  "motif-ingest",
+ "motif-library",
  "motif-meta",
  "motif-model",
  "motif-pack",
@@ -851,6 +854,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "motif-export"
+version = "0.1.0"
+dependencies = [
+ "motif-archi",
+ "motif-archimate",
+ "motif-meta",
+ "motif-model",
+ "thiserror",
+]
+
+[[package]]
 name = "motif-format"
 version = "0.1.0"
 dependencies = [
@@ -861,6 +875,20 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
+]
+
+[[package]]
+name = "motif-guide"
+version = "0.1.0"
+dependencies = [
+ "motif-ai",
+ "motif-archi",
+ "motif-archimate",
+ "motif-edit",
+ "motif-meta",
+ "motif-model",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -889,6 +917,20 @@ dependencies = [
  "motif-archimate",
  "motif-meta",
  "motif-model",
+ "thiserror",
+]
+
+[[package]]
+name = "motif-library"
+version = "0.1.0"
+dependencies = [
+ "motif-archi",
+ "motif-archimate",
+ "motif-edit",
+ "motif-meta",
+ "motif-model",
+ "serde",
+ "serde_json",
  "thiserror",
 ]
 

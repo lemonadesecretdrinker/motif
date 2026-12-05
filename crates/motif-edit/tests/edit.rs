@@ -381,3 +381,117 @@ fn commit_saves_and_commits_only_the_model_folder() {
     doc.save_as(&a, plain.path()).unwrap();
     assert_eq!(doc.commit(&a, "x").unwrap(), None);
 }
+
+#[test]
+fn align_spread_and_select_similar() {
+    let a = actor();
+    let mut doc = Document::new(registry(), &a, "Test").unwrap();
+    let v = first_view(&doc);
+    let mut shapes = vec![];
+    for (ty, name, x, y) in [
+        ("BusinessActor", "A", 20.0, 40.0),
+        ("BusinessActor", "B", 230.0, 10.0),
+        ("BusinessActor", "C", 300.0, 90.0),
+        ("BusinessRole", "R", 600.0, 300.0),
+    ] {
+        let p = view::add_element(doc.model(), &a, &v, &t(ty), name, at(x, y), None).unwrap();
+        doc.apply(&a, p.commands).unwrap();
+        shapes.push(p.shape);
+    }
+    let three = &shapes[..3];
+    let rect = |doc: &Document, s: &ObjectId| {
+        view::shape_rect(doc.model().view(&a, &v).unwrap(), s).unwrap()
+    };
+    let c = view::align(doc.model(), &a, &v, three, view::Align::Top).unwrap();
+    doc.apply(&a, c).unwrap();
+    assert!(three.iter().all(|s| rect(&doc, s).0.y == 10.0));
+
+    let c = view::align(doc.model(), &a, &v, three, view::Align::SpreadAcross).unwrap();
+    doc.apply(&a, c).unwrap();
+    let xs: Vec<f64> = three.iter().map(|s| rect(&doc, s).0.x).collect();
+    let w = rect(&doc, &shapes[0]).1;
+    assert_eq!(xs[0], 20.0);
+    assert_eq!(xs[2], 300.0);
+    assert!(((xs[1] - (xs[0] + w)) - (xs[2] - (xs[1] + w))).abs() <= 1.0);
+
+    let similar = view::similar_shapes(
+        doc.model().view(&a, &v).unwrap(),
+        &shapes[0],
+        doc.model(),
+        &a,
+    );
+    assert_eq!(similar.len(), 3);
+    assert!(!similar.contains(&shapes[3]));
+    // One shape lines up with nothing.
+    assert!(
+        view::align(doc.model(), &a, &v, &shapes[3..], view::Align::Left)
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn changes_since_open_and_since_commit() {
+    use motif_edit::compare::{Baseline, Change};
+    let a = actor();
+    let dir = tempfile::tempdir().unwrap();
+    let git = |args: &[&str]| {
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(dir.path())
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    if !git(&["init", "-q"]).status.success() {
+        return; // No git here: nothing to compare with.
+    }
+    git(&["config", "user.email", "t@example.com"]);
+    git(&["config", "user.name", "T"]);
+    let mut doc = Document::new(registry(), &a, "Test").unwrap();
+    let v = first_view(&doc);
+    let p = view::add_element(
+        doc.model(),
+        &a,
+        &v,
+        &t("BusinessActor"),
+        "Kept",
+        at(20.0, 20.0),
+        None,
+    )
+    .unwrap();
+    doc.apply(&a, p.commands).unwrap();
+    doc.save_as(&a, &dir.path().join("m")).unwrap();
+    assert!(doc.commit(&a, "first").unwrap().is_some());
+
+    let base = doc
+        .committed(&a)
+        .unwrap()
+        .expect("a commit to compare with");
+    assert!(base.label.starts_with("since commit "));
+    let opened = Baseline::of(doc.model(), &a, "since you opened it");
+    let q = view::add_element(
+        doc.model(),
+        &a,
+        &v,
+        &t("BusinessRole"),
+        "New",
+        at(220.0, 20.0),
+        None,
+    )
+    .unwrap();
+    doc.apply(&a, q.commands).unwrap();
+    let new = doc
+        .model()
+        .visible(&a)
+        .find(|c| c.name == "New")
+        .unwrap()
+        .id
+        .clone();
+    for b in [&base, &opened] {
+        let (changes, deleted) = b.changes(doc.model(), &a);
+        assert_eq!(changes.get(&new), Some(&Change::Added), "{}", b.label);
+        assert_eq!(changes.len(), 1, "{}", b.label);
+        assert_eq!(deleted, 0);
+    }
+}

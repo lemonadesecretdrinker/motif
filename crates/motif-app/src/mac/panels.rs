@@ -2,11 +2,9 @@
 //! they match the mockups.
 
 use super::draw::{self, fill_rect, hairline, p, rect, rounded, Style, Weight};
-use super::theme::{self, ns, Layer, Swatch};
+use super::theme::{self, ns, Swatch};
 use objc2_app_kit::NSTextAlignment;
 use objc2_foundation::{NSPoint, NSRect};
-
-const SIDE_PAD: f64 = 16.0;
 
 fn section(title: &str, x: f64, y: f64, w: f64, draw_it: bool) {
     if draw_it {
@@ -19,190 +17,13 @@ fn section(title: &str, x: f64, y: f64, w: f64, draw_it: bool) {
 }
 
 // ---------------------------------------------------------------------------
-// Sidebar
+// The model's name and where it lives
 
 #[derive(Default)]
 pub struct SidebarState {
     pub model: String,
-    /// (name, notation) of each view.
-    pub views: Vec<(String, String)>,
-    pub selected: Option<usize>,
-    pub layers: Vec<(Layer, usize)>,
-    pub relationships: usize,
     /// (label, value) rows about where the model lives.
     pub repository: Vec<(String, String)>,
-    /// Vertical extent of each view row, filled in when painted.
-    pub rows: Vec<(f64, f64)>,
-}
-
-const ROW: f64 = 28.0;
-
-/// Paint the sidebar (or only measure it, with `draw_it` false). Returns
-/// the height used.
-pub fn sidebar(state: &mut SidebarState, bounds: NSRect, draw_it: bool) -> f64 {
-    let w = bounds.size.width;
-    if draw_it {
-        fill_rect(bounds, theme::SIDEBAR);
-        hairline(
-            p(w - 0.5, bounds.origin.y),
-            p(w - 0.5, bounds.origin.y + bounds.size.height),
-            theme::HAIRLINE,
-        );
-    }
-    let inner = w - 2.0 * SIDE_PAD;
-    let mut y = 14.0;
-    if !state.model.is_empty() {
-        if draw_it {
-            draw::text(
-                &state.model,
-                rect(SIDE_PAD, y, inner, 20.0),
-                Style::new(14.0, Weight::Bold, theme::INK),
-            );
-        }
-        y += 30.0;
-    }
-
-    section("Views", SIDE_PAD, y, inner, draw_it);
-    y += 20.0;
-    state.rows.clear();
-    for (i, (name, notation)) in state.views.iter().enumerate() {
-        let top = y;
-        if draw_it {
-            if state.selected == Some(i) {
-                ns(theme::ROW_SELECTED).setFill();
-                rounded(rect(8.0, top, w - 16.0, ROW - 2.0), 6.0).fill();
-            }
-            let selected = state.selected == Some(i);
-            let ink = if selected { theme::ACCENT } else { theme::INK2 };
-            draw::icon(&notation_icon(notation), p(16.0, top + 5.0), 1.0, ink);
-            // Only flag views in another notation; most are ArchiMate.
-            let tag = if notation == "ArchiMate" {
-                ""
-            } else {
-                notation.as_str()
-            };
-            let tag_st = Style::new(10.5, Weight::Regular, theme::INK3);
-            let tag_w = if tag.is_empty() {
-                0.0
-            } else {
-                draw::width_of(tag, tag_st) + 8.0
-            };
-            let name = if name.is_empty() {
-                "(unnamed view)"
-            } else {
-                name
-            };
-            draw::text(
-                name,
-                rect(40.0, top + 6.0, w - 40.0 - tag_w - 14.0, 18.0),
-                Style::new(
-                    12.5,
-                    if selected {
-                        Weight::Medium
-                    } else {
-                        Weight::Regular
-                    },
-                    theme::INK,
-                ),
-            );
-            if !tag.is_empty() {
-                draw::text(tag, rect(w - 10.0 - tag_w, top + 7.5, tag_w, 14.0), tag_st);
-            }
-        }
-        state.rows.push((top, top + ROW));
-        y += ROW;
-    }
-    if state.views.is_empty() {
-        if draw_it {
-            draw::text(
-                "No views",
-                rect(SIDE_PAD, y + 4.0, inner, 18.0),
-                Style::new(12.5, Weight::Regular, theme::INK3),
-            );
-        }
-        y += ROW;
-    }
-
-    if !state.layers.is_empty() {
-        y += 16.0;
-        section("Model", SIDE_PAD, y, inner, draw_it);
-        y += 20.0;
-        let rows: Vec<(String, Swatch, usize)> = state
-            .layers
-            .iter()
-            .map(|(l, n)| (l.name().to_string(), l.swatch(), *n))
-            .chain(std::iter::once((
-                "Relationships".to_string(),
-                Swatch {
-                    fill: theme::WHITE,
-                    border: theme::INK3,
-                    ink: theme::INK2,
-                    text: theme::INK,
-                },
-                state.relationships,
-            )))
-            .collect();
-        for (name, swatch, count) in rows {
-            if draw_it {
-                let chip = rounded(rect(SIDE_PAD + 2.0, y + 8.0, 11.0, 11.0), 3.0);
-                ns(swatch.fill).setFill();
-                chip.fill();
-                ns(swatch.border).setStroke();
-                chip.setLineWidth(1.0);
-                chip.stroke();
-                draw::text(
-                    &name,
-                    rect(40.0, y + 5.0, w - 100.0, 18.0),
-                    Style::new(12.5, Weight::Regular, theme::INK),
-                );
-                draw::text(
-                    &count.to_string(),
-                    rect(w - 70.0, y + 6.0, 52.0, 16.0),
-                    Style::new(11.5, Weight::Regular, theme::INK3).aligned(NSTextAlignment::Right),
-                );
-            }
-            y += 26.0;
-        }
-    }
-
-    if !state.repository.is_empty() {
-        y += 16.0;
-        section("Repository", SIDE_PAD, y, inner, draw_it);
-        y += 22.0;
-        for (label, value) in &state.repository {
-            if draw_it {
-                draw::text(
-                    label,
-                    rect(SIDE_PAD, y, 64.0, 16.0),
-                    Style::new(11.5, Weight::Regular, theme::INK3),
-                );
-                draw::text(
-                    value,
-                    rect(SIDE_PAD + 64.0, y, inner - 64.0, 16.0),
-                    Style::new(12.0, Weight::Regular, theme::INK),
-                );
-            }
-            y += 22.0;
-        }
-    }
-    y + 16.0
-}
-
-fn notation_icon(notation: &str) -> String {
-    match notation {
-        "Sketch" => "SketchModel",
-        "Canvas" => "CanvasModel",
-        _ => "View",
-    }
-    .to_string()
-}
-
-/// Which view row a click landed on.
-pub fn sidebar_row(state: &SidebarState, at: NSPoint) -> Option<usize> {
-    state
-        .rows
-        .iter()
-        .position(|(top, bottom)| at.y >= *top && at.y < *bottom)
 }
 
 // ---------------------------------------------------------------------------
@@ -256,7 +77,7 @@ pub fn hit(hits: &Hits, at: NSPoint) -> Option<String> {
         .map(|(_, k)| k.clone())
 }
 
-fn button(label: &str, r: NSRect, primary: bool, draw_it: bool) {
+pub fn button(label: &str, r: NSRect, primary: bool, draw_it: bool) {
     if !draw_it {
         return;
     }

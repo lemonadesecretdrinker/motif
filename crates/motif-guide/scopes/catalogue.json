@@ -1,0 +1,941 @@
+{
+ "families": [
+  {
+   "id": "strategy",
+   "name": "Strategy and business",
+   "source": "from StrategyX and the strategy paper"
+  },
+  {
+   "id": "delivery",
+   "name": "Solution delivery",
+   "source": "from TARS templates A to I"
+  },
+  {
+   "id": "other",
+   "name": "Other scopes",
+   "source": ""
+  }
+ ],
+ "scopes": [
+  {
+   "id": "evid",
+   "name": "Evidence and market",
+   "family": "strategy",
+   "origin": "StrategyX",
+   "eyebrow": "Where we are",
+   "summary": "Business data, the market, competitors and who has a say, with evidence on every claim.",
+   "sections": [
+    "Business data",
+    "PESTLE",
+    "Five forces",
+    "Competitors",
+    "Stakeholder map"
+   ],
+   "uses": [
+    "(starting point)"
+   ],
+   "feeds": [
+    "SWOT and scenarios",
+    "Strategy on a Page goals",
+    "Business analysis"
+   ],
+   "packs": [
+    {
+     "name": "PESTLE",
+     "to_write": true
+    },
+    {
+     "name": "Five forces",
+     "to_write": true
+    },
+    {
+     "name": "Stakeholder map",
+     "to_write": false
+    },
+    {
+     "name": "Competitor profile",
+     "to_write": true
+    }
+   ],
+   "wave": 1
+  },
+  {
+   "id": "swot",
+   "name": "SWOT and scenarios",
+   "family": "strategy",
+   "origin": "StrategyX",
+   "eyebrow": "Where we stand",
+   "summary": "Strengths, weaknesses, opportunities and threats, the futures we plan around, and where ends outrun means. Agreed at Gate 1.",
+   "sections": [
+    "SWOT",
+    "Drivers",
+    "Scenarios",
+    "Risks where ends outrun means"
+   ],
+   "uses": [
+    "Evidence and market"
+   ],
+   "feeds": [
+    "Strategy on a Page",
+    "Risk and pre-mortem"
+   ],
+   "packs": [
+    {
+     "name": "SWOT",
+     "to_write": false
+    },
+    {
+     "name": "Scenarios",
+     "to_write": true
+    },
+    {
+     "name": "TOWS",
+     "to_write": true
+    }
+   ],
+   "wave": 1
+  },
+  {
+   "id": "soap",
+   "name": "Strategy on a Page",
+   "family": "strategy",
+   "origin": "StrategyX + Aldea et al.",
+   "eyebrow": "Strategy scope",
+   "summary": "Purpose, vision, ends, ways and means on one page, with the SWOT and the roadmap behind it.",
+   "sections": [
+    "Purpose and vision",
+    "Ends: goals and measures",
+    "Ways: lines of effort",
+    "Means",
+    "Roadmap"
+   ],
+   "uses": [
+    "SWOT and scenarios",
+    "Evidence and market"
+   ],
+   "feeds": [
+    "Business Model Canvas",
+    "Capability and technology map",
+    "Target Operating Model",
+    "Practice plans",
+    "Growth mix"
+   ],
+   "packs": [
+    {
+     "name": "Strategy map and BSC",
+     "to_write": false
+    },
+    {
+     "name": "Ansoff",
+     "to_write": true
+    },
+    {
+     "name": "OKR",
+     "to_write": true
+    },
+    {
+     "name": "One-page dashboard",
+     "to_write": false
+    }
+   ],
+   "wave": 1
+  },
+  {
+   "id": "bmc",
+   "name": "Business Model Canvas",
+   "family": "strategy",
+   "origin": "StrategyX",
+   "eyebrow": "Now and the shift",
+   "summary": "The nine blocks today, and the shift each block must make, taken from the Strategy on a Page.",
+   "sections": [
+    "Nine blocks: today",
+    "Nine blocks: the shift",
+    "What changed"
+   ],
+   "uses": [
+    "Strategy on a Page"
+   ],
+   "feeds": [
+    "Value proposition canvas",
+    "Target Operating Model",
+    "Growth mix"
+   ],
+   "packs": [
+    {
+     "name": "Business Model Canvas",
+     "to_write": false
+    },
+    {
+     "name": "Now and shift layout",
+     "to_write": true
+    }
+   ],
+   "wave": 1
+  },
+  {
+   "id": "vpc",
+   "name": "Value proposition canvas",
+   "family": "strategy",
+   "origin": "StrategyX",
+   "eyebrow": "Per customer segment",
+   "summary": "Jobs, pains and gains for each priority segment, matched to what we offer.",
+   "sections": [
+    "Customer jobs, pains, gains",
+    "Products, pain relievers, gain creators",
+    "Fit"
+   ],
+   "uses": [
+    "Business Model Canvas segments"
+   ],
+   "feeds": [
+    "Business analysis",
+    "Offers in the Work pipeline"
+   ],
+   "packs": [
+    {
+     "name": "Value proposition canvas",
+     "to_write": true
+    }
+   ],
+   "wave": 4
+  },
+  {
+   "id": "cap",
+   "name": "Capability and technology map",
+   "family": "strategy",
+   "origin": "StrategyX",
+   "eyebrow": "Capabilities",
+   "summary": "Maturity now, target and importance per capability, Wardley evolution, the technology roadmap and a quarterly horizon scan.",
+   "sections": [
+    "Capability heat map",
+    "Wardley map",
+    "Technology roadmap",
+    "Horizon scan"
+   ],
+   "uses": [
+    "Strategy on a Page",
+    "Evidence and market"
+   ],
+   "feeds": [
+    "Target Operating Model",
+    "Enterprise architecture report",
+    "Work packages"
+   ],
+   "packs": [
+    {
+     "name": "Capability heat map",
+     "to_write": false
+    },
+    {
+     "name": "Wardley map",
+     "to_write": true
+    },
+    {
+     "name": "Technology radar",
+     "to_write": true
+    },
+    {
+     "name": "Transition roadmap",
+     "to_write": false
+    }
+   ],
+   "wave": 2
+  },
+  {
+   "id": "tom",
+   "name": "Target Operating Model",
+   "family": "strategy",
+   "origin": "Motif + StrategyX",
+   "eyebrow": "Operating model",
+   "summary": "Value streams, capabilities, nine operating model dimensions today and target, and the transition roadmap. Takes in the 4Ps, meeting map and data spine.",
+   "sections": [
+    "Drivers and principles",
+    "Value streams",
+    "Capabilities today and target",
+    "Operating model",
+    "Transition roadmap"
+   ],
+   "uses": [
+    "Strategy on a Page",
+    "Capability and technology map",
+    "HLD roles and RACI"
+   ],
+   "feeds": [
+    "An HLD per work package",
+    "Service design",
+    "Playbook"
+   ],
+   "packs": [
+    {
+     "name": "Operating model canvas",
+     "to_write": false
+    },
+    {
+     "name": "Value stream map",
+     "to_write": false
+    },
+    {
+     "name": "4Ps",
+     "to_write": true
+    },
+    {
+     "name": "Meeting map",
+     "to_write": true
+    }
+   ],
+   "wave": 2
+  },
+  {
+   "id": "mix",
+   "name": "Growth mix",
+   "family": "strategy",
+   "origin": "StrategyX",
+   "eyebrow": "Portfolio and money test",
+   "summary": "Sets the limits (target, margin floor, people, cash, concentration) and tests thousands of revenue mixes against them.",
+   "sections": [
+    "Limits",
+    "Revenue sources",
+    "Levers",
+    "Passing mixes",
+    "Your mix"
+   ],
+   "uses": [
+    "Strategy on a Page goals",
+    "Business Model Canvas revenue",
+    "Work pipeline"
+   ],
+   "feeds": [
+    "Gate 2 limits",
+    "Add-up tests"
+   ],
+   "packs": [
+    {
+     "name": "Finance language",
+     "to_write": true
+    },
+    {
+     "name": "Mix simulator (calculation pack)",
+     "to_write": true
+    },
+    {
+     "name": "Add-up tests (checks)",
+     "to_write": true
+    }
+   ],
+   "wave": 4
+  },
+  {
+   "id": "pipe",
+   "name": "Work pipeline",
+   "family": "strategy",
+   "origin": "StrategyX",
+   "eyebrow": "Pipeline and capacity",
+   "summary": "Stage board, timeline against capacity with lifecycle gates, and delivery progress by earned value.",
+   "sections": [
+    "Stage board",
+    "Timeline and capacity",
+    "Delivery progress"
+   ],
+   "uses": [
+    "Capabilities",
+    "TOM capacity plan",
+    "CRM data feed"
+   ],
+   "feeds": [
+    "Growth mix",
+    "Steering"
+   ],
+   "packs": [
+    {
+     "name": "Pipeline language",
+     "to_write": true
+    },
+    {
+     "name": "Stage board",
+     "to_write": true
+    },
+    {
+     "name": "Capacity timeline",
+     "to_write": true
+    },
+    {
+     "name": "Earned value",
+     "to_write": true
+    },
+    {
+     "name": "CRM feed",
+     "to_write": true
+    }
+   ],
+   "wave": 4
+  },
+  {
+   "id": "prac",
+   "name": "Practice plan",
+   "family": "strategy",
+   "origin": "StrategyX",
+   "eyebrow": "Per practice or unit",
+   "summary": "Each unit's own canvas, heat map and plan on a page, sent as an owner pack and rolled back into the company strategy.",
+   "sections": [
+    "Practice BMC",
+    "Practice heat map",
+    "Plan on a page and OKRs",
+    "Hiring and investment asks",
+    "Risks"
+   ],
+   "uses": [
+    "Strategy on a Page",
+    "Business Model Canvas",
+    "its slice of the model"
+   ],
+   "feeds": [
+    "Roll-up into the Strategy on a Page"
+   ],
+   "packs": [
+    {
+     "name": "OKR",
+     "to_write": true
+    },
+    {
+     "name": "Roll-up (merge and conflict)",
+     "to_write": true
+    }
+   ],
+   "wave": 4
+  },
+  {
+   "id": "play",
+   "name": "Playbook",
+   "family": "strategy",
+   "origin": "StrategyX",
+   "eyebrow": "How we run it",
+   "summary": "Plays per type of work, built on the 4Ps and work packages. A leadership variant adds moves, gates, roles and weekly rhythm.",
+   "sections": [
+    "Plays per work type",
+    "Roles",
+    "Rhythm",
+    "Gates"
+   ],
+   "uses": [
+    "Target Operating Model",
+    "Work packages"
+   ],
+   "feeds": [
+    "Steering"
+   ],
+   "packs": [
+    {
+     "name": "Play card",
+     "to_write": true
+    },
+    {
+     "name": "4Ps",
+     "to_write": true
+    }
+   ],
+   "wave": 4
+  },
+  {
+   "id": "risk",
+   "name": "Risk and pre-mortem",
+   "family": "strategy",
+   "origin": "StrategyX",
+   "eyebrow": "Risk",
+   "summary": "Strategy risks where ends outrun means, risks to the plan itself, and a pre-mortem.",
+   "sections": [
+    "Strategy risks",
+    "Risks to the play",
+    "Pre-mortem",
+    "Scenario test"
+   ],
+   "uses": [
+    "SWOT and scenarios",
+    "Strategy on a Page"
+   ],
+   "feeds": [
+    "Gates",
+    "Steering"
+   ],
+   "packs": [
+    {
+     "name": "Risk register",
+     "to_write": true
+    },
+    {
+     "name": "Pre-mortem",
+     "to_write": true
+    }
+   ],
+   "wave": 4
+  },
+  {
+   "id": "steer",
+   "name": "Steering",
+   "family": "strategy",
+   "origin": "StrategyX",
+   "eyebrow": "Weekly and quarterly",
+   "summary": "A few numbers, each tied to an outcome, reviewed weekly; the add-up tests rerun each quarter to refresh the strategy.",
+   "sections": [
+    "Weekly numbers",
+    "Quarterly tests",
+    "Refresh"
+   ],
+   "uses": [
+    "Outcomes",
+    "Work pipeline",
+    "L5 service signals"
+   ],
+   "feeds": [
+    "Next strategy version"
+   ],
+   "packs": [
+    {
+     "name": "Scorecard",
+     "to_write": false
+    },
+    {
+     "name": "Data feeds",
+     "to_write": true
+    }
+   ],
+   "wave": 4
+  },
+  {
+   "id": "bar",
+   "name": "Business analysis report",
+   "family": "delivery",
+   "origin": "TARS template E",
+   "eyebrow": "Before the ladder",
+   "summary": "The problem in words nobody can later dispute, and what would count as solving it.",
+   "sections": [
+    "Problem and evidence",
+    "Stakeholders",
+    "Current state",
+    "Requirements",
+    "Options",
+    "Recommendation"
+   ],
+   "uses": [
+    "Evidence and market",
+    "Value proposition canvas"
+   ],
+   "feeds": [
+    "HLD need and concept",
+    "Enterprise architecture report"
+   ],
+   "packs": [
+    {
+     "name": "Stakeholder map",
+     "to_write": false
+    },
+    {
+     "name": "BPMN",
+     "to_write": false
+    },
+    {
+     "name": "EARS requirements",
+     "to_write": false
+    },
+    {
+     "name": "Options appraisal",
+     "to_write": true
+    }
+   ],
+   "wave": 2
+  },
+  {
+   "id": "ear",
+   "name": "Enterprise architecture report",
+   "family": "delivery",
+   "origin": "TARS template F",
+   "eyebrow": "Across systems",
+   "summary": "Spans many systems and ends in decisions, not an admired diagram.",
+   "sections": [
+    "Context and strategy",
+    "Capability model",
+    "Landscape today and target",
+    "Gaps",
+    "Roadmap",
+    "Decisions"
+   ],
+   "uses": [
+    "Strategy on a Page",
+    "Capability and technology map",
+    "Target Operating Model"
+   ],
+   "feeds": [
+    "HLDs",
+    "Portfolio decisions"
+   ],
+   "packs": [
+    {
+     "name": "Application portfolio (TIME)",
+     "to_write": true
+    },
+    {
+     "name": "Capability map",
+     "to_write": false
+    },
+    {
+     "name": "NAF C1 and L views",
+     "to_write": false
+    }
+   ],
+   "wave": 2
+  },
+  {
+   "id": "hld",
+   "name": "High-Level Architecture",
+   "family": "delivery",
+   "origin": "TARS template A",
+   "eyebrow": "L0 to L2",
+   "summary": "Need, concept and the product-free logical design, in Template A's sections 2 to 10. Feeds the LLD.",
+   "sections": [
+    "Introduction and method",
+    "Operational context and need",
+    "Conceptual architecture",
+    "Logical architecture",
+    "Security",
+    "Data",
+    "Roadmap",
+    "RAID",
+    "Traceability"
+   ],
+   "uses": [
+    "Business analysis report",
+    "TOM work package"
+   ],
+   "feeds": [
+    "Low-Level Design",
+    "Service design",
+    "V&V plan"
+   ],
+   "packs": [
+    {
+     "name": "MoSCoW",
+     "to_write": false
+    },
+    {
+     "name": "RACI",
+     "to_write": false
+    },
+    {
+     "name": "ArchiMate",
+     "to_write": false
+    }
+   ],
+   "wave": 0
+  },
+  {
+   "id": "lld",
+   "name": "Low-Level Design",
+   "family": "delivery",
+   "origin": "TARS template B",
+   "eyebrow": "L2 to L3",
+   "summary": "Crosses the commitment line: products chosen, with the trade for each.",
+   "sections": [
+    "Technology selection",
+    "Realisation records",
+    "Interfaces",
+    "Data model",
+    "Deployment"
+   ],
+   "uses": [
+    "HLD logical design"
+   ],
+   "feeds": [
+    "Detailed design",
+    "V&V plan",
+    "Realise agents"
+   ],
+   "packs": [
+    {
+     "name": "Decision record (ADR)",
+     "to_write": true
+    },
+    {
+     "name": "Realisation record",
+     "to_write": true
+    },
+    {
+     "name": "Interface catalogue",
+     "to_write": true
+    },
+    {
+     "name": "C4",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "dd",
+   "name": "Detailed design",
+   "family": "delivery",
+   "origin": "TARS template C",
+   "eyebrow": "L3 to L4",
+   "summary": "The installable, maintainable, assurable physical thing. Required at D3 and D4.",
+   "sections": [
+    "Physical architecture",
+    "Bill of materials",
+    "Network and RF",
+    "Environmental qualification",
+    "Installation",
+    "Assurance case"
+   ],
+   "uses": [
+    "HLD",
+    "LLD"
+   ],
+   "feeds": [
+    "V&V plan",
+    "Service design"
+   ],
+   "packs": [
+    {
+     "name": "SysML v2",
+     "to_write": false
+    },
+    {
+     "name": "Bill of materials",
+     "to_write": true
+    },
+    {
+     "name": "Link budget",
+     "to_write": true
+    },
+    {
+     "name": "FMEA and fault tree",
+     "to_write": true
+    },
+    {
+     "name": "Assurance case (GSN)",
+     "to_write": true
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "sdp",
+   "name": "Service design package",
+   "family": "delivery",
+   "origin": "TARS template D",
+   "eyebrow": "L2 to L5",
+   "summary": "How it will be operated and supported, written alongside the design, not after.",
+   "sections": [
+    "Service description",
+    "Hours and criticality",
+    "Service levels",
+    "Support model",
+    "Transition",
+    "Continuity"
+   ],
+   "uses": [
+    "HLD",
+    "LLD",
+    "TOM roles"
+   ],
+   "feeds": [
+    "Steering",
+    "In-service evidence (L5)"
+   ],
+   "packs": [
+    {
+     "name": "Service level",
+     "to_write": true
+    },
+    {
+     "name": "Support model",
+     "to_write": true
+    },
+    {
+     "name": "Transition checklist",
+     "to_write": true
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "vv",
+   "name": "V&V plan and report",
+   "family": "delivery",
+   "origin": "TARS template H",
+   "eyebrow": "Right arm of the V",
+   "summary": "One document in two states: the plan for how we will know it works, then the evidence.",
+   "sections": [
+    "Scope and standards",
+    "Strategy",
+    "Test levels",
+    "Traceability",
+    "Results"
+   ],
+   "uses": [
+    "Requirements in HLD, LLD, detailed design"
+   ],
+   "feeds": [
+    "Service acceptance",
+    "L4 evidence"
+   ],
+   "packs": [
+    {
+     "name": "Verification matrix",
+     "to_write": true
+    },
+    {
+     "name": "Test evidence format",
+     "to_write": true
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "pd",
+   "name": "Platform description",
+   "family": "delivery",
+   "origin": "TARS template I",
+   "eyebrow": "For platform teams",
+   "summary": "A platform as a product whose users are engineers.",
+   "sections": [
+    "Purpose and boundary",
+    "User journeys",
+    "Golden paths",
+    "Service catalogue",
+    "Service levels",
+    "Roadmap"
+   ],
+   "uses": [
+    "LLD",
+    "Service design"
+   ],
+   "feeds": [
+    "Consuming teams' LLDs"
+   ],
+   "packs": [
+    {
+     "name": "Journey map",
+     "to_write": true
+    },
+    {
+     "name": "Golden path",
+     "to_write": true
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "exr",
+   "name": "Experimentation report",
+   "family": "delivery",
+   "origin": "TARS template G",
+   "eyebrow": "Evidence, not a system",
+   "summary": "Narrative-led: the question, what we did, what we saw, what it means and how much weight it bears.",
+   "sections": [
+    "The question",
+    "Hypothesis and design",
+    "What we did",
+    "Results",
+    "Meaning and weight",
+    "Exploitation"
+   ],
+   "uses": [
+    "Business analysis question",
+    "Strategy goals"
+   ],
+   "feeds": [
+    "Decision log",
+    "An HLD if adopted"
+   ],
+   "packs": [
+    {
+     "name": "Experiment design",
+     "to_write": true
+    },
+    {
+     "name": "Evidence strength scale",
+     "to_write": true
+    }
+   ],
+   "wave": 4
+  },
+  {
+   "id": "tax",
+   "name": "Taxonomy and ontology",
+   "family": "other",
+   "origin": "Motif",
+   "eyebrow": "Concepts",
+   "summary": "Concept schemes, classes, properties and individuals, with checks for cycles and orphans.",
+   "sections": [
+    "Scope",
+    "Concepts",
+    "Relations",
+    "Labels",
+    "Alignment"
+   ],
+   "uses": [
+    "(any)"
+   ],
+   "feeds": [
+    "Controlled lists in other designs"
+   ],
+   "packs": [
+    {
+     "name": "OWL 2 and SKOS",
+     "to_write": false
+    }
+   ],
+   "wave": 1
+  },
+  {
+   "id": "naf",
+   "name": "NAF architecture description",
+   "family": "other",
+   "origin": "Motif",
+   "eyebrow": "Framework",
+   "summary": "Starts from the NAF v4 viewpoint grid; each viewpoint maps to sections other scopes produce.",
+   "sections": [
+    "Viewpoint grid"
+   ],
+   "uses": [
+    "HLD, LLD, EAR views"
+   ],
+   "feeds": [
+    "NAF publication"
+   ],
+   "packs": [
+    {
+     "name": "NAF v4",
+     "to_write": false
+    }
+   ],
+   "wave": 1
+  },
+  {
+   "id": "a3",
+   "name": "Lean A3",
+   "family": "other",
+   "origin": "team pack",
+   "eyebrow": "Improvement",
+   "summary": "Problem, current state, root cause, countermeasures and follow-up on one sheet.",
+   "sections": [
+    "Background",
+    "Current state",
+    "Root cause",
+    "Countermeasures",
+    "Follow-up"
+   ],
+   "uses": [
+    "Value streams"
+   ],
+   "feeds": [
+    "Work packages"
+   ],
+   "packs": [
+    {
+     "name": "Lean value stream",
+     "to_write": false
+    }
+   ],
+   "wave": 4
+  }
+ ]
+}

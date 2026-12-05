@@ -1,0 +1,87 @@
+{
+  "id": "tom",
+  "name": "Target Operating Model",
+  "short": "TOM",
+  "method": "Motif TOM method (from StrategyX and the operating model canvas)",
+  "levels": "Today to target",
+  "summary": "Value streams, capabilities today and target, the nine parts of how we work, and the plateaus that get us there.",
+  "triggers": [
+    { "id": "team", "text": "One team changes how it works", "depth": 1 },
+    { "id": "units", "text": "Several units or a merger", "depth": 2 },
+    { "id": "people", "text": "Roles or jobs change", "depth": 2 },
+    { "id": "sourcing", "text": "Work moves to or from a partner", "depth": 3 }
+  ],
+  "depths": [
+    { "depth": 1, "name": "T1 Outline", "effort": "About a day" },
+    { "depth": 2, "name": "T2 Standard", "effort": "About a week" },
+    { "depth": 3, "name": "T3 Full", "effort": "About 4 weeks" }
+  ],
+  "sections": [
+    {
+      "id": "drivers",
+      "title": "Drivers and design principles",
+      "level": "Why",
+      "surface": "prose",
+      "ask": {
+        "guided": "Why must the way we work change, and what rules will the new way follow?",
+        "pro": "Drivers and the goals they set (from the strategy), and the design principles that bound every target choice."
+      },
+      "types": ["Driver", "Goal", "Principle", "Outcome"],
+      "feed": ["Driver", "Principle"]
+    },
+    {
+      "id": "streams",
+      "title": "Value streams",
+      "level": "What",
+      "surface": "value_streams",
+      "ask": {
+        "guided": "What does the customer go through from start to finish, and what must we be able to do at each stage?",
+        "pro": "Value stream stages in order, each served by the capabilities it needs."
+      },
+      "types": ["ValueStream", "Capability", "BusinessActor"],
+      "feed": ["ValueStream"]
+    },
+    {
+      "id": "capabilities",
+      "title": "Capabilities, today and target",
+      "level": "What",
+      "surface": "heatmap",
+      "ask": {
+        "guided": "How good are we at each ability today, out of five, and how good must we be? Every gap needs a piece of work, or a reason to live with it.",
+        "pro": "Capability heat map: maturity today and target (1 to 5). Each gap is closed by a work package or accepted."
+      },
+      "types": ["Capability"],
+      "feed": ["Capability"]
+    },
+    {
+      "id": "canvas",
+      "title": "Operating model",
+      "level": "How",
+      "surface": "canvas",
+      "owed": { "depth": 2 },
+      "not_owed": "An outline names the capabilities; how each part of the business works follows",
+      "ask": {
+        "guided": "For each part of how we work: what is it like today, and what will it be?",
+        "pro": "Operating model canvas: value delivery, organisation, people, process, information, technology, locations, partners and governance, today and target."
+      },
+      "types": [
+        "ValueStream", "BusinessCollaboration", "BusinessRole", "BusinessProcess",
+        "BusinessObject", "DataObject", "ApplicationComponent", "ApplicationService",
+        "Location", "BusinessActor", "Goal"
+      ],
+      "feed": ["BusinessCollaboration", "BusinessRole", "Location"]
+    },
+    {
+      "id": "transition",
+      "title": "Transition roadmap",
+      "level": "When",
+      "surface": "plateaus",
+      "ask": {
+        "guided": "What are the steps from today to the target, and which pieces of work land in each? Drag work to the step it lands in.",
+        "pro": "Plateaus from baseline to target, with the work packages and deliverables that reach each one. Each work package can start its own HLD."
+      },
+      "types": ["Plateau", "WorkPackage", "Deliverable", "ImplementationEvent"],
+      "feed": ["Plateau", "WorkPackage", "Deliverable"]
+    }
+  ]
+}

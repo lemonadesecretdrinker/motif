@@ -8,6 +8,7 @@
 //! through `motif-model` commands, so nothing untyped or illegal can be
 //! made on any path, and each edit is one undo step.
 
+pub mod compare;
 pub mod palette;
 pub mod view;
 

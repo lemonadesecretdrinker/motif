@@ -1,0 +1,19 @@
+[package]
+name = "motif-guide"
+description = "Guided design: scope packs, sections as views, status, partner checks and publishing"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+motif-archimate.workspace = true
+motif-model.workspace = true
+motif-edit.workspace = true
+motif-ai.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+motif-archi.workspace = true

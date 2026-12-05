@@ -1,0 +1,97 @@
+{
+  "id": "soap",
+  "name": "Strategy on a Page",
+  "short": "Strategy",
+  "method": "Motif strategy method (from StrategyX and Aldea et al., Strategy on a Page)",
+  "levels": "Why to how",
+  "summary": "Purpose, vision, ends, ways and means on one page, with the SWOT and the roadmap behind it.",
+  "triggers": [
+    { "id": "quick", "text": "A first pass to align the team", "depth": 1 },
+    { "id": "invest", "text": "It asks for investment", "depth": 2 },
+    { "id": "multi", "text": "Several business units share it", "depth": 2 },
+    { "id": "board", "text": "A board or regulator will read it", "depth": 3 }
+  ],
+  "depths": [
+    { "depth": 1, "name": "S1 Sketch", "effort": "About half a day" },
+    { "depth": 2, "name": "S2 Standard", "effort": "About 2 to 3 days" },
+    { "depth": 3, "name": "S3 Board-ready", "effort": "About 2 weeks" }
+  ],
+  "sections": [
+    {
+      "id": "vision",
+      "title": "Purpose and vision",
+      "level": "Why",
+      "surface": "prose",
+      "ask": {
+        "guided": "Why do we exist, and what will be true when we get there? One sentence each.",
+        "pro": "Mission (Driver) and vision (Goal), with the values (Principle) that bound the ways."
+      },
+      "types": ["Driver", "Goal", "Principle", "Value"],
+      "feed": ["Driver", "Value"]
+    },
+    {
+      "id": "swot",
+      "title": "Where we stand",
+      "level": "Why",
+      "surface": "swot",
+      "ask": {
+        "guided": "What do we do well, what holds us back, what could we use, and what could hurt us? Each weakness and threat needs an answer.",
+        "pro": "SWOT as Assessments. Every Weakness and Threat is answered by a goal or course of action, or accepted."
+      },
+      "types": ["Assessment", "Driver"],
+      "feed": ["Assessment"]
+    },
+    {
+      "id": "ends",
+      "title": "Ends: goals and measures",
+      "level": "What",
+      "surface": "goals",
+      "ask": {
+        "guided": "What will be better, how will we measure it, and who owns each number? The same goals can sit in your designs too.",
+        "pro": "Strategic goals and outcomes with measure, baseline, target and owner: the strategy map and scorecard."
+      },
+      "types": ["Goal", "Outcome"],
+      "feed": ["Goal", "Outcome"]
+    },
+    {
+      "id": "ways",
+      "title": "Ways: lines of effort",
+      "level": "How",
+      "surface": "diagram",
+      "ask": {
+        "guided": "What will we do to get there, and which abilities does each line of effort build?",
+        "pro": "Courses of action realising the goals, and the capabilities they build or change."
+      },
+      "types": ["CourseOfAction", "Capability", "ValueStream"],
+      "feed": ["CourseOfAction", "Capability", "ValueStream"]
+    },
+    {
+      "id": "means",
+      "title": "Means",
+      "level": "How",
+      "surface": "diagram",
+      "owed": { "depth": 2 },
+      "not_owed": "A first pass names the ways; the means follow",
+      "ask": {
+        "guided": "What will it take: people, money, systems and partners?",
+        "pro": "Resources assigned to capabilities, with the gaps between today and the target."
+      },
+      "types": ["Resource", "Capability", "BusinessActor"],
+      "feed": ["Resource"]
+    },
+    {
+      "id": "roadmap",
+      "title": "Roadmap",
+      "level": "When",
+      "surface": "roadmap",
+      "owed": { "depth": 2 },
+      "not_owed": "A first pass stops at the ways",
+      "ask": {
+        "guided": "What happens now, next and later? Drag each piece of work to when it lands.",
+        "pro": "Work packages and deliverables by horizon, each realising a course of action."
+      },
+      "types": ["WorkPackage", "Deliverable", "Plateau"],
+      "feed": ["WorkPackage", "Deliverable", "Plateau", "ImplementationEvent"]
+    }
+  ]
+}

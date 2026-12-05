@@ -1,10 +1,15 @@
-//! AppKit shell: a toolbar, a sidebar of views and layers, the canvas, an
-//! inspector for the selection and a status bar, laid out as in the
-//! mockups.
+//! AppKit shell: a toolbar, the guided Write and Publish panes, and the
+//! Model workspace (tools strip, canvas, view drawer, Inspector / Layers /
+//! History dock) over a status bar, laid out as in the mockups.
 
 mod canvas;
 mod draw;
 mod edit;
+mod files;
+mod guided;
+mod guided_partner;
+mod guided_surface;
+mod guided_ui;
 mod import;
 mod lens;
 mod painted;
@@ -12,8 +17,12 @@ mod panels;
 mod pictures;
 mod settings;
 mod theme;
+mod workbench;
+mod workspace;
 
 use canvas::{CanvasState, Decor, Kind};
+use guided::{GuideState, Mode};
+use guided_ui::GuideUi;
 use lens::LensUi;
 use motif_edit::Document;
 use motif_model::security::Actor;
@@ -25,12 +34,12 @@ use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
     NSAppearance, NSAppearanceNameAqua, NSApplication, NSApplicationActivationPolicy,
-    NSApplicationDelegate, NSAutoresizingMaskOptions, NSBackingStoreType, NSBezelStyle,
-    NSBitmapImageFileType, NSBorderType, NSButton, NSCellImagePosition, NSImage, NSMenu,
-    NSMenuItem, NSModalResponseOK, NSOpenPanel, NSScrollView,
-    NSScrollViewDidEndLiveMagnifyNotification, NSSegmentedControl, NSToolbar, NSToolbarDelegate,
-    NSToolbarDisplayMode, NSToolbarFlexibleSpaceItemIdentifier, NSToolbarItem, NSView, NSWindow,
-    NSWindowDelegate, NSWindowStyleMask, NSWindowToolbarStyle,
+    NSApplicationDelegate, NSApplicationTerminateReply, NSAutoresizingMaskOptions,
+    NSBackingStoreType, NSBezelStyle, NSBitmapImageFileType, NSBorderType, NSButton,
+    NSCellImagePosition, NSControl, NSImage, NSMenu, NSMenuItem, NSModalResponseOK, NSOpenPanel,
+    NSScrollView, NSScrollViewDidEndLiveMagnifyNotification, NSSegmentedControl, NSToolbar,
+    NSToolbarDelegate, NSToolbarDisplayMode, NSToolbarFlexibleSpaceItemIdentifier, NSToolbarItem,
+    NSView, NSWindow, NSWindowDelegate, NSWindowStyleMask, NSWindowToolbarStyle,
 };
 use objc2_foundation::{
     ns_string, NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSObject,
@@ -44,9 +53,9 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 use theme::{Layer, Swatch};
+use workspace::{Tab, Tool, ToolState, WorkState, DRAWER_H, TABS_H, TOOLS_W};
 
 const STATUS_H: f64 = 30.0;
-const SIDEBAR_W: f64 = 248.0;
 const INSPECTOR_W: f64 = 300.0;
 
 fn actor() -> Actor {
@@ -64,14 +73,20 @@ struct Ui {
     window: Retained<NSWindow>,
     scroll: Retained<NSScrollView>,
     canvas: Retained<Painted>,
-    side_scroll: Retained<NSScrollView>,
-    sidebar: Retained<Painted>,
+    tools: Retained<Painted>,
+    drawer_scroll: Retained<NSScrollView>,
+    drawer: Retained<Painted>,
+    tabs: Retained<Painted>,
     insp_scroll: Retained<NSScrollView>,
     inspector: Retained<Painted>,
     status: Retained<Painted>,
     zoom: Retained<Painted>,
     lens_bar: Retained<Painted>,
     draft_bar: Retained<Painted>,
+    /// The tool's options under the toolbar.
+    optbar: Retained<Painted>,
+    /// What a hop between views moved to, over the top of the canvas.
+    hop_card: Retained<Painted>,
 }
 
 pub struct DelegateIvars {
@@ -83,6 +98,8 @@ pub struct DelegateIvars {
     lines: RefCell<HashMap<ObjectId, Option<ObjectId>>>,
     canvas: Rc<RefCell<CanvasState>>,
     sidebar: Rc<RefCell<SidebarState>>,
+    /// The Model workspace: tools, the view drawer, Layers and History.
+    work: Rc<RefCell<WorkState>>,
     inspector: Rc<RefCell<Vec<Block>>>,
     status: Rc<RefCell<StatusState>>,
     ui: RefCell<Option<Ui>>,
@@ -104,6 +121,27 @@ pub struct DelegateIvars {
     bar: Rc<RefCell<edit::BarState>>,
     /// The Settings window, once opened.
     settings: RefCell<Option<Retained<settings::SettingsController>>>,
+    /// Guided design: the gallery, Write and Publish.
+    guide: Rc<RefCell<GuideState>>,
+    gui: RefCell<Option<GuideUi>>,
+    /// Write / Model / Publish.
+    guide_seg: RefCell<Option<Retained<NSSegmentedControl>>>,
+    /// Guided / Pro wording.
+    wording_seg: RefCell<Option<Retained<NSSegmentedControl>>>,
+    /// "23 of 35 confirmed".
+    progress: RefCell<Option<Retained<NSButton>>>,
+    /// Toolbar controls that only work on a diagram.
+    model_only: RefCell<Vec<Retained<NSControl>>>,
+    /// (section, element type) behind each item of the guided Add menu.
+    add_types: RefCell<Vec<(String, String)>>,
+    /// Relationships offered by the Relate menu: source, target, type.
+    relate_choices: RefCell<Vec<(ObjectId, ObjectId, motif_meta::TypeRef)>>,
+    /// The partner's background job (front door or drafting).
+    partner_job: RefCell<guided_partner::PartnerJob>,
+    /// What the Changes overlay compares with.
+    baseline: RefCell<Option<motif_edit::compare::Baseline>>,
+    /// The Library's open reference model.
+    reference: RefCell<Option<Model>>,
 }
 
 define_class!(
@@ -123,13 +161,24 @@ define_class!(
             match path {
                 Some(p) => self.open(p),
                 // A scripted import needs no model to start from.
+                None if std::env::var_os("MOTIF_SAMPLE").is_some() => self.open_sample(),
                 None if std::env::var_os("MOTIF_IMPORT").is_some() => self.new_document(),
-                None => self.open_panel(),
+                // Guided design is the front door.
+                None => self.open_gallery(),
             }
             let app = NSApplication::sharedApplication(self.mtm());
             #[allow(deprecated)]
             app.activateIgnoringOtherApps(true);
             self.scripted_start();
+        }
+
+        #[unsafe(method(applicationShouldTerminate:))]
+        fn should_terminate_now(&self, _app: &NSApplication) -> NSApplicationTerminateReply {
+            if self.confirm_discard("quit Motif") {
+                NSApplicationTerminateReply::TerminateNow
+            } else {
+                NSApplicationTerminateReply::TerminateCancel
+            }
         }
 
         #[unsafe(method(applicationShouldTerminateAfterLastWindowClosed:))]
@@ -139,10 +188,22 @@ define_class!(
     }
 
     unsafe impl NSWindowDelegate for Delegate {
+        #[unsafe(method(windowShouldClose:))]
+        fn window_should_close(&self, _sender: &NSWindow) -> objc2::runtime::Bool {
+            if !self.confirm_discard("close this window") {
+                return objc2::runtime::Bool::NO;
+            }
+            // Asked once: quitting after the last window closes does not
+            // ask again.
+            self.ivars().doc.borrow_mut().take();
+            objc2::runtime::Bool::YES
+        }
+
         #[unsafe(method(windowDidResize:))]
         fn window_did_resize(&self, _n: &NSNotification) {
             self.refit();
             self.fit_panels();
+            self.fit_guide();
         }
     }
 
@@ -230,6 +291,66 @@ define_class!(
             }
         }
 
+        #[unsafe(method(guideModeChanged:))]
+        fn guide_mode_changed(&self, sender: &NSSegmentedControl) {
+            self.set_guide_mode(Mode::from_index(sender.selectedSegment()));
+        }
+
+        #[unsafe(method(wordingChanged:))]
+        fn wording_changed(&self, sender: &NSSegmentedControl) {
+            self.set_pro(sender.selectedSegment() == 1);
+        }
+
+        #[unsafe(method(writeMode:))]
+        fn write_mode(&self, _sender: Option<&AnyObject>) {
+            self.set_guide_mode(Mode::Write);
+        }
+
+        #[unsafe(method(modelMode:))]
+        fn model_mode(&self, _sender: Option<&AnyObject>) {
+            self.set_guide_mode(Mode::Model);
+        }
+
+        #[unsafe(method(publishMode:))]
+        fn publish_mode(&self, _sender: Option<&AnyObject>) {
+            self.set_guide_mode(Mode::Publish);
+        }
+
+        #[unsafe(method(guideSend:))]
+        fn guide_send_action(&self, _sender: Option<&AnyObject>) {
+            self.guide_send();
+        }
+
+        #[unsafe(method(guideAddType:))]
+        fn guide_add_type_action(&self, sender: &NSMenuItem) {
+            self.guide_add_type(sender.tag());
+        }
+
+        #[unsafe(method(guideRelate:))]
+        fn guide_relate_action(&self, sender: &NSMenuItem) {
+            self.guide_relate(sender.tag());
+        }
+
+        #[unsafe(method(newDesign:))]
+        fn new_design_action(&self, _sender: Option<&AnyObject>) {
+            self.open_gallery();
+        }
+
+        #[unsafe(method(guideSuggest:))]
+        fn guide_suggest_action(&self, _sender: Option<&AnyObject>) {
+            self.suggest_scope(false);
+        }
+
+        #[unsafe(method(guidePoll:))]
+        fn guide_poll_action(&self, _sender: Option<&AnyObject>) {
+            self.guide_poll();
+        }
+
+        #[unsafe(method(openSample:))]
+        fn open_sample_action(&self, _sender: Option<&AnyObject>) {
+            self.open_sample();
+        }
+
         #[unsafe(method(lensTick:))]
         fn lens_tick(&self, _sender: Option<&AnyObject>) {
             self.ivars().ticking.set(false);
@@ -243,6 +364,11 @@ define_class!(
             if running {
                 self.schedule_tick();
             }
+        }
+
+        #[unsafe(method(hopTick:))]
+        fn hop_tick_action(&self, _sender: Option<&AnyObject>) {
+            self.hop_tick();
         }
 
         #[unsafe(method(newDocument:))]
@@ -260,9 +386,9 @@ define_class!(
             self.save_as();
         }
 
-        #[unsafe(method(exportArchi:))]
-        fn export_archi_action(&self, _sender: Option<&AnyObject>) {
-            self.export_archi();
+        #[unsafe(method(exportAs:))]
+        fn export_as_action(&self, sender: &NSMenuItem) {
+            self.export_as(sender.tag());
         }
 
         #[unsafe(method(undoEdit:))]
@@ -293,6 +419,9 @@ define_class!(
         #[unsafe(method(lensSelected:))]
         fn lens_action(&self, _sender: Option<&AnyObject>) {
             let centre = self.selected_concept();
+            if self.ivars().guide.borrow().mode != Mode::Model {
+                self.set_guide_mode(Mode::Model);
+            }
             self.set_mode(1);
             self.enter_lens(centre);
         }
@@ -345,15 +474,21 @@ const VALID_ID: &str = "motif.valid";
 const ADD_ID: &str = "motif.add";
 const DRAFT_ID: &str = "motif.draft";
 const PICTURES_ID: &str = "motif.pictures";
+const GUIDE_ID: &str = "motif.guide";
+const WORDING_ID: &str = "motif.wording";
+const PROGRESS_ID: &str = "motif.progress";
 
 fn toolbar_items() -> Retained<NSArray<NSString>> {
     let flex = unsafe { NSToolbarFlexibleSpaceItemIdentifier };
-    let add = NSString::from_str(ADD_ID);
-    let draft = NSString::from_str(DRAFT_ID);
     let mode = NSString::from_str(MODE_ID);
     let pictures = NSString::from_str(PICTURES_ID);
     let valid = NSString::from_str(VALID_ID);
-    NSArray::from_slice(&[&*add, &*draft, flex, &*mode, flex, &*pictures, &*valid])
+    let guide = NSString::from_str(GUIDE_ID);
+    let wording = NSString::from_str(WORDING_ID);
+    let progress = NSString::from_str(PROGRESS_ID);
+    NSArray::from_slice(&[
+        &*mode, &*pictures, flex, &*guide, flex, &*wording, &*progress, &*valid,
+    ])
 }
 
 impl Delegate {
@@ -377,6 +512,10 @@ impl Delegate {
             lines: RefCell::new(HashMap::new()),
             canvas: Rc::default(),
             sidebar: Rc::default(),
+            work: Rc::new(RefCell::new(WorkState {
+                drawer: true,
+                ..WorkState::default()
+            })),
             inspector: Rc::default(),
             status: Rc::default(),
             ui: RefCell::new(None),
@@ -390,6 +529,17 @@ impl Delegate {
             edit: RefCell::default(),
             bar: Rc::default(),
             settings: RefCell::new(None),
+            guide: Rc::default(),
+            gui: RefCell::new(None),
+            guide_seg: RefCell::new(None),
+            wording_seg: RefCell::new(None),
+            progress: RefCell::new(None),
+            model_only: RefCell::default(),
+            add_types: RefCell::default(),
+            relate_choices: RefCell::default(),
+            partner_job: RefCell::default(),
+            baseline: RefCell::default(),
+            reference: RefCell::default(),
         });
         unsafe { msg_send![super(this), init] }
     }
@@ -399,22 +549,15 @@ impl Delegate {
         let item = NSToolbarItem::initWithItemIdentifier(NSToolbarItem::alloc(mtm), id);
         let id = id.to_string();
         if id == MODE_ID {
+            // The diagram, or Lens exploring around it.
             let seg = NSSegmentedControl::new(mtm);
-            seg.setSegmentCount(3);
-            for (i, label) in ["Model", "Lens", "Present"].iter().enumerate() {
+            seg.setSegmentCount(2);
+            for (i, label) in ["Diagram", "Lens"].iter().enumerate() {
                 let i = i as isize;
                 seg.setLabel_forSegment(&NSString::from_str(label), i);
-                seg.setWidth_forSegment(74.0, i);
-                if i == 1 {
-                    seg.setToolTip_forSegment(
-                        Some(ns_string!("Explore how everything is related")),
-                        i,
-                    );
-                } else if i > 1 {
-                    seg.setEnabled_forSegment(false, i);
-                    seg.setToolTip_forSegment(Some(ns_string!("Coming in a later milestone")), i);
-                }
             }
+            seg.setToolTip_forSegment(Some(ns_string!("Edit the view as a diagram")), 0);
+            seg.setToolTip_forSegment(Some(ns_string!("Explore how everything is related")), 1);
             seg.setSelectedSegment(0);
             seg.sizeToFit();
             unsafe {
@@ -422,6 +565,11 @@ impl Delegate {
                 seg.setAction(Some(sel!(modeChanged:)));
             }
             item.setView(Some(&seg));
+            item.setLabel(ns_string!("Show"));
+            self.ivars()
+                .model_only
+                .borrow_mut()
+                .push(seg.clone().into_super());
             *self.ivars().mode.borrow_mut() = Some(seg);
         } else if id == PICTURES_ID {
             // How the view on the canvas is drawn. Pictures change the
@@ -446,7 +594,96 @@ impl Delegate {
             }
             item.setView(Some(&seg));
             item.setLabel(ns_string!("Show As"));
+            self.ivars()
+                .model_only
+                .borrow_mut()
+                .push(seg.clone().into_super());
             *self.ivars().pictures.borrow_mut() = Some(seg);
+        } else if id == GUIDE_ID || id == WORDING_ID {
+            let guide = id == GUIDE_ID;
+            let labels: &[&str] = if guide {
+                &["Write", "Model", "Publish"]
+            } else {
+                &["Guided", "Pro"]
+            };
+            let seg = NSSegmentedControl::new(mtm);
+            seg.setSegmentCount(labels.len() as isize);
+            for (i, label) in labels.iter().enumerate() {
+                seg.setLabel_forSegment(&NSString::from_str(label), i as isize);
+                if guide {
+                    seg.setWidth_forSegment(70.0, i as isize);
+                }
+            }
+            if guide {
+                seg.setToolTip_forSegment(
+                    Some(ns_string!(
+                        "Write the design: sections, prose and the partner (⌘1)"
+                    )),
+                    0,
+                );
+                seg.setToolTip_forSegment(
+                    Some(ns_string!(
+                        "Edit the model behind it: every section is a view (⌘2)"
+                    )),
+                    1,
+                );
+                seg.setToolTip_forSegment(
+                    Some(ns_string!("The document, rendered from the model (⌘3)")),
+                    2,
+                );
+            } else {
+                seg.setToolTip_forSegment(Some(ns_string!("Plain words")), 0);
+                seg.setToolTip_forSegment(
+                    Some(ns_string!("Method terms. The rigour is the same.")),
+                    1,
+                );
+            }
+            let selected = {
+                let s = self.ivars().guide.borrow();
+                if guide {
+                    s.mode.index()
+                } else {
+                    s.pro as isize
+                }
+            };
+            seg.setSelectedSegment(selected);
+            seg.sizeToFit();
+            unsafe {
+                seg.setTarget(Some(self));
+                seg.setAction(Some(if guide {
+                    sel!(guideModeChanged:)
+                } else {
+                    sel!(wordingChanged:)
+                }));
+            }
+            item.setView(Some(&seg));
+            item.setLabel(if guide {
+                ns_string!("Mode")
+            } else {
+                ns_string!("Wording")
+            });
+            if guide {
+                *self.ivars().guide_seg.borrow_mut() = Some(seg);
+            } else {
+                *self.ivars().wording_seg.borrow_mut() = Some(seg);
+            }
+        } else if id == PROGRESS_ID {
+            let button = unsafe {
+                NSButton::buttonWithTitle_target_action(
+                    ns_string!("0 of 0 confirmed"),
+                    None,
+                    None,
+                    mtm,
+                )
+            };
+            button.setBezelStyle(NSBezelStyle::Badge);
+            button.setToolTip(Some(ns_string!(
+                "Model items confirmed by their owners. Blank is not yes."
+            )));
+            button.setHidden(true);
+            item.setView(Some(&button));
+            item.setLabel(ns_string!("Confirmed"));
+            *self.ivars().progress.borrow_mut() = Some(button);
         } else if id == ADD_ID || id == DRAFT_ID {
             let add = id == ADD_ID;
             let (symbol, label, tip, action) = if add {
@@ -485,6 +722,10 @@ impl Delegate {
             button.setContentTintColor(Some(&theme::ns(theme::INK)));
             item.setAutovalidates(false);
             item.setLabel(label);
+            self.ivars()
+                .model_only
+                .borrow_mut()
+                .push(button.clone().into_super());
             item.setView(Some(&button));
         } else if id == VALID_ID {
             let button = unsafe {
@@ -560,46 +801,109 @@ impl Delegate {
         );
         content.addSubview(&status);
 
-        // Sidebar.
-        let sidebar = {
-            let state = self.ivars().sidebar.clone();
+        // Tools strip.
+        let tools = {
+            let state = self.ivars().work.clone();
             Painted::new(
                 mtm,
-                Box::new(move |v, _| {
-                    panels::sidebar(&mut state.borrow_mut(), v.bounds(), true);
-                }),
+                Box::new(move |v, _| workspace::paint_tools(&state.borrow(), v.bounds())),
             )
         };
         {
-            let state = self.ivars().sidebar.clone();
             let weak = weak.clone();
-            sidebar.on_click(Box::new(move |_, at, _| {
-                let row = panels::sidebar_row(&state.borrow(), at);
-                if let (Some(i), Some(d)) = (row, weak.load()) {
+            tools.on_click(Box::new(move |v, at, _| {
+                if let (Some((tool, r)), Some(d)) =
+                    (workspace::tool_at(v.bounds(), at), weak.load())
+                {
+                    d.tool_action(tool, r);
+                }
+            }));
+        }
+        tools.setFrame(rect(0.0, STATUS_H, TOOLS_W, h - STATUS_H));
+        // Tips: plain views pass their clicks on to the strip.
+        for (r, tool, tip) in workspace::tips(tools.bounds()) {
+            let v = NSView::initWithFrame(NSView::alloc(mtm), r);
+            v.setToolTip(Some(&NSString::from_str(tip)));
+            if tool == Tool::Drawer {
+                v.setAutoresizingMask(NSAutoresizingMaskOptions::ViewMinYMargin);
+            }
+            tools.addSubview(&v);
+        }
+        tools.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewHeightSizable
+                | NSAutoresizingMaskOptions::ViewMaxXMargin,
+        );
+        content.addSubview(&tools);
+
+        // The view drawer under the canvas.
+        let drawer = {
+            let state = self.ivars().work.clone();
+            Painted::new(
+                mtm,
+                Box::new(move |v, _| workspace::paint_drawer(&state.borrow(), v.bounds())),
+            )
+        };
+        {
+            let state = self.ivars().work.clone();
+            let weak = weak.clone();
+            drawer.on_click(Box::new(move |_, at, _| {
+                let card = workspace::card_at(&state.borrow(), at);
+                if let (Some(i), Some(d)) = (card, weak.load()) {
                     d.show_view(i);
                 }
             }));
         }
-        let side_scroll = panel_scroll(
-            mtm,
-            rect(0.0, STATUS_H, SIDEBAR_W, h - STATUS_H),
-            &sidebar,
-            theme::SIDEBAR,
+        let drawer_scroll = NSScrollView::initWithFrame(
+            NSScrollView::alloc(mtm),
+            rect(TOOLS_W, STATUS_H, w - TOOLS_W - INSPECTOR_W, DRAWER_H),
         );
-        side_scroll.setAutoresizingMask(
-            NSAutoresizingMaskOptions::ViewHeightSizable
-                | NSAutoresizingMaskOptions::ViewMaxXMargin,
+        drawer_scroll.setHasHorizontalScroller(true);
+        drawer_scroll.setAutohidesScrollers(true);
+        drawer_scroll.setBorderType(NSBorderType::NoBorder);
+        drawer_scroll.setBackgroundColor(&theme::ns(theme::SIDEBAR));
+        drawer_scroll.setDocumentView(Some(&drawer));
+        drawer_scroll.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewMaxYMargin,
         );
-        content.addSubview(&side_scroll);
+        content.addSubview(&drawer_scroll);
+
+        // Inspector / Layers / History tabs over the dock.
+        let tabs = {
+            let state = self.ivars().work.clone();
+            Painted::new(
+                mtm,
+                Box::new(move |v, _| workspace::paint_tabs(state.borrow().tab, v.bounds())),
+            )
+        };
+        {
+            let weak = weak.clone();
+            tabs.on_click(Box::new(move |v, at, _| {
+                if let (Some(t), Some(d)) = (workspace::tab_at(v.bounds(), at), weak.load()) {
+                    d.set_tab(t);
+                }
+            }));
+        }
+        tabs.setFrame(rect(w - INSPECTOR_W, h - TABS_H, INSPECTOR_W, TABS_H));
+        tabs.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewMinXMargin | NSAutoresizingMaskOptions::ViewMinYMargin,
+        );
+        content.addSubview(&tabs);
 
         // Inspector.
         let inspector = {
             let blocks = self.ivars().inspector.clone();
             let hits = self.ivars().hits.clone();
+            let work = self.ivars().work.clone();
             Painted::new(
                 mtm,
                 Box::new(move |v, _| {
-                    panels::inspector(&blocks.borrow(), v.bounds(), true, &mut hits.borrow_mut());
+                    dock(
+                        &blocks.borrow(),
+                        &work.borrow(),
+                        v.bounds(),
+                        true,
+                        &mut hits.borrow_mut(),
+                    );
                 }),
             )
         };
@@ -615,7 +919,12 @@ impl Delegate {
         }
         let insp_scroll = panel_scroll(
             mtm,
-            rect(w - INSPECTOR_W, STATUS_H, INSPECTOR_W, h - STATUS_H),
+            rect(
+                w - INSPECTOR_W,
+                STATUS_H,
+                INSPECTOR_W,
+                h - STATUS_H - TABS_H,
+            ),
             &inspector,
             theme::INSPECTOR,
         );
@@ -670,10 +979,10 @@ impl Delegate {
         let scroll = NSScrollView::initWithFrame(
             NSScrollView::alloc(mtm),
             rect(
-                SIDEBAR_W,
-                STATUS_H,
-                w - SIDEBAR_W - INSPECTOR_W,
-                h - STATUS_H,
+                TOOLS_W,
+                STATUS_H + DRAWER_H,
+                w - TOOLS_W - INSPECTOR_W,
+                h - STATUS_H - DRAWER_H,
             ),
         );
         scroll.setAutoresizingMask(
@@ -722,9 +1031,9 @@ impl Delegate {
             }));
         }
         lens_bar.setFrame(rect(
-            SIDEBAR_W,
+            TOOLS_W,
             h - lens::BAR_H,
-            w - SIDEBAR_W - INSPECTOR_W,
+            w - TOOLS_W - INSPECTOR_W,
             lens::BAR_H,
         ));
         lens_bar.setAutoresizingMask(
@@ -752,11 +1061,11 @@ impl Delegate {
             }));
         }
         {
-            let room = w - SIDEBAR_W - INSPECTOR_W;
+            let room = w - TOOLS_W - INSPECTOR_W;
             let bw = edit::BAR_W.min(room - 32.0);
             draft_bar.setFrame(rect(
-                SIDEBAR_W + (room - bw) / 2.0,
-                STATUS_H + 12.0,
+                TOOLS_W + (room - bw) / 2.0,
+                STATUS_H + DRAWER_H + 12.0,
                 bw,
                 edit::BAR_H,
             ));
@@ -768,6 +1077,63 @@ impl Delegate {
         );
         draft_bar.setHidden(true);
         content.addSubview(&draft_bar);
+
+        // Where a hop between views landed, over the top of the canvas.
+        let hop_card = {
+            let state = self.ivars().canvas.clone();
+            Painted::new(
+                mtm,
+                Box::new(move |v, _| {
+                    if let Some(card) = &state.borrow().card {
+                        workbench::paint_hop_card(card, v.bounds());
+                    }
+                }),
+            )
+        };
+        {
+            let weak = weak.clone();
+            hop_card.on_click(Box::new(move |_, _, _| {
+                if let Some(d) = weak.load() {
+                    d.dismiss_hop_card();
+                }
+            }));
+        }
+        hop_card.setHidden(true);
+
+        // The tool's options, across the top of the canvas.
+        let optbar = {
+            let state = self.ivars().work.clone();
+            Painted::new(
+                mtm,
+                Box::new(move |v, _| workspace::paint_optbar(&state.borrow(), v.bounds())),
+            )
+        };
+        {
+            let state = self.ivars().work.clone();
+            let weak = weak.clone();
+            optbar.on_click(Box::new(move |v, at, _| {
+                let key = workspace::opt_at(&state.borrow(), v.bounds(), at);
+                if let (Some(k), Some(d)) = (key, weak.load()) {
+                    d.opt_key(k);
+                }
+            }));
+        }
+        optbar.setFrame(rect(
+            TOOLS_W,
+            h - workspace::OPT_H,
+            w - TOOLS_W - INSPECTOR_W,
+            workspace::OPT_H,
+        ));
+        for (r, tip) in workspace::opt_tips(optbar.bounds()) {
+            let v = NSView::initWithFrame(NSView::alloc(mtm), r);
+            v.setToolTip(Some(&NSString::from_str(tip)));
+            optbar.addSubview(&v);
+        }
+        optbar.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewMinYMargin,
+        );
+        content.addSubview(&optbar);
+        content.addSubview(&hop_card);
 
         // Zoom control.
         let zoom = {
@@ -801,15 +1167,22 @@ impl Delegate {
             window,
             scroll,
             canvas,
-            side_scroll,
-            sidebar,
+            tools,
+            drawer_scroll,
+            drawer,
+            tabs,
             insp_scroll,
             inspector,
             status,
             zoom,
             lens_bar,
             draft_bar,
+            optbar,
+            hop_card,
         });
+        self.build_guide(&content);
+        self.load_library();
+        self.relayout();
         self.fit_panels();
         self.refit();
     }
@@ -819,6 +1192,9 @@ impl Delegate {
     /// by name, and `MOTIF_SNAPSHOT=out.png` saves the window and quits.
     fn scripted_start(&self) {
         self.scripted_import();
+        // The guided mode first, so a view or selection asked for below is
+        // not reset when the mode changes.
+        self.scripted_guide();
         let ivars = self.ivars();
         if let Ok(name) = std::env::var("MOTIF_VIEW") {
             let index = {
@@ -865,6 +1241,7 @@ impl Delegate {
         self.scripted_pictures();
         self.scripted_edit();
         self.scripted_lens();
+        self.scripted_work();
         // MOTIF_SETTINGS=1 opens Settings; MOTIF_SETTINGS=<provider id>
         // opens it on that provider. A snapshot is then of that window.
         if let Ok(which) = std::env::var("MOTIF_SETTINGS") {
@@ -872,6 +1249,14 @@ impl Delegate {
             if let Some(c) = ivars.settings.borrow().as_ref() {
                 c.select(&which);
             }
+        }
+        // MOTIF_EXPORT=<tag> runs one File > Export item, writing to
+        // MOTIF_EXPORT_TO.
+        if let Some(tag) = std::env::var("MOTIF_EXPORT")
+            .ok()
+            .and_then(|t| t.parse().ok())
+        {
+            self.export_as(tag);
         }
         if let Ok(out) = std::env::var("MOTIF_SNAPSHOT") {
             let settings = ivars.settings.borrow().as_ref().and_then(|c| c.window());
@@ -888,6 +1273,9 @@ impl Delegate {
     }
 
     fn open_panel(&self) {
+        if !self.confirm_discard("open another model") {
+            return;
+        }
         let mtm = self.mtm();
         let panel = NSOpenPanel::openPanel(mtm);
         panel.setCanChooseFiles(true);
@@ -922,6 +1310,14 @@ impl Delegate {
     fn install(&self, doc: Document) {
         let ivars = self.ivars();
         *ivars.images.borrow_mut() = pictures::images_for(&doc);
+        let baseline = {
+            let a = actor();
+            match doc.committed(&a) {
+                Ok(Some(b)) => b,
+                _ => motif_edit::compare::Baseline::of(doc.model(), &a, "since you opened it"),
+            }
+        };
+        *ivars.baseline.borrow_mut() = Some(baseline);
         *ivars.doc.borrow_mut() = Some(doc);
         ivars.edit.borrow_mut().reset();
         ivars.canvas.borrow_mut().ghost.clear();
@@ -945,9 +1341,22 @@ impl Delegate {
                 self.refresh_all();
             }
         }
+        // A design opens on its writing; a plain model on its diagrams.
+        let has_design = ivars
+            .doc
+            .borrow()
+            .as_ref()
+            .is_some_and(|d| motif_guide::Design::read(d.model()).is_some());
+        {
+            let mut g = ivars.guide.borrow_mut();
+            g.current = None;
+            g.selected = None;
+        }
+        self.refresh_guide();
+        self.set_guide_mode(if has_design { Mode::Write } else { Mode::Model });
     }
 
-    /// The window title and the sidebar's model name and location rows.
+    /// The window title, and the model's name and where it lives.
     fn show_location(&self) {
         let ivars = self.ivars();
         let window = ivars.ui.borrow().as_ref().map(|u| u.window.clone());
@@ -1002,6 +1411,7 @@ impl Delegate {
                 s.repository = vec![("Folder".into(), "Not saved yet".into())];
             }
         }
+        ivars.work.borrow_mut().place = s.repository.clone();
     }
 
     /// Rebuild the view list and layer counts from the model, keeping the
@@ -1023,15 +1433,31 @@ impl Delegate {
         views.sort_by_key(|x| x.0.to_lowercase());
         let index = current.and_then(|c| views.iter().position(|(_, _, id)| *id == c));
         {
-            let mut s = ivars.sidebar.borrow_mut();
-            s.views = views
+            let mut w = ivars.work.borrow_mut();
+            w.thumbs = views
                 .iter()
-                .map(|(n, k, _)| (n.clone(), k.clone()))
+                .map(|(name, _, id)| {
+                    let mut t = motif_render::scene(model, &a, id)
+                        .map(|sc| workspace::thumb(model, &sc))
+                        .unwrap_or_default();
+                    t.name = display_name(name).to_string();
+                    t
+                })
                 .collect();
-            s.selected = index;
+            w.current = index;
             let (layers, relationships) = layer_counts(model, &a);
-            s.layers = layers;
-            s.relationships = relationships;
+            w.layers = layers;
+            w.relationships = relationships;
+            w.done = model
+                .history()
+                .iter()
+                .map(|t| workspace::summary(model, &a, t))
+                .collect();
+            w.undone = model
+                .undone()
+                .iter()
+                .map(|t| workspace::summary(model, &a, t))
+                .collect();
         }
         *ivars.views.borrow_mut() = views.into_iter().map(|(_, _, id)| id).collect();
         ivars.current.set(index);
@@ -1045,10 +1471,11 @@ impl Delegate {
         let ivars = self.ivars();
         ivars.canvas.borrow_mut().selected = None;
         ivars.current.set(Some(index));
-        ivars.sidebar.borrow_mut().selected = Some(index);
+        ivars.work.borrow_mut().current = Some(index);
         ivars.status.borrow_mut().selection = None;
         self.zoom(ZoomAction::FitWidth);
         self.refresh_all();
+        self.reveal_card(index);
     }
 
     /// Draw view `index` on the canvas, with its status line and inspector,
@@ -1066,10 +1493,12 @@ impl Delegate {
         let Ok(view) = model.view(&a, &id) else {
             return false;
         };
-        let scene = motif_render::scene_with(model, &a, &id, &ivars.images.borrow()).ok();
+        let mut scene = motif_render::scene_with(model, &a, &id, &ivars.images.borrow()).ok();
+        let pictures = view.representation == Representation::Pictures;
         if let Some(seg) = ivars.pictures.borrow().as_ref() {
-            seg.setSelectedSegment((view.representation == Representation::Pictures) as isize);
+            seg.setSelectedSegment(pictures as isize);
         }
+        ivars.work.borrow_mut().pictures_on = pictures;
         let (decor, lines) = decorate(model, &a, view);
         let elements = decor.values().filter(|d| d.kind == Kind::Element).count();
         let relationships = scene
@@ -1093,11 +1522,23 @@ impl Delegate {
         );
         *ivars.inspector.borrow_mut() =
             view_blocks(model, view, elements, relationships, &ivars.images.borrow());
-        let mut c = ivars.canvas.borrow_mut();
-        c.scene = scene;
-        c.decor = decor;
-        c.anchored = true;
+        if let Some(sc) = scene.as_mut() {
+            workspace::hide(sc, view, model, &ivars.work.borrow());
+        }
+        let verbs = ivars.work.borrow().overlays.verbs;
+        if let Some(sc) = scene.as_mut() {
+            if verbs {
+                workbench::verbs(sc, model, &a, &lines);
+            }
+        }
+        {
+            let mut c = ivars.canvas.borrow_mut();
+            c.scene = scene;
+            c.decor = decor;
+            c.anchored = true;
+        }
         *ivars.lines.borrow_mut() = lines;
+        self.refresh_marks();
         true
     }
 
@@ -1179,8 +1620,13 @@ impl Delegate {
                 }
             }
         };
+        let mut blocks = blocks;
+        if let Some(c) = concept.as_ref() {
+            self.appears_blocks(c, &mut blocks);
+        }
         ivars.canvas.borrow_mut().selected = hit;
         *ivars.inspector.borrow_mut() = blocks;
+        self.refresh_marks();
         self.refresh_all();
     }
 
@@ -1251,28 +1697,29 @@ impl Delegate {
         ui.canvas.redraw();
     }
 
-    /// Size the sidebar and inspector to their content.
+    /// Size the drawer and the dock to their content.
     fn fit_panels(&self) {
         let ui = self.ivars().ui.borrow();
         let Some(ui) = ui.as_ref() else { return };
-        let side = ui.side_scroll.contentView().bounds().size;
-        let h = panels::sidebar(
-            &mut self.ivars().sidebar.borrow_mut(),
-            rect(0.0, 0.0, side.width, side.height),
-            false,
-        );
-        ui.sidebar
-            .setFrameSize(NSSize::new(side.width, h.max(side.height)));
+        let room = ui.drawer_scroll.contentView().bounds().size;
+        let n = self.ivars().work.borrow().thumbs.len();
+        ui.drawer.setFrameSize(NSSize::new(
+            workspace::drawer_width(n).max(room.width),
+            room.height,
+        ));
         let insp = ui.insp_scroll.contentView().bounds().size;
-        let h = panels::inspector(
+        let h = dock(
             &self.ivars().inspector.borrow(),
+            &self.ivars().work.borrow(),
             rect(0.0, 0.0, insp.width, insp.height),
             false,
             &mut Hits::new(),
         );
         ui.inspector
             .setFrameSize(NSSize::new(insp.width, h.max(insp.height)));
-        ui.sidebar.redraw();
+        ui.tools.redraw();
+        ui.drawer.redraw();
+        ui.tabs.redraw();
         ui.inspector.redraw();
     }
 
@@ -1284,6 +1731,254 @@ impl Delegate {
             ui.inspector.scrollPoint(NSPoint::new(0.0, 0.0));
             ui.status.redraw();
             ui.zoom.redraw();
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Workspace: tools, the view drawer, Layers and History
+
+/// Paint the dock's current tab (or only measure it). Returns the height.
+fn dock(blocks: &[Block], work: &WorkState, bounds: NSRect, draw_it: bool, hits: &mut Hits) -> f64 {
+    match work.tab {
+        Tab::Inspector => panels::inspector(blocks, bounds, draw_it, hits),
+        Tab::Layers => workspace::layers(work, bounds, draw_it, hits),
+        Tab::History => workspace::history(work, bounds, draw_it, hits),
+        Tab::Library => workspace::library(work, bounds, draw_it, hits),
+    }
+}
+
+impl Delegate {
+    /// A tool in the strip was clicked; `r` is where it sits.
+    fn tool_action(&self, tool: Tool, r: NSRect) {
+        match tool {
+            Tool::Select | Tool::Hand => {
+                self.exit_lens();
+                self.set_tool(if tool == Tool::Hand {
+                    ToolState::Hand
+                } else {
+                    ToolState::Select
+                });
+            }
+            Tool::Add => {
+                self.exit_lens();
+                self.set_tool(ToolState::Select);
+                if self.current_view().is_none() {
+                    return;
+                }
+                self.ivars().edit.borrow_mut().menu_at = None;
+                let menu = self.types_menu();
+                if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+                    let at = NSPoint::new(r.origin.x + r.size.width + 6.0, r.origin.y);
+                    menu.popUpMenuPositioningItem_atLocation_inView(None, at, Some(&ui.tools));
+                }
+            }
+            Tool::Describe => {
+                self.exit_lens();
+                self.describe_change();
+            }
+            Tool::Lens => {
+                if self.ivars().lens.borrow().is_some() {
+                    self.exit_lens();
+                } else {
+                    let centre = self.selected_concept();
+                    self.set_mode(1);
+                    self.enter_lens(centre);
+                }
+            }
+            Tool::Pictures => {
+                if self.ivars().lens.borrow().is_none() {
+                    self.set_view_pictures(None);
+                }
+            }
+            Tool::Fit => self.zoom(ZoomAction::Fit),
+            Tool::Drawer => {
+                let open = !self.ivars().work.borrow().drawer;
+                self.set_drawer(open);
+            }
+            Tool::Swatch => {
+                self.exit_lens();
+                self.set_tool(ToolState::Select);
+                if self.current_view().is_none() {
+                    return;
+                }
+                self.ivars().edit.borrow_mut().menu_at = None;
+                let menu = self.types_menu();
+                if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+                    let at = NSPoint::new(r.origin.x + r.size.width + 6.0, r.origin.y);
+                    menu.popUpMenuPositioningItem_atLocation_inView(None, at, Some(&ui.tools));
+                }
+            }
+        }
+        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+            ui.tools.redraw();
+        }
+    }
+
+    fn set_tool(&self, tool: ToolState) {
+        self.cancel_gesture();
+        self.ivars().work.borrow_mut().tool = tool;
+        let hint = (tool == ToolState::Hand).then(|| "Drag to move around the view".to_string());
+        self.ivars().status.borrow_mut().hint = hint;
+        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+            ui.tools.redraw();
+            ui.status.redraw();
+        }
+    }
+
+    /// Show or hide the view drawer, giving its room to the canvas.
+    fn set_drawer(&self, open: bool) {
+        {
+            let mut w = self.ivars().work.borrow_mut();
+            if w.drawer == open {
+                return;
+            }
+            w.drawer = open;
+        }
+        self.relayout();
+        self.refresh_all();
+    }
+
+    /// Scroll the drawer so view `index`'s card shows whole, snapping to
+    /// whole cards so none is cut at the left edge.
+    fn reveal_card(&self, index: usize) {
+        let ui = self.ivars().ui.borrow();
+        let Some(ui) = ui.as_ref() else { return };
+        let clip = ui.drawer_scroll.contentView();
+        let room = clip.bounds().size.width;
+        let now = clip.bounds().origin.x;
+        let pitch = workspace::drawer_width(1) - workspace::drawer_width(0);
+        let left = index as f64 * pitch;
+        let right = workspace::drawer_width(index + 1) + 4.0;
+        let x = if left < now {
+            left
+        } else if right > now + room {
+            ((right - room) / pitch).ceil() * pitch
+        } else {
+            now
+        };
+        let to = clip
+            .constrainBoundsRect(NSRect::new(NSPoint::new(x, 0.0), clip.bounds().size))
+            .origin;
+        clip.scrollToPoint(to);
+        ui.drawer_scroll.reflectScrolledClipView(&clip);
+        ui.drawer.redraw();
+    }
+
+    fn set_tab(&self, tab: Tab) {
+        self.ivars().work.borrow_mut().tab = tab;
+        self.fit_panels();
+        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+            ui.inspector.scrollPoint(NSPoint::new(0.0, 0.0));
+        }
+    }
+
+    /// Pan the canvas by a mouse movement.
+    fn pan(&self, dx: f64, dy: f64) {
+        let ui = self.ivars().ui.borrow();
+        let Some(ui) = ui.as_ref() else { return };
+        let clip = ui.scroll.contentView();
+        let k = ui.scroll.magnification().max(0.01);
+        let o = clip.bounds().origin;
+        let to = NSPoint::new(o.x - dx / k, o.y - dy / k);
+        let to = clip
+            .constrainBoundsRect(NSRect::new(to, clip.bounds().size))
+            .origin;
+        clip.scrollToPoint(to);
+        ui.scroll.reflectScrolledClipView(&clip);
+    }
+
+    /// The Layers and History tabs' buttons. True when `key` was theirs.
+    fn work_key(&self, key: &str) -> bool {
+        let (name, n) = match key.split_once(':') {
+            Some((k, n)) => (k, n.parse::<usize>().ok()),
+            None => (key, None),
+        };
+        match (name, n) {
+            ("layer", Some(i)) => {
+                {
+                    let mut w = self.ivars().work.borrow_mut();
+                    let Some((layer, _)) = w.layers.get(i).copied() else {
+                        return true;
+                    };
+                    if !w.hidden.remove(&layer) {
+                        w.hidden.insert(layer);
+                    }
+                }
+                self.rerender();
+            }
+            ("lines", None) => {
+                {
+                    let mut w = self.ivars().work.borrow_mut();
+                    w.hide_lines = !w.hide_lines;
+                }
+                self.rerender();
+            }
+            ("undo", None) => self.undo_edit(false),
+            ("redo", None) => self.undo_edit(true),
+            ("undo", Some(steps)) => {
+                for _ in 0..steps {
+                    self.undo_edit(false);
+                }
+            }
+            ("redo", Some(steps)) => {
+                for _ in 0..steps {
+                    self.undo_edit(true);
+                }
+            }
+            _ => return self.bench_key(key),
+        }
+        self.fit_panels();
+        true
+    }
+
+    /// Snapshot hooks for the workspace: `MOTIF_TAB=layers|history`,
+    /// `MOTIF_HIDE=<layer>,<layer>` (or `lines`), `MOTIF_DRAWER=0` and
+    /// `MOTIF_TOOL=hand`.
+    fn scripted_work(&self) {
+        let env = |k: &str| std::env::var(k).ok();
+        if let Some(hide) = env("MOTIF_HIDE") {
+            {
+                let mut w = self.ivars().work.borrow_mut();
+                for part in hide.split(',').map(str::trim) {
+                    if part.eq_ignore_ascii_case("lines") {
+                        w.hide_lines = true;
+                    } else if let Some(l) = Layer::ALL
+                        .into_iter()
+                        .find(|l| l.name().eq_ignore_ascii_case(part))
+                    {
+                        w.hidden.insert(l);
+                    } else {
+                        eprintln!("Motif: MOTIF_HIDE: no layer named {part:?}");
+                    }
+                }
+            }
+            self.rerender();
+        }
+        match env("MOTIF_TAB").as_deref() {
+            Some("layers") => self.set_tab(Tab::Layers),
+            Some("history") => self.set_tab(Tab::History),
+            Some("library") => self.set_tab(Tab::Library),
+            _ => {}
+        }
+        self.scripted_bench();
+        if env("MOTIF_DRAWER").as_deref() == Some("0") {
+            self.set_drawer(false);
+        }
+        if env("MOTIF_TOOL").as_deref() == Some("hand") {
+            self.set_tool(ToolState::Hand);
+        }
+        self.fit_panels();
+    }
+
+    /// Draw the current view again, keeping the selection and zoom.
+    fn rerender(&self) {
+        if self.ivars().lens.borrow().is_some() {
+            return;
+        }
+        if let Some(i) = self.ivars().current.get() {
+            self.render_view(i);
+            self.refit();
         }
     }
 }
@@ -1327,18 +2022,13 @@ impl Delegate {
         *ivars.lens.borrow_mut() = Some(made);
         ivars.canvas.borrow_mut().anchored = false;
         if !was_on {
-            if let Some(ui) = ivars.ui.borrow().as_ref() {
-                ui.lens_bar.setHidden(false);
-                let f = ui.scroll.frame();
-                ui.scroll.setFrame(rect(
-                    f.origin.x,
-                    f.origin.y,
-                    f.size.width,
-                    f.size.height - lens::BAR_H,
-                ));
-            }
+            self.relayout();
         }
-        ivars.sidebar.borrow_mut().selected = None;
+        {
+            let mut w = ivars.work.borrow_mut();
+            w.current = None;
+            w.lens_on = true;
+        }
         ivars.lines.borrow_mut().clear();
         self.set_mode(1);
         self.show_lens(true);
@@ -1351,16 +2041,11 @@ impl Delegate {
             return;
         }
         ivars.canvas.borrow_mut().lens = None;
+        ivars.work.borrow_mut().lens_on = false;
         if let Some(ui) = ivars.ui.borrow().as_ref() {
-            ui.lens_bar.setHidden(true);
-            let f = ui.scroll.frame();
-            ui.scroll.setFrame(rect(
-                f.origin.x,
-                f.origin.y,
-                f.size.width,
-                f.size.height + lens::BAR_H,
-            ));
+            ui.tools.redraw();
         }
+        self.relayout();
         self.set_mode(0);
     }
 
@@ -1462,6 +2147,23 @@ impl Delegate {
     fn canvas_click(&self, at: NSPoint, clicks: isize) {
         let ivars = self.ivars();
         if ivars.lens.borrow().is_none() {
+            if ivars.work.borrow().tool == ToolState::Hand {
+                if let Some(ui) = ivars.ui.borrow().as_ref() {
+                    ui.window.makeFirstResponder(Some(&ui.canvas));
+                }
+                return;
+            }
+            let hop = {
+                let c = ivars.canvas.borrow();
+                if c.hop.as_ref().is_some_and(|h| h.t < 1.0) {
+                    return;
+                }
+                c.hop_at(at)
+            };
+            if let Some(dir) = hop {
+                self.hop(dir);
+                return;
+            }
             self.edit_press(at, clicks);
             return;
         }
@@ -1502,8 +2204,14 @@ impl Delegate {
         self.show_lens(moved);
     }
 
-    /// Dragging turns the 3D picture.
+    /// Dragging turns the 3D picture, or pans with the hand tool.
     fn canvas_drag(&self, dx: f64, dy: f64) {
+        if self.ivars().lens.borrow().is_none()
+            && self.ivars().work.borrow().tool == ToolState::Hand
+        {
+            self.pan(dx, dy);
+            return;
+        }
         let turned = self
             .ivars()
             .lens
@@ -1517,6 +2225,9 @@ impl Delegate {
 
     /// A button in the inspector.
     fn inspector_key(&self, key: &str) {
+        if self.work_key(key) {
+            return;
+        }
         if key == "pictures" {
             self.set_view_pictures(None);
             return;
@@ -2173,9 +2884,23 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
     let file_item = NSMenuItem::new(mtm);
     let file_menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("File"));
     file_menu.addItem(&mine(
-        ns_string!("New Model"),
+        ns_string!("New Design…"),
+        Some(sel!(newDesign:)),
+        ns_string!("n"),
+    ));
+    let empty = mine(
+        ns_string!("New Empty Model"),
         Some(sel!(newDocument:)),
         ns_string!("n"),
+    );
+    empty.setKeyEquivalentModifierMask(
+        objc2_app_kit::NSEventModifierFlags::Command | objc2_app_kit::NSEventModifierFlags::Option,
+    );
+    file_menu.addItem(&empty);
+    file_menu.addItem(&mine(
+        ns_string!("Open Sample Design"),
+        Some(sel!(openSample:)),
+        ns_string!(""),
     ));
     file_menu.addItem(&mine(
         ns_string!("Open…"),
@@ -2193,11 +2918,7 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         Some(sel!(saveDocumentAs:)),
         ns_string!("S"),
     ));
-    file_menu.addItem(&mine(
-        ns_string!("Export Archi File…"),
-        Some(sel!(exportArchi:)),
-        ns_string!("E"),
-    ));
+    file_menu.addItem(&files::export_menu(mtm, delegate));
     file_menu.addItem(&NSMenuItem::separatorItem(mtm));
     file_menu.addItem(&mine(
         ns_string!("Import from Document…"),
@@ -2270,6 +2991,22 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
     // View menu.
     let view_item = NSMenuItem::new(mtm);
     let view_menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("View"));
+    view_menu.addItem(&mine(
+        ns_string!("Write"),
+        Some(sel!(writeMode:)),
+        ns_string!("1"),
+    ));
+    view_menu.addItem(&mine(
+        ns_string!("Model"),
+        Some(sel!(modelMode:)),
+        ns_string!("2"),
+    ));
+    view_menu.addItem(&mine(
+        ns_string!("Publish"),
+        Some(sel!(publishMode:)),
+        ns_string!("3"),
+    ));
+    view_menu.addItem(&NSMenuItem::separatorItem(mtm));
     view_menu.addItem(&mine(
         ns_string!("Zoom In"),
         Some(sel!(zoomIn:)),
