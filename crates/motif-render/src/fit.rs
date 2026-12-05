@@ -191,7 +191,7 @@ fn needs(text: &str, w: f64) -> f64 {
 }
 
 /// What a picture and the name under it cover.
-pub(crate) fn picture_footprint(r: Rect, text: &str) -> Rect {
+pub fn picture_footprint(r: Rect, text: &str) -> Rect {
     let sq = picture_square(r);
     if text.trim().is_empty() {
         return sq;

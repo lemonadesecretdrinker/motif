@@ -10,7 +10,7 @@
 //! a view shown as pictures (or a shape that asks for one) draws a pack
 //! picture in place of the figure, without touching the model. See [`Look`].
 
-mod fit;
+pub mod fit;
 pub mod lens;
 pub mod matrix;
 

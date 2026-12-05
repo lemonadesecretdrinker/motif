@@ -405,6 +405,21 @@ impl Delegate {
 
     pub(super) fn set_guide_mode(&self, mode: Mode) {
         let previous = self.ivars().guide.borrow().mode;
+        // Leaving Model on a section's view: Write picks up that section,
+        // so coming back lands on the same view.
+        if previous == Mode::Model && mode != Mode::Model {
+            let section = self.current_view().and_then(|id| {
+                let doc = self.ivars().doc.borrow();
+                let v = doc.as_ref()?.model().view(&actor(), &id).ok()?;
+                v.properties
+                    .iter()
+                    .find(|p| p.key == design::SECTION)
+                    .map(|p| p.value.clone())
+            });
+            if section.is_some() {
+                self.ivars().guide.borrow_mut().current = section;
+            }
+        }
         {
             let mut s = self.ivars().guide.borrow_mut();
             s.mode = mode;

@@ -279,7 +279,7 @@ impl CanvasState {
             h: 0.0,
         });
         if self.hops.is_some() {
-            if let Some(r) = self.selected.as_ref().and_then(|id| self.rect_of(id)) {
+            if let Some(r) = self.hop_base() {
                 let bottom = (r.y + r.h + 36.0).max(b.y + b.h);
                 b.h = bottom - b.y;
             }
@@ -287,11 +287,34 @@ impl CanvasState {
         b
     }
 
+    /// What the hop arrows sit under: the selected shape, and its name too
+    /// where a picture puts the name below the shape. None in Lens.
+    pub fn hop_base(&self) -> Option<Rect> {
+        if self.lens.is_some() {
+            return None;
+        }
+        let id = self.selected.as_ref()?;
+        self.scene.as_ref()?.items.iter().find_map(|i| match i {
+            Item::Box {
+                id: b,
+                rect,
+                look: motif_render::Look::Picture(p),
+                label,
+                ..
+            } if b == id && !p.name_beside => Some(motif_render::fit::picture_footprint(
+                *rect,
+                label.as_ref().map_or("", |l| l.text.as_str()),
+            )),
+            Item::Box { id: b, rect, .. } if b == id => Some(*rect),
+            _ => None,
+        })
+    }
+
     /// Which hop arrow is under a point in view coordinates: -1 previous,
     /// +1 next.
     pub fn hop_at(&self, at: NSPoint) -> Option<f64> {
         self.hops.as_ref()?;
-        let r = self.rect_of(self.selected.as_ref()?)?;
+        let r = self.hop_base()?;
         let q = self.to_scene(at);
         let (prev, next) = hop_arrows(&r);
         let inside = |a: &Rect| q.x >= a.x && q.x <= a.x + a.w && q.y >= a.y && q.y <= a.y + a.h;
@@ -604,8 +627,23 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
         if state.anchored && element && state.lens.is_none() {
             handle(connect_handle(&r));
         }
-        if let Some((prev, next, n)) = &state.hops {
-            arrows(&r, prev, next, *n);
+        if let (Some((prev, next, n)), Some(base)) = (&state.hops, state.hop_base()) {
+            // Names of where the arrows go are left out where they would
+            // cover another shape or run off the diagram.
+            let others: Vec<Rect> = scene
+                .items
+                .iter()
+                .filter_map(|i| match i {
+                    Item::Box { id, rect, .. }
+                        if Some(id) != state.selected.as_ref()
+                            && !state.decor.get(id).is_some_and(|d| d.has_children) =>
+                    {
+                        Some(*rect)
+                    }
+                    _ => None,
+                })
+                .collect();
+            arrows(&base, prev, next, *n, &others, &state.extent());
         }
     }
     if let Some(hop) = state.hop.as_ref().filter(|h| h.t >= 1.0) {
@@ -1374,7 +1412,7 @@ fn mark(r: &Rect, m: Mark) {
 }
 
 /// Arrows under the selected element to the other views it is in.
-fn arrows(r: &Rect, prev: &str, next: &str, n: usize) {
+fn arrows(r: &Rect, prev: &str, next: &str, n: usize, others: &[Rect], room: &Rect) {
     let (left, right) = hop_arrows(r);
     let pill = rect(
         left.x - 2.0,
@@ -1411,8 +1449,16 @@ fn arrows(r: &Rect, prev: &str, next: &str, n: usize) {
         theme::nsa(theme::WHITE, 0.94).setFill();
         rounded(rect(x - 5.0, left.y + 2.0, w + 10.0, 18.0), 9.0).fill();
     };
+    let clear = |x: f64, w: f64| {
+        let (x0, x1, y0, y1) = (x - 5.0, x + w + 5.0, left.y + 2.0, left.y + 20.0);
+        x0 >= room.x
+            && x1 <= room.x + room.w
+            && !others
+                .iter()
+                .any(|o| x0 < o.x + o.w && x1 > o.x && y0 < o.y + o.h && y1 > o.y)
+    };
     let pw = draw::width_of(prev, st).min(160.0);
-    if !prev.is_empty() && prev != next {
+    if !prev.is_empty() && prev != next && clear(left.x - pw - 10.0, pw) {
         let x = left.x - pw - 10.0;
         chip(x, pw);
         draw::text(
@@ -1423,6 +1469,8 @@ fn arrows(r: &Rect, prev: &str, next: &str, n: usize) {
     }
     let nw = draw::width_of(next, st).min(160.0);
     let x = right.x + right.w + 10.0;
-    chip(x, nw);
-    draw::text(next, rect(x, right.y + 4.0, nw, 14.0), st);
+    if clear(x, nw) {
+        chip(x, nw);
+        draw::text(next, rect(x, right.y + 4.0, nw, 14.0), st);
+    }
 }
