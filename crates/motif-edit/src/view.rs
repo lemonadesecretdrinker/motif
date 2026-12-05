@@ -345,6 +345,101 @@ pub fn move_shapes(
     Ok(vec![Command::ReplaceView(Box::new(v))])
 }
 
+/// Move shapes by (dx, dy) and put them inside `into` (another shape) or
+/// on the view itself (`None`), keeping where they are drawn. Shapes inside
+/// a moved shape go with it. A shape can't go inside itself or what it
+/// holds.
+pub fn move_into(
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    shapes: &[ObjectId],
+    dx: f64,
+    dy: f64,
+    into: Option<&ObjectId>,
+) -> Result<Vec<Command>, EditError> {
+    let mut v = model.view(actor, view)?.clone();
+    // Only the outermost of the given shapes move; the rest go with them.
+    let outermost: Vec<ObjectId> = shapes
+        .iter()
+        .filter(|s| {
+            !shapes
+                .iter()
+                .any(|o| o != *s && holds_deep(&v.children, o, s))
+        })
+        .cloned()
+        .collect();
+    if let Some(target) = into {
+        if !v.objects().iter().any(|o| &o.id == target) {
+            return Err(EditError::NotOnView(target.clone()));
+        }
+        if outermost
+            .iter()
+            .any(|s| s == target || holds_deep(&v.children, s, target))
+        {
+            return Err(EditError::Invalid(
+                "a shape can't go inside itself or a shape it holds".into(),
+            ));
+        }
+    }
+    let mut moved = vec![];
+    for s in &outermost {
+        let at = origin_of(&v, s).ok_or_else(|| EditError::NotOnView(s.clone()))?;
+        let o = take(&mut v.children, s).ok_or_else(|| EditError::NotOnView(s.clone()))?;
+        moved.push((o, at));
+    }
+    let base = match into {
+        Some(t) => origin_of(&v, t).ok_or_else(|| EditError::NotOnView(t.clone()))?,
+        None => Point { x: 0.0, y: 0.0 },
+    };
+    for (mut o, at) in moved {
+        let b = o.bounds.get_or_insert_with(Bounds::default);
+        b.x = Some((at.x + dx - base.x).round() as i32);
+        b.y = Some((at.y + dy - base.y).round() as i32);
+        match into {
+            Some(t) => find_mut(&mut v.children, t)
+                .expect("checked above")
+                .children
+                .push(o),
+            None => v.children.push(o),
+        }
+    }
+    Ok(vec![Command::ReplaceView(Box::new(v))])
+}
+
+/// The shape directly holding `shape`, or `None` at the top of the view.
+pub fn parent_of(v: &View, shape: &ObjectId) -> Option<ObjectId> {
+    fn walk(objs: &[ViewObject], id: &ObjectId) -> Option<ObjectId> {
+        for o in objs {
+            if o.children.iter().any(|c| &c.id == id) {
+                return Some(o.id.clone());
+            }
+            if let Some(p) = walk(&o.children, id) {
+                return Some(p);
+            }
+        }
+        None
+    }
+    walk(&v.children, shape)
+}
+
+/// Whether `outer` holds `inner`, at any depth.
+fn holds_deep(objs: &[ViewObject], outer: &ObjectId, inner: &ObjectId) -> bool {
+    fn inside(objs: &[ViewObject], id: &ObjectId) -> bool {
+        objs.iter().any(|o| &o.id == id || inside(&o.children, id))
+    }
+    objs.iter().any(|o| {
+        (&o.id == outer && inside(&o.children, inner)) || holds_deep(&o.children, outer, inner)
+    })
+}
+
+fn take(objs: &mut Vec<ViewObject>, id: &ObjectId) -> Option<ViewObject> {
+    if let Some(i) = objs.iter().position(|o| &o.id == id) {
+        return Some(objs.remove(i));
+    }
+    objs.iter_mut().find_map(|o| take(&mut o.children, id))
+}
+
 /// How to line shapes up.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Align {

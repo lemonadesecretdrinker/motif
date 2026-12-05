@@ -47,6 +47,7 @@ pub fn verbs(
     a: &Actor,
     lines: &HashMap<ObjectId, Option<ObjectId>>,
 ) {
+    let mut added = std::collections::HashSet::new();
     for item in &mut scene.items {
         if let Item::Line { id, label, .. } = item {
             let Some(Some(rel)) = lines.get(id) else {
@@ -56,8 +57,12 @@ pub fn verbs(
             let text = verb(c.ty.local_name()).0.to_string();
             match label {
                 Some(l) if !l.text.trim().is_empty() => {}
-                Some(l) => l.text = text,
+                Some(l) => {
+                    l.text = text;
+                    added.insert(id.clone());
+                }
                 None => {
+                    added.insert(id.clone());
                     *label = Some(motif_render::Label {
                         text,
                         colour: theme::INK2,
@@ -69,6 +74,9 @@ pub fn verbs(
             }
         }
     }
+    // Where the verbs go: clear of shapes, or left out where there is no
+    // room for them.
+    motif_render::place_line_labels(&mut scene.items, |id| added.contains(id));
 }
 
 /// Views (by index) showing `concept`, in the app's view order.
@@ -411,6 +419,27 @@ impl Delegate {
                 c.hops = Some((name((pos + n - 1) % n), name((pos + 1) % n), n - 1));
             }
         }
+        // Lines on demand: busy views draw only the selection's lines.
+        let lines = c.line_ends.len();
+        let quiet = work
+            .overlays
+            .quiet
+            .unwrap_or(lines > super::workspace::BUSY_LINES);
+        work.overlays.quiet_now = quiet;
+        c.lit = None;
+        let mut note = None;
+        if quiet && lines > 0 {
+            let picked: HashSet<ObjectId> =
+                c.selected.iter().chain(c.also.iter()).cloned().collect();
+            let lit = c.lit_for(&picked);
+            if lit.is_empty() {
+                note = Some(format!(
+                    "{lines} relationships hidden: select an element to see its lines"
+                ));
+            }
+            c.lit = Some(lit);
+        }
+        ivars.status.borrow_mut().note = note;
         // Overlays.
         c.marks.clear();
         c.dim_unmarked = false;
@@ -856,6 +885,7 @@ impl Delegate {
                     "impact" => o.impact = !o.impact,
                     "changes" => o.changes = !o.changes,
                     "verbs" => o.verbs = !o.verbs,
+                    "quiet" => o.quiet = Some(!o.quiet_now),
                     _ => return false,
                 }
             }

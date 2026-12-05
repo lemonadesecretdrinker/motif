@@ -2,6 +2,7 @@
 //! Model workspace (tools strip, canvas, view drawer, Inspector / Layers /
 //! History dock) over a status bar, laid out as in the mockups.
 
+mod art;
 mod canvas;
 mod draw;
 mod edit;
@@ -11,6 +12,7 @@ mod guided_surface;
 mod guided_ui;
 mod import;
 mod lens;
+mod nesting;
 mod painted;
 mod panels;
 mod pictures;
@@ -110,6 +112,9 @@ pub struct DelegateIvars {
     images: RefCell<motif_pack::Images>,
     /// A Lens animation frame is queued.
     ticking: Cell<bool>,
+    /// Pictures or ArchiMate for every view this session, once chosen:
+    /// moving to another view keeps the look. Each view still saves its own.
+    pictures_everywhere: Cell<Option<bool>>,
     /// Where the inspector's buttons are.
     hits: Rc<RefCell<Hits>>,
     /// The Lens session, while Lens is showing.
@@ -430,6 +435,16 @@ define_class!(
             self.describe_change();
         }
 
+        #[unsafe(method(newPicture:))]
+        fn new_picture_action(&self, _sender: Option<&AnyObject>) {
+            self.new_picture();
+        }
+
+        #[unsafe(method(artPoll:))]
+        fn art_poll_action(&self, _sender: Option<&AnyObject>) {
+            self.art_poll();
+        }
+
         #[unsafe(method(importDocument:))]
         fn import_document_action(&self, _sender: Option<&AnyObject>) {
             self.import_document();
@@ -503,6 +518,7 @@ impl Delegate {
             pictures: RefCell::new(None),
             images: RefCell::default(),
             ticking: Cell::new(false),
+            pictures_everywhere: Cell::new(None),
             hits: Rc::default(),
             lens: Rc::default(),
             edit: RefCell::default(),
@@ -1218,6 +1234,7 @@ impl Delegate {
             }
         }
         self.scripted_pictures();
+        self.scripted_art();
         self.scripted_edit();
         self.scripted_lens();
         self.scripted_work();
@@ -1277,7 +1294,9 @@ impl Delegate {
     /// Show a document: its views, where it lives, and its first view.
     fn install(&self, doc: Document) {
         let ivars = self.ivars();
+        ivars.pictures_everywhere.set(None);
         *ivars.images.borrow_mut() = pictures::images_for(&doc);
+        pictures::index(doc.model(), &ivars.images.borrow());
         let baseline = {
             let a = actor();
             match doc.committed(&a) {
@@ -1461,8 +1480,9 @@ impl Delegate {
         let Ok(view) = model.view(&a, &id) else {
             return false;
         };
-        let mut scene = motif_render::scene_with(model, &a, &id, &ivars.images.borrow()).ok();
-        let pictures = view.representation == Representation::Pictures;
+        let chosen = ivars.pictures_everywhere.get();
+        let mut scene = motif_render::scene_as(model, &a, &id, &ivars.images.borrow(), chosen).ok();
+        let pictures = chosen.unwrap_or(view.representation == Representation::Pictures);
         if let Some(seg) = ivars.pictures.borrow().as_ref() {
             seg.setSelectedSegment(pictures as isize);
         }
@@ -1488,8 +1508,14 @@ impl Delegate {
             "{}   ·   {viewpoint}   ·   {elements} elements   ·   {relationships} relationships",
             display_name(&view.name)
         );
-        *ivars.inspector.borrow_mut() =
-            view_blocks(model, view, elements, relationships, &ivars.images.borrow());
+        *ivars.inspector.borrow_mut() = view_blocks(
+            model,
+            view,
+            elements,
+            relationships,
+            &ivars.images.borrow(),
+            pictures,
+        );
         if let Some(sc) = scene.as_mut() {
             workspace::hide(sc, view, model, &ivars.work.borrow());
         }
@@ -1504,6 +1530,11 @@ impl Delegate {
             c.scene = scene;
             c.decor = decor;
             c.anchored = true;
+            c.line_ends = view
+                .connections()
+                .into_iter()
+                .map(|l| (l.id.clone(), (l.source.clone(), l.target.clone())))
+                .collect();
         }
         *ivars.lines.borrow_mut() = lines;
         self.refresh_marks();
@@ -1568,6 +1599,14 @@ impl Delegate {
                             &ivars.images.borrow(),
                         );
                     }
+                    let view = ivars
+                        .current
+                        .get()
+                        .and_then(|i| ivars.views.borrow().get(i).cloned())
+                        .and_then(|id| model.view(&a, &id).ok());
+                    if let (Some(shape), Some(v)) = (hit.as_ref(), view) {
+                        nesting::shape_section(&mut b, model, &a, v, shape);
+                    }
                     b
                 }
                 None => {
@@ -1581,7 +1620,18 @@ impl Delegate {
                             let elements =
                                 c.decor.values().filter(|d| d.kind == Kind::Element).count();
                             let relationships = ivars.lines.borrow().len();
-                            view_blocks(model, &v, elements, relationships, &ivars.images.borrow())
+                            let pictures = ivars
+                                .pictures_everywhere
+                                .get()
+                                .unwrap_or(v.representation == Representation::Pictures);
+                            view_blocks(
+                                model,
+                                &v,
+                                elements,
+                                relationships,
+                                &ivars.images.borrow(),
+                                pictures,
+                            )
                         }
                         None => vec![],
                     }
@@ -2204,6 +2254,14 @@ impl Delegate {
             self.toggle_pack(id);
             return;
         }
+        if let Some(id) = key.strip_prefix("nest:") {
+            self.relate_nested_shape(&ObjectId(id.to_string()));
+            return;
+        }
+        if key == "nest-all" {
+            self.relate_all_nested();
+            return;
+        }
         if let Some(id) = key.strip_prefix("import-out:") {
             self.leave_out(&ObjectId(id.to_string()));
             return;
@@ -2618,6 +2676,7 @@ fn view_blocks(
     elements: usize,
     relationships: usize,
     images: &motif_pack::Images,
+    pictures: bool,
 ) -> Vec<Block> {
     let viewpoint = view
         .viewpoint
@@ -2645,7 +2704,8 @@ fn view_blocks(
         relationships.to_string(),
     ));
     properties(&mut b, &view.properties);
-    pictures::view_section(&mut b, view, images);
+    pictures::view_section(&mut b, view, images, pictures);
+    nesting::view_section(&mut b, model, &actor(), view);
     b.push(Block::Section("Tip".into()));
     b.push(Block::Muted(
         "Click an element or relationship to inspect it. Pinch or use ⌘+ and ⌘− to zoom.".into(),
@@ -2957,6 +3017,11 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         ns_string!("Describe a Change…"),
         Some(sel!(describeChange:)),
         ns_string!("k"),
+    ));
+    edit_menu.addItem(&mine(
+        ns_string!("New Picture…"),
+        Some(sel!(newPicture:)),
+        ns_string!(""),
     ));
     edit_item.setSubmenu(Some(&edit_menu));
     bar.addItem(&edit_item);

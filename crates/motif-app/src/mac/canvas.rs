@@ -107,6 +107,11 @@ pub struct CanvasState {
     pub dim_unmarked: bool,
     /// What the last hop moved to, shown over the canvas for a while.
     pub card: Option<HopCard>,
+    /// Lines on demand: when set, only these lines are drawn (and can be
+    /// clicked); the rest stay in the model and come back with a selection.
+    pub lit: Option<HashSet<ObjectId>>,
+    /// Each line's ends on the view (shapes or other lines).
+    pub line_ends: HashMap<ObjectId, (ObjectId, ObjectId)>,
 }
 
 /// Where a hop landed and why it is related, in words.
@@ -299,6 +304,35 @@ impl CanvasState {
         }
     }
 
+    /// Whether a line is drawn now (lines on demand hide the rest).
+    pub fn shows_line(&self, id: &ObjectId) -> bool {
+        self.lit.as_ref().map_or(true, |l| l.contains(id))
+    }
+
+    /// The lines to draw when lines show on demand: those at the selected
+    /// shapes (or the selected line), and lines ending on those.
+    pub fn lit_for(&self, picked: &HashSet<ObjectId>) -> HashSet<ObjectId> {
+        let mut lit: HashSet<ObjectId> = self
+            .line_ends
+            .iter()
+            .filter(|(id, (s, t))| picked.contains(*id) || picked.contains(s) || picked.contains(t))
+            .map(|(id, _)| id.clone())
+            .collect();
+        loop {
+            let more: Vec<ObjectId> = self
+                .line_ends
+                .iter()
+                .filter(|(id, (s, t))| !lit.contains(*id) && (lit.contains(s) || lit.contains(t)))
+                .map(|(id, _)| id.clone())
+                .collect();
+            if more.is_empty() {
+                break;
+            }
+            lit.extend(more);
+        }
+        lit
+    }
+
     /// The topmost shape or line under a point in view coordinates.
     pub fn hit(&self, at: NSPoint) -> Option<ObjectId> {
         let scene = self.scene.as_ref()?;
@@ -309,6 +343,7 @@ impl CanvasState {
         };
         for item in scene.items.iter().rev() {
             match item {
+                Item::Line { id, .. } if !self.shows_line(id) => {}
                 Item::Line { id, points, .. } => {
                     if points
                         .windows(2)
@@ -359,6 +394,7 @@ fn paint_items(
     ghost: &HashSet<ObjectId>,
     marks: &HashMap<ObjectId, Mark>,
     dim: bool,
+    lit: Option<&HashSet<ObjectId>>,
 ) -> Option<Rect> {
     let mut faded: Vec<Rect> = vec![];
     // Group titles go on top of everything, so lines never cross them.
@@ -459,6 +495,7 @@ fn paint_items(
                     selection = Some(*r);
                 }
             }
+            Item::Line { id, .. } if lit.is_some_and(|l| !l.contains(id)) => {}
             Item::Line {
                 id,
                 points,
@@ -468,6 +505,7 @@ fn paint_items(
                 source_head,
                 target_head,
                 label,
+                label_at,
             } => {
                 let selected = selected == Some(id);
                 let colour = if selected || ghost.contains(id) {
@@ -492,7 +530,10 @@ fn paint_items(
                 }
                 if let Some(l) = label {
                     if !l.text.is_empty() {
-                        line_label(&l.text, motif_render::midpoint(points));
+                        line_label(
+                            &l.text,
+                            label_at.unwrap_or_else(|| motif_render::midpoint(points)),
+                        );
                     }
                 }
             }
@@ -543,6 +584,7 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
         &state.ghost,
         &state.marks,
         state.dim_unmarked,
+        state.lit.as_ref(),
     );
     if let Some(lens) = &state.lens {
         lens_over(lens);
@@ -630,6 +672,7 @@ fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
             &HashSet::new(),
             &HashMap::new(),
             false,
+            None,
         );
         NSGraphicsContext::restoreGraphicsState_class();
     });
@@ -669,6 +712,7 @@ fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
             &HashSet::new(),
             &HashMap::new(),
             false,
+            None,
         );
         NSGraphicsContext::restoreGraphicsState_class();
     });
@@ -691,6 +735,7 @@ fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
         &HashSet::new(),
         &HashMap::new(),
         false,
+        None,
     );
     if !inner.items.is_empty() {
         let (rc, tc) = (centre(&r), c);
@@ -706,6 +751,7 @@ fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
                 &HashSet::new(),
                 &HashMap::new(),
                 false,
+                None,
             );
             NSGraphicsContext::restoreGraphicsState_class();
         });
@@ -982,7 +1028,7 @@ fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
     // name, as in the mockups.
     let type_st = Style::new(11.0, Weight::Regular, d.swatch.ink).aligned(align);
     let type_h = type_st.line_height();
-    let show_type = !d.type_label.is_empty() && !d.has_children && r.h >= 72.0 && r.w >= 110.0;
+    let mut show_type = !d.type_label.is_empty() && !d.has_children && r.h >= 72.0 && r.w >= 110.0;
     let pad = 7.0;
     let icon_band = 16.0;
     let wants_icon = !d.icon.is_empty() && r.h >= 30.0 && r.w >= 56.0;
@@ -1028,7 +1074,7 @@ fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
         min_top: r.y + pad - 1.0,
         icon: false,
     };
-    let fits = |f: &Fit, st: Style| {
+    let fits = |f: &Fit, st: Style, show_type: bool| {
         let room = r.y + r.h - pad - f.min_top - if show_type { type_h + 2.0 } else { 0.0 };
         let longest = name
             .split_whitespace()
@@ -1041,17 +1087,23 @@ fn element(r: &Rect, d: &Decor, label: Option<&motif_render::Label>) {
     } else {
         vec![&across]
     };
+    // The type under the name goes first when room is short: the name
+    // always comes before it.
     let mut chosen: Option<(&Fit, Style)> = None;
-    'search: for f in &fits_icon {
-        if fits(f, base) {
-            chosen = Some((f, base));
-            break 'search;
+    'search: for with_type in [show_type, false] {
+        for f in &fits_icon {
+            if fits(f, base, with_type) {
+                chosen = Some((f, base));
+                show_type = with_type;
+                break 'search;
+            }
         }
     }
     let (fit, st) = chosen.unwrap_or_else(|| {
         // Without the icon, at the usual size if it fits; shrink last.
+        show_type = false;
         let mut st = base;
-        while !fits(&across, st) && st.size > 9.0 {
+        while !fits(&across, st, false) && st.size > 9.0 {
             st.size -= 0.5;
         }
         (&across, st)

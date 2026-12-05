@@ -6,6 +6,7 @@
 use super::canvas::{self, CanvasState, Decor};
 use super::draw::{self, fill_rect, hairline, p, rect, rounded, Style, Weight};
 use super::guided::{chip, CanvasRow, Chip, Hit, Hits, WARN, WARN_TINT};
+use super::pictures;
 use super::theme::{self, ns};
 use motif_guide::design::Status;
 use motif_guide::surface::{Board, BoardCard, CapRow, GoalCard, Plateaus, Raci, Req, GOAL_FIELDS};
@@ -153,9 +154,18 @@ pub fn moscow(
                         theme::HAIRLINE
                     },
                 );
+                let room = if pictures::badge(
+                    &r.id,
+                    rect(card.origin.x + 6.0, cy + 4.0, 16.0, 16.0),
+                    true,
+                ) {
+                    20.0
+                } else {
+                    0.0
+                };
                 draw::text(
                     &r.name,
-                    rect(card.origin.x + 8.0, cy + 6.0, cw - 28.0, 15.0),
+                    rect(card.origin.x + 8.0 + room, cy + 6.0, cw - 28.0 - room, 15.0),
                     st(12.0, Weight::Bold, theme::INK),
                 );
                 draw::text(
@@ -296,8 +306,21 @@ fn lanes(
     let cw = (w - gap * (n as f64 - 1.0)) / n as f64;
     let head_h = if plain.is_none() { 24.0 } else { 40.0 };
     let name_st = st(12.0, Weight::Medium, theme::INK).wrapped();
-    let card_h =
-        |c: &BoardCard| -> f64 { draw::measure(&c.name, cw - 28.0, name_st).height + 14.0 };
+    // Each card shows its element's picture at the left of its name.
+    const PIC: f64 = 20.0;
+    let room = |c: &BoardCard| {
+        if pictures::has_badge(&c.id) {
+            PIC + 4.0
+        } else {
+            0.0
+        }
+    };
+    let card_h = |c: &BoardCard| -> f64 {
+        draw::measure(&c.name, cw - 28.0 - room(c), name_st)
+            .height
+            .max(PIC - 6.0)
+            + 14.0
+    };
     let body: f64 = (0..n)
         .map(|c| cols[c].iter().map(|k| card_h(k) + 6.0).sum::<f64>())
         .fold(48.0, f64::max);
@@ -364,9 +387,16 @@ fn lanes(
                         theme::HAIRLINE
                     },
                 );
+                let room = room(k);
+                pictures::badge(&k.id, rect(card.origin.x + 6.0, cy + 4.0, PIC, PIC), true);
                 draw::text(
                     &k.name,
-                    rect(card.origin.x + 8.0, cy + 6.0, cw - 28.0, h - 8.0),
+                    rect(
+                        card.origin.x + 8.0 + room,
+                        cy + 6.0,
+                        cw - 28.0 - room,
+                        h - 8.0,
+                    ),
                     name_st,
                 );
             }
@@ -918,7 +948,15 @@ pub fn streams(
             }
             let mut cy = y + head + 8.0;
             for c in caps {
-                let ch = draw::measure(&c.name, cw - 16.0, cap_st).height + 12.0;
+                let room = if pictures::has_badge(&c.id) {
+                    19.0
+                } else {
+                    0.0
+                };
+                let ch = draw::measure(&c.name, cw - 16.0 - room, cap_st)
+                    .height
+                    .max(14.0)
+                    + 12.0;
                 let r = rect(cx, cy, cw - tip * 0.5, ch);
                 hits.push((r, Hit::Chip(c.id.clone())));
                 if draw_it {
@@ -934,9 +972,15 @@ pub fn streams(
                         unsafe { path.setLineDash_count_phase(dash.as_ptr(), 2, 0.0) };
                     }
                     path.stroke();
+                    let room = if pictures::badge(&c.id, rect(cx + 5.0, cy + 4.0, 16.0, 16.0), true)
+                    {
+                        19.0
+                    } else {
+                        0.0
+                    };
                     draw::text(
                         &c.name,
-                        rect(cx + 7.0, cy + 5.0, cw - 16.0, ch - 6.0),
+                        rect(cx + 7.0 + room, cy + 5.0, cw - 16.0 - room, ch - 6.0),
                         cap_st,
                     );
                 }
@@ -1091,7 +1135,12 @@ pub fn heatmap(
                 None => format!("+{n}  ·  nothing closes it yet"),
             },
         };
-        let rh = draw::measure(&r.name, name_w - 4.0, name_st)
+        let room = if pictures::has_badge(&r.id) {
+            22.0
+        } else {
+            0.0
+        };
+        let rh = draw::measure(&r.name, name_w - 4.0 - room, name_st)
             .height
             .max(draw::measure(&gap_text, gap_w, gap_st).height)
             .max(step)
@@ -1102,7 +1151,16 @@ pub fn heatmap(
                 ns(theme::tint(theme::ACCENT, 0.92)).setFill();
                 rounded(rect(x - 4.0, cy - 3.0, w + 8.0, rh - 2.0), 4.0).fill();
             }
-            draw::text(&r.name, rect(x, cy + 1.0, name_w - 4.0, rh), name_st);
+            let room = if pictures::badge(&r.id, rect(x, cy, 18.0, 18.0), true) {
+                22.0
+            } else {
+                0.0
+            };
+            draw::text(
+                &r.name,
+                rect(x + room, cy + 1.0, name_w - 4.0 - room, rh),
+                name_st,
+            );
         }
         hits.push((rect(x, cy - 3.0, name_w, rh - 2.0), Hit::Chip(r.id.clone())));
         for (target, sx, level) in [(false, today_x, r.today), (true, target_x, r.target)] {

@@ -9,12 +9,19 @@ use super::theme::{self, ns, nsa, Swatch};
 use motif_render::{Label, Picture, Rect};
 use objc2::rc::Retained;
 use objc2::{AnyThread, DefinedClass};
-use objc2_app_kit::{NSCompositingOperation, NSImage, NSTextAlignment};
-use objc2_foundation::{NSData, NSRect, NSSize};
+use objc2_app_kit::{
+    NSBitmapImageRep, NSCompositingOperation, NSDeviceRGBColorSpace, NSGraphicsContext, NSImage,
+    NSTextAlignment,
+};
+use objc2_foundation::{NSData, NSPoint, NSRect, NSSize};
 use std::cell::RefCell;
 use std::collections::HashMap;
 
 thread_local! {
+    /// Each element's picture outside views (boards, cards, chips), by its
+    /// `data:` URI. Rebuilt when the document or its packs change.
+    static ELEMENTS: RefCell<HashMap<motif_model::ObjectId, String>> =
+        RefCell::new(HashMap::new());
     /// Images by their `data:` URI, decoded once. `None` when AppKit could
     /// not read the image, so it is drawn as a token instead.
     static IMAGES: RefCell<HashMap<String, Option<Retained<NSImage>>>> =
@@ -30,10 +37,114 @@ pub fn image(href: &str) -> Option<Retained<NSImage>> {
             .or_insert_with(|| {
                 let bytes = motif_pack::data_uri_bytes(href)?;
                 let data = NSData::with_bytes(&bytes);
-                NSImage::initWithData(NSImage::alloc(), &data)
+                let img = NSImage::initWithData(NSImage::alloc(), &data)?;
+                // Drawn from a bitmap made once: an SVG redrawn live at each
+                // zoom and scroll can come back blank.
+                Some(raster(&img).unwrap_or(img))
             })
             .clone()
     })
+}
+
+/// The image drawn once into a bitmap, at most `RASTER` pixels on its long
+/// side: sharp at the canvas's largest zoom on a Retina screen.
+fn raster(img: &NSImage) -> Option<Retained<NSImage>> {
+    const RASTER: f64 = 640.0;
+    let size = img.size();
+    let (w, h) = if size.width > 0.0 && size.height > 0.0 {
+        (size.width, size.height)
+    } else {
+        (1.0, 1.0)
+    };
+    let k = RASTER / w.max(h);
+    let (pw, ph) = ((w * k).round().max(1.0), (h * k).round().max(1.0));
+    let rep = unsafe {
+        NSBitmapImageRep::initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bytesPerRow_bitsPerPixel(
+            NSBitmapImageRep::alloc(),
+            std::ptr::null_mut(),
+            pw as isize,
+            ph as isize,
+            8,
+            4,
+            true,
+            false,
+            NSDeviceRGBColorSpace,
+            0,
+            0,
+        )
+    }?;
+    let ctx = NSGraphicsContext::graphicsContextWithBitmapImageRep(&rep)?;
+    NSGraphicsContext::saveGraphicsState_class();
+    NSGraphicsContext::setCurrentContext(Some(&ctx));
+    img.drawInRect_fromRect_operation_fraction(
+        NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(pw, ph)),
+        NSRect::ZERO,
+        NSCompositingOperation::Copy,
+        1.0,
+    );
+    ctx.flushGraphics();
+    NSGraphicsContext::restoreGraphicsState_class();
+    let out = NSImage::initWithSize(NSImage::alloc(), NSSize::new(w * k / 4.0, h * k / 4.0));
+    out.addRepresentation(&rep);
+    Some(out)
+}
+
+/// Work out every element's picture, for boards, cards and chips. Called
+/// when a document opens and after every change.
+pub fn index(model: &motif_model::Model, images: &motif_pack::Images) {
+    let a = super::actor();
+    let mut uris: HashMap<(String, String), String> = HashMap::new();
+    let mut found = HashMap::new();
+    for c in model.visible(&a) {
+        if model
+            .registry()
+            .instantiable(&c.ty, motif_meta::ConceptKind::Element)
+            .is_err()
+        {
+            continue;
+        }
+        let Some((source, href, _)) = motif_render::concept_picture(model, images, c) else {
+            continue;
+        };
+        // One copy of each URI, however many elements share the picture.
+        let href = match source {
+            motif_render::PictureSource::Pack { pack, file } => {
+                uris.entry((pack, file)).or_insert(href).clone()
+            }
+            motif_render::PictureSource::Model { .. } => href,
+        };
+        found.insert(c.id.clone(), href);
+    }
+    ELEMENTS.with(|e| *e.borrow_mut() = found);
+}
+
+/// Draw an element's picture in `at`, if it has one. Returns whether it
+/// drew, so callers can leave room only when there is a picture.
+pub fn badge(id: &motif_model::ObjectId, at: NSRect, draw_it: bool) -> bool {
+    let Some(img) = ELEMENTS
+        .with(|e| e.borrow().get(id).cloned())
+        .and_then(|h| image(&h))
+    else {
+        return false;
+    };
+    if draw_it {
+        unsafe {
+            img.drawInRect_fromRect_operation_fraction_respectFlipped_hints(
+                at,
+                NSRect::ZERO,
+                NSCompositingOperation::SourceOver,
+                1.0,
+                true,
+                None,
+            );
+        }
+    }
+    true
+}
+
+/// Whether an element has a picture to show.
+pub fn has_badge(id: &motif_model::ObjectId) -> bool {
+    ELEMENTS.with(|e| e.borrow().contains_key(id))
 }
 
 fn nsrect(r: &Rect) -> NSRect {
@@ -116,16 +227,18 @@ pub fn shape(r: &Rect, p: &Picture, d: &Decor, label: Option<&Label>) {
             st,
         );
     } else {
-        let w = r.w.max(96.0);
+        // The whole name, never split inside a word: the scene left room
+        // for it.
+        let longest = name
+            .split_whitespace()
+            .map(|w| draw::width_of(w, st))
+            .fold(0.0, f64::max);
+        let w = r.w.max(96.0).max(longest + 2.0);
         let c = p.at.x + p.at.w / 2.0;
+        let h = draw::measure(name, w, st).height + 2.0;
         draw::text(
             name,
-            rect(
-                c - w / 2.0,
-                p.at.y + p.at.h + 1.0,
-                w,
-                st.line_height() * 3.0,
-            ),
+            rect(c - w / 2.0, p.at.y + p.at.h + 1.0, w, h),
             st.aligned(NSTextAlignment::Center),
         );
     }
@@ -222,8 +335,9 @@ pub fn images_for(doc: &Document) -> motif_pack::Images {
 
 /// The inspector's "Pictures" section for a view: how it is shown and
 /// which packs it draws from. Each pack row turns that pack on or off.
-pub fn view_section(b: &mut Vec<Block>, view: &View, images: &motif_pack::Images) {
-    let pictures = view.representation == Representation::Pictures;
+/// `pictures` is what the canvas shows now, which may be the session's
+/// choice rather than the view's saved one.
+pub fn view_section(b: &mut Vec<Block>, view: &View, images: &motif_pack::Images, pictures: bool) {
     b.push(Block::Section("Pictures".into()));
     b.push(Block::Field(
         "Showing".into(),
@@ -307,9 +421,17 @@ impl Delegate {
         let Some(mut view) = self.current_view_clone() else {
             return;
         };
-        let now = view.representation == Representation::Pictures;
+        let now = self
+            .ivars()
+            .pictures_everywhere
+            .get()
+            .unwrap_or(view.representation == Representation::Pictures);
         let want = pictures.unwrap_or(!now);
-        if want == now {
+        // The choice holds as you move between views, and is saved with
+        // this one.
+        self.ivars().pictures_everywhere.set(Some(want));
+        if want == (view.representation == Representation::Pictures) {
+            self.after_edit(None);
             return;
         }
         view.representation = if want {
@@ -380,6 +502,9 @@ impl Delegate {
 
     /// Whether the view on the canvas is shown as pictures.
     pub(super) fn view_shows_pictures(&self) -> bool {
+        if let Some(p) = self.ivars().pictures_everywhere.get() {
+            return p;
+        }
         self.current_view_clone()
             .is_some_and(|v| v.representation == Representation::Pictures)
     }
@@ -394,6 +519,7 @@ impl Delegate {
                 ty,
                 specialisation: None,
                 properties: &[],
+                name: "",
             },
         )?;
         images.data_uri(rule.pack, rule.file)

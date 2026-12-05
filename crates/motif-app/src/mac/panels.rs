@@ -287,6 +287,8 @@ pub struct StatusState {
     /// What to do next (e.g. "Click on the view to place..."), shown
     /// instead of the view summary.
     pub hint: Option<String>,
+    /// A note after the view summary, such as lines hidden on demand.
+    pub note: Option<String>,
 }
 
 pub fn status(state: &StatusState, bounds: NSRect) {
@@ -297,7 +299,10 @@ pub fn status(state: &StatusState, bounds: NSRect) {
     let left = match (&state.hint, &state.selection) {
         (Some(hint), _) => hint.clone(),
         (None, Some(sel)) => format!("{}   ·   Selected: {sel}", state.left),
-        (None, None) => state.left.clone(),
+        (None, None) => match &state.note {
+            Some(n) => format!("{}   ·   {n}", state.left),
+            None => state.left.clone(),
+        },
     };
     draw::text(&left, rect(14.0, 5.0, w * 0.7, 16.0), st);
     // The zoom control sits at the right end.

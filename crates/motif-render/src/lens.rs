@@ -119,13 +119,26 @@ fn scene_in(
     let (w, h) = size;
     let pos = |n: Node| at.get(&n).or(placement.at.get(&n)).copied();
     let scale = |n: Node| depth.and_then(|d| d.scale.get(&n)).copied().unwrap_or(1.0);
+    // Each box keeps its place and grows taller until its name fits.
     let rect_of = |n: Node| {
         let k = scale(n);
-        pos(n).map(|(x, y)| Rect {
-            x: x - w * k / 2.0,
-            y: y - h * k / 2.0,
-            w: w * k,
-            h: h * k,
+        pos(n).map(|(x, y)| {
+            let r = crate::fit::taller(
+                Rect {
+                    x: x - w / 2.0,
+                    y: y - h / 2.0,
+                    w,
+                    h,
+                },
+                &g.node(n).name,
+            );
+            let c = r.centre();
+            Rect {
+                x: c.x - r.w * k / 2.0,
+                y: c.y - r.h * k / 2.0,
+                w: r.w * k,
+                h: r.h * k,
+            }
         })
     };
     let highlighted = s.highlighted();
@@ -190,6 +203,7 @@ fn scene_in(
                     source_head: sh,
                     target_head: th,
                     label: None,
+                    label_at: None,
                 });
             }
             Edge::Via { a, b, through } => {
@@ -209,6 +223,7 @@ fn scene_in(
                         align: Align::Centre,
                         position: Align::Centre,
                     }),
+                    label_at: None,
                 });
             }
         }

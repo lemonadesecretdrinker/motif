@@ -82,6 +82,33 @@ enum Command {
         #[arg(long)]
         all: bool,
     },
+    /// Draw a new picture with the default language model, in the house
+    /// style, for an element type (and specialisation). Shows where the
+    /// preview went; with --save, adds it to your own pack.
+    Art {
+        /// What it should show, in your words.
+        description: String,
+        /// The ArchiMate element type it stands for, such as Equipment.
+        #[arg(long = "type")]
+        ty: String,
+        /// Only for elements with this specialisation, such as "Tank".
+        #[arg(long)]
+        specialisation: Option<String>,
+        /// Hostile, Neutral or Unknown: chosen by an `Affiliation` property.
+        #[arg(long)]
+        affiliation: Option<String>,
+        /// The provider to use, by id; the default one otherwise.
+        #[arg(long)]
+        provider: Option<String>,
+        /// Where to write the preview SVG.
+        #[arg(long, default_value = "picture.svg")]
+        out: PathBuf,
+        /// Add the picture to your own pack (or to the pack folder given).
+        #[arg(long)]
+        save: bool,
+        #[arg(long)]
+        pack: Option<PathBuf>,
+    },
     /// Lay out views automatically and save the model folder.
     Layout {
         folder: PathBuf,
@@ -281,6 +308,32 @@ fn run(cli: Cli) -> Result<()> {
         Command::Validate { model } => {
             let m = load(&model, false)?;
             println!("{}: valid; {}", model.display(), summary(&m));
+            // Nesting should stand for a relationship, as in Archi.
+            let a = actor();
+            let mut loose = vec![];
+            for v in m.visible_views(&a) {
+                for (n, t) in motif_edit::nesting::unrelated(&m, &a, v) {
+                    let name = |id| m.get(&a, id).map(|c| c.name.clone()).unwrap_or_default();
+                    loose.push(format!(
+                        "  {}: {} holds {} (suggest {})",
+                        v.name,
+                        name(&n.parent),
+                        name(&n.child),
+                        t.local_name()
+                            .trim_end_matches("Relationship")
+                            .to_lowercase()
+                    ));
+                }
+            }
+            if !loose.is_empty() {
+                println!(
+                    "{} nested element(s) with no relationship to what holds them:",
+                    loose.len()
+                );
+                for l in &loose {
+                    println!("{l}");
+                }
+            }
             if let Some(p) = motif_format::provenance(&model) {
                 println!(
                     "in Git at {} on {} ({})",
@@ -476,6 +529,24 @@ fn run(cli: Cli) -> Result<()> {
                 }
             }
         }
+        Command::Art {
+            description,
+            ty,
+            specialisation,
+            affiliation,
+            provider,
+            out,
+            save,
+            pack,
+        } => art(
+            &description,
+            &ty,
+            specialisation.as_deref(),
+            affiliation.as_deref(),
+            provider.as_deref(),
+            &out,
+            save.then(|| pack.or_else(motif_pack::art::own_pack_dir)),
+        )?,
         Command::Layout {
             folder,
             views,
@@ -721,6 +792,86 @@ fn run(cli: Cli) -> Result<()> {
             show_tables,
             save.as_deref(),
         )?,
+    }
+    Ok(())
+}
+
+/// Draw a picture with a language model, write a preview, and add it to a
+/// pack if asked.
+fn art(
+    description: &str,
+    ty: &str,
+    specialisation: Option<&str>,
+    affiliation: Option<&str>,
+    provider: Option<&str>,
+    out: &Path,
+    save: Option<Option<PathBuf>>,
+) -> Result<()> {
+    let r = registry();
+    let applies_to = motif_archimate::t(ty.trim_start_matches("archimate:"));
+    r.instantiable(&applies_to, motif_meta::ConceptKind::Element)
+        .map_err(|e| format!("--type: {e}"))?;
+    let brief = motif_pack::art::Brief {
+        applies_to: applies_to.clone(),
+        specialisation: specialisation.map(str::to_string),
+        description: description.to_string(),
+    };
+    let images = images_for(Path::new(""), &[], &r)?;
+    let example = images
+        .picture(
+            &["everyday".into()],
+            &motif_pack::Query {
+                ty: &applies_to,
+                specialisation: None,
+                properties: &[],
+                name: "",
+            },
+        )
+        .and_then(|rule| images.file(rule.pack, rule.file))
+        .map(|b| String::from_utf8_lossy(b).to_string());
+    let (system, user) = motif_pack::art::prompt(&brief, &r, example.as_deref());
+    let config = motif_ai::store::load().config;
+    let cfg = match provider {
+        Some(id) => config.provider(id).ok_or(format!("no provider `{id}`"))?,
+        None => config
+            .default_provider()
+            .ok_or("no default AI provider is configured")?,
+    };
+    let p = motif_ai::connect(cfg, &motif_ai::SystemSecrets).map_err(|e| e.to_string())?;
+    let reply = p
+        .send(&motif_ai::ChatRequest {
+            system,
+            messages: vec![motif_ai::Message::user(user)],
+            tools: vec![],
+            max_tokens: 4000,
+        })
+        .map_err(|e| e.to_string())?;
+    let svg = motif_pack::art::extract(&reply.text()).map_err(|e| e.to_string())?;
+    std::fs::write(out, &svg).map_err(|e| format!("{}: {e}", out.display()))?;
+    println!(
+        "drew {} with {} ({}): {}",
+        description,
+        cfg.id,
+        reply.model,
+        out.display()
+    );
+    if let Some(dir) = save {
+        let dir = dir.ok_or("cannot find Motif's packs folder; give --pack")?;
+        let caption = specialisation.unwrap_or(description);
+        let file = motif_pack::art::add_picture(
+            &dir,
+            &motif_pack::art::NewPicture {
+                caption,
+                svg: svg.as_bytes(),
+                applies_to: &applies_to,
+                specialisation,
+                affiliation,
+                prompt: Some(description),
+            },
+            &r,
+        )
+        .map_err(|e| e.to_string())?;
+        println!("added to {}: {file}", dir.display());
     }
     Ok(())
 }
