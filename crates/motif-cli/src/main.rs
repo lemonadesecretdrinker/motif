@@ -308,6 +308,30 @@ fn run(cli: Cli) -> Result<()> {
         Command::Validate { model } => {
             let m = load(&model, false)?;
             println!("{}: valid; {}", model.display(), summary(&m));
+            // Nesting should stand for a relationship, as in Archi.
+            let a = actor();
+            let mut loose = vec![];
+            for v in m.visible_views(&a) {
+                for (n, t) in motif_edit::nesting::unrelated(&m, &a, v) {
+                    let name = |id| m.get(&a, id).map(|c| c.name.clone()).unwrap_or_default();
+                    loose.push(format!(
+                        "  {}: {} holds {} (suggest {})",
+                        v.name,
+                        name(&n.parent),
+                        name(&n.child),
+                        t.local_name().trim_end_matches("Relationship").to_lowercase()
+                    ));
+                }
+            }
+            if !loose.is_empty() {
+                println!(
+                    "{} nested element(s) with no relationship to what holds them:",
+                    loose.len()
+                );
+                for l in &loose {
+                    println!("{l}");
+                }
+            }
             if let Some(p) = motif_format::provenance(&model) {
                 println!(
                     "in Git at {} on {} ({})",

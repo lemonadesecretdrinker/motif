@@ -12,6 +12,7 @@ mod guided_surface;
 mod guided_ui;
 mod import;
 mod lens;
+mod nesting;
 mod painted;
 mod panels;
 mod pictures;
@@ -1593,6 +1594,14 @@ impl Delegate {
                             &ivars.images.borrow(),
                         );
                     }
+                    let view = ivars
+                        .current
+                        .get()
+                        .and_then(|i| ivars.views.borrow().get(i).cloned())
+                        .and_then(|id| model.view(&a, &id).ok());
+                    if let (Some(shape), Some(v)) = (hit.as_ref(), view) {
+                        nesting::shape_section(&mut b, model, &a, v, shape);
+                    }
                     b
                 }
                 None => {
@@ -2240,6 +2249,14 @@ impl Delegate {
             self.toggle_pack(id);
             return;
         }
+        if let Some(id) = key.strip_prefix("nest:") {
+            self.relate_nested_shape(&ObjectId(id.to_string()));
+            return;
+        }
+        if key == "nest-all" {
+            self.relate_all_nested();
+            return;
+        }
         if let Some(id) = key.strip_prefix("import-out:") {
             self.leave_out(&ObjectId(id.to_string()));
             return;
@@ -2683,6 +2700,7 @@ fn view_blocks(
     ));
     properties(&mut b, &view.properties);
     pictures::view_section(&mut b, view, images, pictures);
+    nesting::view_section(&mut b, model, &actor(), view);
     b.push(Block::Section("Tip".into()));
     b.push(Block::Muted(
         "Click an element or relationship to inspect it. Pinch or use ⌘+ and ⌘− to zoom.".into(),

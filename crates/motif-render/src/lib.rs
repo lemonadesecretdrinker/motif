@@ -358,7 +358,13 @@ pub fn scene_as(
     }
     // Lines after shapes, so they draw on top. Lines ending on lines need
     // those lines placed first, so place them in rounds.
-    let lines = v.connections();
+    // A line between a shape and one directly inside it is shown by the
+    // nesting, so it is hidden, as in Archi (and so are lines ending on it).
+    let lines: Vec<&ViewConnection> = v
+        .connections()
+        .into_iter()
+        .filter(|l| !nesting_line(v, &l.source, &l.target))
+        .collect();
     let mut mids: HashMap<&ObjectId, Point> = HashMap::new();
     let mut pending: Vec<&ViewConnection> = lines;
     while !pending.is_empty() {
@@ -385,6 +391,17 @@ pub fn scene_as(
         bounds,
         items: b.items,
     })
+}
+
+/// Whether `a` directly holds `b`, or `b` directly holds `a`.
+pub fn nesting_line(v: &View, a: &ObjectId, b: &ObjectId) -> bool {
+    fn holds(objs: &[ViewObject], outer: &ObjectId, inner: &ObjectId) -> bool {
+        objs.iter().any(|o| {
+            (&o.id == outer && o.children.iter().any(|c| &c.id == inner))
+                || holds(&o.children, outer, inner)
+        })
+    }
+    holds(&v.children, a, b) || holds(&v.children, b, a)
 }
 
 fn title(v: &View) -> String {

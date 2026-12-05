@@ -23,6 +23,7 @@ use objc2_app_kit::{
     NSModalResponseOK, NSSavePanel, NSTextAlignment, NSTextField, NSView,
 };
 use objc2_foundation::{ns_string, NSPoint, NSRect, NSString};
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
@@ -259,19 +260,60 @@ impl Delegate {
         })
     }
 
-    /// A group (or grouping) under a point, to nest a new element in.
-    fn container_at(&self, q: Point) -> Option<ObjectId> {
+    /// The shape under a point that can hold others: a group or an element
+    /// (not a junction or a view reference), skipping `except`. As in
+    /// Archi, any element can hold others; nesting then asks how they relate.
+    fn holder_at(&self, q: Point, except: &HashSet<ObjectId>) -> Option<ObjectId> {
         let c = self.ivars().canvas.borrow();
         let scene = c.scene.as_ref()?;
         scene.items.iter().rev().find_map(|i| match i {
             Item::Box { id, rect: r, .. }
-                if q.x >= r.x && q.x <= r.x + r.w && q.y >= r.y && q.y <= r.y + r.h =>
+                if !except.contains(id)
+                    && q.x >= r.x
+                    && q.x <= r.x + r.w
+                    && q.y >= r.y
+                    && q.y <= r.y + r.h =>
             {
                 let d = c.decor.get(id)?;
-                (d.kind == Kind::Group || d.icon == "Grouping").then(|| id.clone())
+                let holds = d.kind == Kind::Group
+                    || (d.concept.is_some() && d.view_ref.is_none() && d.icon != "Junction");
+                holds.then(|| id.clone())
             }
             _ => None,
         })
+    }
+
+    /// A shape under a point to put a new element in.
+    fn container_at(&self, q: Point) -> Option<ObjectId> {
+        self.holder_at(q, &HashSet::new())
+    }
+
+    /// Where a drag of `moving` dropped at `q` puts them: `Some(holder)`
+    /// when that differs from where the dragged shape is now (`None` inside
+    /// meaning the view itself), or `None` when they stay where they are.
+    fn new_holder(
+        &self,
+        v: &motif_model::view::View,
+        dragged: &ObjectId,
+        moving: &[ObjectId],
+        q: Point,
+    ) -> Option<Option<ObjectId>> {
+        // Not into a moving shape or anything inside one.
+        let mut except: HashSet<ObjectId> = HashSet::new();
+        fn all(o: &motif_model::view::ViewObject, out: &mut HashSet<ObjectId>) {
+            out.insert(o.id.clone());
+            for c in &o.children {
+                all(c, out);
+            }
+        }
+        for o in v.objects() {
+            if moving.contains(&o.id) {
+                all(o, &mut except);
+            }
+        }
+        let target = self.holder_at(q, &except);
+        let now = edit_view::parent_of(v, dragged);
+        (target != now).then_some(target)
     }
 
     /// Apply one edit as an undo step and show the result. A draft under
@@ -527,6 +569,8 @@ impl Delegate {
         };
         let q = ivars.canvas.borrow().to_scene(at);
         let a = actor();
+        // Shapes dragged into another shape, to ask how they relate.
+        let mut nested_into: Option<Vec<ObjectId>> = None;
         let built = {
             let doc = ivars.doc.borrow();
             let Some(doc) = doc.as_ref() else { return };
@@ -536,8 +580,26 @@ impl Delegate {
                 Gesture::Move { shape, from, to } => {
                     let (dx, dy) = (snap(to.x - from.x), snap(to.y - from.y));
                     let moving = self.moving(shape);
-                    (dx != 0.0 || dy != 0.0)
-                        .then(|| edit_view::move_shapes(model, &a, &view, &moving, dx, dy))
+                    let into = model
+                        .view(&a, &view)
+                        .ok()
+                        .and_then(|v| self.new_holder(v, shape, &moving, q));
+                    match into {
+                        Some(into) => {
+                            nested_into = into.as_ref().map(|_| moving.clone());
+                            Some(edit_view::move_into(
+                                model,
+                                &a,
+                                &view,
+                                &moving,
+                                dx,
+                                dy,
+                                into.as_ref(),
+                            ))
+                        }
+                        None => (dx != 0.0 || dy != 0.0)
+                            .then(|| edit_view::move_shapes(model, &a, &view, &moving, dx, dy)),
+                    }
                 }
                 Gesture::Resize { shape, rect: r, to } => {
                     let n = resized(r, *to);
@@ -569,7 +631,12 @@ impl Delegate {
         }
         match built {
             Some(Ok(cmds)) => {
-                self.apply_edit(cmds, None);
+                if self.apply_edit(cmds, None) {
+                    if let Some(shapes) = nested_into {
+                        let pairs = self.unrelated_children(&shapes);
+                        self.offer_nesting(pairs);
+                    }
+                }
             }
             Some(Err(e)) => self.alert("That change could not be made", &e.to_string()),
             None => {
@@ -713,6 +780,10 @@ impl Delegate {
             Ok(placed) => {
                 let shape = placed.shape.clone();
                 if self.apply_edit(placed.commands, Some(shape.clone())) {
+                    if parent.is_some() {
+                        let pairs = self.unrelated_children(std::slice::from_ref(&shape));
+                        self.offer_nesting(pairs);
+                    }
                     self.start_rename(&shape);
                 }
             }

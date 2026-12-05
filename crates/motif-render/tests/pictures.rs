@@ -264,3 +264,60 @@ fn elements_have_pictures_outside_views() {
     );
     assert!(href.starts_with("data:image/svg+xml;base64,"));
 }
+
+#[test]
+fn lines_to_nested_shapes_are_hidden_as_in_archi() {
+    let (mut m, a) = archisurance();
+    let view = m
+        .visible_views(&a)
+        .find(|v| v.name == "Business Cooperation View")
+        .unwrap()
+        .clone();
+    // Handle Claim holds Pay on this view; relate them and draw the line.
+    let shape_of = |name: &str| {
+        view.objects()
+            .into_iter()
+            .find(|o| {
+                o.concept
+                    .as_ref()
+                    .is_some_and(|c| m.get(&a, c).is_ok_and(|c| c.name == name))
+            })
+            .map(|o| (o.id.clone(), o.concept.clone().unwrap()))
+            .unwrap()
+    };
+    let (outer, handle) = shape_of("Handle Claim");
+    let (inner, pay) = shape_of("Pay");
+    assert!(motif_render::nesting_line(&view, &outer, &inner));
+    let r = motif_model::Concept::relationship(
+        motif_archimate::t("CompositionRelationship"),
+        handle,
+        pay,
+    );
+    let rid = r.id.clone();
+    m.apply(&a, vec![Command::Create(Box::new(r))]).unwrap();
+    let line = ObjectId::new();
+    edit_view(&mut m, &a, &view.id, |v| {
+        v.object_mut(&outer)
+            .unwrap()
+            .connections
+            .push(motif_model::view::ViewConnection {
+                id: line.clone(),
+                ty: motif_archimate::t("Connection"),
+                name: String::new(),
+                source: outer.clone(),
+                target: inner.clone(),
+                relationship: Some(rid),
+                bendpoints: vec![],
+                style: Default::default(),
+                texts: Default::default(),
+                properties: vec![],
+                features: vec![],
+                connections: vec![],
+            })
+    });
+    let scene = motif_render::scene(&m, &a, &view.id).unwrap();
+    assert!(!scene
+        .items
+        .iter()
+        .any(|i| matches!(i, Item::Line { id, .. } if *id == line)));
+}

@@ -9,6 +9,7 @@
 //! made on any path, and each edit is one undo step.
 
 pub mod compare;
+pub mod nesting;
 pub mod palette;
 pub mod view;
 
@@ -47,6 +48,8 @@ pub enum EditError {
     NeedsLocation(String),
     #[error("git: {0}")]
     Git(String),
+    #[error("{0}")]
+    Invalid(String),
 }
 
 /// Where a document was opened from.
