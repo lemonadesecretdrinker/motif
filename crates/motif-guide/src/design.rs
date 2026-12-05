@@ -229,6 +229,52 @@ impl Answer<'_> {
 }
 
 impl<'a> Section<'a> {
+    /// The section as one of its items sees it: the same view, with only
+    /// the elements of the types that answer the item.
+    pub fn sub(&self, item: &Item) -> Section<'a> {
+        let keep = |c: &&Concept| item.types.iter().any(|t| t == c.ty.local_name());
+        let elements: Vec<&'a Concept> = self.elements.iter().copied().filter(keep).collect();
+        Section {
+            plan: self.plan.clone(),
+            view: self.view,
+            fed: self
+                .fed
+                .iter()
+                .filter(|id| elements.iter().any(|c| &c.id == *id))
+                .cloned()
+                .collect(),
+            elements,
+            items: vec![],
+            not_owed: vec![],
+        }
+    }
+
+    /// The working surfaces the section shows, each with what it works on:
+    /// the section's own, or one for each item that has one.
+    pub fn surfaces(&self) -> Vec<(crate::pack::Surface, Section<'a>)> {
+        if self.plan.def.items.is_empty() {
+            return vec![(self.plan.def.surface, self.clone())];
+        }
+        self.items
+            .iter()
+            .filter_map(|i| Some((i.surface?, self.sub(i))))
+            .collect()
+    }
+
+    /// Fed elements that belong on the section's diagram: all of them,
+    /// or for a section with items, those answering an item drawn as the
+    /// diagram (requirements and roles stay on their boards).
+    pub fn placeable(&self) -> Vec<ObjectId> {
+        if self.plan.def.items.is_empty() {
+            return self.fed.clone();
+        }
+        self.items
+            .iter()
+            .filter(|i| i.surface == Some(crate::pack::Surface::Diagram))
+            .flat_map(|i| self.sub(i).fed)
+            .collect()
+    }
+
     /// The author's words for an item.
     pub fn item_words(&self, reference: &str) -> &'a str {
         self.view
@@ -412,7 +458,8 @@ pub fn sections<'a>(
 /// what is there. One undo step.
 pub fn place_fed(model: &Model, actor: &Actor, s: &Section<'_>) -> Vec<Command> {
     let Some(view) = s.view else { return vec![] };
-    if s.fed.is_empty() {
+    let placeable = s.placeable();
+    if placeable.is_empty() {
         return vec![];
     }
     let mut v = view.clone();
@@ -427,7 +474,7 @@ pub fn place_fed(model: &Model, actor: &Actor, s: &Section<'_>) -> Vec<Command> 
         .iter()
         .filter_map(|o| Some((o.concept.clone()?, o.id.clone())))
         .collect();
-    for (i, id) in s.fed.iter().enumerate() {
+    for (i, id) in placeable.iter().enumerate() {
         let at = motif_edit::view::Point {
             x: 40.0 + (i % 4) as f64 * 180.0,
             y: bottom + 40.0 + (i / 4) as f64 * 100.0,
@@ -445,7 +492,7 @@ pub fn place_fed(model: &Model, actor: &Actor, s: &Section<'_>) -> Vec<Command> 
         .iter()
         .filter_map(|c| c.relationship.clone())
         .collect();
-    for id in &s.fed {
+    for id in &placeable {
         for r in model.relationships_of(id) {
             let Some(e) = r.endpoints.as_ref() else {
                 continue;

@@ -238,6 +238,9 @@ pub struct ItemInfo {
     pub good: String,
     /// Properties the method requires that elements lack, in words.
     pub missing: Vec<String>,
+    /// The item's working surface, with its table when it is a table.
+    pub work: Option<Work>,
+    pub table: Option<Block>,
 }
 
 /// What a section works with on the page, beyond its prose.
@@ -368,6 +371,16 @@ pub struct DesignInfo {
 }
 
 impl GuideState {
+    /// Every surface on the page with its section: each section's own,
+    /// then those under its items.
+    pub fn works(&self) -> impl Iterator<Item = (&SectionInfo, &Work)> {
+        self.sections.iter().flat_map(|sec| {
+            std::iter::once(&sec.work)
+                .chain(sec.items.iter().filter_map(|i| i.work.as_ref()))
+                .map(move |w| (sec, w))
+        })
+    }
+
     /// Take a fresh snapshot of the design in `model`.
     pub fn sync(&mut self, model: &Model, actor: &Actor, commit: Option<&str>) {
         self.sections.clear();
@@ -483,6 +496,13 @@ impl GuideState {
                         open: (!a.stated()).then(|| publish::open_line(a.item)),
                         good: a.item.good.clone(),
                         missing: publish::missing_lines(a),
+                        work: a
+                            .item
+                            .surface
+                            .map(|k| work_of(model, actor, k, &s.sub(a.item), &elements)),
+                        table: a.item.surface.and_then(|k| {
+                            publish::surface_table(model, actor, k, &s.sub(a.item), &secs)
+                        }),
                     }
                 })
                 .collect();
@@ -506,74 +526,24 @@ impl GuideState {
                         scene,
                     })
             };
+            let drawn_by_item = s.items.iter().any(|i| i.surface == Some(Surface::Diagram));
             let figure = match (def.surface, s.view) {
                 (Surface::Diagram, _) => None,
+                _ if drawn_by_item => None,
                 (_, Some(v)) if !v.children.is_empty() => drawing(v),
                 _ => None,
             };
-            let work = match def.surface {
-                Surface::Moscow => Work::Moscow(surface::moscow(s)),
-                Surface::Raci => Work::Raci(surface::raci(model, s)),
-                Surface::Goals => Work::Goals(surface::goals(s)),
-                Surface::Swot | Surface::Roadmap => match Board::of(def.surface) {
-                    Some(b) => Work::Board(b, surface::board(s, &b)),
-                    None => Work::Table,
-                },
-                Surface::ValueStreams => {
-                    let chip = |id: &ObjectId| elements.iter().find(|c| &c.id == id).cloned();
-                    let (stages, loose) = surface::value_streams(model, s);
-                    Work::Streams(
-                        stages
-                            .iter()
-                            .filter_map(|st| {
-                                Some((
-                                    chip(&st.id)?,
-                                    st.capabilities.iter().filter_map(chip).collect(),
-                                ))
-                            })
-                            .collect(),
-                        loose.iter().filter_map(chip).collect(),
-                    )
-                }
-                Surface::Heatmap => Work::Heatmap(surface::heatmap(model, actor, s)),
-                Surface::Canvas => {
-                    let chips = |ids: &[ObjectId]| -> Vec<Chip> {
-                        ids.iter()
-                            .filter_map(|id| elements.iter().find(|c| &c.id == id).cloned())
-                            .collect()
-                    };
-                    Work::Canvas(
-                        surface::canvas(s)
-                            .iter()
-                            .map(|r| CanvasRow {
-                                name: r.name,
-                                plain: r.plain,
-                                note: r.note.clone(),
-                                today: chips(&r.today),
-                                target: chips(&r.target),
-                            })
-                            .collect(),
-                    )
-                }
-                Surface::Plateaus => Work::Plateaus(surface::plateaus(model, s)),
-                // An empty view shows nothing; the table of what the model
-                // fed stands in until it is placed on the diagram.
-                Surface::Diagram => match s.view.filter(|v| !v.children.is_empty()) {
-                    Some(v) => match motif_render::scene(model, actor, &v.id) {
-                        Ok(scene) => Work::Diagram(Diagram {
-                            decor: super::decorate(model, actor, v).0,
-                            scene,
-                        }),
-                        Err(_) => Work::Table,
-                    },
-                    None => Work::Table,
-                },
-                _ => Work::Table,
+            // A section with items shows a surface under each item that
+            // has one, not one of its own.
+            let work = if s.items.is_empty() {
+                work_of(model, actor, def.surface, s, &elements)
+            } else {
+                Work::Table
             };
             self.sections.push(SectionInfo {
                 model_written,
                 items,
-                fed: s.fed.len(),
+                fed: s.placeable().len(),
                 work,
                 id: def.id.clone(),
                 number: s.plan.number,
@@ -799,6 +769,186 @@ pub(super) fn chip(text: &str, c: &Chip, pro: bool, at: NSPoint, size: f64, draw
 }
 
 /// Lay out prose with chips, wrapping at `width`. Returns the height used.
+/// What a surface works with on the page, for the elements it works on.
+fn work_of(
+    model: &Model,
+    actor: &Actor,
+    kind: Surface,
+    s: &motif_guide::Section<'_>,
+    elements: &[Chip],
+) -> Work {
+    match kind {
+        Surface::Moscow => Work::Moscow(surface::moscow(s)),
+        Surface::Raci => Work::Raci(surface::raci(model, s)),
+        Surface::Goals => Work::Goals(surface::goals(s)),
+        Surface::Swot | Surface::Roadmap => match Board::of(kind) {
+            Some(b) => Work::Board(b, surface::board(s, &b)),
+            None => Work::Table,
+        },
+        Surface::ValueStreams => {
+            let chip = |id: &ObjectId| elements.iter().find(|c| &c.id == id).cloned();
+            let (stages, loose) = surface::value_streams(model, s);
+            Work::Streams(
+                stages
+                    .iter()
+                    .filter_map(|st| {
+                        Some((
+                            chip(&st.id)?,
+                            st.capabilities.iter().filter_map(chip).collect(),
+                        ))
+                    })
+                    .collect(),
+                loose.iter().filter_map(chip).collect(),
+            )
+        }
+        Surface::Heatmap => Work::Heatmap(surface::heatmap(model, actor, s)),
+        Surface::Canvas => {
+            let chips = |ids: &[ObjectId]| -> Vec<Chip> {
+                ids.iter()
+                    .filter_map(|id| elements.iter().find(|c| &c.id == id).cloned())
+                    .collect()
+            };
+            Work::Canvas(
+                surface::canvas(s)
+                    .iter()
+                    .map(|r| CanvasRow {
+                        name: r.name,
+                        plain: r.plain,
+                        note: r.note.clone(),
+                        today: chips(&r.today),
+                        target: chips(&r.target),
+                    })
+                    .collect(),
+            )
+        }
+        Surface::Plateaus => Work::Plateaus(surface::plateaus(model, s)),
+        // An empty view shows nothing; the table of what the model
+        // fed stands in until it is placed on the diagram.
+        Surface::Diagram => match s.view.filter(|v| !v.children.is_empty()) {
+            Some(v) => match motif_render::scene(model, actor, &v.id) {
+                Ok(scene) => Work::Diagram(Diagram {
+                    decor: super::decorate(model, actor, v).0,
+                    scene,
+                }),
+                Err(_) => Work::Table,
+            },
+            None => Work::Table,
+        },
+        _ => Work::Table,
+    }
+}
+
+/// Paint a surface. Returns the height and the elements it shows.
+#[allow(clippy::too_many_arguments)]
+fn paint_work(
+    state: &GuideState,
+    sid: &str,
+    work: &Work,
+    rows_of: &Option<Block>,
+    elements: &[Chip],
+    pro: bool,
+    x: f64,
+    y0: f64,
+    w: f64,
+    draw_it: bool,
+    hits: &mut Hits,
+) -> (f64, Vec<ObjectId>) {
+    let mut y = y0;
+    let sel = state.selected.as_ref().map(|c| c.id.clone());
+    let shown: Vec<ObjectId> = match work {
+        Work::Table => {
+            if let Some(Block::Table { head, rows }) = rows_of {
+                y += table(head, rows, x, y, w, draw_it) + 8.0;
+            }
+            vec![]
+        }
+        Work::Moscow(cols) => {
+            y += surfaces::moscow(
+                sid,
+                cols,
+                pro,
+                sel.as_ref(),
+                state.drag.as_ref(),
+                x,
+                y,
+                w,
+                draw_it,
+                hits,
+            ) + 6.0;
+            cols.iter().flatten().map(|r| r.id.clone()).collect()
+        }
+        Work::Raci(grid) => {
+            y += surfaces::raci(grid, pro, x, y, w, draw_it, hits) + 6.0;
+            grid.roles
+                .iter()
+                .map(|(id, _)| id.clone())
+                .chain(grid.rows.iter().map(|r| r.id.clone()))
+                .collect()
+        }
+        Work::Goals(cards) => {
+            y += surfaces::goals(cards, pro, sel.as_ref(), x, y, w, draw_it, hits) + 6.0;
+            cards.iter().map(|g| g.id.clone()).collect()
+        }
+        Work::Board(spec, cols) => {
+            y += surfaces::board(
+                sid,
+                spec,
+                cols,
+                pro,
+                sel.as_ref(),
+                state.drag.as_ref(),
+                x,
+                y,
+                w,
+                draw_it,
+                hits,
+            ) + 6.0;
+            cols.iter().flatten().map(|k| k.id.clone()).collect()
+        }
+        Work::Streams(stages, loose) => {
+            y += surfaces::streams(stages, loose, pro, sel.as_ref(), x, y, w, draw_it, hits) + 6.0;
+            elements.iter().map(|c| c.id.clone()).collect()
+        }
+        Work::Heatmap(rows) => {
+            y += surfaces::heatmap(rows, pro, sel.as_ref(), x, y, w, draw_it, hits) + 6.0;
+            rows.iter().map(|r| r.id.clone()).collect()
+        }
+        Work::Canvas(rows) => {
+            y += surfaces::canvas(rows, pro, sel.as_ref(), x, y, w, draw_it, hits) + 6.0;
+            rows.iter()
+                .flat_map(|r| r.today.iter().chain(r.target.iter()))
+                .map(|c| c.id.clone())
+                .collect()
+        }
+        Work::Plateaus(road) => {
+            y += surfaces::plateaus(
+                sid,
+                road,
+                pro,
+                sel.as_ref(),
+                state.drag.as_ref(),
+                x,
+                y,
+                w,
+                draw_it,
+                hits,
+            ) + 6.0;
+            road.plateaus
+                .iter()
+                .chain(road.work.iter().flatten())
+                .map(|k| k.id.clone())
+                .collect()
+        }
+        Work::Diagram(d) => {
+            let archimate = state.archimate.unwrap_or(pro);
+            y += surfaces::diagram(d, archimate, pro, sid, sel.as_ref(), x, y, w, draw_it, hits)
+                + 6.0;
+            elements.iter().map(|c| c.id.clone()).collect()
+        }
+    };
+    (y - y0, shown)
+}
+
 /// One item: its number and title, then what answers it or an open line
 /// with the method's question, and a link to write it. Returns the height.
 #[allow(clippy::too_many_arguments)]
@@ -1614,124 +1764,46 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
         }
         y += 26.0;
         // What the method says the section must contain, item by item.
+        let mut item_shown: Vec<ObjectId> = vec![];
         for it in &s.items {
             y += item_block(&s.id, it, &s.guard, pro, x, y, w, draw_it, &mut hits);
+            if let Some(work) = &it.work {
+                let (h, ids) = paint_work(
+                    state,
+                    &s.id,
+                    work,
+                    &it.table,
+                    &s.elements,
+                    pro,
+                    x,
+                    y,
+                    w,
+                    draw_it,
+                    &mut hits,
+                );
+                y += h + 6.0;
+                item_shown.extend(ids);
+            }
         }
         if !s.items.is_empty() {
             y += 6.0;
         }
         let sel = state.selected.as_ref().map(|c| c.id.clone());
-        let shown: Vec<ObjectId> = match &s.work {
-            Work::Table => {
-                if let Some(Block::Table { head, rows }) = &s.table {
-                    y += table(head, rows, x, y, w, draw_it) + 8.0;
-                }
-                vec![]
-            }
-            Work::Moscow(cols) => {
-                y += surfaces::moscow(
-                    &s.id,
-                    cols,
-                    pro,
-                    sel.as_ref(),
-                    state.drag.as_ref(),
-                    x,
-                    y,
-                    w,
-                    draw_it,
-                    &mut hits,
-                ) + 6.0;
-                cols.iter().flatten().map(|r| r.id.clone()).collect()
-            }
-            Work::Raci(grid) => {
-                y += surfaces::raci(grid, pro, x, y, w, draw_it, &mut hits) + 6.0;
-                grid.roles
-                    .iter()
-                    .map(|(id, _)| id.clone())
-                    .chain(grid.rows.iter().map(|r| r.id.clone()))
-                    .collect()
-            }
-            Work::Goals(cards) => {
-                y += surfaces::goals(cards, pro, sel.as_ref(), x, y, w, draw_it, &mut hits) + 6.0;
-                cards.iter().map(|g| g.id.clone()).collect()
-            }
-            Work::Board(spec, cols) => {
-                y += surfaces::board(
-                    &s.id,
-                    spec,
-                    cols,
-                    pro,
-                    sel.as_ref(),
-                    state.drag.as_ref(),
-                    x,
-                    y,
-                    w,
-                    draw_it,
-                    &mut hits,
-                ) + 6.0;
-                cols.iter().flatten().map(|k| k.id.clone()).collect()
-            }
-            Work::Streams(stages, loose) => {
-                y += surfaces::streams(
-                    stages,
-                    loose,
-                    pro,
-                    sel.as_ref(),
-                    x,
-                    y,
-                    w,
-                    draw_it,
-                    &mut hits,
-                ) + 6.0;
-                s.elements.iter().map(|c| c.id.clone()).collect()
-            }
-            Work::Heatmap(rows) => {
-                y += surfaces::heatmap(rows, pro, sel.as_ref(), x, y, w, draw_it, &mut hits) + 6.0;
-                rows.iter().map(|r| r.id.clone()).collect()
-            }
-            Work::Canvas(rows) => {
-                y += surfaces::canvas(rows, pro, sel.as_ref(), x, y, w, draw_it, &mut hits) + 6.0;
-                rows.iter()
-                    .flat_map(|r| r.today.iter().chain(r.target.iter()))
-                    .map(|c| c.id.clone())
-                    .collect()
-            }
-            Work::Plateaus(road) => {
-                y += surfaces::plateaus(
-                    &s.id,
-                    road,
-                    pro,
-                    sel.as_ref(),
-                    state.drag.as_ref(),
-                    x,
-                    y,
-                    w,
-                    draw_it,
-                    &mut hits,
-                ) + 6.0;
-                road.plateaus
-                    .iter()
-                    .chain(road.work.iter().flatten())
-                    .map(|k| k.id.clone())
-                    .collect()
-            }
-            Work::Diagram(d) => {
-                let archimate = state.archimate.unwrap_or(pro);
-                y += surfaces::diagram(
-                    d,
-                    archimate,
-                    pro,
-                    &s.id,
-                    sel.as_ref(),
-                    x,
-                    y,
-                    w,
-                    draw_it,
-                    &mut hits,
-                ) + 6.0;
-                s.elements.iter().map(|c| c.id.clone()).collect()
-            }
-        };
+        let (h, mut shown) = paint_work(
+            state,
+            &s.id,
+            &s.work,
+            &s.table,
+            &s.elements,
+            pro,
+            x,
+            y,
+            w,
+            draw_it,
+            &mut hits,
+        );
+        y += h;
+        shown.extend(item_shown);
         // The section's model view, under its surface.
         if let Some(d) = &s.figure {
             y += 6.0;

@@ -170,9 +170,8 @@ pub fn start_hld(
         }
     }
     model.apply(actor, commands)?;
-
-    // Place them: the work and its capabilities in the purpose, the goals
-    // in the goals section.
+    // The lead-in names where it came from; the work, its capabilities and
+    // the goals they serve go to the operational context.
     let names = |ids: &[ObjectId]| -> Vec<String> {
         ids.iter()
             .filter_map(|id| parent.get(actor, id).ok().map(|c| c.name.clone()))
@@ -195,14 +194,15 @@ pub fn start_hld(
     purpose.push_str(" What problem does it solve, and for whom?");
     let mut views = vec![];
     for (section, ids, prose) in [
+        ("method", vec![], purpose),
         (
-            "purpose",
+            "context",
             std::iter::once(work.clone())
                 .chain(h.capabilities.iter().cloned())
+                .chain(h.goals.iter().cloned())
                 .collect::<Vec<_>>(),
-            purpose,
+            String::new(),
         ),
-        ("goals", h.goals.clone(), String::new()),
     ] {
         let Some(v) = design::section_view(&model, actor, section) else {
             continue;

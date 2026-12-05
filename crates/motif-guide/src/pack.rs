@@ -71,6 +71,11 @@ pub enum Owed {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SectionDef {
     pub id: String,
+    /// The method's fixed number for the section (TARS Template A
+    /// numbers its sections 2 to 10). Unset: numbered in order among the
+    /// owed sections.
+    #[serde(default)]
+    pub number: Option<usize>,
     pub title: String,
     /// Where on the level ladder the section sits, e.g. `L0` or `L0–L2`.
     pub level: String,
@@ -127,6 +132,9 @@ pub struct Item {
     /// Owed only when one of these triggers is ticked.
     #[serde(default)]
     pub triggers: Vec<String>,
+    /// The working surface that shows it on the page, if any.
+    #[serde(default)]
+    pub surface: Option<Surface>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -256,7 +264,7 @@ impl ScopePack {
                     def,
                     number: owed.then(|| {
                         n += 1;
-                        n
+                        def.number.unwrap_or(n)
                     }),
                 }
             })

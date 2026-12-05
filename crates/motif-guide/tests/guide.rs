@@ -40,23 +40,39 @@ fn triggers_set_depth_and_the_sections_owed() {
     assert_eq!(
         owed,
         [
-            "purpose",
-            "stakeholders",
-            "goals",
-            "requirements",
-            "roles",
+            "method",
+            "context",
+            "concept",
             "logical",
-            "decisions"
+            "security",
+            "data",
+            "migration",
+            "raid",
+            "trace"
         ]
     );
-    let plan = hld.plan(4, &t(&["harm", "part"]));
+    // Template A's numbers stay put whatever is owed.
+    let plan = hld.plan(1, &t(&["exp"]));
     let numbers: Vec<_> = plan
         .iter()
         .filter_map(|p| p.number.map(|n| (p.def.id.as_str(), n)))
         .collect();
-    assert!(numbers.contains(&("collaboration", 8)));
-    assert!(numbers.contains(&("safety", 9)));
-    assert!(!plan.iter().any(|p| p.def.id == "physical" && p.owed()));
+    assert_eq!(
+        numbers,
+        [
+            ("method", 2),
+            ("context", 3),
+            ("concept", 4),
+            ("logical", 5),
+            ("security", 6),
+            ("trace", 10)
+        ]
+    );
+    // Ticking "another organisation" owes the collaboration statement, 2.5.
+    let method = hld.section("method").unwrap();
+    let c = method.items.iter().find(|i| i.reference == "2.5").unwrap();
+    assert!(!c.owed(2, &t(&["data"])));
+    assert!(c.owed(2, &t(&["part"])));
 }
 
 #[test]
@@ -74,7 +90,7 @@ fn sample_design_reads_back_from_the_model() {
         .all(|s| s.view.is_some()));
     let (done, all) = design::progress(&secs);
     assert!(done > 0 && done < all, "{done} of {all}");
-    let purpose = secs.iter().find(|s| s.plan.def.id == "purpose").unwrap();
+    let purpose = secs.iter().find(|s| s.plan.def.id == "method").unwrap();
     let chips = motif_guide::prose::pieces(purpose.prose(), &purpose.elements);
     let chip_count = chips
         .iter()
@@ -137,9 +153,13 @@ fn publish_renders_tailoring_tables_and_what_is_open() {
     let d = Design::read(&m).unwrap();
     let doc = document(&m, &a, &hld, &d, Some("a41f9c2"));
     let md = doc.to_markdown();
-    assert!(md.starts_with("# ArchiSurance online claims: High-Level Design"));
+    assert!(md.starts_with("# ArchiSurance online claims: High-Level Architecture"));
     assert!(md.contains("| Version | 0.3 draft |"));
-    assert!(md.contains("Not included: Collaboration statement (no partner organisation)"));
+    assert!(
+        md.contains("Items left out: 2.5 Collaboration statement (its triggers are not ticked)")
+    );
+    assert!(md.contains("## 5. Logical architecture"));
+    assert!(md.contains("### 5.6 Quality attribute requirements"));
     assert!(md.contains("| Keep fraud losses low | Fraud losses as a share of payouts | 1.4% | Open | Finance director |"));
     assert!(md.contains("| Score fraud risk | Fraud analyst (R), Claims handler (I) |"));
     assert!(md.contains("## Still open ("));
@@ -186,11 +206,12 @@ fn starting_twice_keeps_existing_sections() {
     let d = Design::read(&m).unwrap();
     let again = design::start(&m, &a, &hld, "", &d.brief, &d.triggers);
     assert_eq!(again.len(), 1, "only the meta update");
-    // Ticking "another organisation" now owes the collaboration statement.
+    // Ticking "another organisation" owes the collaboration statement,
+    // 2.5, in the section that is already there.
     let mut t = d.triggers.clone();
     t.push("part".into());
     let more = design::start(&m, &a, &hld, "", &d.brief, &t);
-    assert_eq!(more.len(), 2);
+    assert_eq!(more.len(), 1);
 }
 
 #[test]
@@ -201,18 +222,17 @@ fn surfaces_read_and_change_the_model() {
     let hld = scope_pack("hld").unwrap();
     let d = Design::read(&m).unwrap();
     let secs = design::sections(&m, &a, &hld, &d);
-    let reqs = secs
-        .iter()
-        .find(|s| s.plan.def.id == "requirements")
-        .unwrap();
-    let cols = surface::moscow(reqs);
+    let logical = secs.iter().find(|s| s.plan.def.id == "logical").unwrap();
+    let item = |r: &str| *logical.items.iter().find(|i| i.reference == r).unwrap();
+    let reqs = logical.sub(item("5.6"));
+    let cols = surface::moscow(&reqs);
     let names = |i: usize| cols[i].iter().map(|r| r.name.as_str()).collect::<Vec<_>>();
     assert_eq!(names(0), ["R1", "R2", "R3"]);
     assert_eq!(names(3), ["R6"]);
     assert_eq!(cols[2][0].verify.as_deref(), Some("Demonstration"));
 
-    let roles = secs.iter().find(|s| s.plan.def.id == "roles").unwrap();
-    let grid = surface::raci(&m, roles);
+    let roles = logical.sub(item("5.2"));
+    let grid = surface::raci(&m, &roles);
     assert_eq!(grid.roles.len(), 4);
     let score = grid
         .rows
@@ -229,8 +249,9 @@ fn surfaces_read_and_change_the_model() {
     let finance = grid.roles[3].0.clone();
     let score_id = score.id.clone();
     let view = roles.view.unwrap().clone();
-    let goals = secs.iter().find(|s| s.plan.def.id == "goals").unwrap();
-    assert_eq!(surface::goals(goals).len(), 3);
+    let context = secs.iter().find(|s| s.plan.def.id == "context").unwrap();
+    let a32 = *context.items.iter().find(|i| i.reference == "3.2").unwrap();
+    assert_eq!(surface::goals(&context.sub(a32)).len(), 3);
 
     // Moving R3 to Should, and checking R5 by test instead.
     let r3 = m.visible(&a).find(|c| c.name == "R3").unwrap().clone();
@@ -249,18 +270,15 @@ fn surfaces_read_and_change_the_model() {
     m.apply(&a, cmds).unwrap();
 
     let secs = design::sections(&m, &a, &hld, &d);
-    let reqs = secs
-        .iter()
-        .find(|s| s.plan.def.id == "requirements")
-        .unwrap();
-    let cols = surface::moscow(reqs);
+    let logical = secs.iter().find(|s| s.plan.def.id == "logical").unwrap();
+    let item = |r: &str| *logical.items.iter().find(|i| i.reference == r).unwrap();
+    let cols = surface::moscow(&logical.sub(item("5.6")));
     assert!(cols[1].iter().any(|r| r.name == "R3"));
     assert_eq!(
         cols[2].iter().find(|r| r.name == "R5").unwrap().verify,
         None
     );
-    let roles = secs.iter().find(|s| s.plan.def.id == "roles").unwrap();
-    let grid = surface::raci(&m, roles);
+    let grid = surface::raci(&m, &logical.sub(item("5.2")));
     let score = grid
         .rows
         .iter()
@@ -268,7 +286,7 @@ fn surfaces_read_and_change_the_model() {
         .unwrap();
     assert_eq!(score.cells[3].as_deref(), Some("A"));
     assert_eq!(score.problem, None);
-    let view_id = roles.view.unwrap().id.clone();
+    let view_id = view.id.clone();
     // C, I, then blank removes the assignment.
     for _ in 0..3 {
         let view = m.view(&a, &view_id).unwrap().clone();
@@ -276,8 +294,9 @@ fn surfaces_read_and_change_the_model() {
         m.apply(&a, cmds).unwrap();
     }
     let secs = design::sections(&m, &a, &hld, &d);
-    let roles = secs.iter().find(|s| s.plan.def.id == "roles").unwrap();
-    let grid = surface::raci(&m, roles);
+    let logical = secs.iter().find(|s| s.plan.def.id == "logical").unwrap();
+    let a52 = *logical.items.iter().find(|i| i.reference == "5.2").unwrap();
+    let grid = surface::raci(&m, &logical.sub(a52));
     let score = grid
         .rows
         .iter()
@@ -371,7 +390,7 @@ mod partner {
         };
         assert!(prompt.contains("- Claim intake (Application Component"));
         assert!(prompt.contains("must stay product-free"));
-        assert!(prompt.contains("Purpose and scope: This design adds"));
+        assert!(prompt.contains("Introduction and method: This design adds"));
         // The method's items for the section are in the ask.
         assert!(prompt.contains("5.1 Logical node structure"));
         let p = Canned {
@@ -651,10 +670,10 @@ fn a_roadmap_work_package_starts_its_own_hld() {
     assert_eq!(design::prop(&w.properties, handoff::REF), Some("../claims"));
     let hld = scope_pack("hld").unwrap();
     let secs = design::sections(&child, &a, &hld, &d);
-    let purpose = secs.iter().find(|s| s.plan.def.id == "purpose").unwrap();
-    assert_eq!(purpose.elements.len(), 3);
-    assert!(purpose.prose().contains("landing in Pilot, mid 2027"));
-    let goal_sec = secs.iter().find(|s| s.plan.def.id == "goals").unwrap();
+    let method = secs.iter().find(|s| s.plan.def.id == "method").unwrap();
+    assert!(method.prose().contains("landing in Pilot, mid 2027"));
+    let goal_sec = secs.iter().find(|s| s.plan.def.id == "context").unwrap();
+    assert!(goal_sec.elements.iter().any(|c| c.id == pilot.id));
     assert!(goal_sec
         .elements
         .iter()
@@ -731,7 +750,7 @@ fn the_model_feeds_the_document_by_default() {
     let secs = design::sections(&m, &a, &hld, &d);
     let logical = secs.iter().find(|s| s.plan.def.id == "logical").unwrap();
     assert_eq!(logical.elements.len(), n);
-    assert!(logical.fed.is_empty());
+    assert!(logical.placeable().is_empty());
     assert!(!logical.view.unwrap().connections().is_empty());
 }
 
@@ -743,7 +762,7 @@ fn ste_strength_is_set_per_design_and_checks_own_words() {
     let d = Design::read(&m).unwrap();
     assert_eq!(d.ste, 80);
     // Write words that break the rules into the purpose section.
-    let v = design::section_view(&m, &a, "purpose").unwrap().clone();
+    let v = design::section_view(&m, &a, "method").unwrap().clone();
     m.apply(
         &a,
         vec![design::set_prose(
@@ -755,7 +774,7 @@ fn ste_strength_is_set_per_design_and_checks_own_words() {
     let cards = checks(&m, &a, &hld, &d, false);
     let card = cards
         .iter()
-        .find(|c| c.kind == CardKind::Writing && c.section.as_deref() == Some("purpose"))
+        .find(|c| c.kind == CardKind::Writing && c.section.as_deref() == Some("method"))
         .expect("an STE card for purpose");
     let fix = card
         .actions
@@ -764,7 +783,7 @@ fn ste_strength_is_set_per_design_and_checks_own_words() {
         .expect("a simpler-words fix");
     let cmds = fix_commands(&m, &a, &fix.fix);
     m.apply(&a, cmds).unwrap();
-    let v = design::section_view(&m, &a, "purpose").unwrap();
+    let v = design::section_view(&m, &a, "method").unwrap();
     assert!(
         v.documentation
             .starts_with("We use the portal to start each claim."),
@@ -800,12 +819,27 @@ fn sections_owe_what_tars_says_and_blank_is_not_yes() {
     .unwrap();
     let d = Design::read(&m).unwrap();
     let secs = design::sections(&m, &a, &hld, &d);
-    let purpose = secs.iter().find(|s| s.plan.def.id == "purpose").unwrap();
-    // Purpose takes the author's words only: the model does not write it.
-    assert!(purpose.elements.is_empty());
-    let refs: Vec<&str> = purpose.items.iter().map(|i| i.reference.as_str()).collect();
-    assert_eq!(refs, ["2.1", "2.3", "3.1", "3.4", "3.5"]);
-    assert!(purpose.answers().iter().all(|a| !a.stated()));
+    // Template A's sections, each with its numbered items.
+    let refs = |id: &str| -> Vec<String> {
+        secs.iter()
+            .find(|s| s.plan.def.id == id)
+            .unwrap()
+            .items
+            .iter()
+            .map(|i| i.reference.clone())
+            .collect()
+    };
+    assert_eq!(refs("method"), ["2.1", "2.3", "2.4"]);
+    assert_eq!(refs("context"), ["3.1", "3.2", "3.3", "3.4", "3.5", "3.6"]);
+    assert_eq!(refs("concept"), ["4.1", "4.2", "4.3", "4.4"]);
+    // Words-only items are never written by the model.
+    let context = secs.iter().find(|s| s.plan.def.id == "context").unwrap();
+    let a31 = context
+        .answers()
+        .into_iter()
+        .find(|a| a.item.reference == "3.1")
+        .unwrap();
+    assert!(!a31.stated());
     // Each unstated item is a gap, with the method's questions.
     let cards = checks(&m, &a, &hld, &d, false);
     let problem = cards
@@ -827,7 +861,7 @@ fn sections_owe_what_tars_says_and_blank_is_not_yes() {
     assert!(text.contains("*Not stated yet. What can the operator not do today?*"));
     assert!(text.contains("### 5.1 Logical node structure"));
     // Writing the item answers it.
-    let v = design::section_view(&m, &a, "purpose").unwrap().clone();
+    let v = design::section_view(&m, &a, "context").unwrap().clone();
     m.apply(
         &a,
         vec![design::set_item_words(

@@ -1,10 +1,10 @@
 {
   "id": "hld",
-  "name": "High-Level Design",
-  "short": "HLD",
+  "name": "High-Level Architecture",
+  "short": "HLA",
   "method": "TARS Template A (SiXworks Architecture Guidebook), as Motif's HLD method",
   "levels": "L0 to L2",
-  "summary": "Need, concept and the product-free logical design. Feeds the Low-Level Design.",
+  "summary": "TARS Template A: need, concept and the product-free logical design, sections 2 to 10. Feeds the Low-Level Design.",
   "triggers": [
     {
       "id": "data",
@@ -61,21 +61,22 @@
   ],
   "sections": [
     {
-      "id": "purpose",
-      "title": "Purpose and scope",
+      "id": "method",
+      "number": 2,
+      "title": "Introduction and method",
       "level": "L0",
       "surface": "prose",
       "ask": {
-        "guided": "What problem is this solving, and for whom? Good enough: a boundary, not a list.",
-        "pro": "Answers: problem, beneficiary, boundary. Good enough: scope stated as a boundary."
+        "guided": "What is this for, where does it stop, and who cares about it?",
+        "pro": "Purpose and scope as a boundary, standards baseline, stakeholders and concerns (ISO/IEC/IEEE 42010), collaboration statement."
       },
       "types": [
-        "BusinessActor",
-        "BusinessService",
-        "Constraint",
-        "Driver",
-        "WorkPackage",
-        "Capability"
+        "Stakeholder",
+        "Assessment"
+      ],
+      "feed": [
+        "Stakeholder",
+        "Assessment"
       ],
       "items": [
         {
@@ -99,6 +100,66 @@
           "min_depth": 2
         },
         {
+          "ref": "2.4",
+          "title": "Stakeholders and concerns",
+          "purpose": "Stakeholder, concern, and the view that addresses it. A concern with no view is descoped or a gap.",
+          "ask": [
+            "Who will use it, assure it, support it, and pay for it?",
+            "Write their concerns in their own words, not yours.",
+            "Which view answers each concern?"
+          ],
+          "good": "Real concerns from real conversations, each mapped to a view.",
+          "types": [
+            "Stakeholder",
+            "Assessment"
+          ],
+          "surface": "concerns"
+        },
+        {
+          "ref": "2.5",
+          "title": "Collaboration statement",
+          "purpose": "Parties, shared objectives, joint interfaces and risks, release rules, and the exit strategy.",
+          "ask": [
+            "Which interfaces cross to a partner?",
+            "What happens to joint interfaces and shared data when the collaboration ends?"
+          ],
+          "good": "An exit strategy exists. Most collaboration statements forget it.",
+          "triggers": [
+            "part"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "context",
+      "number": 3,
+      "title": "Operational context and need",
+      "level": "L0",
+      "surface": "prose",
+      "ask": {
+        "guided": "What is the problem, what is forcing the change, and what will be better?",
+        "pro": "Problem statement, drivers, goals and outcomes, capability requirements, concept of use, operational environment, constraints and assumptions."
+      },
+      "types": [
+        "Driver",
+        "Goal",
+        "Outcome",
+        "Principle",
+        "Capability",
+        "CourseOfAction",
+        "Constraint"
+      ],
+      "feed": [
+        "Driver",
+        "Goal",
+        "Outcome",
+        "Principle",
+        "Capability",
+        "CourseOfAction",
+        "Constraint"
+      ],
+      "items": [
+        {
           "ref": "3.1",
           "title": "Problem statement",
           "purpose": "The operational problem in the operator's words.",
@@ -107,6 +168,37 @@
             "What happens today when they try?"
           ],
           "good": "Written so the operator would recognise it. No technology in it."
+        },
+        {
+          "ref": "3.2",
+          "title": "Drivers, goals and outcomes",
+          "purpose": "What is forcing this, what good looks like, and how it will be measured.",
+          "ask": [
+            "What external force created this need?",
+            "What measurable outcome tells you it worked?"
+          ],
+          "good": "Outcomes are measurable. \"Improved situational awareness\" is not an outcome.",
+          "types": [
+            "Driver",
+            "Goal",
+            "Outcome",
+            "Principle"
+          ],
+          "surface": "goals"
+        },
+        {
+          "ref": "3.3",
+          "title": "Capability requirements",
+          "purpose": "Capabilities to be enabled, in the organisational sense.",
+          "ask": [
+            "Would this capability still be named if we deleted every system we own? If not, it is not a capability."
+          ],
+          "good": "Abilities of the organisation, not features of the system.",
+          "types": [
+            "Capability",
+            "CourseOfAction"
+          ],
+          "min_depth": 2
         },
         {
           "ref": "3.4",
@@ -128,113 +220,7 @@
             "What physical conditions apply?"
           ],
           "good": "The disconnected case is stated here, not discovered during the build."
-        }
-      ]
-    },
-    {
-      "id": "stakeholders",
-      "title": "Stakeholders and concerns",
-      "level": "L0",
-      "surface": "concerns",
-      "ask": {
-        "guided": "Who cares about this, what do they need, and where does the design answer them?",
-        "pro": "Stakeholders, concerns (ISO/IEC/IEEE 42010), and the view addressing each. A concern with no view is a gap or is descoped."
-      },
-      "types": [
-        "Stakeholder",
-        "Assessment"
-      ],
-      "feed": [
-        "Stakeholder"
-      ],
-      "items": [
-        {
-          "ref": "2.4",
-          "title": "Stakeholders and concerns",
-          "purpose": "Stakeholder, concern, and the view that addresses it. A concern with no view is descoped or a gap.",
-          "ask": [
-            "Who will use it, assure it, support it, and pay for it?",
-            "Write their concerns in their own words, not yours.",
-            "Which view answers each concern?"
-          ],
-          "good": "Real concerns from real conversations, each mapped to a view.",
-          "types": [
-            "Stakeholder"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "goals",
-      "title": "Goals and outcomes",
-      "level": "L0",
-      "surface": "goals",
-      "ask": {
-        "guided": "What will be better, how will we measure it, and who owns the number?",
-        "pro": "Goals with outcome measures, baseline and target, each with an owner."
-      },
-      "types": [
-        "Goal",
-        "Outcome"
-      ],
-      "feed": [
-        "Driver",
-        "Goal",
-        "Outcome",
-        "Capability",
-        "CourseOfAction"
-      ],
-      "items": [
-        {
-          "ref": "3.2",
-          "title": "Drivers, goals and outcomes",
-          "purpose": "What is forcing this, what good looks like, and how it will be measured.",
-          "ask": [
-            "What external force created this need?",
-            "What measurable outcome tells you it worked?"
-          ],
-          "good": "Outcomes are measurable. \"Improved situational awareness\" is not an outcome.",
-          "types": [
-            "Driver",
-            "Goal",
-            "Outcome",
-            "Principle"
-          ]
         },
-        {
-          "ref": "3.3",
-          "title": "Capability requirements",
-          "purpose": "Capabilities to be enabled, in the organisational sense.",
-          "ask": [
-            "Would this capability still be named if we deleted every system we own? If not, it is not a capability."
-          ],
-          "good": "Abilities of the organisation, not features of the system.",
-          "types": [
-            "Capability",
-            "CourseOfAction"
-          ],
-          "min_depth": 2
-        }
-      ]
-    },
-    {
-      "id": "requirements",
-      "title": "Requirements",
-      "level": "L0–L2",
-      "surface": "moscow",
-      "ask": {
-        "guided": "What must be true for it to work, and how will we know?",
-        "pro": "EARS requirements, MoSCoW priority, verification method on every Must."
-      },
-      "types": [
-        "Requirement",
-        "Constraint"
-      ],
-      "feed": [
-        "Requirement",
-        "Constraint"
-      ],
-      "items": [
         {
           "ref": "3.6",
           "title": "Constraints and assumptions",
@@ -257,77 +243,116 @@
               "label": "confirm-by date"
             }
           ]
-        },
-        {
-          "ref": "5.6",
-          "title": "Quality attribute requirements",
-          "purpose": "The attributes that determine the architecture. State a position on every one, even if it is \"not applicable\".",
-          "ask": [
-            "Percentile latency at a stated load, not \"fast\".",
-            "Availability over what period, excluding what?",
-            "How long must it work disconnected?"
-          ],
-          "good": "Every figure is testable. A claim nobody can check is not a requirement.",
-          "types": [
-            "Requirement"
-          ],
-          "fields": [
-            {
-              "key": "motif:verify",
-              "label": "verification method"
-            }
-          ]
         }
       ]
     },
     {
-      "id": "roles",
-      "title": "Who does what",
+      "id": "concept",
+      "number": 4,
+      "title": "Conceptual architecture",
       "level": "L1",
-      "surface": "raci",
+      "surface": "prose",
       "ask": {
-        "guided": "For each activity: who does it, who answers for it, who is asked and who is told.",
-        "pro": "RACI: assignment relationships, Business Role to Business Process. Exactly one A per row."
+        "guided": "What is the solution in one sentence, how is it used end to end, and what else did we consider?",
+        "pro": "Solution concept, mission threads, options considered with decision records, system boundary and external context."
       },
       "types": [
-        "BusinessRole",
-        "BusinessProcess",
-        "BusinessActor"
+        "Assessment",
+        "Principle"
       ],
       "feed": [
-        "BusinessRole",
-        "BusinessProcess",
-        "BusinessFunction"
+        "Principle"
+      ],
+      "items": [
+        {
+          "ref": "4.1",
+          "title": "Solution concept",
+          "purpose": "Narrative plus a single picture the sponsor can hold in their head.",
+          "ask": [
+            "Say the concept in one sentence.",
+            "What is the one decision that shapes everything else?"
+          ],
+          "good": "One sentence and one picture. If it needs three diagrams it is not a concept."
+        },
+        {
+          "ref": "4.2",
+          "title": "Mission threads",
+          "purpose": "Three to seven named end-to-end threads. These become system test cases and validation scenarios.",
+          "ask": [
+            "Trace one thread from trigger to the user's action.",
+            "Include a degradation thread: what happens when a link drops?"
+          ],
+          "good": "Each thread can be run as a test."
+        },
+        {
+          "ref": "4.3",
+          "title": "Solution options considered",
+          "purpose": "The options assessed and the recommendation, with the decision records.",
+          "ask": [
+            "What else could have been done?",
+            "Why was each rejected? One line each."
+          ],
+          "good": "At least two rejected options. A design with no rejected options was assumed, not chosen.",
+          "types": [
+            "Assessment",
+            "Principle"
+          ],
+          "surface": "decisions"
+        },
+        {
+          "ref": "4.4",
+          "title": "System boundary and external context",
+          "purpose": "What is inside, what is outside, and every crossing.",
+          "ask": [
+            "List every external thing this touches, including the ones people say are unused."
+          ],
+          "good": "Every crossing appears again in the interface catalogue at 5.4.",
+          "min_depth": 2
+        }
       ]
     },
     {
       "id": "logical",
+      "number": 5,
       "title": "Logical architecture",
       "level": "L2",
-      "surface": "diagram",
+      "surface": "prose",
       "guard": true,
       "ask": {
         "guided": "What are the parts and what does each do? No products yet: say what the thing must be, not what it is called.",
-        "pro": "Application cooperation, product-free. Guard rule: no products, versions, protocols, ports or addresses."
+        "pro": "The ideal, product-free. Guard rule: no products, versions, protocols, ports, addresses, languages or part numbers."
       },
       "types": [
         "ApplicationComponent",
-        "ApplicationInterface",
+        "ApplicationCollaboration",
+        "BusinessRole",
+        "BusinessProcess",
+        "ApplicationFunction",
+        "ApplicationProcess",
         "ApplicationService",
+        "BusinessService",
+        "TechnologyService",
+        "ApplicationInterface",
+        "TechnologyInterface",
+        "BusinessObject",
         "DataObject",
-        "ApplicationProcess"
+        "Requirement"
       ],
       "feed": [
         "ApplicationComponent",
         "ApplicationCollaboration",
-        "ApplicationInterface",
-        "TechnologyInterface",
+        "BusinessRole",
+        "BusinessProcess",
+        "ApplicationFunction",
+        "ApplicationProcess",
         "ApplicationService",
         "BusinessService",
-        "ApplicationProcess",
-        "ApplicationFunction",
+        "TechnologyService",
+        "ApplicationInterface",
+        "TechnologyInterface",
+        "BusinessObject",
         "DataObject",
-        "BusinessObject"
+        "Requirement"
       ],
       "items": [
         {
@@ -342,7 +367,8 @@
           "types": [
             "ApplicationComponent",
             "ApplicationCollaboration"
-          ]
+          ],
+          "surface": "diagram"
         },
         {
           "ref": "5.2",
@@ -353,11 +379,13 @@
           ],
           "good": "Verbs, not products.",
           "types": [
+            "BusinessRole",
+            "BusinessProcess",
             "ApplicationFunction",
-            "ApplicationProcess",
-            "BusinessProcess"
+            "ApplicationProcess"
           ],
-          "min_depth": 2
+          "min_depth": 2,
+          "surface": "raci"
         },
         {
           "ref": "5.3",
@@ -403,55 +431,54 @@
             "DataObject"
           ],
           "min_depth": 2
-        }
-      ]
-    },
-    {
-      "id": "decisions",
-      "title": "Options and decisions",
-      "level": "L1",
-      "surface": "decisions",
-      "ask": {
-        "guided": "What did we choose, what else did we consider, and what did we give up?",
-        "pro": "Decision records: context, options, decision, consequences, trade."
-      },
-      "types": [
-        "Assessment",
-        "Principle"
-      ],
-      "feed": [
-        "Principle"
-      ],
-      "items": [
-        {
-          "ref": "4.1",
-          "title": "Solution concept",
-          "purpose": "Narrative plus a single picture the sponsor can hold in their head.",
-          "ask": [
-            "Say the concept in one sentence.",
-            "What is the one decision that shapes everything else?"
-          ],
-          "good": "One sentence and one picture. If it needs three diagrams it is not a concept."
         },
         {
-          "ref": "4.2",
-          "title": "Mission threads",
-          "purpose": "Three to seven named end-to-end threads. These become system test cases and validation scenarios.",
+          "ref": "5.6",
+          "title": "Quality attribute requirements",
+          "purpose": "The attributes that determine the architecture. State a position on every one, even if it is \"not applicable\".",
           "ask": [
-            "Trace one thread from trigger to the user's action.",
-            "Include a degradation thread: what happens when a link drops?"
+            "Percentile latency at a stated load, not \"fast\".",
+            "Availability over what period, excluding what?",
+            "How long must it work disconnected?"
           ],
-          "good": "Each thread can be run as a test."
+          "good": "Every figure is testable. A claim nobody can check is not a requirement.",
+          "types": [
+            "Requirement"
+          ],
+          "fields": [
+            {
+              "key": "motif:verify",
+              "label": "verification method"
+            }
+          ],
+          "surface": "moscow"
         },
         {
-          "ref": "4.3",
-          "title": "Solution options considered",
-          "purpose": "The options assessed and the recommendation, with the decision records.",
+          "ref": "5.7",
+          "title": "Service modes and degradation concept",
+          "purpose": "Named modes, triggers, what is retained, what is lost, and how the user is told.",
           "ask": [
-            "What else could have been done?",
-            "Why was each rejected? One line each."
+            "What are the named modes?",
+            "What triggers each transition?",
+            "How does a tired user know which mode they are in?"
           ],
-          "good": "At least two rejected options. A design with no rejected options was assumed, not chosen."
+          "good": "Every transition is announced. Silent degradation is a defect, not a feature.",
+          "triggers": [
+            "harm"
+          ]
+        },
+        {
+          "ref": "5.7a",
+          "title": "Service levels and measures",
+          "purpose": "What the service promises, and the small number of measures that show whether it keeps the promise.",
+          "ask": [
+            "What does the user care about? Measure that, not what is easy to collect.",
+            "What is the target, and what is the threshold at which someone must act?"
+          ],
+          "good": "Every measure has a source, an owner and a threshold that triggers an action.",
+          "triggers": [
+            "cust"
+          ]
         },
         {
           "ref": "5.8",
@@ -467,78 +494,231 @@
       ]
     },
     {
-      "id": "collaboration",
-      "title": "Collaboration statement",
-      "level": "L0",
+      "id": "security",
+      "number": 6,
+      "title": "Security (strategic)",
+      "level": "L2",
       "surface": "prose",
-      "owed": {
-        "trigger": "part"
-      },
-      "not_owed": "No partner organisation",
+      "guard": true,
       "ask": {
-        "guided": "Who else builds or runs part of this, and what does each side promise?",
-        "pro": "Partner obligations and interfaces, per ISO 44001 collaborative working."
+        "guided": "What must be protected, from whom, and who owns what is left over?",
+        "pro": "Security context and classification, threat model summary, domains and separation, identity and access concept, strategic risk register."
       },
-      "types": [
-        "BusinessActor",
-        "BusinessCollaboration",
-        "Contract"
-      ],
-      "feed": [
-        "BusinessCollaboration",
-        "Contract"
-      ],
+      "types": [],
+      "feed": [],
       "items": [
         {
-          "ref": "2.5",
-          "title": "Collaboration statement",
-          "purpose": "Parties, shared objectives, joint interfaces and risks, release rules, and the exit strategy.",
+          "ref": "6.1",
+          "title": "Security context and classification",
+          "purpose": "Data classifications handled, domains, accreditation authority.",
           "ask": [
-            "Which interfaces cross to a partner?",
-            "What happens to joint interfaces and shared data when the collaboration ends?"
+            "What classification of data, at rest and in transit?",
+            "Who is the accreditor and what regime applies?",
+            "Is aggregation risk assessed?"
           ],
-          "good": "An exit strategy exists. Most collaboration statements forget it."
+          "good": "A named security lead exists and was involved before any product was chosen."
+        },
+        {
+          "ref": "6.2",
+          "title": "Threat model summary",
+          "purpose": "Threat agents and attack surfaces. The analysis happens in STRIDE or attack trees; this holds the result.",
+          "ask": [
+            "Who would want to attack this, and what would they gain?",
+            "What is the attack surface before products are chosen?"
+          ],
+          "good": "Threat modelling done while the design is still product-free."
+        },
+        {
+          "ref": "6.3",
+          "title": "Security domains and separation",
+          "purpose": "Trust boundaries, and any cross-domain requirement.",
+          "ask": [
+            "Where are the trust boundaries?",
+            "Is there a cross-domain requirement?"
+          ],
+          "good": "Boundaries drawn, not implied.",
+          "min_depth": 2
+        },
+        {
+          "ref": "6.4",
+          "title": "Identity and access concept",
+          "purpose": "Logical only: \"central identity provider with role-based access\", not a product name.",
+          "ask": [
+            "What roles exist and what can each do?",
+            "What is the break-glass path?"
+          ],
+          "good": "No product names. This is still L2.",
+          "min_depth": 2
+        },
+        {
+          "ref": "6.5",
+          "title": "Risk register (strategic)",
+          "purpose": "Threat, vulnerability, risk, control objective, control, residual risk, owner.",
+          "ask": [
+            "Does every control trace to a specific identified risk?",
+            "Who owns each residual risk, and do they know?"
+          ],
+          "good": "Residual risks named, owned and accepted by someone with authority to accept them."
         }
       ]
     },
     {
-      "id": "safety",
-      "title": "Safety argument",
+      "id": "data",
+      "number": 7,
+      "title": "Data architecture (strategic)",
       "level": "L2",
       "surface": "prose",
       "owed": {
-        "depth": 4
+        "trigger": "data"
       },
-      "not_owed": "Nothing can harm anyone",
+      "not_owed": "No personal or financial data",
+      "guard": true,
       "ask": {
-        "guided": "How could this hurt someone, and why are we sure it won't?",
-        "pro": "Hazards, mitigations and the claim, argument and evidence that the residual risk is acceptable."
+        "guided": "Who owns each kind of data, how long is it kept, and who may it be shared with?",
+        "pro": "Data domains and ownership, lifecycle, classification and handling, sharing and sovereignty."
       },
-      "types": [
-        "Assessment",
-        "Requirement",
-        "Constraint"
+      "types": [],
+      "feed": [],
+      "items": [
+        {
+          "ref": "7.1",
+          "title": "Data domains and ownership",
+          "purpose": "Who owns each domain, and the authoritative source for each entity.",
+          "ask": [
+            "For each entity, which system is authoritative?"
+          ],
+          "good": "One authoritative source per entity.",
+          "min_depth": 2
+        },
+        {
+          "ref": "7.2",
+          "title": "Data lifecycle",
+          "purpose": "Creation, retention, archive, destruction.",
+          "ask": [
+            "How long is each thing kept, and what destroys it?"
+          ],
+          "good": "Retention stated with a mechanism, not an intention.",
+          "min_depth": 2
+        },
+        {
+          "ref": "7.3",
+          "title": "Data classification and handling",
+          "purpose": "Including aggregation risk.",
+          "ask": [
+            "Can many low-sensitivity items aggregate to something higher?"
+          ],
+          "good": "Aggregation assessed explicitly.",
+          "min_depth": 2
+        },
+        {
+          "ref": "7.4",
+          "title": "Data sharing and sovereignty",
+          "purpose": "Partner sharing, legal basis, cross-border constraints.",
+          "ask": [
+            "What is the legal basis for each sharing arrangement?"
+          ],
+          "good": "Legal basis named, not assumed."
+        }
       ]
     },
     {
-      "id": "physical",
-      "title": "Physical architecture",
-      "level": "L3",
-      "surface": "diagram",
-      "owed": "never",
-      "not_owed": "Belongs in the LLD",
+      "id": "migration",
+      "number": 8,
+      "title": "Architecture roadmap",
+      "level": "L2",
+      "surface": "prose",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A D1 sketch has no roadmap",
       "ask": {
-        "guided": "",
-        "pro": ""
+        "guided": "What are the stopping points on the way, and what work gets us from one to the next?",
+        "pro": "Plateaux, gaps, work packages, and dependencies on other programmes."
+      },
+      "types": [
+        "Plateau",
+        "Gap",
+        "WorkPackage",
+        "Deliverable"
+      ],
+      "feed": [
+        "Plateau",
+        "Gap",
+        "WorkPackage",
+        "Deliverable"
+      ],
+      "items": [
+        {
+          "ref": "8",
+          "title": "Plateaux, gaps and work packages",
+          "purpose": "The named baseline states, what is missing between them, and the work that closes each gap.",
+          "ask": [
+            "Name each baseline state.",
+            "What is missing between them?"
+          ],
+          "good": "Plateaux are model elements, so they can be traced to.",
+          "types": [
+            "Plateau",
+            "Gap",
+            "WorkPackage",
+            "Deliverable"
+          ],
+          "surface": "plateaus"
+        }
+      ]
+    },
+    {
+      "id": "raid",
+      "number": 9,
+      "title": "Risks, issues, assumptions and dependencies",
+      "level": "L2",
+      "surface": "prose",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A D1 sketch keeps its risks in 6.5",
+      "ask": {
+        "guided": "What could make this architecture wrong?",
+        "pro": "RAID log for the architecture itself, owned and dated."
       },
       "types": [],
-      "feed": [
-        "Node",
-        "Device",
-        "SystemSoftware",
-        "TechnologyService",
-        "Artifact",
-        "CommunicationNetwork"
+      "feed": [],
+      "items": [
+        {
+          "ref": "9",
+          "title": "RAID log",
+          "purpose": "Risks, issues, assumptions and dependencies of the architecture itself.",
+          "ask": [
+            "What could make this architecture wrong?",
+            "Who owns each, and by when?"
+          ],
+          "good": "Owned and dated."
+        }
+      ]
+    },
+    {
+      "id": "trace",
+      "number": 10,
+      "title": "Traceability summary",
+      "level": "L2",
+      "surface": "prose",
+      "ask": {
+        "guided": "Does every requirement have an element that answers it, and every element a reason to exist?",
+        "pro": "The golden thread: capability to requirement to element to test. No orphans on either side."
+      },
+      "types": [],
+      "feed": [],
+      "items": [
+        {
+          "ref": "10",
+          "title": "Traceability summary",
+          "purpose": "The golden thread: capability to requirement to element to test.",
+          "ask": [
+            "Does every requirement have exactly one accountable element?",
+            "Does every element have at least one requirement justifying it?"
+          ],
+          "good": "No orphans on either side. Both are findings a reviewer will raise."
+        }
       ]
     }
   ]

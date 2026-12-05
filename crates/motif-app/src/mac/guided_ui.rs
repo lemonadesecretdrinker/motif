@@ -900,7 +900,7 @@ impl Delegate {
         // The section and column the card is in now, and its board if any.
         let (target, now, board) = {
             let s = self.ivars().guide.borrow();
-            let Some((section, now, board)) = s.sections.iter().find_map(|sec| match &sec.work {
+            let Some((section, now, board)) = s.works().find_map(|(sec, work)| match work {
                 guided::Work::Moscow(cols) => cols
                     .iter()
                     .position(|col| col.iter().any(|r| &r.id == id))
@@ -974,9 +974,8 @@ impl Delegate {
             .ivars()
             .guide
             .borrow()
-            .sections
-            .iter()
-            .find_map(|sec| match &sec.work {
+            .works()
+            .find_map(|(sec, work)| match work {
                 guided::Work::Raci(g) if g.rows.iter().any(|r| &r.id == activity) => {
                     Some(sec.id.clone())
                 }

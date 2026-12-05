@@ -74,12 +74,27 @@ pub fn section_table(
     s: &Section<'_>,
     sections: &[Section<'_>],
 ) -> Option<Block> {
+    if !s.items.is_empty() {
+        // Each item with a surface carries its own table.
+        return None;
+    }
+    surface_table(model, actor, s.plan.def.surface, s, sections)
+}
+
+/// The table one surface shows for the elements it works on.
+pub fn surface_table(
+    model: &Model,
+    actor: &Actor,
+    surface: Surface,
+    s: &Section<'_>,
+    sections: &[Section<'_>],
+) -> Option<Block> {
     let els = &s.elements;
     if els.is_empty() {
         return None;
     }
     let is = |c: &Concept, n: &str| c.ty.local_name() == n;
-    let (head, rows): (Vec<&str>, Vec<Vec<String>>) = match s.plan.def.surface {
+    let (head, rows): (Vec<&str>, Vec<Vec<String>>) = match surface {
         Surface::Prose => return None,
         Surface::Concerns => {
             let rows = els
@@ -195,7 +210,7 @@ pub fn section_table(
             (vec!["Activity", "Who"], rows)
         }
         Surface::Swot | Surface::Roadmap => {
-            let spec = crate::surface::Board::of(s.plan.def.surface).expect("a board surface");
+            let spec = crate::surface::Board::of(surface).expect("a board surface");
             let cols = crate::surface::board(s, &spec);
             let rows = cols
                 .iter()
@@ -431,7 +446,32 @@ pub fn document(
                 for b in item_blocks(model, actor, &a, &design.rules()) {
                     blocks.push(b);
                 }
+                match a.item.surface {
+                    // The section's view is the item's diagram.
+                    Some(Surface::Diagram) => {
+                        if let Some(v) = s.view.filter(|v| !v.children.is_empty()) {
+                            figures += 1;
+                            blocks.push(figure(v, figures));
+                        }
+                    }
+                    Some(surface) => {
+                        let sub = s.sub(a.item);
+                        if let Some(t) = surface_table(model, actor, surface, &sub, &sections) {
+                            blocks.push(t);
+                        }
+                    }
+                    None => {}
+                }
             }
+            // A view with no diagram item is drawn after the items.
+            let drawn = s.items.iter().any(|i| i.surface == Some(Surface::Diagram));
+            if !drawn {
+                if let Some(v) = s.view.filter(|v| !v.children.is_empty()) {
+                    figures += 1;
+                    blocks.push(figure(v, figures));
+                }
+            }
+            continue;
         } else if s.is_empty() {
             blocks.push(Block::Missing("Open: not written yet.".into()));
             continue;
@@ -450,24 +490,7 @@ pub fn document(
         // The section's view, when anything is drawn on it.
         if let Some(v) = s.view.filter(|v| !v.children.is_empty()) {
             figures += 1;
-            // The view's own name, without a scope prefix ("TOM: ") or a
-            // section number.
-            let name = v
-                .name
-                .split_once(": ")
-                .filter(|(p, _)| !p.contains(' ') || p.len() <= 12)
-                .map(|(_, rest)| rest)
-                .unwrap_or(&v.name);
-            let name = name
-                .split_once(". ")
-                .filter(|(n, _)| n.chars().all(|c| c.is_ascii_digit()))
-                .map(|(_, rest)| rest)
-                .unwrap_or(name);
-            blocks.push(Block::Figure {
-                view: v.id.clone(),
-                caption: format!("Figure {figures}. {name}"),
-                file: format!("figures/figure-{figures}.svg"),
-            });
+            blocks.push(figure(v, figures));
         }
         if let Some(t) = section_table(model, actor, s, &sections) {
             blocks.push(t);
@@ -495,6 +518,27 @@ pub fn document(
         control,
         blocks,
         open,
+    }
+}
+
+/// A view drawn in the document, captioned with its own name, without a
+/// scope prefix ("TOM: ") or a section number.
+fn figure(v: &motif_model::view::View, n: usize) -> Block {
+    let name = v
+        .name
+        .split_once(": ")
+        .filter(|(p, _)| !p.contains(' ') || p.len() <= 12)
+        .map(|(_, rest)| rest)
+        .unwrap_or(&v.name);
+    let name = name
+        .split_once(". ")
+        .filter(|(n, _)| n.chars().all(|c| c.is_ascii_digit()))
+        .map(|(_, rest)| rest)
+        .unwrap_or(name);
+    Block::Figure {
+        view: v.id.clone(),
+        caption: format!("Figure {n}. {name}"),
+        file: format!("figures/figure-{n}.svg"),
     }
 }
 
