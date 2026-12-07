@@ -622,7 +622,7 @@ pub fn paint_plain(scene: &Scene, decor: &HashMap<ObjectId, Decor>, scale: f64, 
     t.scaleBy(scale);
     t.translateXBy_yBy(margin - scene.bounds.x, margin - scene.bounds.y);
     t.concat();
-    paint_items(scene, decor, None, &HashSet::new(), &HashMap::new(), false);
+    paint_items(scene, decor, None, &HashSet::new(), &HashMap::new(), false, None);
     NSGraphicsContext::restoreGraphicsState_class();
 }
 

@@ -11,7 +11,7 @@
 
 use super::{actor, Delegate, Document};
 use motif_model::{Command, ObjectId};
-use objc2::{sel, MainThreadOnly};
+use objc2::{sel, DefinedClass, MainThreadOnly};
 use objc2_app_kit::{
     NSAlert, NSAlertFirstButtonReturn, NSMenu, NSMenuItem, NSPopUpButton,
 };
