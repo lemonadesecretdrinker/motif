@@ -363,6 +363,26 @@ pub fn scene_as(
     pictures: Option<bool>,
 ) -> Result<Scene, RenderError> {
     let saved = model.view(actor, view)?;
+    scene_of(model, actor, saved, images, pictures)
+}
+
+/// The view in C4 notation, whatever it is saved as: the same shapes and
+/// lines, each element drawn as the C4 role it plays. Nothing in the model
+/// changes.
+pub fn scene_c4(model: &Model, actor: &Actor, view: &ObjectId) -> Result<Scene, RenderError> {
+    let mut v = model.view(actor, view)?.clone();
+    v.set_notation(Some("c4"));
+    scene_of(model, actor, &v, &Images::default(), Some(false))
+}
+
+/// Lay out a view that need not be saved in the model (its elements must be).
+pub fn scene_of(
+    model: &Model,
+    actor: &Actor,
+    saved: &View,
+    images: &Images,
+    pictures: Option<bool>,
+) -> Result<Scene, RenderError> {
     let shown;
     let v = match pictures {
         Some(p) if p != (saved.representation == motif_model::view::Representation::Pictures) => {

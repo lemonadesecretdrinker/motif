@@ -111,6 +111,8 @@ pub enum Hit {
     PlaceFed(String),
     /// Simple (false) or ArchiMate (true) for page diagrams.
     DiagramStyle(bool),
+    /// Page diagrams in C4 notation.
+    DiagramC4,
     OpenDiagram(String),
     // The partner drafting.
     /// Read the front door's description into a scope.
@@ -332,6 +334,8 @@ pub struct GuideState {
     /// Page diagrams in ArchiMate rather than Simple; unset follows the
     /// wording (Pro shows ArchiMate).
     pub archimate: Option<bool>,
+    /// Page diagrams in C4 notation (over the ArchiMate/Simple choice).
+    pub c4: bool,
     /// A requirement card being dragged, and the pointer in page terms.
     pub drag: Option<(ObjectId, NSPoint)>,
     /// Words the partner drafted for a section, waiting for Keep.
@@ -523,6 +527,7 @@ impl GuideState {
                     .ok()
                     .map(|scene| Diagram {
                         decor: super::decorate(model, actor, v).0,
+                        c4: motif_render::scene_c4(model, actor, &v.id).ok(),
                         scene,
                     })
             };
@@ -570,7 +575,8 @@ impl GuideState {
                     motif_render::scene(model, actor, view),
                 ) {
                     let decor = super::decorate(model, actor, v).0;
-                    self.figures.insert(view.clone(), Diagram { scene, decor });
+                    let c4 = v.is_c4().then(|| scene.clone());
+                    self.figures.insert(view.clone(), Diagram { scene, decor, c4 });
                 }
             }
         }
@@ -838,6 +844,7 @@ fn work_of(
             Some(v) => match motif_render::scene(model, actor, &v.id) {
                 Ok(scene) => Work::Diagram(Diagram {
                     decor: super::decorate(model, actor, v).0,
+                    c4: motif_render::scene_c4(model, actor, &v.id).ok(),
                     scene,
                 }),
                 Err(_) => Work::Table,
@@ -951,8 +958,19 @@ fn paint_work(
         }
         Work::Diagram(d) => {
             let archimate = state.archimate.unwrap_or(pro);
-            y += surfaces::diagram(d, archimate, pro, sid, sel.as_ref(), x, y, w, draw_it, hits)
-                + 6.0;
+            y += surfaces::diagram(
+                d,
+                archimate,
+                state.c4,
+                pro,
+                sid,
+                sel.as_ref(),
+                x,
+                y,
+                w,
+                draw_it,
+                hits,
+            ) + 6.0;
             elements.iter().map(|c| c.id.clone()).collect()
         }
     };
@@ -1821,6 +1839,7 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
             y += surfaces::diagram(
                 d,
                 archimate,
+                state.c4,
                 pro,
                 &s.id,
                 sel.as_ref(),

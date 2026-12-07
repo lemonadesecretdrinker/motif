@@ -638,16 +638,19 @@ pub fn goals(
 pub struct Diagram {
     pub scene: Scene,
     pub decor: HashMap<ObjectId, Decor>,
+    /// The same view in C4 notation, for the C4 switch.
+    pub c4: Option<Scene>,
 }
 
 const DIAGRAM_MAX_H: f64 = 380.0;
 
-/// Paint the section's diagram, Simple or ArchiMate, with its switch.
+/// Paint the section's diagram, Simple, ArchiMate or C4, with its switch.
 /// Returns the height used.
 #[allow(clippy::too_many_arguments)]
 pub fn diagram(
     d: &Diagram,
     archimate: bool,
+    c4: bool,
     pro: bool,
     section: &str,
     selected: Option<&ObjectId>,
@@ -659,20 +662,26 @@ pub fn diagram(
 ) -> f64 {
     // The switch and the way into Model.
     let mut sx = x;
-    for (label, arch) in [("Simple", false), ("ArchiMate", true)] {
+    let c4 = c4 && d.c4.is_some();
+    let choices: &[(&str, Option<bool>)] = if d.c4.is_some() {
+        &[("Simple", Some(false)), ("ArchiMate", Some(true)), ("C4", None)]
+    } else {
+        &[("Simple", Some(false)), ("ArchiMate", Some(true))]
+    };
+    for &(label, arch) in choices {
+        let on = match arch {
+            Some(a) => !c4 && a == archimate,
+            None => c4,
+        };
         let s = st(
             11.5,
             Weight::Medium,
-            if arch == archimate {
-                theme::INK
-            } else {
-                theme::INK2
-            },
+            if on { theme::INK } else { theme::INK2 },
         );
         let bw = draw::width_of(label, s) + 20.0;
         let r = rect(sx, y, bw, 22.0);
         if draw_it {
-            if arch == archimate {
+            if on {
                 draw::fill_with_shadow(&rounded(r, 6.0), theme::WHITE, 0.12, 2.0, 1.0);
             } else {
                 ns(Colour(0xEB, 0xEB, 0xEF)).setFill();
@@ -684,7 +693,13 @@ pub fn diagram(
                 s.aligned(NSTextAlignment::Center),
             );
         }
-        hits.push((r, Hit::DiagramStyle(arch)));
+        hits.push((
+            r,
+            match arch {
+                Some(a) => Hit::DiagramStyle(a),
+                None => Hit::DiagramC4,
+            },
+        ));
         sx += bw + 4.0;
     }
     let open = "Open in Model";
@@ -706,7 +721,7 @@ pub fn diagram(
         }
         return 56.0;
     }
-    drawing(d, archimate, pro, selected, x, top, w, draw_it, hits) + 32.0 + 8.0
+    drawing(d, archimate, c4, pro, selected, x, top, w, draw_it, hits) + 32.0 + 8.0
 }
 
 /// A view drawn in the published document, with its caption below.
@@ -716,7 +731,7 @@ pub fn figure(d: &Diagram, caption: &str, x: f64, y: f64, w: f64, draw_it: bool)
         return 0.0;
     }
     let mut ignore = Hits::new();
-    let h = drawing(d, true, true, None, x, y, w, draw_it, &mut ignore);
+    let h = drawing(d, true, false, true, None, x, y, w, draw_it, &mut ignore);
     if draw_it {
         draw::text(
             caption,
@@ -733,6 +748,7 @@ pub fn figure(d: &Diagram, caption: &str, x: f64, y: f64, w: f64, draw_it: bool)
 fn drawing(
     d: &Diagram,
     archimate: bool,
+    c4: bool,
     pro: bool,
     selected: Option<&ObjectId>,
     x: f64,
@@ -741,7 +757,13 @@ fn drawing(
     draw_it: bool,
     hits: &mut Hits,
 ) -> f64 {
-    let b = d.scene.bounds;
+    // C4 is drawn by the canvas like ArchiMate, from its own scene.
+    let scene = match (&d.c4, c4) {
+        (Some(s), true) => s,
+        _ => &d.scene,
+    };
+    let archimate = archimate || c4;
+    let b = scene.bounds;
     let pad = 16.0;
     // Fit the width, and shrink a tall view to the usual height, but never
     // below a scale where its names stop being readable: a tall view gets a
@@ -754,7 +776,7 @@ fn drawing(
     let oy = top + pad;
     let to_page = |r: &Rect| rect(ox + (r.x - b.x) * k, oy + (r.y - b.y) * k, r.w * k, r.h * k);
     // Elements are clickable either way.
-    for item in &d.scene.items {
+    for item in &scene.items {
         if let Item::Box { id, rect: r, .. } = item {
             if let Some(c) = d.decor.get(id).and_then(|dc| dc.concept.clone()) {
                 hits.push((to_page(r), Hit::Chip(c)));
@@ -777,7 +799,7 @@ fn drawing(
                 .map(|(id, _)| id.clone())
         });
         let state = CanvasState {
-            scene: Some(d.scene.clone()),
+            scene: Some(scene.clone()),
             decor: d.decor.clone(),
             selected: shape,
             ..CanvasState::default()

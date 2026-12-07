@@ -902,7 +902,14 @@ impl Delegate {
                 self.apply_edit(commands, None);
             }
             Hit::DiagramStyle(archimate) => {
-                self.ivars().guide.borrow_mut().archimate = Some(archimate);
+                let mut g = self.ivars().guide.borrow_mut();
+                g.archimate = Some(archimate);
+                g.c4 = false;
+                drop(g);
+                self.fit_guide();
+            }
+            Hit::DiagramC4 => {
+                self.ivars().guide.borrow_mut().c4 = true;
                 self.fit_guide();
             }
             Hit::Suggest | Hit::DraftProse(_) | Hit::KeepDraft | Hit::DiscardDraft => {
@@ -1752,6 +1759,10 @@ impl Delegate {
     /// selects an element on the page, `MOTIF_PICK=<scope>` picks a scope
     /// in the gallery.
     pub(super) fn scripted_guide(&self) {
+        // MOTIF_PAGE_C4=1 draws page diagrams in C4.
+        if std::env::var_os("MOTIF_PAGE_C4").is_some() {
+            self.ivars().guide.borrow_mut().c4 = true;
+        }
         // MOTIF_STE=<0-100> sets the STE strength, and
         // MOTIF_PROSE=<section>=<text> writes a section's words.
         let mut commands = vec![];
