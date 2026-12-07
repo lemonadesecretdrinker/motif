@@ -325,7 +325,7 @@ pub fn view(
     };
     filled
         .relationships
-        .retain(|rid| ends(rid).is_none_or(|(a, b)| !(person(&a) && person(&b))));
+        .retain(|rid| !ends(rid).is_some_and(|(a, b)| person(&a) && person(&b)));
     if diagram == "landscape" {
         let linked: std::collections::HashSet<ObjectId> = filled
             .relationships
