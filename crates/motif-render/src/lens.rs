@@ -59,6 +59,8 @@ pub struct LensScene {
     /// In 3D, each layer's floor as a four-cornered outline, farthest
     /// first.
     pub floors: Vec<(Vec<Point>, Layer)>,
+    /// In 3D, the floor in focus; the others are faded.
+    pub focus: Option<Layer>,
 }
 
 impl LensScene {
@@ -93,7 +95,9 @@ pub fn scene(
 }
 
 /// The 3D picture: `at` gives each element's place on its floor, as for
-/// [`scene`], and `camera` how it is seen.
+/// [`scene`], and `camera` how it is seen. With `focus`, that layer's floor
+/// stays bright and the others fade.
+#[allow(clippy::too_many_arguments)]
 pub fn scene_3d(
     g: &Graph,
     s: &Session,
@@ -102,9 +106,21 @@ pub fn scene_3d(
     size: (f64, f64),
     registry: &Registry,
     camera: Camera,
+    focus: Option<Layer>,
 ) -> LensScene {
     let p = project(g, s, placement, at, size, camera);
-    scene_in(g, s, placement, &p.at.clone(), size, registry, Some(&p))
+    let focus = focus.filter(|f| placement.levels.iter().any(|(l, _)| l == f));
+    let mut ls = scene_in(
+        g,
+        s,
+        placement,
+        &p.at.clone(),
+        size,
+        registry,
+        Some((&p, focus)),
+    );
+    ls.focus = focus;
+    ls
 }
 
 fn scene_in(
@@ -114,8 +130,12 @@ fn scene_in(
     at: &HashMap<Node, (f64, f64)>,
     size: (f64, f64),
     registry: &Registry,
-    depth: Option<&Projected>,
+    depth: Option<(&Projected, Option<Layer>)>,
 ) -> LensScene {
+    let focus = depth.and_then(|d| d.1);
+    let depth = depth.map(|d| d.0);
+    // Off the floor in focus, so drawn faded.
+    let away = |n: Node| focus.is_some_and(|f| g.node(n).layer != f);
     let (w, h) = size;
     let pos = |n: Node| at.get(&n).or(placement.at.get(&n)).copied();
     let scale = |n: Node| depth.and_then(|d| d.scale.get(&n)).copied().unwrap_or(1.0);
@@ -169,6 +189,7 @@ fn scene_in(
                 let (dash, sh, th) = notation(rel.ty.local_name(), rel.access.as_deref(), false);
                 let lit = highlighted.contains(r);
                 let (stroke, width) = match (&s.mode, lit) {
+                    _ if away(a) && away(b) => (FADED, 1.0),
                     (Mode::Explore, _) => (LINE, 1.0),
                     (Mode::Impact(_), true) => (HOT, 2.0),
                     (Mode::Route { .. }, true) => (ACCENT, 2.2),
@@ -226,13 +247,13 @@ fn scene_in(
         let behaviour = registry.is_a(&info.ty, &motif_archimate::t("BehaviorElement"))
             || info.ty.local_name().ends_with("Service");
         let steps = impact.and_then(|i| i.steps.get(&n).copied());
-        let halo = steps.map(|d| match d {
+        let halo = steps.filter(|_| !away(n)).map(|d| match d {
             0 => INK,
             1 => HOT,
             2 => WARM,
             _ => COOL,
         });
-        let dim = on_route.as_ref().is_some_and(|set| !set.contains(&n));
+        let dim = on_route.as_ref().is_some_and(|set| !set.contains(&n)) || away(n);
         items.push(Item::Box {
             id: info.id.clone(),
             rect: r,
@@ -281,6 +302,7 @@ fn scene_in(
             rings: vec![],
             bands: vec![],
             floors: d.floors.clone(),
+            focus: None,
         };
     }
     let rings = if matches!(s.mode, Mode::Route { .. }) {
@@ -355,13 +377,41 @@ fn scene_in(
         rings,
         bands,
         floors: vec![],
+        focus: None,
     }
 }
 
 impl LensScene {
     /// Shrink the bounds to what is drawn (for export; the app keeps the
     /// steady 3D bounds so turning does not jump).
+    /// With a floor in focus, fit that floor and let its neighbours show
+    /// at the edges.
     pub fn fit_bounds(&mut self) {
+        if let Some(f) = self.focus {
+            if let Some((pts, _)) = self.floors.iter().find(|(_, l)| *l == f) {
+                let dot = |p: &Point| Rect {
+                    x: p.x,
+                    y: p.y,
+                    w: 0.0,
+                    h: 0.0,
+                };
+                let mut b = dot(&pts[0]);
+                for p in pts {
+                    b = union(b, dot(p));
+                }
+                for n in self.nodes.iter().filter(|n| !n.dim) {
+                    b = union(b, n.rect);
+                }
+                let (mx, my) = (b.w * 0.04 + 24.0, b.h * 0.18 + 24.0);
+                self.scene.bounds = Rect {
+                    x: b.x - mx,
+                    y: b.y - my,
+                    w: b.w + 2.0 * mx,
+                    h: b.h + 2.0 * my,
+                };
+                return;
+            }
+        }
         let mut b = crate::extent(&self.scene.items);
         for (pts, _) in &self.floors {
             for p in pts {
@@ -571,9 +621,11 @@ pub fn svg(ls: &LensScene) -> String {
             .map(|p| format!("{},{}", n(p.x), n(p.y)))
             .collect();
         let fill = floor_colour(*layer);
+        let faded = ls.focus.is_some_and(|f| f != *layer);
+        let (fa, sa) = if faded { (0.12, 0.35) } else { (0.35, 0.8) };
         let _ = write!(
             under,
-            r##"<polygon points="{}" fill="{}" fill-opacity="0.35" stroke="{}" stroke-opacity="0.8"/>"##,
+            r##"<polygon points="{}" fill="{}" fill-opacity="{fa}" stroke="{}" stroke-opacity="{sa}"/>"##,
             d.join(" "),
             fill.hex(),
             fill.hex()
@@ -584,9 +636,10 @@ pub fn svg(ls: &LensScene) -> String {
         {
             let _ = write!(
                 under,
-                r##"<text x="{}" y="{}" font-size="14" font-weight="bold" fill="#48484a" letter-spacing="1">{}</text>"##,
+                r##"<text x="{}" y="{}" font-size="14" font-weight="bold" fill="{}" letter-spacing="1">{}</text>"##,
                 n(p.x + 10.0),
                 n(p.y + 18.0),
+                if faded { "#aeaeb2" } else { "#48484a" },
                 crate::esc(&layer.name().to_uppercase())
             );
         }

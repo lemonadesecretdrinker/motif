@@ -1152,14 +1152,15 @@ impl Delegate {
                 }
                 (None, Some(n)) => {
                     l.session.selected = Some(n);
-                    false
+                    // In 3D, a faded element brings its floor into focus.
+                    l.follow(n)
                 }
                 (None, None) => {
                     l.session.selected = None;
                     false
                 }
             };
-            if moved {
+            if moved && badge.is_some() || clicks >= 2 && node.is_some() {
                 l.relayout(true);
             }
             moved
@@ -1333,6 +1334,11 @@ impl Delegate {
                 key = Some(if d == "up" { "up" } else { "down" });
             }
             l.relayout(false);
+            // MOTIF_LENS_FOCUS=<layer>|all picks the floor in focus, for 3D.
+            if let Some(f) = env("MOTIF_LENS_FOCUS") {
+                l.focus_floor(motif_explore::Layer::parse(&f));
+                l.settle();
+            }
             // MOTIF_LENS_TURN=<yaw>,<pitch> in degrees, for 3D.
             if let Some(t) = env("MOTIF_LENS_TURN") {
                 let v: Vec<f64> = t.split(',').filter_map(|x| x.trim().parse().ok()).collect();

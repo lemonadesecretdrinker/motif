@@ -78,6 +78,9 @@ enum Command {
         /// Picture layout: orbit, layers or 3d.
         #[arg(long, default_value = "orbit")]
         layout: String,
+        /// In 3D, the layer whose floor stays bright; the others fade.
+        #[arg(long)]
+        focus: Option<String>,
     },
     /// Show what breaks if an element fails, or with --upstream what it relies on.
     Impact {
@@ -95,6 +98,9 @@ enum Command {
         /// Picture layout: orbit, layers or 3d.
         #[arg(long, default_value = "layers")]
         layout: String,
+        /// In 3D, the layer whose floor stays bright; the others fade.
+        #[arg(long)]
+        focus: Option<String>,
     },
     /// Show the shortest routes between two elements and what they imply.
     Path {
@@ -275,6 +281,7 @@ fn run(cli: Cli) -> Result<()> {
             hide,
             svg,
             layout,
+            focus,
         } => {
             let m = load(&model, false)?;
             let a = actor();
@@ -345,7 +352,7 @@ fn run(cli: Cli) -> Result<()> {
                 sess.grow = dir;
                 sess.hidden = hidden;
                 sess.shown = shown.into_iter().collect();
-                draw_lens(&g, &sess, &layout, &out, m.registry())?;
+                draw_lens(&g, &sess, &layout, focus.as_deref(), &out, m.registry())?;
             }
         }
         Command::Impact {
@@ -356,6 +363,7 @@ fn run(cli: Cli) -> Result<()> {
             max_steps,
             svg,
             layout,
+            focus,
         } => {
             let m = load(&model, false)?;
             let a = actor();
@@ -392,7 +400,7 @@ fn run(cli: Cli) -> Result<()> {
                 let mut sess = motif_explore::Session::new(&g, start);
                 sess.lens = lens;
                 sess.impact(&g, start, flow);
-                draw_lens(&g, &sess, &layout, &out, m.registry())?;
+                draw_lens(&g, &sess, &layout, focus.as_deref(), &out, m.registry())?;
             }
         }
         Command::Path {
@@ -449,7 +457,7 @@ fn run(cli: Cli) -> Result<()> {
                 let mut sess = motif_explore::Session::new(&g, x);
                 sess.lens = lens;
                 sess.route(&g, x, y);
-                draw_lens(&g, &sess, "orbit", &out, m.registry())?;
+                draw_lens(&g, &sess, "orbit", None, &out, m.registry())?;
             }
         }
     }
@@ -461,9 +469,16 @@ fn draw_lens(
     g: &motif_explore::Graph,
     s: &motif_explore::Session,
     layout: &str,
+    focus: Option<&str>,
     out: &Path,
     registry: &motif_meta::Registry,
 ) -> Result<()> {
+    let focus = match focus {
+        Some(f) => Some(
+            motif_explore::Layer::parse(f).ok_or_else(|| format!("--focus {f:?}: not a layer"))?,
+        ),
+        None => None,
+    };
     let arrangement = match layout {
         "orbit" => motif_explore::Arrangement::Orbit,
         "layers" => motif_explore::Arrangement::Layers,
@@ -481,6 +496,7 @@ fn draw_lens(
             (w, h),
             registry,
             motif_render::lens::Camera::TILTED,
+            focus,
         );
         ls.fit_bounds();
         ls

@@ -22,6 +22,8 @@ use std::time::{Duration, Instant};
 
 /// Element size in Lens.
 pub const BOX: BoxSize = BoxSize { w: 172.0, h: 50.0 };
+/// More elements than this in 3D and Lens starts with one floor in focus.
+const BUSY: usize = 14;
 /// Height of the control bar above the canvas.
 pub const BAR_H: f64 = 114.0;
 const ANIMATION: Duration = Duration::from_millis(520);
@@ -57,6 +59,10 @@ pub struct LensUi {
     pub camera: Camera,
     camera_from: Camera,
     camera_to: Camera,
+    /// In 3D, the floor in focus; the others fade. `None` shows all.
+    pub floor: Option<Layer>,
+    /// Lens picks the floor until the person does.
+    floor_auto: bool,
 }
 
 impl LensUi {
@@ -94,6 +100,8 @@ impl LensUi {
             camera: Camera::FLAT,
             camera_from: Camera::FLAT,
             camera_to: Camera::TILTED,
+            floor: None,
+            floor_auto: true,
         };
         ui.relayout(false);
         Some(ui)
@@ -143,6 +151,7 @@ impl LensUi {
             self.camera = Camera::FLAT;
             self.camera_from = Camera::FLAT;
         }
+        self.pick_floor();
         self.bounds = None;
         // Bounds come from the finished picture. In 3D they stay put while
         // it turns, so a turn may run a little past the edge.
@@ -166,6 +175,45 @@ impl LensUi {
             self.now = self.target.at.clone();
             self.camera = if depth { self.camera_to } else { Camera::FLAT };
         }
+    }
+
+    /// Keep the floor in focus sensible: on a busy picture Lens starts on
+    /// the floor of the element asked about; a floor that has gone is let go.
+    fn pick_floor(&mut self) {
+        if self.arrangement != Arrangement::Depth {
+            return;
+        }
+        let present = |l: Layer| self.target.levels.iter().any(|(x, _)| *x == l);
+        if self.floor_auto {
+            let start = match &self.session.mode {
+                Mode::Impact(i) => i.start,
+                Mode::Route { from, .. } => *from,
+                Mode::Explore => self.session.centre,
+            };
+            let busy = self.session.shown.len() > BUSY && self.target.levels.len() > 1;
+            self.floor = busy.then(|| self.graph.node(start).layer);
+        }
+        if self.floor.is_some_and(|f| !present(f)) {
+            self.floor = None;
+        }
+    }
+
+    /// Bring one floor into focus, or with `None` show them all evenly.
+    pub fn focus_floor(&mut self, f: Option<Layer>) {
+        self.floor = f;
+        self.floor_auto = false;
+        self.relayout(true);
+    }
+
+    /// A click on `n` in 3D brings its floor into focus if another floor
+    /// was. Returns true if the focus moved.
+    pub fn follow(&mut self, n: Node) -> bool {
+        let l = self.graph.node(n).layer;
+        if self.arrangement != Arrangement::Depth || self.floor.map_or(true, |f| f == l) {
+            return false;
+        }
+        self.focus_floor(Some(l));
+        true
     }
 
     /// Advance the animation. Returns true while it is still running.
@@ -262,6 +310,7 @@ impl LensUi {
                 (BOX.w, BOX.h),
                 registry,
                 self.camera,
+                self.floor,
             )
         } else {
             motif_render::lens::scene(
@@ -350,6 +399,9 @@ impl LensUi {
         );
         if via > 0 {
             s.push_str(&format!("   ·   {via} through hidden layers"));
+        }
+        if let (Arrangement::Depth, Some(f)) = (self.arrangement, self.floor) {
+            s.push_str(&format!("   ·   {} floor in focus", f.name()));
         }
         s
     }
@@ -452,6 +504,34 @@ impl LensUi {
                     key: format!("go:{n}"),
                 });
             }
+        }
+        if self.arrangement == Arrangement::Depth && self.target.levels.len() > 1 {
+            b.push(Block::Section("Floors".into()));
+            b.push(Block::Row {
+                label: "All floors".into(),
+                note: if self.floor.is_none() {
+                    "shown".into()
+                } else {
+                    String::new()
+                },
+                key: "floor:all".into(),
+            });
+            for (l, _) in &self.target.levels {
+                let count = s.shown.iter().filter(|n| g.node(**n).layer == *l).count();
+                b.push(Block::Row {
+                    label: format!("{} floor", l.name()),
+                    note: if self.floor == Some(*l) {
+                        "in focus".into()
+                    } else {
+                        count.to_string()
+                    },
+                    key: format!("floor:{}", l.name()),
+                });
+            }
+            b.push(Block::Muted(
+                "Pick a floor to read it close up; the others fade. Click a faded element to move there. Drag to turn."
+                    .into(),
+            ));
         }
         b.push(Block::Section("Keep it".into()));
         b.push(Block::Button {
@@ -866,6 +946,10 @@ fn lens_without(all: Lens, l: Lens) -> Option<Lens> {
 
 /// Apply an inspector button. Returns a message for the user, if any.
 pub fn inspector_action(ui: &mut LensUi, key: &str) -> Option<String> {
+    if let Some(f) = key.strip_prefix("floor:") {
+        ui.focus_floor(Layer::parse(f));
+        return None;
+    }
     let g = &ui.graph;
     let s = &mut ui.session;
     let sel = s.selected.unwrap_or(s.centre);
