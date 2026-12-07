@@ -11,11 +11,15 @@ pub type DrawFn = Box<dyn Fn(&Painted, NSRect)>;
 /// Called with the click point in the view's own (flipped) coordinates and
 /// the click count.
 pub type ClickFn = Box<dyn Fn(&Painted, NSPoint, isize)>;
+/// Called while the mouse is dragged, with how far it moved (x right, y
+/// down).
+pub type DragFn = Box<dyn Fn(&Painted, f64, f64)>;
 
 #[derive(Default)]
 pub struct PaintedIvars {
     draw: RefCell<Option<DrawFn>>,
     click: RefCell<Option<ClickFn>>,
+    drag: RefCell<Option<DragFn>>,
 }
 
 define_class!(
@@ -50,6 +54,13 @@ define_class!(
                 f(self, at, event.clickCount());
             }
         }
+
+        #[unsafe(method(mouseDragged:))]
+        fn mouse_dragged(&self, event: &NSEvent) {
+            if let Some(f) = self.ivars().drag.borrow().as_ref() {
+                f(self, event.deltaX(), event.deltaY());
+            }
+        }
     }
 );
 
@@ -58,6 +69,7 @@ impl Painted {
         let this = Self::alloc(mtm).set_ivars(PaintedIvars {
             draw: RefCell::new(Some(draw)),
             click: RefCell::new(None),
+            drag: RefCell::new(None),
         });
         let frame = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(100.0, 100.0));
         unsafe { msg_send![super(this), initWithFrame: frame] }
@@ -65,6 +77,10 @@ impl Painted {
 
     pub fn on_click(&self, f: ClickFn) {
         *self.ivars().click.borrow_mut() = Some(f);
+    }
+
+    pub fn on_drag(&self, f: DragFn) {
+        *self.ivars().drag.borrow_mut() = Some(f);
     }
 
     pub fn redraw(&self) {

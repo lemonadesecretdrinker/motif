@@ -226,12 +226,74 @@ pub enum Block {
     },
     Item(String),
     Muted(String),
+    /// A clickable button; `key` says what it does.
+    Button {
+        label: String,
+        key: String,
+        primary: bool,
+    },
+    /// Two buttons side by side.
+    Buttons(Vec<(String, String)>),
+    /// A clickable list row with a note on the right.
+    Row {
+        label: String,
+        note: String,
+        key: String,
+    },
+}
+
+/// Where the inspector's clickable blocks landed, and their keys.
+pub type Hits = Vec<(NSRect, String)>;
+
+pub fn hit(hits: &Hits, at: NSPoint) -> Option<String> {
+    hits.iter()
+        .find(|(r, _)| {
+            at.x >= r.origin.x
+                && at.x <= r.origin.x + r.size.width
+                && at.y >= r.origin.y
+                && at.y <= r.origin.y + r.size.height
+        })
+        .map(|(_, k)| k.clone())
+}
+
+fn button(label: &str, r: NSRect, primary: bool, draw_it: bool) {
+    if !draw_it {
+        return;
+    }
+    let path = rounded(r, 7.0);
+    if primary {
+        ns(theme::ACCENT).setFill();
+        path.fill();
+    } else {
+        ns(theme::WHITE).setFill();
+        path.fill();
+        ns(theme::HAIRLINE).setStroke();
+        path.setLineWidth(1.0);
+        path.stroke();
+    }
+    let st = Style::new(
+        12.0,
+        Weight::Medium,
+        if primary { theme::WHITE } else { theme::INK },
+    )
+    .aligned(NSTextAlignment::Center);
+    draw::text(
+        label,
+        rect(
+            r.origin.x + 6.0,
+            r.origin.y + 6.0,
+            r.size.width - 12.0,
+            16.0,
+        ),
+        st,
+    );
 }
 
 const INSPECTOR_PAD: f64 = 18.0;
 
 /// Paint the inspector (or only measure it). Returns the height used.
-pub fn inspector(blocks: &[Block], bounds: NSRect, draw_it: bool) -> f64 {
+pub fn inspector(blocks: &[Block], bounds: NSRect, draw_it: bool, hits: &mut Hits) -> f64 {
+    hits.clear();
     let w = bounds.size.width;
     if draw_it {
         fill_rect(bounds, theme::INSPECTOR);
@@ -349,6 +411,41 @@ pub fn inspector(blocks: &[Block], bounds: NSRect, draw_it: bool) -> f64 {
                     draw::text(text, rect(x, y, inner, h), st);
                 }
                 y += h + 8.0;
+            }
+            Block::Button {
+                label,
+                key,
+                primary,
+            } => {
+                let r = rect(x, y, inner, 28.0);
+                button(label, r, *primary, draw_it);
+                hits.push((r, key.clone()));
+                y += 36.0;
+            }
+            Block::Buttons(pair) => {
+                let n = pair.len().max(1) as f64;
+                let bw = (inner - 8.0 * (n - 1.0)) / n;
+                for (i, (label, key)) in pair.iter().enumerate() {
+                    let r = rect(x + i as f64 * (bw + 8.0), y, bw, 28.0);
+                    button(label, r, false, draw_it);
+                    hits.push((r, key.clone()));
+                }
+                y += 36.0;
+            }
+            Block::Row { label, note, key } => {
+                let r = rect(x - 6.0, y - 3.0, inner + 12.0, 23.0);
+                if draw_it {
+                    let nst = Style::new(11.5, Weight::Regular, theme::INK3);
+                    let nw = draw::width_of(note, nst);
+                    draw::text(
+                        label,
+                        rect(x, y, inner - nw - 10.0, 17.0),
+                        Style::new(12.5, Weight::Regular, theme::ACCENT),
+                    );
+                    draw::text(note, rect(x + inner - nw, y + 1.0, nw + 1.0, 16.0), nst);
+                }
+                hits.push((r, key.clone()));
+                y += 23.0;
             }
         }
     }

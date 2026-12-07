@@ -4,11 +4,13 @@
 
 mod canvas;
 mod draw;
+mod lens;
 mod painted;
 mod panels;
 mod theme;
 
 use canvas::{CanvasState, Decor, Kind};
+use lens::LensUi;
 use motif_model::security::Actor;
 use motif_model::view::{View, ViewConnection, ViewObject};
 use motif_model::{Concept, Model, ObjectId};
@@ -29,7 +31,7 @@ use objc2_foundation::{
     NSObjectProtocol, NSPoint, NSRect, NSSize, NSString, NSURL,
 };
 use painted::Painted;
-use panels::{Block, SidebarState, StatusState, ZoomAction};
+use panels::{Block, Hits, SidebarState, StatusState, ZoomAction};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -76,6 +78,7 @@ struct Ui {
     inspector: Retained<Painted>,
     status: Retained<Painted>,
     zoom: Retained<Painted>,
+    lens_bar: Retained<Painted>,
 }
 
 pub struct DelegateIvars {
@@ -91,6 +94,13 @@ pub struct DelegateIvars {
     status: Rc<RefCell<StatusState>>,
     ui: RefCell<Option<Ui>>,
     valid: RefCell<Option<Retained<NSButton>>>,
+    mode: RefCell<Option<Retained<NSSegmentedControl>>>,
+    /// A Lens animation frame is queued.
+    ticking: Cell<bool>,
+    /// Where the inspector's buttons are.
+    hits: Rc<RefCell<Hits>>,
+    /// The Lens session, while Lens is showing.
+    lens: Rc<RefCell<Option<LensUi>>>,
 }
 
 define_class!(
@@ -179,6 +189,32 @@ define_class!(
             self.zoom(ZoomAction::Fit);
         }
 
+        #[unsafe(method(modeChanged:))]
+        fn mode_changed(&self, sender: &NSSegmentedControl) {
+            match sender.selectedSegment() {
+                1 => {
+                    let centre = self.selected_concept();
+                    self.enter_lens(centre);
+                }
+                _ => self.exit_lens(),
+            }
+        }
+
+        #[unsafe(method(lensTick:))]
+        fn lens_tick(&self, _sender: Option<&AnyObject>) {
+            self.ivars().ticking.set(false);
+            let running = self
+                .ivars()
+                .lens
+                .borrow_mut()
+                .as_mut()
+                .is_some_and(|l| l.tick());
+            self.lens_frame();
+            if running {
+                self.schedule_tick();
+            }
+        }
+
         #[unsafe(method(magnifyEnded:))]
         fn magnify_ended(&self, _n: &NSNotification) {
             self.refit();
@@ -211,6 +247,10 @@ impl Delegate {
             status: Rc::default(),
             ui: RefCell::new(None),
             valid: RefCell::new(None),
+            mode: RefCell::new(None),
+            ticking: Cell::new(false),
+            hits: Rc::default(),
+            lens: Rc::default(),
         });
         unsafe { msg_send![super(this), init] }
     }
@@ -222,18 +262,28 @@ impl Delegate {
         if id == MODE_ID {
             let seg = NSSegmentedControl::new(mtm);
             seg.setSegmentCount(4);
-            for (i, label) in ["Model", "Images", "Analyse", "Present"].iter().enumerate() {
+            for (i, label) in ["Model", "Lens", "Images", "Present"].iter().enumerate() {
                 let i = i as isize;
                 seg.setLabel_forSegment(&NSString::from_str(label), i);
                 seg.setWidth_forSegment(74.0, i);
-                if i > 0 {
+                if i == 1 {
+                    seg.setToolTip_forSegment(
+                        Some(ns_string!("Explore how everything is related")),
+                        i,
+                    );
+                } else if i > 1 {
                     seg.setEnabled_forSegment(false, i);
                     seg.setToolTip_forSegment(Some(ns_string!("Coming in a later milestone")), i);
                 }
             }
             seg.setSelectedSegment(0);
             seg.sizeToFit();
+            unsafe {
+                seg.setTarget(Some(self));
+                seg.setAction(Some(sel!(modeChanged:)));
+            }
             item.setView(Some(&seg));
+            *self.ivars().mode.borrow_mut() = Some(seg);
         } else if id == VALID_ID {
             let button = unsafe {
                 NSButton::buttonWithTitle_target_action(ns_string!("Valid"), None, None, mtm)
@@ -343,13 +393,24 @@ impl Delegate {
         // Inspector.
         let inspector = {
             let blocks = self.ivars().inspector.clone();
+            let hits = self.ivars().hits.clone();
             Painted::new(
                 mtm,
                 Box::new(move |v, _| {
-                    panels::inspector(&blocks.borrow(), v.bounds(), true);
+                    panels::inspector(&blocks.borrow(), v.bounds(), true, &mut hits.borrow_mut());
                 }),
             )
         };
+        {
+            let hits = self.ivars().hits.clone();
+            let weak = weak.clone();
+            inspector.on_click(Box::new(move |_, at, _| {
+                let key = panels::hit(&hits.borrow(), at);
+                if let (Some(k), Some(d)) = (key, weak.load()) {
+                    d.inspector_key(&k);
+                }
+            }));
+        }
         let insp_scroll = panel_scroll(
             mtm,
             rect(w - INSPECTOR_W, STATUS_H, INSPECTOR_W, h - STATUS_H),
@@ -371,12 +432,16 @@ impl Delegate {
             )
         };
         {
-            let state = self.ivars().canvas.clone();
-            let weak = weak.clone();
+            let click = weak.clone();
             canvas.on_click(Box::new(move |_, at, clicks| {
-                let hit = state.borrow().hit(at);
+                if let Some(d) = click.load() {
+                    d.canvas_click(at, clicks);
+                }
+            }));
+            let weak = weak.clone();
+            canvas.on_drag(Box::new(move |_, dx, dy| {
                 if let Some(d) = weak.load() {
-                    d.clicked(hit, clicks);
+                    d.canvas_drag(dx, dy);
                 }
             }));
         }
@@ -411,6 +476,40 @@ impl Delegate {
                 Some(&scroll),
             );
         }
+
+        // Lens bar, shown above the canvas while Lens is on.
+        let lens_bar = {
+            let state = self.ivars().lens.clone();
+            Painted::new(
+                mtm,
+                Box::new(move |v, _| {
+                    if let Some(ui) = state.borrow_mut().as_mut() {
+                        lens::paint_bar(ui, v.bounds());
+                    }
+                }),
+            )
+        };
+        {
+            let state = self.ivars().lens.clone();
+            let weak = weak.clone();
+            lens_bar.on_click(Box::new(move |_, at, _| {
+                let action = state.borrow().as_ref().and_then(|l| lens::bar_hit(l, at));
+                if let (Some(a), Some(d)) = (action, weak.load()) {
+                    d.bar_action(a);
+                }
+            }));
+        }
+        lens_bar.setFrame(rect(
+            SIDEBAR_W,
+            h - lens::BAR_H,
+            w - SIDEBAR_W - INSPECTOR_W,
+            lens::BAR_H,
+        ));
+        lens_bar.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewMinYMargin,
+        );
+        lens_bar.setHidden(true);
+        content.addSubview(&lens_bar);
 
         // Zoom control.
         let zoom = {
@@ -450,6 +549,7 @@ impl Delegate {
             inspector,
             status,
             zoom,
+            lens_bar,
         });
         self.fit_panels();
         self.refit();
@@ -480,18 +580,20 @@ impl Delegate {
                 let model = ivars.model.borrow();
                 let canvas = ivars.canvas.borrow();
                 model.as_ref().and_then(|m| {
-                    canvas
+                    // An exact name wins over one that only contains it.
+                    let want = motif_explore::loose(&name);
+                    let mut found: Vec<(bool, ObjectId)> = canvas
                         .decor
                         .iter()
                         .filter(|(_, d)| d.kind == Kind::Element)
-                        .find(|(_, d)| {
-                            d.concept.as_ref().is_some_and(|c| {
-                                m.get(&actor(), c).is_ok_and(|c| {
-                                    c.name.to_lowercase().contains(&name.to_lowercase())
-                                })
-                            })
+                        .filter_map(|(id, d)| {
+                            let c = m.get(&actor(), d.concept.as_ref()?).ok()?;
+                            let have = motif_explore::loose(&c.name);
+                            have.contains(&want).then(|| (have != want, id.clone()))
                         })
-                        .map(|(id, _)| id.clone())
+                        .collect();
+                    found.sort();
+                    found.into_iter().next().map(|(_, id)| id)
                 })
             };
             if target.is_some() {
@@ -500,6 +602,7 @@ impl Delegate {
                 eprintln!("Motif: MOTIF_SELECT: no element in this view named like {name:?}");
             }
         }
+        self.scripted_lens();
         if let Ok(out) = std::env::var("MOTIF_SNAPSHOT") {
             if let Some(ui) = ivars.ui.borrow().as_ref() {
                 ui.window.displayIfNeeded();
@@ -633,6 +736,7 @@ impl Delegate {
     }
 
     fn show_view(&self, index: usize) {
+        self.leave_lens();
         let ivars = self.ivars();
         let a = actor();
         {
@@ -834,6 +938,7 @@ impl Delegate {
             &self.ivars().inspector.borrow(),
             rect(0.0, 0.0, insp.width, insp.height),
             false,
+            &mut Hits::new(),
         );
         ui.inspector
             .setFrameSize(NSSize::new(insp.width, h.max(insp.height)));
@@ -849,6 +954,410 @@ impl Delegate {
             ui.inspector.scrollPoint(NSPoint::new(0.0, 0.0));
             ui.status.redraw();
             ui.zoom.redraw();
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Lens
+
+impl Delegate {
+    /// The concept behind the canvas selection, if any.
+    fn selected_concept(&self) -> Option<ObjectId> {
+        let ivars = self.ivars();
+        let c = ivars.canvas.borrow();
+        let id = c.selected.as_ref()?;
+        match c.decor.get(id) {
+            Some(d) => d.concept.clone(),
+            None => ivars.lines.borrow().get(id).cloned().flatten(),
+        }
+    }
+
+    fn set_mode(&self, segment: isize) {
+        if let Some(seg) = self.ivars().mode.borrow().as_ref() {
+            seg.setSelectedSegment(segment);
+        }
+    }
+
+    /// Open Lens centred on `centre`, or on the best-connected element.
+    fn enter_lens(&self, centre: Option<ObjectId>) {
+        let ivars = self.ivars();
+        let made = {
+            let model = ivars.model.borrow();
+            model
+                .as_ref()
+                .and_then(|m| LensUi::new(m, &actor(), centre.as_ref()))
+        };
+        let Some(made) = made else {
+            self.set_mode(0);
+            return;
+        };
+        let was_on = ivars.lens.borrow().is_some();
+        *ivars.lens.borrow_mut() = Some(made);
+        if !was_on {
+            if let Some(ui) = ivars.ui.borrow().as_ref() {
+                ui.lens_bar.setHidden(false);
+                let f = ui.scroll.frame();
+                ui.scroll.setFrame(rect(
+                    f.origin.x,
+                    f.origin.y,
+                    f.size.width,
+                    f.size.height - lens::BAR_H,
+                ));
+            }
+        }
+        ivars.sidebar.borrow_mut().selected = None;
+        ivars.lines.borrow_mut().clear();
+        self.set_mode(1);
+        self.show_lens(true);
+    }
+
+    /// Put the window back as it was before Lens, without showing a view.
+    fn leave_lens(&self) {
+        let ivars = self.ivars();
+        if ivars.lens.borrow_mut().take().is_none() {
+            return;
+        }
+        ivars.canvas.borrow_mut().lens = None;
+        if let Some(ui) = ivars.ui.borrow().as_ref() {
+            ui.lens_bar.setHidden(true);
+            let f = ui.scroll.frame();
+            ui.scroll.setFrame(rect(
+                f.origin.x,
+                f.origin.y,
+                f.size.width,
+                f.size.height + lens::BAR_H,
+            ));
+        }
+        self.set_mode(0);
+    }
+
+    /// Back to Model mode, on the view that was showing.
+    fn exit_lens(&self) {
+        if self.ivars().lens.borrow().is_none() {
+            return;
+        }
+        let index = self.ivars().current.get().unwrap_or(0);
+        if index < self.ivars().views.borrow().len() {
+            self.show_view(index);
+        } else {
+            self.leave_lens();
+            self.ivars().canvas.borrow_mut().scene = None;
+            self.refresh_all();
+        }
+    }
+
+    /// Put the current Lens picture on the canvas. Only the canvas changes,
+    /// so this is cheap enough for every animation frame.
+    fn lens_frame(&self) {
+        let ivars = self.ivars();
+        {
+            let lens = ivars.lens.borrow();
+            let Some(l) = lens.as_ref() else { return };
+            let model = ivars.model.borrow();
+            let Some(model) = model.as_ref() else { return };
+            let (scene, decor, overlay) = l.frame(model.registry());
+            let mut c = ivars.canvas.borrow_mut();
+            c.scene = Some(scene);
+            c.decor = decor;
+            c.lens = Some(overlay);
+            c.selected = l.selected_id();
+        }
+        self.refit();
+    }
+
+    /// Show Lens after a change: canvas, inspector, status and bar. With
+    /// `fit`, zoom so the whole picture shows.
+    fn show_lens(&self, fit: bool) {
+        let ivars = self.ivars();
+        if std::env::var_os("MOTIF_SNAPSHOT").is_some() {
+            if let Some(l) = ivars.lens.borrow_mut().as_mut() {
+                l.settle();
+            }
+        }
+        let animating = {
+            let lens = ivars.lens.borrow();
+            let Some(l) = lens.as_ref() else { return };
+            let model = ivars.model.borrow();
+            let Some(model) = model.as_ref() else { return };
+            let a = actor();
+            *ivars.inspector.borrow_mut() = l.inspector(model, &a);
+            let mut st = ivars.status.borrow_mut();
+            st.left = l.status();
+            st.selection = l
+                .session
+                .selected
+                .map(|n| l.graph.node(n))
+                .map(|i| format!("{} ({})", i.name, theme::type_label(i.ty.local_name())));
+            l.animating()
+        };
+        self.lens_frame();
+        if fit {
+            self.zoom(ZoomAction::Fit);
+        }
+        self.refresh_all();
+        if let Some(ui) = ivars.ui.borrow().as_ref() {
+            ui.lens_bar.redraw();
+        }
+        if animating {
+            self.schedule_tick();
+        }
+    }
+
+    fn schedule_tick(&self) {
+        if self.ivars().ticking.replace(true) {
+            return;
+        }
+        let none: Option<&AnyObject> = None;
+        let delay: f64 = 1.0 / 60.0;
+        unsafe {
+            let _: () = msg_send![
+                self,
+                performSelector: sel!(lensTick:),
+                withObject: none,
+                afterDelay: delay
+            ];
+        }
+    }
+
+    /// A click on the canvas: in Lens, a "+N" badge grows that element, a
+    /// click selects and a double-click centres; otherwise the diagram's own
+    /// handling.
+    fn canvas_click(&self, at: NSPoint, clicks: isize) {
+        let ivars = self.ivars();
+        if ivars.lens.borrow().is_none() {
+            let hit = ivars.canvas.borrow().hit(at);
+            self.clicked(hit, clicks);
+            return;
+        }
+        let (badge, node) = {
+            let c = ivars.canvas.borrow();
+            let q = c.to_scene(at);
+            let o = c.lens.as_ref();
+            (o.and_then(|o| o.badge_at(q)), o.and_then(|o| o.node_at(q)))
+        };
+        let moved = {
+            let mut lens = ivars.lens.borrow_mut();
+            let Some(l) = lens.as_mut() else { return };
+            l.note = None;
+            let moved = match (badge, node) {
+                (Some(n), _) => {
+                    l.session.grow_at(&l.graph, n);
+                    l.session.selected = Some(n);
+                    true
+                }
+                (None, Some(n)) if clicks >= 2 => {
+                    l.session.focus(&l.graph, n);
+                    true
+                }
+                (None, Some(n)) => {
+                    l.session.selected = Some(n);
+                    // In 3D, a faded element brings its floor into focus.
+                    l.follow(n)
+                }
+                (None, None) => {
+                    l.session.selected = None;
+                    false
+                }
+            };
+            if moved && badge.is_some() || clicks >= 2 && node.is_some() {
+                l.relayout(true);
+            }
+            moved
+        };
+        self.show_lens(moved);
+    }
+
+    /// Dragging turns the 3D picture.
+    fn canvas_drag(&self, dx: f64, dy: f64) {
+        let turned = self
+            .ivars()
+            .lens
+            .borrow_mut()
+            .as_mut()
+            .is_some_and(|l| l.turn(dx, dy));
+        if turned {
+            self.lens_frame();
+        }
+    }
+
+    /// A button in the inspector.
+    fn inspector_key(&self, key: &str) {
+        if let Some(id) = key.strip_prefix("lens:") {
+            self.enter_lens(Some(ObjectId(id.to_string())));
+            return;
+        }
+        if key == "save" {
+            self.save_lens();
+            return;
+        }
+        let fit = {
+            let mut lens = self.ivars().lens.borrow_mut();
+            let Some(l) = lens.as_mut() else { return };
+            l.note = lens::inspector_action(l, key);
+            !key.starts_with("go:")
+        };
+        self.show_lens(fit);
+    }
+
+    /// A control in the Lens bar.
+    fn bar_action(&self, a: lens::BarAction) {
+        if a == lens::BarAction::Save {
+            self.save_lens();
+            return;
+        }
+        {
+            let mut lens = self.ivars().lens.borrow_mut();
+            let Some(l) = lens.as_mut() else { return };
+            l.note = lens::act(l, a);
+        }
+        self.show_lens(true);
+    }
+
+    /// Keep what Lens shows as an ordinary view in the model.
+    fn save_lens(&self) {
+        let ivars = self.ivars();
+        let made = {
+            let lens = ivars.lens.borrow();
+            let Some(l) = lens.as_ref() else { return };
+            let g = &l.graph;
+            let name = match &l.session.mode {
+                motif_explore::Mode::Explore => {
+                    format!("Around {}", g.node(l.session.centre).name)
+                }
+                motif_explore::Mode::Impact(i) => match i.flow {
+                    motif_explore::Flow::Downstream => {
+                        format!("If {} fails", g.node(i.start).name)
+                    }
+                    motif_explore::Flow::Upstream => {
+                        format!("What {} relies on", g.node(i.start).name)
+                    }
+                },
+                motif_explore::Mode::Route { from, to, .. } => {
+                    format!("From {} to {}", g.node(*from).name, g.node(*to).name)
+                }
+            };
+            (name.clone(), l.to_view(&name))
+        };
+        let (name, view) = made;
+        let id = view.id.clone();
+        let result = {
+            let mut model = ivars.model.borrow_mut();
+            let Some(model) = model.as_mut() else { return };
+            model.apply(
+                &actor(),
+                vec![motif_model::Command::CreateView(Box::new(view))],
+            )
+        };
+        let note = match result {
+            Ok(()) => {
+                ivars.views.borrow_mut().push(id);
+                ivars
+                    .sidebar
+                    .borrow_mut()
+                    .views
+                    .push((name.clone(), "ArchiMate".into()));
+                format!(
+                    "Saved as the view \u{201c}{name}\u{201d}. It is in the sidebar; writing it to disk comes with editing."
+                )
+            }
+            Err(e) => format!("Could not save the view: {e}"),
+        };
+        if let Some(l) = ivars.lens.borrow_mut().as_mut() {
+            l.note = Some(note);
+        }
+        self.show_lens(false);
+    }
+
+    /// `MOTIF_LENS=<element>` opens Lens for snapshots, with
+    /// `MOTIF_LENS_LAYOUT=layers`, `MOTIF_LENS_HIDE=<layers>`,
+    /// `MOTIF_LENS_GROW=<elements>`, `MOTIF_LENS_SELECT=<element>`,
+    /// `MOTIF_LENS_LAYOUT=3d` with `MOTIF_LENS_TURN=<yaw>,<pitch>`,
+    /// `MOTIF_LENS_IMPACT=down|up` and `MOTIF_LENS_ROUTE=<element>`.
+    fn scripted_lens(&self) {
+        let Ok(name) = std::env::var("MOTIF_LENS") else {
+            return;
+        };
+        self.enter_lens(None);
+        let env = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
+        let mut key: Option<&str> = None;
+        {
+            let mut lens = self.ivars().lens.borrow_mut();
+            let Some(l) = lens.as_mut() else { return };
+            let warn =
+                |what: &str, n: &str| eprintln!("Motif: {what}: no element named like {n:?}");
+            if !name.is_empty() {
+                match l.find(&name) {
+                    // A fresh session, so the trail starts here.
+                    Some(n) => l.session = motif_explore::Session::new(&l.graph, n),
+                    None => warn("MOTIF_LENS", &name),
+                }
+            }
+            match env("MOTIF_LENS_LAYOUT")
+                .map(|v| v.to_lowercase())
+                .as_deref()
+            {
+                Some("layers") => l.arrangement = motif_explore::Arrangement::Layers,
+                Some("3d") | Some("depth") => l.arrangement = motif_explore::Arrangement::Depth,
+                _ => {}
+            }
+            for part in env("MOTIF_LENS_HIDE").unwrap_or_default().split(',') {
+                if let Some(layer) = motif_explore::Layer::parse(part.trim()) {
+                    l.session.toggle_layer(&l.graph, layer);
+                }
+            }
+            for part in env("MOTIF_LENS_GROW").unwrap_or_default().split(',') {
+                let part = part.trim();
+                if part.is_empty() {
+                    continue;
+                }
+                match l.find(part) {
+                    Some(n) => l.session.grow_at(&l.graph, n),
+                    None => warn("MOTIF_LENS_GROW", part),
+                }
+            }
+            if let Some(n) = env("MOTIF_LENS_SELECT") {
+                match l.find(&n) {
+                    Some(found) => l.session.selected = Some(found),
+                    None => warn("MOTIF_LENS_SELECT", &n),
+                }
+            }
+            if let Some(n) = env("MOTIF_LENS_ROUTE") {
+                match l.find(&n) {
+                    Some(found) => {
+                        l.session.selected = Some(found);
+                        key = Some("route");
+                    }
+                    None => warn("MOTIF_LENS_ROUTE", &n),
+                }
+            } else if let Some(d) = env("MOTIF_LENS_IMPACT") {
+                key = Some(if d == "up" { "up" } else { "down" });
+            }
+            l.relayout(false);
+            // MOTIF_LENS_TURN=<yaw>,<pitch> in degrees, for 3D.
+            if let Some(t) = env("MOTIF_LENS_TURN") {
+                let v: Vec<f64> = t.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+                if let [yaw, pitch] = v[..] {
+                    l.set_camera(motif_render::lens::Camera {
+                        yaw: yaw.to_radians(),
+                        pitch: pitch.to_radians(),
+                        lift: 1.0,
+                    });
+                }
+            }
+        }
+        match key {
+            Some(k) => self.inspector_key(k),
+            None => self.show_lens(true),
+        }
+        // MOTIF_LENS_FOCUS=<layer>|all picks the floor in focus, for 3D,
+        // once the question has filled the floors.
+        if let Some(f) = env("MOTIF_LENS_FOCUS") {
+            if let Some(l) = self.ivars().lens.borrow_mut().as_mut() {
+                l.focus_floor(motif_explore::Layer::parse(&f));
+                l.settle();
+            }
+            self.show_lens(true);
         }
     }
 }
@@ -1152,6 +1661,13 @@ fn concept_blocks(model: &Model, actor: &Actor, c: &Concept) -> Vec<Block> {
     }];
     if let Some(class) = c.label.as_ref().and_then(|l| l.classification.clone()) {
         b.push(Block::Badge(class));
+    }
+    if !is_relationship {
+        b.push(Block::Button {
+            label: "Explore in Lens".into(),
+            key: format!("lens:{}", c.id),
+            primary: false,
+        });
     }
     if let Some(e) = &c.endpoints {
         b.push(Block::Section("Connects".into()));

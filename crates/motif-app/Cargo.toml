@@ -17,6 +17,7 @@ motif-model.workspace = true
 motif-format.workspace = true
 motif-archi.workspace = true
 motif-render.workspace = true
+motif-explore.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

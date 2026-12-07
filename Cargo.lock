@@ -505,6 +505,7 @@ version = "0.1.0"
 dependencies = [
  "motif-archi",
  "motif-archimate",
+ "motif-explore",
  "motif-format",
  "motif-meta",
  "motif-model",
@@ -544,6 +545,7 @@ dependencies = [
  "clap",
  "motif-archi",
  "motif-archimate",
+ "motif-explore",
  "motif-format",
  "motif-layout",
  "motif-meta",
@@ -551,6 +553,16 @@ dependencies = [
  "motif-pack",
  "motif-render",
  "tempfile",
+]
+
+[[package]]
+name = "motif-explore"
+version = "0.1.0"
+dependencies = [
+ "motif-archi",
+ "motif-archimate",
+ "motif-meta",
+ "motif-model",
 ]
 
 [[package]]
@@ -615,6 +627,7 @@ version = "0.1.0"
 dependencies = [
  "motif-archi",
  "motif-archimate",
+ "motif-explore",
  "motif-meta",
  "motif-model",
  "quick-xml",

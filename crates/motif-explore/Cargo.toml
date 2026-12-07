@@ -1,0 +1,15 @@
+[package]
+name = "motif-explore"
+description = "Relationship exploration: growth, impact, routes and ArchiMate derivation, for Lens, the CLI and agents"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+motif-model.workspace = true
+motif-archimate.workspace = true
+
+[dev-dependencies]
+motif-archi.workspace = true
