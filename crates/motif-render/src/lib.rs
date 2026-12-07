@@ -397,13 +397,30 @@ pub fn scene_of(
         }
         _ => saved,
     };
-    let roles = if v.is_c4() {
+    let mut roles = if v.is_c4() {
         c4::roles(model, actor)
     } else {
         HashMap::new()
     };
+    // What C4 has no place for (a process, a data object) is a neutral box
+    // naming its own type, so a C4 view never mixes notations.
+    if v.is_c4() {
+        for o in v.objects() {
+            let Some(c) = o.concept.as_ref().and_then(|id| model.get(actor, id).ok()) else {
+                continue;
+            };
+            if c.endpoints.is_none() && c.ty.local_name() != "Junction" {
+                roles.entry(c.id.clone()).or_insert_with(|| c4::Role {
+                    ty: c.ty.clone(),
+                    technology: None,
+                    external: false,
+                });
+            }
+        }
+    }
     let texts = c4_texts(model, actor, v, &roles);
     let mut b = Builder {
+        c4: v.is_c4(),
         roles,
         images,
         view: v,
@@ -535,6 +552,8 @@ pub(crate) fn extent(items: &[Item]) -> Rect {
 const VERB_LINES: usize = 12;
 
 struct Builder<'m> {
+    /// The view is drawn in C4 notation.
+    c4: bool,
     /// C4 roles by concept, on a view drawn in C4 notation.
     roles: HashMap<ObjectId, c4::Role>,
     images: &'m Images,
@@ -580,11 +599,7 @@ impl Builder<'_> {
         };
         self.rects.insert(o.id.clone(), rect);
 
-        if let Some(role) = concept
-            .as_ref()
-            .and_then(|c| self.roles.get(&c.id))
-            .cloned()
-        {
+        if let Some(role) = concept.as_ref().and_then(|c| self.c4_role(c)) {
             return self.c4_shape(o, concept.as_ref().unwrap(), &role, rect);
         }
         let local = o.ty.local_name();
@@ -703,6 +718,14 @@ impl Builder<'_> {
         }
     }
 
+    /// An element's look on a C4 view.
+    fn c4_role(&self, c: &Concept) -> Option<c4::Role> {
+        if !self.c4 {
+            return None;
+        }
+        self.roles.get(&c.id).cloned()
+    }
+
     /// A shape in C4 notation: its role's figure and colours, with its kind
     /// and technology under its name. Never a picture.
     fn c4_shape(&mut self, o: &ViewObject, c: &Concept, role: &c4::Role, rect: Rect) {
@@ -710,6 +733,21 @@ impl Builder<'_> {
         let shape = role.shape(holds);
         let text = c4_text(c, role, holds);
         let outline = matches!(shape, c4::Shape::Node | c4::Shape::Boundary);
+        // A holder's name goes in a band above what it holds, so it never
+        // covers its children, however the view was laid out.
+        let inner = Point {
+            x: rect.x,
+            y: rect.y,
+        };
+        let rect = if outline && !o.children.is_empty() {
+            Rect {
+                y: rect.y - C4_BAND,
+                h: rect.h + C4_BAND,
+                ..rect
+            }
+        } else {
+            rect
+        };
         let fill = if outline {
             Some(Colour::WHITE)
         } else {
@@ -727,7 +765,9 @@ impl Builder<'_> {
             _ => Colour(0x66, 0x66, 0x66),
         };
         let (align, position) = match shape {
-            c4::Shape::Node | c4::Shape::Boundary => (Align::Start, Align::End),
+            // Top left, where every layout (Archi's too) leaves room for a
+            // holder's name.
+            c4::Shape::Node | c4::Shape::Boundary => (Align::Start, Align::Start),
             c4::Shape::Person => (Align::Centre, Align::End),
             _ => (Align::Centre, Align::Centre),
         };
@@ -749,10 +789,6 @@ impl Builder<'_> {
                 position,
             }),
         });
-        let inner = Point {
-            x: rect.x,
-            y: rect.y,
-        };
         let level = level_rects(&o.children, inner, &self.fitted);
         for ch in &o.children {
             self.shape(ch, inner, &level);
@@ -979,7 +1015,7 @@ impl Builder<'_> {
         points.push(clip(&t, last));
 
         let rel = self.concept(&l.relationship).cloned();
-        if !self.roles.is_empty() {
+        if self.c4 {
             return Some(self.c4_line(l, rel.as_ref(), points));
         }
         let mut style =
@@ -1154,7 +1190,7 @@ fn c4_texts(
             let holds = o.children.iter().any(|ch| ch.concept.is_some());
             let mut t = c4_text(c, role, holds);
             if role.shape(holds) == c4::Shape::Person {
-                t = format!("\n\n\n{t}");
+                t = format!("{}\n\n\n{t}", fit::TALLER);
             }
             out.insert(o.id.clone(), t);
         }
@@ -1165,6 +1201,9 @@ fn c4_texts(
     }
     out
 }
+
+/// The band above a C4 boundary that holds its name and kind.
+const C4_BAND: f64 = 30.0;
 
 /// Lines between pictures.
 const SOFT_LINE: Colour = Colour(138, 145, 158);
@@ -1514,6 +1553,54 @@ pub fn svg(scene: &Scene) -> String {
             ),
         }
     }
+    // Boundary and node names last, on white, so lines never run through
+    // them.
+    for item in &scene.items {
+        if let Item::Box {
+            rect,
+            figure,
+            label: Some(l),
+            ..
+        } = item
+        {
+            if is_outline(*figure) {
+                let placed = place_label(rect, *figure, l);
+                let w = placed
+                    .lines
+                    .iter()
+                    .map(|(t, _)| text_width(t, l.size))
+                    .fold(0.0, f64::max);
+                if let (Some((_, first)), Some((_, last))) =
+                    (placed.lines.first(), placed.lines.last())
+                {
+                    let _ = write!(
+                        s,
+                        r##"<rect x="{}" y="{}" width="{}" height="{}" fill="#ffffff" fill-opacity="0.92"/>"##,
+                        n(first.x - 3.0),
+                        n(first.y - l.size),
+                        n(w + 6.0),
+                        n(last.y - first.y + l.size * 1.35)
+                    );
+                }
+                let _ = write!(
+                    s,
+                    r#"<text font-size="{}" fill="{}">"#,
+                    n(l.size),
+                    l.colour.hex()
+                );
+                for (line, p) in &placed.lines {
+                    let _ = write!(
+                        s,
+                        r#"<tspan x="{}" y="{}">{}</tspan>"#,
+                        n(p.x),
+                        n(p.y),
+                        esc(line)
+                    );
+                }
+                s.push_str("</text>\n");
+            }
+        }
+    }
     s.push_str("</svg>\n");
     s
 }
@@ -1706,6 +1793,8 @@ fn draw_box(
     if let Look::Filled(p) = look {
         picture(s, p, shows, fill_colour, pics);
     }
+    // A boundary's or node's name is drawn after the lines (see `svg`).
+    let label = label.filter(|_| !is_outline(figure));
     if let Some(l) = label {
         let placed = place_label(r, figure, l);
         let anchor = match placed.align {
@@ -1829,6 +1918,14 @@ fn c4_figure(s: &mut String, r: &Rect, shape: c4::Shape, fill: &str, st: &str) {
             );
         }
     }
+}
+
+/// A C4 boundary or node: an outline whose name sits at its top left.
+pub fn is_outline(f: Figure) -> bool {
+    matches!(
+        f,
+        Figure::C4(c4::Shape::Boundary) | Figure::C4(c4::Shape::Node)
+    )
 }
 
 /// Where a C4 person's head and body go in its box.

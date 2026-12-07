@@ -32,11 +32,10 @@ pub enum Shape {
     Pipe,
     /// A web application: a box with a browser bar.
     Browser,
-    /// A deployment node or a box holding others: a plain outline with its
-    /// name at the bottom left.
+    /// A deployment node: a plain outline with its name at the top left.
     Node,
     /// A software system or container holding others, a group or an
-    /// environment: a dashed outline with its name at the bottom left.
+    /// environment: a dashed outline with its name at the top left.
     Boundary,
 }
 
@@ -53,6 +52,9 @@ impl Role {
     /// The shape, given whether the element holds others on the view.
     pub fn shape(&self, holds: bool) -> Shape {
         let n = self.ty.local_name();
+        if self.ty.package() != motif_c4::PREFIX {
+            return if holds { Shape::Boundary } else { Shape::Box };
+        }
         match n {
             "DeploymentNode" | "InfrastructureNode" => Shape::Node,
             "Group" | "DeploymentEnvironment" => Shape::Boundary,
@@ -68,6 +70,10 @@ impl Role {
     /// The C4 kind in words, as the bracket under a name shows it:
     /// "Container: Rust".
     pub fn caption(&self) -> String {
+        if self.ty.package() != motif_c4::PREFIX {
+            // Not a C4 type: the element's own type, in words.
+            return format!("[{}]", crate::type_words(&self.ty));
+        }
         let kind = match self.ty.local_name() {
             "SoftwareSystem" | "SoftwareSystemInstance" => "Software System",
             "DataStore" | "MessageQueue" | "WebApplication" | "ContainerInstance" => "Container",
@@ -76,10 +82,11 @@ impl Role {
             "DeploymentEnvironment" => "Deployment Environment",
             other => other,
         };
+        let kind = kind.to_string();
         let kind = if self.external {
             format!("External {kind}")
         } else {
-            kind.to_string()
+            kind
         };
         match &self.technology {
             Some(t) if !t.is_empty() => format!("[{kind}: {t}]"),
@@ -103,6 +110,11 @@ impl Role {
                 Colour(0x43, 0x8d, 0xd5)
             }
             "Component" => Colour(0x85, 0xbb, 0xf0),
+            "DeploymentNode" | "InfrastructureNode" | "Group" | "DeploymentEnvironment" => {
+                return None
+            }
+            // Not a C4 type: a neutral grey box.
+            _ if self.ty.package() != motif_c4::PREFIX => Colour(0xe8, 0xe8, 0xec),
             _ => return None,
         })
     }
@@ -394,7 +406,7 @@ pub fn view(
     opts.insert(motif_layout::options::DIRECTION.into(), "DOWN".into());
     opts.insert(motif_layout::options::NODE_SPACING.into(), "60".into());
     opts.insert(motif_layout::options::LAYER_SPACING.into(), "90".into());
-    // Room inside each boundary for its name and kind at the bottom left.
+    // Room inside each boundary for its name and kind at the top left.
     opts.insert(motif_layout::options::PADDING.into(), "44".into());
     if let Ok(p) = motif_layout::Layered.layout(&motif_layout::graph_of(&v), &opts) {
         v = motif_layout::apply(&v, &p);

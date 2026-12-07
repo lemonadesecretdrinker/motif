@@ -132,6 +132,8 @@ impl Delegate {
         let index = self.ivars().views.borrow().iter().position(|v| *v == id);
         if let Some(i) = index {
             self.show_view(i);
+            // The whole view in sight: C4 views are read as a whole.
+            self.zoom(super::ZoomAction::Fit);
         }
         true
     }

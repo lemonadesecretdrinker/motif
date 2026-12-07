@@ -446,6 +446,8 @@ fn paint_items(
     let mut faded: Vec<Rect> = vec![];
     // Group titles go on top of everything, so lines never cross them.
     let mut titles: Vec<(Rect, String, Swatch)> = vec![];
+    // C4 boundary and node names, also on top of the lines.
+    let mut c4_titles: Vec<(Rect, motif_render::Label)> = vec![];
     let mut selection: Option<Rect> = None;
     for item in &scene.items {
         if let Item::Box { id, rect: r, .. } = item {
@@ -509,7 +511,12 @@ fn paint_items(
                 }
                 match (figure, decor.map(|d| d.kind)) {
                     (Figure::Junction { or }, _) => junction(r, *or),
-                    (Figure::C4(shape), _) => c4(r, *shape, *fill, *stroke, label.as_ref()),
+                    (Figure::C4(shape), _) => {
+                        c4(r, *shape, *fill, *stroke, label.as_ref());
+                        if let (true, Some(l)) = (motif_render::is_outline(*figure), label) {
+                            c4_titles.push((*r, l.clone()));
+                        }
+                    }
                     (Figure::Group, _) | (_, Some(Kind::Group)) => {
                         group(r, *fill);
                         if !name.is_empty() {
@@ -590,6 +597,9 @@ fn paint_items(
     }
     for (r, name, swatch) in titles {
         group_title(&r, &name, swatch);
+    }
+    for (r, l) in &c4_titles {
+        c4_title(r, l);
     }
     for r in faded {
         nsa(theme::CANVAS, 0.6).setFill();
@@ -1405,7 +1415,7 @@ fn c4(
             let dash = [7.0f64, 4.0];
             unsafe { edge.setLineDash_count_phase(dash.as_ptr(), 2, 0.0) };
             edge.stroke();
-            draw_c4_text(r, label, 0.0);
+            // The name is drawn after the lines (see `c4_title`).
             return;
         }
         Shape::Node => {
@@ -1432,12 +1442,40 @@ fn c4(
             NSBezierPath::bezierPathWithOvalInRect(rect(r.x + x - 2.5, r.y + 4.5, 5.0, 5.0)).fill();
         }
     }
+    if shape == Shape::Node {
+        return; // named after the lines, as boundaries are
+    }
     let top = match shape {
         Shape::Person => motif_render::c4_person(r).body.y - r.y,
         Shape::Browser => 14.0,
         _ => 0.0,
     };
     draw_c4_text(r, label, top);
+}
+
+/// A C4 boundary's or node's name at its top left, on white, drawn after
+/// the lines so none runs through it.
+fn c4_title(r: &Rect, l: &motif_render::Label) {
+    let pad = 8.0;
+    let w = r.w - 2.0 * pad;
+    let mut parts = l.text.splitn(2, '\n');
+    let name = parts.next().unwrap_or("");
+    let rest = parts.next().unwrap_or("");
+    let bold = Style::new(12.0, Weight::Semibold, l.colour).wrapped();
+    let small = Style::new(10.5, Weight::Regular, l.colour).wrapped();
+    let nw = draw::width_of(name, bold).min(w);
+    let rw = draw::width_of(rest, small).min(w);
+    let nh = draw::measure(name, w, bold).height;
+    let rh = draw::measure(rest, w, small).height;
+    let block = nh + rh + 2.0;
+    let y = r.y + pad;
+    nsa(theme::WHITE, 0.92).setFill();
+    rounded(
+        rect(r.x + pad - 3.0, y - 2.0, nw.max(rw) + 6.0, block + 4.0),
+        3.0,
+    )
+    .fill();
+    draw_c4_text(r, Some(l), 0.0);
 }
 
 /// C4 text: the name in bold, then the kind in brackets and the

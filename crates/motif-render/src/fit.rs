@@ -44,6 +44,10 @@ pub(crate) fn fit(
     out.into_iter().map(|(id, (r, _))| (id, r)).collect()
 }
 
+/// Text starting with this grows its box taller only (a C4 person, whose
+/// head takes the top of the box).
+pub(crate) const TALLER: char = '\u{1}';
+
 /// The saved box of a shape, relative to its parent.
 pub(crate) fn saved(o: &ViewObject) -> Rect {
     let b = o.bounds.clone().unwrap_or_default();
@@ -107,7 +111,18 @@ fn level(
             };
             (r, r)
         } else {
-            let r = notation(r, &text);
+            // C4 people: text under a head, so grow taller, not wider.
+            let r = match text.strip_prefix(TALLER) {
+                Some(t) => {
+                    let w = r.w.max(words(t) + 2.0 * PAD + ICON);
+                    Rect {
+                        w,
+                        h: r.h.max(needs(t, w)),
+                        ..r
+                    }
+                }
+                None => notation(r, &text),
+            };
             (r, r)
         };
         boxes.push((before, r, e));
