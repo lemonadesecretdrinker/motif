@@ -10,7 +10,11 @@ rust-version.workspace = true
 motif-meta.workspace = true
 motif-model.workspace = true
 motif-archi.workspace = true
+motif-archimate.workspace = true
+motif-core.workspace = true
+motif-c4.workspace = true
+motif-infra.workspace = true
+motif-translate.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
-motif-archimate.workspace = true

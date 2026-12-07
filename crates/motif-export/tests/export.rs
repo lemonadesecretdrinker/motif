@@ -74,8 +74,11 @@ fn c4_keeps_people_and_systems_and_says_what_it_leaves_out() {
     let text = String::from_utf8(files[0].bytes.clone()).unwrap();
     assert!(text.contains("= person \"Customer\""), "{text}");
     assert!(text.contains("= softwareSystem"));
-    assert!(report
-        .lost
-        .keys()
-        .any(|k| k.contains("people and software systems")));
+    // Goals, processes and the like have no C4 type, and the report says so.
+    assert!(report.lost.keys().any(|k| k.contains("c4 has nothing for")), "{:?}", report.lost.keys());
+    // Everything written is valid C4 that reads back in.
+    let mut reg = motif_meta::Registry::new();
+    reg.register(motif_c4::package()).unwrap();
+    let back = motif_c4::from_dsl(&text, std::sync::Arc::new(reg), &actor()).unwrap();
+    assert!(back.skipped.is_empty(), "{:?}", back.skipped);
 }

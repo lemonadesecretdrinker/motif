@@ -1,101 +1,91 @@
-//! Structurizr DSL, for C4 diagrams. C4 knows people and software
-//! systems; actors and roles become people, applications and platforms
-//! become software systems, tagged with their ArchiMate type. Relationships
-//! between those are kept, labelled with their ArchiMate type or name.
+//! Structurizr DSL, for C4 diagrams. The model goes through the baseline
+//! core into the C4 language (`motif-translate`), so the same graded
+//! mapping serves this export, C4 import and C4 views in the app. Nested
+//! application components become software systems, containers and
+//! components by grain; nodes become deployment nodes; what C4 has no
+//! place for (motivation, strategy, business behaviour) is reported, never
+//! dropped silently.
 
-use crate::{elements, label, motif_only, relationships, short, Report};
+use crate::Report;
+use motif_meta::Registry;
 use motif_model::security::Actor;
-use motif_model::{Model, ObjectId};
-use std::collections::HashMap;
-use std::fmt::Write;
+use motif_model::Model;
+use motif_translate::{StepKind, Translator};
+use std::sync::Arc;
 
-fn kind(local: &str) -> Option<(&'static str, bool)> {
-    Some(match local {
-        "BusinessActor" => ("person", true),
-        "BusinessRole" | "Stakeholder" => ("person", false),
-        "ApplicationComponent" => ("softwareSystem", true),
-        "ApplicationCollaboration" | "SystemSoftware" | "Node" | "Device" => {
-            ("softwareSystem", false)
+/// A registry with the core, C4 and infrastructure languages beside
+/// whatever the model's own registry holds.
+pub(crate) fn registry(model: &Model) -> Arc<Registry> {
+    let mut r = Registry::new();
+    for p in model.registry().packages() {
+        let _ = r.register(p.clone());
+    }
+    for p in [
+        motif_core::package(),
+        motif_c4::package(),
+        motif_infra::package(),
+        motif_infra::vcf::package(),
+    ] {
+        if r.package(&p.prefix).is_none() {
+            let _ = r.register(p);
         }
-        _ => return None,
-    })
+    }
+    Arc::new(r)
 }
 
-fn q(s: &str) -> String {
-    format!(
-        "\"{}\"",
-        s.replace('\\', "\\\\")
-            .replace('"', "\\\"")
-            .replace('\n', " ")
+pub(crate) fn translator(registry: Arc<Registry>) -> Translator {
+    Translator::new(
+        registry,
+        [
+            motif_archimate::mapping(),
+            motif_c4::mapping(),
+            motif_infra::mapping(),
+            motif_infra::vcf::mapping(),
+        ],
     )
 }
 
 pub(crate) fn write(model: &Model, actor: &Actor) -> (String, Report) {
     let mut r = Report::default();
-    let meta = model.meta();
-    let mut s = String::new();
-    let name = if meta.name.is_empty() {
-        "Model"
-    } else {
-        &meta.name
-    };
-    let _ = writeln!(s, "workspace {} {} {{", q(name), q(&meta.purpose));
-    s.push_str("    model {\n");
-    let mut ids: HashMap<ObjectId, String> = HashMap::new();
-    for c in elements(model, actor) {
-        let what = label(model, actor, c);
-        let Some((kw, same)) = (c.ty.package() == "archimate")
-            .then(|| kind(c.ty.local_name()))
-            .flatten()
-        else {
-            r.lose("C4 holds only people and software systems", what);
-            continue;
-        };
-        let id = format!("e{}", ids.len() + 1);
-        let _ = writeln!(
-            s,
-            "        {id} = {kw} {} {} {{\n            tags {}\n        }}",
-            q(&c.name),
-            q(&c.documentation),
-            q(c.ty.local_name())
-        );
-        if same {
-            r.exact();
+    let reg = registry(model);
+    let tr = translator(reg.clone());
+    let out = tr.translate(model, actor, motif_c4::PREFIX);
+    for s in &out.report.steps {
+        let what = if s.name.is_empty() {
+            s.from.local_name().to_string()
         } else {
-            r.near(format!("written as a {kw}"), what);
+            s.name.clone()
+        };
+        let to = s
+            .to
+            .as_ref()
+            .map(|t| t.local_name().to_string())
+            .unwrap_or_default();
+        match &s.kind {
+            StepKind::Exact | StepKind::HintUsed { .. } => r.exact(),
+            StepKind::NeedsHint { default, .. } => {
+                r.near(format!("written as C4 {to}: the type could be several, {default} used"), what)
+            }
+            StepKind::StandIn { core, .. } => {
+                r.near(format!("written as C4 {to}, the nearest to a {core}"), what)
+            }
+            StepKind::Residue { .. } => r.near("details C4 has no place for are left out", what),
+            StepKind::NotShown { reason } => r.lose(reason.clone(), what),
         }
-        motif_only(&mut r, model, actor, c);
-        ids.insert(c.id.clone(), id);
     }
-    for c in relationships(model, actor) {
-        let e = c.endpoints.as_ref().expect("relationship");
-        let (Some(a), Some(b)) = (ids.get(&e.source), ids.get(&e.target)) else {
-            r.lose("one end has no place in C4", label(model, actor, c));
-            continue;
-        };
-        let ty = short(c.ty.local_name());
-        let words = if c.name.is_empty() {
-            ty.to_string()
-        } else {
-            c.name.clone()
-        };
-        let _ = writeln!(
-            s,
-            "        {a} -> {b} {} {{\n            tags {}\n        }}",
-            q(&words),
-            q(ty)
-        );
-        r.near(
-            "relationships become C4 \"uses\" lines, tagged with their ArchiMate type",
-            label(model, actor, c),
-        );
-    }
-    s.push_str("    }\n\n    views {\n        systemLandscape \"Landscape\" {\n            include *\n            autoLayout\n        }\n    }\n}\n");
+    let name = model.meta().name.clone();
+    let text = match out.into_model(reg, actor) {
+        Ok(c4) => motif_c4::to_dsl_named(&c4, actor, &name),
+        Err(e) => {
+            r.lose(format!("the C4 model did not validate: {e}"), name.clone());
+            String::new()
+        }
+    };
     for v in model.visible_views(actor) {
         r.lose(
-            "C4 draws its own views, so Motif's are not written",
+            "C4 draws its own views from the model, so Motif's are not written",
             v.name.clone(),
         );
     }
-    (s, r)
+    (text, r)
 }

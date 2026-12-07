@@ -899,8 +899,12 @@ version = "0.1.0"
 dependencies = [
  "motif-archi",
  "motif-archimate",
+ "motif-c4",
+ "motif-core",
+ "motif-infra",
  "motif-meta",
  "motif-model",
+ "motif-translate",
  "thiserror",
 ]
 

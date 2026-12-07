@@ -23,7 +23,7 @@ use std::sync::Arc;
 mod dsl;
 mod import;
 mod mapping;
-pub use dsl::to_dsl;
+pub use dsl::{to_dsl, to_dsl_named};
 pub use import::{from_dsl, DslError};
 pub use mapping::mapping;
 
@@ -93,6 +93,7 @@ const RULES: &[(&str, &str, &str)] = &[
     ("Contains", "DeploymentNode", "InfrastructureNode"),
     ("Groups", "Group", "Element"),
     ("Groups", "DeploymentEnvironment", "DeploymentNode"),
+    ("Groups", "DeploymentEnvironment", "InfrastructureNode"),
     ("InstanceOf", "SoftwareSystemInstance", "SoftwareSystem"),
     ("InstanceOf", "ContainerInstance", "Container"),
     ("Deploys", "DeploymentNode", "SoftwareSystemInstance"),
