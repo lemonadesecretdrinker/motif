@@ -320,6 +320,7 @@ fn lanes(
             .height
             .max(PIC - 6.0)
             + 14.0
+            + if c.hld.is_some() { 12.0 } else { 0.0 }
     };
     let body: f64 = (0..n)
         .map(|c| cols[c].iter().map(|k| card_h(k) + 6.0).sum::<f64>())
@@ -399,6 +400,25 @@ fn lanes(
                     ),
                     name_st,
                 );
+                // Work that started its own HLD says so.
+                if k.hld.is_some() {
+                    let tag = "HLD ↗";
+                    let ts = st(9.5, Weight::Semibold, theme::ACCENT);
+                    let tw = draw::width_of(tag, ts) + 10.0;
+                    let tr = rect(
+                        card.origin.x + card.size.width - tw - 5.0,
+                        cy + h - 18.0,
+                        tw,
+                        14.0,
+                    );
+                    ns(theme::tint(theme::ACCENT, 0.88)).setFill();
+                    rounded(tr, 7.0).fill();
+                    draw::text(
+                        tag,
+                        rect(tr.origin.x + 5.0, tr.origin.y + 1.0, tw, 12.0),
+                        ts,
+                    );
+                }
             }
             cy += h + 6.0;
         }

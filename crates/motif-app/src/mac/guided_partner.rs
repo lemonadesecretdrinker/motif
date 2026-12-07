@@ -163,13 +163,18 @@ impl Delegate {
                 return;
             };
             let secs = design::sections(model, &a, &pack, &d);
-            partner::prose_request(model, &d, &secs, section)
+            partner::prose_request(model, &d, &secs, section).map(|r| (r, d.rules()))
         };
-        let Some(request) = request else { return };
+        let Some((request, rules)) = request else {
+            return;
+        };
         let (tx, rx) = channel();
         let sec = section.to_string();
         std::thread::spawn(move || {
-            let r = partner::ask_prose(p.as_ref(), &request).map_err(|e| e.to_string());
+            // The draft keeps to the design's STE words before anyone sees it.
+            let r = partner::ask_prose(p.as_ref(), &request)
+                .map(|t| rules.simplify(&t))
+                .map_err(|e| e.to_string());
             let _ = tx.send(PartnerMsg::Prose(sec, r));
         });
         self.ivars().partner_job.borrow_mut().0 = Some(rx);

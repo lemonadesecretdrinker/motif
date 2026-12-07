@@ -40,23 +40,39 @@ fn triggers_set_depth_and_the_sections_owed() {
     assert_eq!(
         owed,
         [
-            "purpose",
-            "stakeholders",
-            "goals",
-            "requirements",
-            "roles",
+            "method",
+            "context",
+            "concept",
             "logical",
-            "decisions"
+            "security",
+            "data",
+            "migration",
+            "raid",
+            "trace"
         ]
     );
-    let plan = hld.plan(4, &t(&["harm", "part"]));
+    // Template A's numbers stay put whatever is owed.
+    let plan = hld.plan(1, &t(&["exp"]));
     let numbers: Vec<_> = plan
         .iter()
         .filter_map(|p| p.number.map(|n| (p.def.id.as_str(), n)))
         .collect();
-    assert!(numbers.contains(&("collaboration", 8)));
-    assert!(numbers.contains(&("safety", 9)));
-    assert!(!plan.iter().any(|p| p.def.id == "physical" && p.owed()));
+    assert_eq!(
+        numbers,
+        [
+            ("method", 2),
+            ("context", 3),
+            ("concept", 4),
+            ("logical", 5),
+            ("security", 6),
+            ("trace", 10)
+        ]
+    );
+    // Ticking "another organisation" owes the collaboration statement, 2.5.
+    let method = hld.section("method").unwrap();
+    let c = method.items.iter().find(|i| i.reference == "2.5").unwrap();
+    assert!(!c.owed(2, &t(&["data"])));
+    assert!(c.owed(2, &t(&["part"])));
 }
 
 #[test]
@@ -74,13 +90,13 @@ fn sample_design_reads_back_from_the_model() {
         .all(|s| s.view.is_some()));
     let (done, all) = design::progress(&secs);
     assert!(done > 0 && done < all, "{done} of {all}");
-    let purpose = secs.iter().find(|s| s.plan.def.id == "purpose").unwrap();
+    let purpose = secs.iter().find(|s| s.plan.def.id == "method").unwrap();
     let chips = motif_guide::prose::pieces(purpose.prose(), &purpose.elements);
     let chip_count = chips
         .iter()
         .filter(|p| matches!(p, motif_guide::prose::Piece::Chip { .. }))
         .count();
-    assert_eq!(chip_count, 3);
+    assert_eq!(chip_count, 2);
 }
 
 #[test]
@@ -137,9 +153,13 @@ fn publish_renders_tailoring_tables_and_what_is_open() {
     let d = Design::read(&m).unwrap();
     let doc = document(&m, &a, &hld, &d, Some("a41f9c2"));
     let md = doc.to_markdown();
-    assert!(md.starts_with("# ArchiSurance online claims: High-Level Design"));
+    assert!(md.starts_with("# ArchiSurance online claims: High-Level Architecture"));
     assert!(md.contains("| Version | 0.3 draft |"));
-    assert!(md.contains("Not included: Collaboration statement (no partner organisation)"));
+    assert!(
+        md.contains("Items left out: 2.5 Collaboration statement (its triggers are not ticked)")
+    );
+    assert!(md.contains("## 5. Logical architecture"));
+    assert!(md.contains("### 5.6 Quality attribute requirements"));
     assert!(md.contains("| Keep fraud losses low | Fraud losses as a share of payouts | 1.4% | Open | Finance director |"));
     assert!(md.contains("| Score fraud risk | Fraud analyst (R), Claims handler (I) |"));
     assert!(md.contains("## Still open ("));
@@ -186,11 +206,12 @@ fn starting_twice_keeps_existing_sections() {
     let d = Design::read(&m).unwrap();
     let again = design::start(&m, &a, &hld, "", &d.brief, &d.triggers);
     assert_eq!(again.len(), 1, "only the meta update");
-    // Ticking "another organisation" now owes the collaboration statement.
+    // Ticking "another organisation" owes the collaboration statement,
+    // 2.5, in the section that is already there.
     let mut t = d.triggers.clone();
     t.push("part".into());
     let more = design::start(&m, &a, &hld, "", &d.brief, &t);
-    assert_eq!(more.len(), 2);
+    assert_eq!(more.len(), 1);
 }
 
 #[test]
@@ -201,18 +222,17 @@ fn surfaces_read_and_change_the_model() {
     let hld = scope_pack("hld").unwrap();
     let d = Design::read(&m).unwrap();
     let secs = design::sections(&m, &a, &hld, &d);
-    let reqs = secs
-        .iter()
-        .find(|s| s.plan.def.id == "requirements")
-        .unwrap();
-    let cols = surface::moscow(reqs);
+    let logical = secs.iter().find(|s| s.plan.def.id == "logical").unwrap();
+    let item = |r: &str| *logical.items.iter().find(|i| i.reference == r).unwrap();
+    let reqs = logical.sub(item("5.6"));
+    let cols = surface::moscow(&reqs);
     let names = |i: usize| cols[i].iter().map(|r| r.name.as_str()).collect::<Vec<_>>();
     assert_eq!(names(0), ["R1", "R2", "R3"]);
     assert_eq!(names(3), ["R6"]);
     assert_eq!(cols[2][0].verify.as_deref(), Some("Demonstration"));
 
-    let roles = secs.iter().find(|s| s.plan.def.id == "roles").unwrap();
-    let grid = surface::raci(&m, roles);
+    let roles = logical.sub(item("5.2"));
+    let grid = surface::raci(&m, &roles);
     assert_eq!(grid.roles.len(), 4);
     let score = grid
         .rows
@@ -229,8 +249,9 @@ fn surfaces_read_and_change_the_model() {
     let finance = grid.roles[3].0.clone();
     let score_id = score.id.clone();
     let view = roles.view.unwrap().clone();
-    let goals = secs.iter().find(|s| s.plan.def.id == "goals").unwrap();
-    assert_eq!(surface::goals(goals).len(), 3);
+    let context = secs.iter().find(|s| s.plan.def.id == "context").unwrap();
+    let a32 = *context.items.iter().find(|i| i.reference == "3.2").unwrap();
+    assert_eq!(surface::goals(&context.sub(a32)).len(), 3);
 
     // Moving R3 to Should, and checking R5 by test instead.
     let r3 = m.visible(&a).find(|c| c.name == "R3").unwrap().clone();
@@ -249,18 +270,15 @@ fn surfaces_read_and_change_the_model() {
     m.apply(&a, cmds).unwrap();
 
     let secs = design::sections(&m, &a, &hld, &d);
-    let reqs = secs
-        .iter()
-        .find(|s| s.plan.def.id == "requirements")
-        .unwrap();
-    let cols = surface::moscow(reqs);
+    let logical = secs.iter().find(|s| s.plan.def.id == "logical").unwrap();
+    let item = |r: &str| *logical.items.iter().find(|i| i.reference == r).unwrap();
+    let cols = surface::moscow(&logical.sub(item("5.6")));
     assert!(cols[1].iter().any(|r| r.name == "R3"));
     assert_eq!(
         cols[2].iter().find(|r| r.name == "R5").unwrap().verify,
         None
     );
-    let roles = secs.iter().find(|s| s.plan.def.id == "roles").unwrap();
-    let grid = surface::raci(&m, roles);
+    let grid = surface::raci(&m, &logical.sub(item("5.2")));
     let score = grid
         .rows
         .iter()
@@ -268,7 +286,7 @@ fn surfaces_read_and_change_the_model() {
         .unwrap();
     assert_eq!(score.cells[3].as_deref(), Some("A"));
     assert_eq!(score.problem, None);
-    let view_id = roles.view.unwrap().id.clone();
+    let view_id = view.id.clone();
     // C, I, then blank removes the assignment.
     for _ in 0..3 {
         let view = m.view(&a, &view_id).unwrap().clone();
@@ -276,8 +294,9 @@ fn surfaces_read_and_change_the_model() {
         m.apply(&a, cmds).unwrap();
     }
     let secs = design::sections(&m, &a, &hld, &d);
-    let roles = secs.iter().find(|s| s.plan.def.id == "roles").unwrap();
-    let grid = surface::raci(&m, roles);
+    let logical = secs.iter().find(|s| s.plan.def.id == "logical").unwrap();
+    let a52 = *logical.items.iter().find(|i| i.reference == "5.2").unwrap();
+    let grid = surface::raci(&m, &logical.sub(a52));
     let score = grid
         .rows
         .iter()
@@ -371,7 +390,9 @@ mod partner {
         };
         assert!(prompt.contains("- Claim intake (Application Component"));
         assert!(prompt.contains("must stay product-free"));
-        assert!(prompt.contains("Purpose and scope: Today a Customer"));
+        assert!(prompt.contains("Introduction and method: This design adds"));
+        // The method's items for the section are in the ask.
+        assert!(prompt.contains("5.1 Logical node structure"));
         let p = Canned {
             reply: vec![Part::Text {
                 text: "## Logical\nThe Claim portal hands claims to Claim intake.".into(),
@@ -613,4 +634,289 @@ fn a_tom_without_a_strategy_asks_for_one() {
         dep.actions[0].fix,
         motif_guide::checks::Fix::AddScope("soap".into())
     );
+}
+
+#[test]
+fn a_roadmap_work_package_starts_its_own_hld() {
+    use motif_guide::handoff::{self, hld_of, link_work, parent_of, start_hld};
+    let (mut m, a) = (model(), actor());
+    let pilot = m
+        .visible(&a)
+        .find(|c| c.name == "Claim portal pilot")
+        .unwrap()
+        .clone();
+    let h = handoff::handoff(&m, &a, &pilot.id);
+    let name = |id: &motif_model::ObjectId| m.get(&a, id).unwrap().name.clone();
+    let caps: Vec<String> = h.capabilities.iter().map(name).collect();
+    assert_eq!(caps, ["Claims management", "Customer communication"]);
+    assert_eq!(name(h.plateau.as_ref().unwrap()), "Pilot, mid 2027");
+    let goals: Vec<String> = h.goals.iter().map(name).collect();
+    assert!(
+        goals.contains(&"Digitise claim intake".to_string()),
+        "{goals:?}"
+    );
+
+    let child = start_hld(&m, &a, &pilot.id, "../claims").unwrap();
+    let d = Design::read(&child).unwrap();
+    assert_eq!(d.scope, "hld");
+    assert_eq!(child.meta().name, "Claim portal pilot");
+    assert_eq!(
+        parent_of(&child),
+        Some(("../claims".to_string(), pilot.id.clone()))
+    );
+    // The same elements, by id, typed as they were.
+    let w = child.get(&a, &pilot.id).unwrap();
+    assert_eq!(w.ty.local_name(), "WorkPackage");
+    assert_eq!(design::prop(&w.properties, handoff::REF), Some("../claims"));
+    let hld = scope_pack("hld").unwrap();
+    let secs = design::sections(&child, &a, &hld, &d);
+    let method = secs.iter().find(|s| s.plan.def.id == "method").unwrap();
+    assert!(method.prose().contains("landing in Pilot, mid 2027"));
+    let goal_sec = secs.iter().find(|s| s.plan.def.id == "context").unwrap();
+    assert!(goal_sec.elements.iter().any(|c| c.id == pilot.id));
+    assert!(goal_sec
+        .elements
+        .iter()
+        .any(|c| c.name == "Digitise claim intake"));
+    // Carried relationships are the parent's, and legal.
+    for r in child.visible(&a).filter(|c| c.endpoints.is_some()) {
+        assert!(m.get(&a, &r.id).is_ok());
+    }
+
+    // The parent remembers it.
+    m.apply(&a, vec![link_work(&pilot, "../claims-pilot")])
+        .unwrap();
+    assert_eq!(
+        hld_of(m.get(&a, &pilot.id).unwrap()),
+        Some("../claims-pilot")
+    );
+    assert_eq!(
+        handoff::folder_name("ArchiSurance online claims", "Claim portal pilot"),
+        "archisurance-online-claims-claim-portal-pilot"
+    );
+}
+
+#[test]
+fn the_model_feeds_the_document_by_default() {
+    let a = actor();
+    let bytes = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../motif-archi/tests/data/Archisurance.archimate"
+    ))
+    .unwrap();
+    let mut m = motif_archi::import(&bytes, Arc::new(motif_archimate::registry()), &a).unwrap();
+    let hld = scope_pack("hld").unwrap();
+    let start = design::start(&m, &a, &hld, "", "", &["data".to_string()]);
+    m.apply(&a, start).unwrap();
+    let d = Design::read(&m).unwrap();
+    let secs = design::sections(&m, &a, &hld, &d);
+    let logical = secs.iter().find(|s| s.plan.def.id == "logical").unwrap();
+    // Nothing is placed yet, and still the model's applications are there.
+    assert!(logical.view.unwrap().children.is_empty());
+    assert!(logical.elements.len() > 5, "{}", logical.elements.len());
+    assert_eq!(logical.fed.len(), logical.elements.len());
+    let words = motif_guide::prose::from_model(
+        &m,
+        &a,
+        &logical.elements,
+        &motif_guide::ste::Rules::new(80),
+    );
+    assert!(!words.is_empty());
+    eprintln!("{words}");
+    // They keep to the design's Simplified Technical English limits.
+    let rules = d.rules();
+    assert_eq!(rules.strength, 80, "80% by default");
+    let long: Vec<_> = rules
+        .check(&words)
+        .into_iter()
+        .filter(|f| {
+            matches!(
+                f.rule,
+                motif_guide::ste::Rule::Long | motif_guide::ste::Rule::Paragraph
+            )
+        })
+        .collect();
+    assert!(long.is_empty(), "{long:?}");
+    // The document prints them, in words and in its table.
+    let doc = document(&m, &a, &hld, &d, None);
+    let text = format!("{:?}", doc.blocks);
+    assert!(text.contains(&logical.elements[0].name));
+
+    // Placing them puts them on the section's diagram; they stay in the
+    // section, now placed.
+    let cmds = design::place_fed(&m, &a, logical);
+    let n = logical.elements.len();
+    m.apply(&a, cmds).unwrap();
+    let secs = design::sections(&m, &a, &hld, &d);
+    let logical = secs.iter().find(|s| s.plan.def.id == "logical").unwrap();
+    assert_eq!(logical.elements.len(), n);
+    assert!(logical.placeable().is_empty());
+    assert!(!logical.view.unwrap().connections().is_empty());
+}
+
+#[test]
+fn ste_strength_is_set_per_design_and_checks_own_words() {
+    let a = actor();
+    let mut m = sample(Arc::new(motif_archimate::registry()), &a).unwrap();
+    let hld = scope_pack("hld").unwrap();
+    let d = Design::read(&m).unwrap();
+    assert_eq!(d.ste, 80);
+    // Write words that break the rules into the purpose section.
+    let v = design::section_view(&m, &a, "method").unwrap().clone();
+    m.apply(
+        &a,
+        vec![design::set_prose(
+            &v,
+            "We utilise the portal in order to commence each claim. The claim is stored by Claim intake.",
+        )],
+    )
+    .unwrap();
+    let cards = checks(&m, &a, &hld, &d, false);
+    let card = cards
+        .iter()
+        .find(|c| c.kind == CardKind::Writing && c.section.as_deref() == Some("method"))
+        .expect("an STE card for purpose");
+    let fix = card
+        .actions
+        .iter()
+        .find(|x| matches!(x.fix, motif_guide::Fix::Simplify(_)))
+        .expect("a simpler-words fix");
+    let cmds = fix_commands(&m, &a, &fix.fix);
+    m.apply(&a, cmds).unwrap();
+    let v = design::section_view(&m, &a, "method").unwrap();
+    assert!(
+        v.documentation
+            .starts_with("We use the portal to start each claim."),
+        "{}",
+        v.documentation
+    );
+    // At 0% nothing is checked, and the document says which rules it keeps.
+    m.apply(&a, vec![design::set_ste(&m, 0)]).unwrap();
+    let d = Design::read(&m).unwrap();
+    assert!(!checks(&m, &a, &hld, &d, false)
+        .iter()
+        .any(|c| c.kind == CardKind::Writing));
+    m.apply(&a, vec![design::set_ste(&m, 100)]).unwrap();
+    let d = Design::read(&m).unwrap();
+    let doc = document(&m, &a, &hld, &d, None);
+    assert!(format!("{:?}", doc.control).contains("Simplified Technical English, 100%"));
+}
+
+#[test]
+fn sections_owe_what_tars_says_and_blank_is_not_yes() {
+    let a = actor();
+    let bytes = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../motif-archi/tests/data/Archisurance.archimate"
+    ))
+    .unwrap();
+    let mut m = motif_archi::import(&bytes, Arc::new(motif_archimate::registry()), &a).unwrap();
+    let hld = scope_pack("hld").unwrap();
+    m.apply(
+        &a,
+        design::start(&m, &a, &hld, "", "", &["data".to_string()]),
+    )
+    .unwrap();
+    let d = Design::read(&m).unwrap();
+    let secs = design::sections(&m, &a, &hld, &d);
+    // Template A's sections, each with its numbered items.
+    let refs = |id: &str| -> Vec<String> {
+        secs.iter()
+            .find(|s| s.plan.def.id == id)
+            .unwrap()
+            .items
+            .iter()
+            .map(|i| i.reference.clone())
+            .collect()
+    };
+    assert_eq!(refs("method"), ["2.1", "2.3", "2.4"]);
+    assert_eq!(refs("context"), ["3.1", "3.2", "3.3", "3.4", "3.5", "3.6"]);
+    assert_eq!(refs("concept"), ["4.1", "4.2", "4.3", "4.4"]);
+    // Words-only items are never written by the model.
+    let context = secs.iter().find(|s| s.plan.def.id == "context").unwrap();
+    let a31 = context
+        .answers()
+        .into_iter()
+        .find(|a| a.item.reference == "3.1")
+        .unwrap();
+    assert!(!a31.stated());
+    // Each unstated item is a gap, with the method's questions.
+    let cards = checks(&m, &a, &hld, &d, false);
+    let problem = cards
+        .iter()
+        .find(|c| c.title == "3.1 Problem statement is not stated")
+        .expect("a gap for 3.1");
+    assert!(problem.body.contains("What can the operator not do today?"));
+    // The model answers the logical items it can, and the rest stay open.
+    let logical = secs.iter().find(|s| s.plan.def.id == "logical").unwrap();
+    let answers = logical.answers();
+    let nodes = answers.iter().find(|a| a.item.reference == "5.1").unwrap();
+    assert!(nodes.stated() && nodes.words.is_empty());
+    let interfaces = answers.iter().find(|a| a.item.reference == "5.4").unwrap();
+    assert!(!interfaces.stated(), "Archisurance has no interfaces");
+    // The document shows each item under its number, and open ones as open.
+    let doc = document(&m, &a, &hld, &d, None);
+    let text = doc.to_markdown();
+    assert!(text.contains("### 3.1 Problem statement"));
+    assert!(text.contains("*Not stated yet. What can the operator not do today?*"));
+    assert!(text.contains("### 5.1 Logical node structure"));
+    // Writing the item answers it.
+    let v = design::section_view(&m, &a, "context").unwrap().clone();
+    m.apply(
+        &a,
+        vec![design::set_item_words(
+            &v,
+            "3.1",
+            "Customers cannot file a claim outside office hours.",
+        )],
+    )
+    .unwrap();
+    let cards = checks(&m, &a, &hld, &d, false);
+    assert!(!cards.iter().any(|c| c.title.starts_with("3.1 ")));
+    let doc = document(&m, &a, &hld, &d, None).to_markdown();
+    assert!(doc.contains("Customers cannot file a claim outside office hours."));
+    // Items above the depth are left out, and the tailoring says so.
+    assert!(doc.contains("Items left out:") || d.depth >= 2);
+}
+
+#[test]
+fn an_assumption_needs_an_owner_and_a_date() {
+    let a = actor();
+    let mut m = model();
+    // An assumption nobody owns, anywhere in the model: it feeds 3.6.
+    let c =
+        motif_model::Concept::element(motif_archimate::t("Constraint"), "Photos are under 10 MB");
+    m.apply(&a, vec![Command::Create(Box::new(c))]).unwrap();
+    let hld = scope_pack("hld").unwrap();
+    let d = Design::read(&m).unwrap();
+    let cards = checks(&m, &a, &hld, &d, false);
+    let on: Vec<&str> = cards
+        .iter()
+        .filter(|c| c.title.starts_with("3.6 Constraints and assumptions:"))
+        .map(|c| c.title.as_str())
+        .collect();
+    assert_eq!(
+        on,
+        [
+            "3.6 Constraints and assumptions: owner not given: Photos are under 10 MB.",
+            "3.6 Constraints and assumptions: confirm-by date not given: Photos are under 10 MB."
+        ]
+    );
+}
+
+#[test]
+fn the_document_exports_as_one_web_page() {
+    let a = actor();
+    let m = model();
+    let hld = scope_pack("hld").unwrap();
+    let d = Design::read(&m).unwrap();
+    let doc = document(&m, &a, &hld, &d, None);
+    let html = doc.to_html(&|_| Some("<svg></svg>".into()));
+    assert!(html.starts_with("<!doctype html>"));
+    assert!(
+        html.contains("<h2>2. Introduction and method</h2>"),
+        "{html}"
+    );
+    assert!(html.contains("<figure><svg></svg>"));
+    assert!(!html.contains("<script"));
 }

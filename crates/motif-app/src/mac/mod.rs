@@ -6,6 +6,7 @@ mod art;
 mod canvas;
 mod draw;
 mod edit;
+mod files;
 mod guided;
 mod guided_partner;
 mod guided_surface;
@@ -36,12 +37,12 @@ use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
     NSAppearance, NSAppearanceNameAqua, NSApplication, NSApplicationActivationPolicy,
-    NSApplicationDelegate, NSAutoresizingMaskOptions, NSBackingStoreType, NSBezelStyle,
-    NSBitmapImageFileType, NSBorderType, NSButton, NSCellImagePosition, NSControl, NSImage, NSMenu,
-    NSMenuItem, NSModalResponseOK, NSOpenPanel, NSScrollView,
-    NSScrollViewDidEndLiveMagnifyNotification, NSSegmentedControl, NSToolbar, NSToolbarDelegate,
-    NSToolbarDisplayMode, NSToolbarFlexibleSpaceItemIdentifier, NSToolbarItem, NSView, NSWindow,
-    NSWindowDelegate, NSWindowStyleMask, NSWindowToolbarStyle,
+    NSApplicationDelegate, NSApplicationTerminateReply, NSAutoresizingMaskOptions,
+    NSBackingStoreType, NSBezelStyle, NSBitmapImageFileType, NSBorderType, NSButton,
+    NSCellImagePosition, NSControl, NSImage, NSMenu, NSMenuItem, NSModalResponseOK, NSOpenPanel,
+    NSScrollView, NSScrollViewDidEndLiveMagnifyNotification, NSSegmentedControl, NSToolbar,
+    NSToolbarDelegate, NSToolbarDisplayMode, NSToolbarFlexibleSpaceItemIdentifier, NSToolbarItem,
+    NSView, NSWindow, NSWindowDelegate, NSWindowStyleMask, NSWindowToolbarStyle,
 };
 use objc2_foundation::{
     ns_string, NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSObject,
@@ -179,6 +180,15 @@ define_class!(
             self.scripted_start();
         }
 
+        #[unsafe(method(applicationShouldTerminate:))]
+        fn should_terminate_now(&self, _app: &NSApplication) -> NSApplicationTerminateReply {
+            if self.confirm_discard("quit Motif") {
+                NSApplicationTerminateReply::TerminateNow
+            } else {
+                NSApplicationTerminateReply::TerminateCancel
+            }
+        }
+
         #[unsafe(method(applicationShouldTerminateAfterLastWindowClosed:))]
         fn should_terminate(&self, _app: &NSApplication) -> bool {
             true
@@ -186,6 +196,17 @@ define_class!(
     }
 
     unsafe impl NSWindowDelegate for Delegate {
+        #[unsafe(method(windowShouldClose:))]
+        fn window_should_close(&self, _sender: &NSWindow) -> objc2::runtime::Bool {
+            if !self.confirm_discard("close this window") {
+                return objc2::runtime::Bool::NO;
+            }
+            // Asked once: quitting after the last window closes does not
+            // ask again.
+            self.ivars().doc.borrow_mut().take();
+            objc2::runtime::Bool::YES
+        }
+
         #[unsafe(method(windowDidResize:))]
         fn window_did_resize(&self, _n: &NSNotification) {
             self.refit();
@@ -373,9 +394,9 @@ define_class!(
             self.save_as();
         }
 
-        #[unsafe(method(exportArchi:))]
-        fn export_archi_action(&self, _sender: Option<&AnyObject>) {
-            self.export_archi();
+        #[unsafe(method(exportAs:))]
+        fn export_as_action(&self, sender: &NSMenuItem) {
+            self.export_as(sender.tag());
         }
 
         #[unsafe(method(undoEdit:))]
@@ -1297,6 +1318,14 @@ impl Delegate {
                 c.select(&which);
             }
         }
+        // MOTIF_EXPORT=<tag> runs one File > Export item, writing to
+        // MOTIF_EXPORT_TO.
+        if let Some(tag) = std::env::var("MOTIF_EXPORT")
+            .ok()
+            .and_then(|t| t.parse().ok())
+        {
+            self.export_as(tag);
+        }
         if let Ok(out) = std::env::var("MOTIF_SNAPSHOT") {
             let settings = ivars.settings.borrow().as_ref().and_then(|c| c.window());
             let main = ivars.ui.borrow().as_ref().map(|ui| ui.window.clone());
@@ -1312,6 +1341,9 @@ impl Delegate {
     }
 
     fn open_panel(&self) {
+        if !self.confirm_discard("open another model") {
+            return;
+        }
         let mtm = self.mtm();
         let panel = NSOpenPanel::openPanel(mtm);
         panel.setCanChooseFiles(true);
@@ -3027,11 +3059,7 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         Some(sel!(saveDocumentAs:)),
         ns_string!("S"),
     ));
-    file_menu.addItem(&mine(
-        ns_string!("Export Archi File…"),
-        Some(sel!(exportArchi:)),
-        ns_string!("E"),
-    ));
+    file_menu.addItem(&files::export_menu(mtm, delegate));
     file_menu.addItem(&NSMenuItem::separatorItem(mtm));
     file_menu.addItem(&mine(
         ns_string!("Import from Document…"),

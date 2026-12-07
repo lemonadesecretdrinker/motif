@@ -603,6 +603,27 @@ fn paint_items(
     selection
 }
 
+/// A scene on its own, for export: white ground, no grid, selection or
+/// overlays, with the scene's top-left at `(margin, margin)`.
+pub fn paint_plain(scene: &Scene, decor: &HashMap<ObjectId, Decor>, scale: f64, margin: f64) {
+    fill_rect(
+        rect(
+            0.0,
+            0.0,
+            (scene.bounds.w + 2.0 * margin) * scale,
+            (scene.bounds.h + 2.0 * margin) * scale,
+        ),
+        Colour(255, 255, 255),
+    );
+    NSGraphicsContext::saveGraphicsState_class();
+    let t = NSAffineTransform::transform();
+    t.scaleBy(scale);
+    t.translateXBy_yBy(margin - scene.bounds.x, margin - scene.bounds.y);
+    t.concat();
+    paint_items(scene, decor, None, &HashSet::new(), &HashMap::new(), false);
+    NSGraphicsContext::restoreGraphicsState_class();
+}
+
 pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
     fill_rect(dirty, theme::CANVAS);
     grid(dirty);

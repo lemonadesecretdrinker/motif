@@ -45,75 +45,51 @@ fn el(
 /// The sample's elements, by section.
 fn elements() -> Vec<El> {
     let mut v = vec![
-        el("cust", "BusinessActor", "Customer", "purpose", "proposed"),
+        el("cust", "BusinessActor", "Customer", "method", "proposed"),
         el(
             "svc",
             "BusinessService",
             "Online claims",
-            "purpose",
+            "method",
             "proposed",
         ),
         el(
             "con1",
             "Constraint",
             "Motor and broker-submitted claims",
-            "purpose",
+            "method",
             "proposed",
         ),
-        el(
-            "st1",
-            "Stakeholder",
-            "Customer",
-            "stakeholders",
-            "confirmed",
-        ),
-        el(
-            "st2",
-            "Stakeholder",
-            "Claims handler",
-            "stakeholders",
-            "confirmed",
-        ),
-        el(
-            "st3",
-            "Stakeholder",
-            "Fraud analyst",
-            "stakeholders",
-            "confirmed",
-        ),
-        el(
-            "st4",
-            "Stakeholder",
-            "Finance director",
-            "stakeholders",
-            "confirmed",
-        ),
+        el("st1", "Stakeholder", "Customer", "", "confirmed"),
+        el("st2", "Stakeholder", "Claims handler", "", "confirmed"),
+        el("st3", "Stakeholder", "Fraud analyst", "", "confirmed"),
+        el("st4", "Stakeholder", "Finance director", "", "confirmed"),
         el(
             "c1",
             "Assessment",
             "Claim decided quickly and fairly",
-            "stakeholders",
+            "method",
             "confirmed",
         ),
         el(
             "c2",
             "Assessment",
             "Less rekeying of claim details",
-            "stakeholders",
+            "method",
             "confirmed",
         ),
         el(
             "c3",
             "Assessment",
             "Catch fraud before money leaves",
-            "stakeholders",
+            "method",
             "confirmed",
         ),
         el(
             "c4",
             "Assessment",
             "Fraud losses stay predictable",
-            "stakeholders",
+            "method",
             "confirmed",
         ),
         El {
@@ -127,7 +103,7 @@ fn elements() -> Vec<El> {
                 "g1",
                 "Goal",
                 "Settle simple claims faster",
-                "goals",
+                "context",
                 "confirmed",
             )
         },
@@ -142,7 +118,7 @@ fn elements() -> Vec<El> {
                 "g2",
                 "Goal",
                 "Customers trust the process",
-                "goals",
+                "context",
                 "proposed",
             )
         },
@@ -156,7 +132,7 @@ fn elements() -> Vec<El> {
                 "g3",
                 "Goal",
                 "Keep fraud losses low",
-                "goals",
+                "context",
                 "placeholder",
             )
         },
@@ -199,13 +175,7 @@ fn elements() -> Vec<El> {
         v.push(El {
             props,
             doc: text,
-            ..el(
-                KEYS[i],
-                "Requirement",
-                NAMES[i],
-                "requirements",
-                "confirmed",
-            )
+            ..el(KEYS[i], "Requirement", NAMES[i], "", "confirmed")
         });
     }
     for (k, n) in [
@@ -214,7 +184,7 @@ fn elements() -> Vec<El> {
         ("ro3", "Fraud analyst"),
         ("ro4", "Finance"),
     ] {
-        v.push(el(k, "BusinessRole", n, "roles", "confirmed"));
+        v.push(el(k, "BusinessRole", n, "logical", "confirmed"));
     }
     for (k, n) in [
         ("a1", "Submit claim"),
@@ -222,7 +192,7 @@ fn elements() -> Vec<El> {
         ("a3", "Score fraud risk"),
         ("a4", "Approve payment"),
     ] {
-        v.push(el(k, "BusinessProcess", n, "roles", "confirmed"));
+        v.push(el(k, "BusinessProcess", n, "logical", "confirmed"));
     }
     for (k, t, n) in [
         ("ap1", "ApplicationInterface", "Claim portal"),
@@ -241,7 +211,7 @@ fn elements() -> Vec<El> {
             "d1",
             "Assessment",
             "Web first, native apps later",
-            "decisions",
+            "concept",
             "proposed",
         )
     });
@@ -272,7 +242,7 @@ const RELATIONS: &[(&str, &str, &str, &str)] = &[
     ("ap2", "ap6", "Flow", ""),
 ];
 
-const PURPOSE: &str = "Today a Customer reports a claim by phone or post, and a simple claim takes about nine days to settle. This design adds Online claims: file a home or travel claim with photos, follow it as it moves, and get simple claims paid within two days. Out of scope: Motor and broker-submitted claims.";
+const PURPOSE: &str = "This design adds Online claims: a Customer files a home or travel claim with photos, follows it as it moves, and gets a simple claim paid within two days. This section sets the boundary and states the problem it solves.";
 const LOGICAL: &str = "The Claim portal hands each claim to Claim intake, which stores it in PostgreSQL 16 and calls Fraud scoring over gRPC on port 8443 before Payment release.";
 const DECISIONS: &str = "We chose Web first, native apps later.";
 
@@ -335,12 +305,58 @@ fn build(model: &mut Model, actor: &Actor, pack: &ScopePack) -> Result<(), Model
 
     let placed: Vec<(&str, &str)> = els.iter().map(|e| (e.key, e.section)).collect();
     layout(model, actor, pack, &placed, &ids, &rels, &|id| match id {
-        "purpose" => PURPOSE,
+        "method" => PURPOSE,
         "logical" => LOGICAL,
-        "decisions" => DECISIONS,
+        "concept" => DECISIONS,
         _ => "",
-    })
+    })?;
+    // What the method asks each section to state. Some stay open, as in
+    // any design under way: blank is not yes.
+    let mut words = vec![];
+    for (section, item, text) in ITEMS {
+        if let Some(v) = design::section_view(model, actor, section) {
+            let mut v = v.clone();
+            if let Some(Command::ReplaceView(nv)) = words
+                .iter()
+                .rev()
+                .find(|c| matches!(c, Command::ReplaceView(x) if x.id == v.id))
+            {
+                v = (**nv).clone();
+            }
+            words.push(design::set_item_words(&v, item, text));
+        }
+    }
+    model.apply(actor, words)
 }
+
+/// The sample's words for some Template A items: (section, item, words).
+const ITEMS: &[(&str, &str, &str)] = &[
+    (
+        "method",
+        "2.1",
+        "Inside: Online claims for home and travel cover, from filing a claim to payment of a simple claim. Outside: Motor and broker-submitted claims. The broker desk keeps those.",
+    ),
+    (
+        "context",
+        "3.1",
+        "Today a Customer reports a claim by phone or by post. A simple claim takes about nine days to settle, and the customer cannot see where the claim is.",
+    ),
+    (
+        "context",
+        "3.4",
+        "A Customer files a claim on a phone or a laptop, often on the day of the loss, with photos taken at the scene. Customers have no training, and most file one claim in several years. Claims handlers review flagged claims during office hours.",
+    ),
+    (
+        "concept",
+        "4.1",
+        "Online claims takes each claim on the web, scores it for fraud, and releases payment for a simple claim with no person in the loop.",
+    ),
+    (
+        "concept",
+        "4.3",
+        "Native apps first: rejected, because they reach fewer customers in the first year. A partner's claims portal: rejected, because we then do not control the fraud check. We chose Web first, native apps later.",
+    ),
+];
 
 /// Lay each section out in rows, and draw the relationships whose ends
 /// share a section. `placed` is (element key, section) pairs.
@@ -375,6 +391,19 @@ fn layout(
         // plateaus over the work that reaches them.
         let layered = matches!(def.id.as_str(), "ways" | "means" | "streams" | "transition");
         let mut in_row: HashMap<usize, usize> = HashMap::new();
+        let lower = |key: &&str| -> Result<bool, ModelError> {
+            Ok(matches!(
+                model.get(actor, &ids[key])?.ty.local_name(),
+                "Capability" | "WorkPackage" | "Deliverable"
+            ))
+        };
+        let mut upper: usize = 0;
+        for key in &mine {
+            if !lower(key)? {
+                upper += 1;
+            }
+        }
+        let top_rows = upper.div_ceil(4).max(1);
         for (i, key) in mine.iter().enumerate() {
             let (col, row) = if def.id == "canvas" {
                 let c = model.get(actor, &ids[key])?;
@@ -390,14 +419,12 @@ fn layout(
                 *c += 1;
                 ((*c - 1) as f64, row as f64)
             } else if layered {
-                let ty = model.get(actor, &ids[key])?.ty.local_name().to_string();
-                let r = usize::from(matches!(
-                    ty.as_str(),
-                    "Capability" | "WorkPackage" | "Deliverable"
-                ));
+                let r = usize::from(lower(key)?);
+                // Four to a row, the lower layer starting below the upper.
                 let c = in_row.entry(r).or_default();
                 *c += 1;
-                ((*c - 1) as f64, r as f64)
+                let (col, wrap) = ((*c - 1) % 4, (*c - 1) / 4);
+                (col as f64, (r * top_rows + wrap) as f64)
             } else {
                 ((i % per_row) as f64, (i / per_row) as f64)
             };

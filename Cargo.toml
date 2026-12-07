@@ -31,6 +31,7 @@ motif-bpmn = { path = "crates/motif-bpmn" }
 motif-sysml = { path = "crates/motif-sysml" }
 motif-translate = { path = "crates/motif-translate" }
 motif-infra = { path = "crates/motif-infra" }
+motif-export = { path = "crates/motif-export" }
 indexmap = { version = "2", features = ["serde"] }
 quick-xml = "0.38"
 serde = { version = "1", features = ["derive"] }

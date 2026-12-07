@@ -585,19 +585,21 @@
   },
   {
    "id": "hld",
-   "name": "High-Level Design",
+   "name": "High-Level Architecture",
    "family": "delivery",
    "origin": "TARS template A",
    "eyebrow": "L0 to L2",
-   "summary": "Need, concept and the product-free logical design. Feeds the LLD.",
+   "summary": "Need, concept and the product-free logical design, in Template A's sections 2 to 10. Feeds the LLD.",
    "sections": [
-    "Need",
-    "Stakeholders",
-    "Goals",
-    "Requirements",
-    "Concept",
-    "Logical design",
-    "Risks"
+    "Introduction and method",
+    "Operational context and need",
+    "Conceptual architecture",
+    "Logical architecture",
+    "Security",
+    "Data",
+    "Roadmap",
+    "RAID",
+    "Traceability"
    ],
    "uses": [
     "Business analysis report",

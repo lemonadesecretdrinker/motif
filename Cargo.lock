@@ -768,6 +768,7 @@ dependencies = [
  "motif-draft",
  "motif-edit",
  "motif-explore",
+ "motif-export",
  "motif-format",
  "motif-guide",
  "motif-ingest",
@@ -890,6 +891,17 @@ dependencies = [
  "motif-archimate",
  "motif-meta",
  "motif-model",
+]
+
+[[package]]
+name = "motif-export"
+version = "0.1.0"
+dependencies = [
+ "motif-archi",
+ "motif-archimate",
+ "motif-meta",
+ "motif-model",
+ "thiserror",
 ]
 
 [[package]]
