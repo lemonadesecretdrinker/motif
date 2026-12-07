@@ -10,6 +10,7 @@
 //! a view shown as pictures (or a shape that asks for one) draws a pack
 //! picture in place of the figure, without touching the model. See [`Look`].
 
+pub mod c4;
 pub mod fit;
 pub mod lens;
 pub mod matrix;
@@ -108,6 +109,8 @@ pub enum Figure {
     Junction {
         or: bool,
     },
+    /// A C4 shape, on a view drawn in C4 notation.
+    C4(c4::Shape),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -374,7 +377,14 @@ pub fn scene_as(
         }
         _ => saved,
     };
+    let roles = if v.is_c4() {
+        c4::roles(model, actor)
+    } else {
+        HashMap::new()
+    };
+    let texts = c4_texts(model, actor, v, &roles);
     let mut b = Builder {
+        roles,
         images,
         view: v,
         verbs: v.connections().len() <= VERB_LINES,
@@ -384,7 +394,7 @@ pub fn scene_as(
         rects: HashMap::new(),
         pictorial: HashMap::new(),
         items: vec![],
-        fitted: fit::fit(model, actor, v),
+        fitted: fit::fit(model, actor, v, &texts),
         worded: HashSet::new(),
     };
     let origin = Point { x: 0.0, y: 0.0 };
@@ -505,6 +515,8 @@ pub(crate) fn extent(items: &[Item]) -> Rect {
 const VERB_LINES: usize = 12;
 
 struct Builder<'m> {
+    /// C4 roles by concept, on a view drawn in C4 notation.
+    roles: HashMap<ObjectId, c4::Role>,
     images: &'m Images,
     view: &'m View,
     verbs: bool,
@@ -548,6 +560,9 @@ impl Builder<'_> {
         };
         self.rects.insert(o.id.clone(), rect);
 
+        if let Some(role) = concept.as_ref().and_then(|c| self.roles.get(&c.id)).cloned() {
+            return self.c4_shape(o, concept.as_ref().unwrap(), &role, rect);
+        }
         let local = o.ty.local_name();
         let (figure, default_fill, shows, text) = match &concept {
             Some(c) => {
@@ -661,6 +676,62 @@ impl Builder<'_> {
         let level = level_rects(&o.children, inner, &self.fitted);
         for c in &o.children {
             self.shape(c, inner, &level);
+        }
+    }
+
+    /// A shape in C4 notation: its role's figure and colours, with its kind
+    /// and technology under its name. Never a picture.
+    fn c4_shape(&mut self, o: &ViewObject, c: &Concept, role: &c4::Role, rect: Rect) {
+        let holds = o.children.iter().any(|ch| ch.concept.is_some());
+        let shape = role.shape(holds);
+        let text = c4_text(c, role, holds);
+        let outline = matches!(shape, c4::Shape::Node | c4::Shape::Boundary);
+        let fill = if outline {
+            Some(Colour::WHITE)
+        } else {
+            role.fill().or(Some(Colour::WHITE))
+        };
+        let stroke = match (shape, role.fill()) {
+            (c4::Shape::Node, _) => Colour(0x88, 0x88, 0x88),
+            (c4::Shape::Boundary, Some(f)) => f,
+            (c4::Shape::Boundary, None) => Colour(0x66, 0x66, 0x66),
+            (_, Some(Colour(r, g, b))) => Colour(
+                (r as f64 * 0.75) as u8,
+                (g as f64 * 0.75) as u8,
+                (b as f64 * 0.75) as u8,
+            ),
+            _ => Colour(0x66, 0x66, 0x66),
+        };
+        let (align, position) = match shape {
+            c4::Shape::Node | c4::Shape::Boundary => (Align::Start, Align::End),
+            c4::Shape::Person => (Align::Centre, Align::End),
+            _ => (Align::Centre, Align::Centre),
+        };
+        self.rects.insert(o.id.clone(), rect);
+        self.pictorial.insert(o.id.clone(), false);
+        self.items.push(Item::Box {
+            id: o.id.clone(),
+            rect,
+            figure: Figure::C4(shape),
+            fill,
+            stroke,
+            shows: c.ty.clone(),
+            look: Look::Figure,
+            label: Some(Label {
+                text,
+                colour: if outline { Colour::BLACK } else { role.ink() },
+                size: 12.0,
+                align,
+                position,
+            }),
+        });
+        let inner = Point {
+            x: rect.x,
+            y: rect.y,
+        };
+        let level = level_rects(&o.children, inner, &self.fitted);
+        for ch in &o.children {
+            self.shape(ch, inner, &level);
         }
     }
 
@@ -884,6 +955,9 @@ impl Builder<'_> {
         points.push(clip(&t, last));
 
         let rel = self.concept(&l.relationship).cloned();
+        if !self.roles.is_empty() {
+            return Some(self.c4_line(l, rel.as_ref(), points));
+        }
         let mut style =
             rel.as_ref()
                 .map(relationship_style)
@@ -950,6 +1024,120 @@ impl Builder<'_> {
         });
         Some(mid)
     }
+}
+
+impl Builder<'_> {
+    /// A line in C4 notation: dashed grey, one open arrow from the one who
+    /// uses to what is used, labelled with what it says and its technology.
+    /// A serving line runs the other way (provider to consumer), so its
+    /// arrow is at its source.
+    fn c4_line(&mut self, l: &ViewConnection, rel: Option<&Concept>, points: Vec<Point>) -> Point {
+        let serving = rel.is_some_and(|r| r.ty.local_name() == "ServingRelationship");
+        let (source_head, target_head) = if serving {
+            (Head::OpenArrow, Head::None)
+        } else {
+            (Head::None, Head::OpenArrow)
+        };
+        let name = if !l.name.is_empty() {
+            l.name.clone()
+        } else {
+            rel.map(|r| r.name.clone()).unwrap_or_default()
+        };
+        // C4 has one relationship: every line between elements says "Uses"
+        // unless it has words of its own.
+        let words = match (name.is_empty(), rel) {
+            (false, _) => name,
+            (true, Some(_)) => "Uses".into(),
+            (true, None) => String::new(),
+        };
+        let tech = rel.and_then(c4::line_technology);
+        let text = if words.is_empty() {
+            String::new()
+        } else {
+            c4::line_text(&words, tech.as_deref())
+        };
+        let mid = midpoint(&points);
+        self.items.push(Item::Line {
+            id: l.id.clone(),
+            points,
+            stroke: Colour(0x70, 0x70, 0x70),
+            width: 1.0,
+            dash: Dash::Dashed,
+            source_head,
+            target_head,
+            label: (!text.is_empty()).then_some(Label {
+                text,
+                align: Align::Centre,
+                position: Align::Centre,
+                colour: Colour(0x44, 0x44, 0x44),
+                size: 11.0,
+            }),
+            label_at: None,
+        });
+        mid
+    }
+}
+
+/// What a shape says in C4 notation: its name, its kind and technology in
+/// brackets, then the first sentence of its description. Shapes holding
+/// others keep to name and kind. A person leaves room for the head.
+fn c4_text(c: &Concept, role: &c4::Role, holds: bool) -> String {
+    let mut t = format!("{}\n{}", c.name, role.caption());
+    let outline = matches!(role.shape(holds), c4::Shape::Node | c4::Shape::Boundary);
+    if !outline {
+        let doc = c.documentation.trim();
+        if !doc.is_empty() {
+            let first = doc
+                .split_inclusive(['.', '\n'])
+                .next()
+                .unwrap_or(doc)
+                .trim();
+            let first: String = if first.chars().count() > 90 {
+                first.chars().take(88).collect::<String>() + "…"
+            } else {
+                first.to_string()
+            };
+            t.push_str("\n\n");
+            t.push_str(&first);
+        }
+    }
+    t
+}
+
+/// Each shape's C4 text, by shape id, for fitting boxes to it. A person's
+/// text starts with blank lines where the head is drawn.
+fn c4_texts(
+    model: &Model,
+    actor: &Actor,
+    v: &View,
+    roles: &HashMap<ObjectId, c4::Role>,
+) -> HashMap<ObjectId, String> {
+    fn walk(
+        model: &Model,
+        actor: &Actor,
+        objs: &[ViewObject],
+        roles: &HashMap<ObjectId, c4::Role>,
+        out: &mut HashMap<ObjectId, String>,
+    ) {
+        for o in objs {
+            walk(model, actor, &o.children, roles, out);
+            let Some(c) = o.concept.as_ref().and_then(|id| model.get(actor, id).ok()) else {
+                continue;
+            };
+            let Some(role) = roles.get(&c.id) else { continue };
+            let holds = o.children.iter().any(|ch| ch.concept.is_some());
+            let mut t = c4_text(c, role, holds);
+            if role.shape(holds) == c4::Shape::Person {
+                t = format!("\n\n\n{t}");
+            }
+            out.insert(o.id.clone(), t);
+        }
+    }
+    let mut out = HashMap::new();
+    if !roles.is_empty() {
+        walk(model, actor, &v.children, roles, &mut out);
+    }
+    out
 }
 
 /// Lines between pictures.
@@ -1472,6 +1660,7 @@ fn draw_box(
                 n((r.h - 18.0).max(0.0))
             );
         }
+        Figure::C4(shape) => c4_figure(s, r, shape, &fill, &st),
         Figure::Junction { or } => {
             let c = r.centre();
             let f = if or {
@@ -1516,6 +1705,133 @@ fn draw_box(
         s.push_str("</text>");
     }
     s.push_str("</g>\n");
+}
+
+/// A C4 shape, in SVG.
+fn c4_figure(s: &mut String, r: &Rect, shape: c4::Shape, fill: &str, st: &str) {
+    match shape {
+        c4::Shape::Box => {
+            let _ = write!(
+                s,
+                r#"<rect x="{}" y="{}" width="{}" height="{}" rx="8" fill="{fill}" stroke="{st}"/>"#,
+                n(r.x),
+                n(r.y),
+                n(r.w),
+                n(r.h)
+            );
+        }
+        c4::Shape::Browser => {
+            let _ = write!(
+                s,
+                r##"<rect x="{}" y="{}" width="{}" height="{}" rx="8" fill="{fill}" stroke="{st}"/><path d="M{} {}H{}" stroke="{st}"/><circle cx="{}" cy="{}" r="2.5" fill="#ffffff"/><circle cx="{}" cy="{}" r="2.5" fill="#ffffff"/>"##,
+                n(r.x),
+                n(r.y),
+                n(r.w),
+                n(r.h),
+                n(r.x),
+                n(r.y + 14.0),
+                n(r.x + r.w),
+                n(r.x + 9.0),
+                n(r.y + 7.0),
+                n(r.x + 17.0),
+                n(r.y + 7.0)
+            );
+        }
+        c4::Shape::Node => {
+            let _ = write!(
+                s,
+                r#"<rect x="{}" y="{}" width="{}" height="{}" rx="4" fill="{fill}" stroke="{st}"/>"#,
+                n(r.x),
+                n(r.y),
+                n(r.w),
+                n(r.h)
+            );
+        }
+        c4::Shape::Boundary => {
+            let _ = write!(
+                s,
+                r#"<rect x="{}" y="{}" width="{}" height="{}" rx="4" fill="none" stroke="{st}" stroke-dasharray="7 4" stroke-width="1.5"/>"#,
+                n(r.x),
+                n(r.y),
+                n(r.w),
+                n(r.h)
+            );
+        }
+        c4::Shape::Person => {
+            let g = c4_person(r);
+            let _ = write!(
+                s,
+                r#"<circle cx="{}" cy="{}" r="{}" fill="{fill}" stroke="{st}"/><rect x="{}" y="{}" width="{}" height="{}" rx="{}" fill="{fill}" stroke="{st}"/>"#,
+                n(g.head.x),
+                n(g.head.y),
+                n(g.radius),
+                n(g.body.x),
+                n(g.body.y),
+                n(g.body.w),
+                n(g.body.h),
+                n(g.radius)
+            );
+        }
+        c4::Shape::Cylinder => {
+            let e = (r.h * 0.12).clamp(6.0, 14.0);
+            let (x0, x1, y0, y1) = (r.x, r.x + r.w, r.y + e, r.y + r.h - e);
+            let rx = r.w / 2.0;
+            let _ = write!(
+                s,
+                r#"<path d="M{x0} {y0}A{rx} {e} 0 0 1 {x1} {y0}V{y1}A{rx} {e} 0 0 1 {x0} {y1}Z" fill="{fill}" stroke="{st}"/><path d="M{x0} {y0}A{rx} {e} 0 0 0 {x1} {y0}" fill="none" stroke="{st}"/>"#,
+                x0 = n(x0),
+                x1 = n(x1),
+                y0 = n(y0),
+                y1 = n(y1),
+                rx = n(rx),
+                e = n(e)
+            );
+        }
+        c4::Shape::Pipe => {
+            let e = (r.w * 0.06).clamp(6.0, 14.0);
+            let (x0, x1, y0, y1) = (r.x + e, r.x + r.w - e, r.y, r.y + r.h);
+            let ry = r.h / 2.0;
+            let _ = write!(
+                s,
+                r#"<path d="M{x0} {y0}H{x1}A{e} {ry} 0 0 1 {x1} {y1}H{x0}A{e} {ry} 0 0 1 {x0} {y0}Z" fill="{fill}" stroke="{st}"/><path d="M{x1} {y0}A{e} {ry} 0 0 0 {x1} {y1}" fill="none" stroke="{st}"/>"#,
+                x0 = n(x0),
+                x1 = n(x1),
+                y0 = n(y0),
+                y1 = n(y1),
+                ry = n(ry),
+                e = n(e)
+            );
+        }
+    }
+}
+
+/// Where a C4 person's head and body go in its box.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PersonShape {
+    pub head: Point,
+    pub radius: f64,
+    pub body: Rect,
+}
+
+/// A C4 person in a box: a head at the top, a rounded body under it that
+/// holds the text.
+pub fn c4_person(r: &Rect) -> PersonShape {
+    let radius = (r.h * 0.17).clamp(10.0, 24.0);
+    let head = Point {
+        x: r.x + r.w / 2.0,
+        y: r.y + radius,
+    };
+    let top = r.y + radius * 1.7;
+    PersonShape {
+        head,
+        radius,
+        body: Rect {
+            x: r.x,
+            y: top,
+            w: r.w,
+            h: r.y + r.h - top,
+        },
+    }
 }
 
 /// A picture, or a token naming the type when there is none.

@@ -459,6 +459,7 @@ fn paint_items(
                 rect: r,
                 figure,
                 fill,
+                stroke,
                 label,
                 look,
                 ..
@@ -508,6 +509,7 @@ fn paint_items(
                 }
                 match (figure, decor.map(|d| d.kind)) {
                     (Figure::Junction { or }, _) => junction(r, *or),
+                    (Figure::C4(shape), _) => c4(r, *shape, *fill, *stroke, label.as_ref()),
                     (Figure::Group, _) | (_, Some(Kind::Group)) => {
                         group(r, *fill);
                         if !name.is_empty() {
@@ -1302,6 +1304,166 @@ fn note(r: &Rect, fill: Option<Colour>, label: Option<&motif_render::Label>) {
             rect(r.x + 10.0, r.y + 8.0, r.w - 20.0, r.h - 16.0),
             st,
         );
+    }
+}
+
+/// A shape in C4 notation, as `motif_render` lays it out: the figure, then
+/// the name in bold with the kind and description under it.
+fn c4(
+    r: &Rect,
+    shape: motif_render::c4::Shape,
+    fill: Option<Colour>,
+    stroke: Colour,
+    label: Option<&motif_render::Label>,
+) {
+    use motif_render::c4::Shape;
+    let fill = fill.unwrap_or(theme::WHITE);
+    let body = match shape {
+        Shape::Person => {
+            let g = motif_render::c4_person(r);
+            let head = NSBezierPath::bezierPathWithOvalInRect(rect(
+                g.head.x - g.radius,
+                g.head.y - g.radius,
+                2.0 * g.radius,
+                2.0 * g.radius,
+            ));
+            let b = rounded(nsrect(&g.body), g.radius);
+            fill_with_shadow(&b, fill, 0.10, 3.0, 1.0);
+            fill_with_shadow(&head, fill, 0.10, 3.0, 1.0);
+            ns(stroke).setStroke();
+            head.stroke();
+            b
+        }
+        Shape::Cylinder => {
+            let e = (r.h * 0.12).clamp(6.0, 14.0);
+            let b = NSBezierPath::bezierPathWithOvalInRect(rect(r.x, r.y, r.w, 2.0 * e));
+            // The bottom curve: an ellipse, its back half under the body.
+            let bottom = NSBezierPath::bezierPathWithOvalInRect(rect(
+                r.x,
+                r.y + r.h - 2.0 * e,
+                r.w,
+                2.0 * e,
+            ));
+            // Bottom ellipse first; the body covers its back half.
+            fill_with_shadow(&bottom, fill, 0.10, 3.0, 1.0);
+            ns(stroke).setStroke();
+            bottom.setLineWidth(1.0);
+            bottom.stroke();
+            let whole = NSBezierPath::bezierPathWithRect(rect(r.x, r.y + e, r.w, r.h - 2.0 * e));
+            ns(fill).setFill();
+            whole.fill();
+            b.fill();
+            b.setLineWidth(1.0);
+            b.stroke();
+            let sides = NSBezierPath::bezierPath();
+            sides.moveToPoint(p(r.x, r.y + e));
+            sides.lineToPoint(p(r.x, r.y + r.h - e));
+            sides.moveToPoint(p(r.x + r.w, r.y + e));
+            sides.lineToPoint(p(r.x + r.w, r.y + r.h - e));
+            sides.stroke();
+            draw_c4_text(r, label, 2.0 * e);
+            return;
+        }
+        Shape::Pipe => {
+            let e = (r.w * 0.06).clamp(6.0, 14.0);
+            let whole = NSBezierPath::bezierPathWithRect(rect(r.x + e, r.y, r.w - 2.0 * e, r.h));
+            fill_with_shadow(&whole, fill, 0.10, 3.0, 1.0);
+            let left = NSBezierPath::bezierPathWithOvalInRect(rect(r.x, r.y, 2.0 * e, r.h));
+            let right =
+                NSBezierPath::bezierPathWithOvalInRect(rect(r.x + r.w - 2.0 * e, r.y, 2.0 * e, r.h));
+            ns(fill).setFill();
+            left.fill();
+            right.fill();
+            ns(stroke).setStroke();
+            left.stroke();
+            right.stroke();
+            let edges = NSBezierPath::bezierPath();
+            edges.moveToPoint(p(r.x + e, r.y));
+            edges.lineToPoint(p(r.x + r.w - e, r.y));
+            edges.moveToPoint(p(r.x + e, r.y + r.h));
+            edges.lineToPoint(p(r.x + r.w - e, r.y + r.h));
+            edges.stroke();
+            draw_c4_text(r, label, 0.0);
+            return;
+        }
+        Shape::Boundary => {
+            let edge = rounded(rect(r.x + 0.5, r.y + 0.5, r.w - 1.0, r.h - 1.0), 6.0);
+            ns(stroke).setStroke();
+            edge.setLineWidth(1.5);
+            let dash = [7.0f64, 4.0];
+            unsafe { edge.setLineDash_count_phase(dash.as_ptr(), 2, 0.0) };
+            edge.stroke();
+            draw_c4_text(r, label, 0.0);
+            return;
+        }
+        Shape::Node => {
+            let b = rounded(nsrect(r), 4.0);
+            fill_with_shadow(&b, fill, 0.06, 2.0, 1.0);
+            b
+        }
+        Shape::Box | Shape::Browser => {
+            let b = rounded(nsrect(r), 8.0);
+            fill_with_shadow(&b, fill, 0.10, 3.0, 1.0);
+            b
+        }
+    };
+    ns(stroke).setStroke();
+    body.setLineWidth(1.0);
+    body.stroke();
+    if shape == Shape::Browser {
+        let bar = NSBezierPath::bezierPath();
+        bar.moveToPoint(p(r.x, r.y + 14.0));
+        bar.lineToPoint(p(r.x + r.w, r.y + 14.0));
+        bar.stroke();
+        ns(theme::WHITE).setFill();
+        for x in [9.0, 17.0] {
+            NSBezierPath::bezierPathWithOvalInRect(rect(r.x + x - 2.5, r.y + 4.5, 5.0, 5.0)).fill();
+        }
+    }
+    let top = match shape {
+        Shape::Person => motif_render::c4_person(r).body.y - r.y,
+        Shape::Browser => 14.0,
+        _ => 0.0,
+    };
+    draw_c4_text(r, label, top);
+}
+
+/// C4 text: the name in bold, then the kind in brackets and the
+/// description, placed as the label says, below `top` within the box.
+fn draw_c4_text(r: &Rect, label: Option<&motif_render::Label>, top: f64) {
+    let Some(l) = label.filter(|l| !l.text.is_empty()) else {
+        return;
+    };
+    let mut parts = l.text.splitn(2, '\n');
+    let name = parts.next().unwrap_or("");
+    let rest = parts.next().unwrap_or("").trim_start_matches('\n');
+    let align = match l.align {
+        motif_render::Align::Start => NSTextAlignment::Left,
+        motif_render::Align::Centre => NSTextAlignment::Center,
+        motif_render::Align::End => NSTextAlignment::Right,
+    };
+    let pad = 8.0;
+    let w = r.w - 2.0 * pad;
+    let bold = Style::new(12.0, Weight::Semibold, l.colour)
+        .wrapped()
+        .aligned(align);
+    let small = Style::new(10.5, Weight::Regular, l.colour)
+        .wrapped()
+        .aligned(align);
+    let nh = draw::measure(name, w, bold).height;
+    let rh = draw::measure(rest, w, small).height;
+    let block = nh + if rest.is_empty() { 0.0 } else { rh + 2.0 };
+    let area_top = r.y + top + pad;
+    let area_h = r.h - top - 2.0 * pad;
+    let y = match l.position {
+        motif_render::Align::Start => area_top,
+        motif_render::Align::Centre => area_top + (area_h - block) / 2.0,
+        motif_render::Align::End => r.y + r.h - pad - block,
+    }
+    .max(area_top);
+    draw::text(name, rect(r.x + pad, y, w, nh), bold);
+    if !rest.is_empty() {
+        draw::text(rest, rect(r.x + pad, y + nh + 2.0, w, rh), small);
     }
 }
 

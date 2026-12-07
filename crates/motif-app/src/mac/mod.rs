@@ -3,6 +3,7 @@
 //! History dock) over a status bar, laid out as in the mockups.
 
 mod art;
+mod c4;
 mod canvas;
 mod draw;
 mod edit;
@@ -462,6 +463,16 @@ define_class!(
         #[unsafe(method(newPicture:))]
         fn new_picture_action(&self, _sender: Option<&AnyObject>) {
             self.new_picture();
+        }
+
+        #[unsafe(method(newC4View:))]
+        fn new_c4_view_action(&self, sender: &NSMenuItem) {
+            self.new_c4_view(sender.tag().max(0) as usize);
+        }
+
+        #[unsafe(method(toggleC4:))]
+        fn toggle_c4_action(&self, _sender: Option<&AnyObject>) {
+            self.toggle_c4();
         }
 
         #[unsafe(method(artPoll:))]
@@ -1242,6 +1253,7 @@ impl Delegate {
             }
         }
         self.scripted_tidy();
+        self.scripted_c4();
         if let Ok(name) = std::env::var("MOTIF_SELECT") {
             let target = {
                 let model = ivars.doc.borrow();
@@ -3179,6 +3191,10 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         Some(sel!(togglePictures:)),
         ns_string!("P"),
     ));
+    view_menu.addItem(&NSMenuItem::separatorItem(mtm));
+    for i in c4::menu_items(mtm, delegate) {
+        view_menu.addItem(&i);
+    }
     view_item.setSubmenu(Some(&view_menu));
     bar.addItem(&view_item);
     bar

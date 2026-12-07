@@ -1034,11 +1034,16 @@ version = "0.1.0"
 dependencies = [
  "motif-archi",
  "motif-archimate",
+ "motif-c4",
+ "motif-core",
+ "motif-edit",
  "motif-explore",
+ "motif-infra",
  "motif-layout",
  "motif-meta",
  "motif-model",
  "motif-pack",
+ "motif-translate",
  "quick-xml",
  "thiserror",
 ]
