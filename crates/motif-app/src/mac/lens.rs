@@ -178,7 +178,8 @@ impl LensUi {
     }
 
     /// Keep the floor in focus sensible: on a busy picture Lens starts on
-    /// the floor of the element asked about; a floor that has gone is let go.
+    /// the busiest floor (the asked-about element's on a tie); a floor that
+    /// has gone is let go.
     fn pick_floor(&mut self) {
         if self.arrangement != Arrangement::Depth {
             return;
@@ -191,7 +192,22 @@ impl LensUi {
                 Mode::Explore => self.session.centre,
             };
             let busy = self.session.shown.len() > BUSY && self.target.levels.len() > 1;
-            self.floor = busy.then(|| self.graph.node(start).layer);
+            let on = |l: Layer| {
+                self.session
+                    .shown
+                    .iter()
+                    .filter(|n| self.graph.node(**n).layer == l)
+                    .count()
+            };
+            let home = self.graph.node(start).layer;
+            self.floor = busy.then(|| {
+                self.target
+                    .levels
+                    .iter()
+                    .map(|(l, _)| *l)
+                    .max_by_key(|l| (on(*l), *l == home))
+                    .unwrap_or(home)
+            });
         }
         if self.floor.is_some_and(|f| !present(f)) {
             self.floor = None;
@@ -470,6 +486,34 @@ impl LensUi {
             });
         }
 
+        if self.arrangement == Arrangement::Depth && self.target.levels.len() > 1 {
+            b.push(Block::Section("Floors".into()));
+            b.push(Block::Row {
+                label: "All floors".into(),
+                note: if self.floor.is_none() {
+                    "shown".into()
+                } else {
+                    String::new()
+                },
+                key: "floor:all".into(),
+            });
+            for (l, _) in &self.target.levels {
+                let count = s.shown.iter().filter(|n| g.node(**n).layer == *l).count();
+                b.push(Block::Row {
+                    label: format!("{} floor", l.name()),
+                    note: if self.floor == Some(*l) {
+                        "in focus".into()
+                    } else {
+                        count.to_string()
+                    },
+                    key: format!("floor:{}", l.name()),
+                });
+            }
+            b.push(Block::Muted(
+                "Pick a floor to read it close up; the others fade. Click a faded element to move there. Drag to turn."
+                    .into(),
+            ));
+        }
         b.push(Block::Section("Lens explains".into()));
         for para in s.explain(g, model.registry()) {
             b.push(Block::Para(para));
@@ -504,34 +548,6 @@ impl LensUi {
                     key: format!("go:{n}"),
                 });
             }
-        }
-        if self.arrangement == Arrangement::Depth && self.target.levels.len() > 1 {
-            b.push(Block::Section("Floors".into()));
-            b.push(Block::Row {
-                label: "All floors".into(),
-                note: if self.floor.is_none() {
-                    "shown".into()
-                } else {
-                    String::new()
-                },
-                key: "floor:all".into(),
-            });
-            for (l, _) in &self.target.levels {
-                let count = s.shown.iter().filter(|n| g.node(**n).layer == *l).count();
-                b.push(Block::Row {
-                    label: format!("{} floor", l.name()),
-                    note: if self.floor == Some(*l) {
-                        "in focus".into()
-                    } else {
-                        count.to_string()
-                    },
-                    key: format!("floor:{}", l.name()),
-                });
-            }
-            b.push(Block::Muted(
-                "Pick a floor to read it close up; the others fade. Click a faded element to move there. Drag to turn."
-                    .into(),
-            ));
         }
         b.push(Block::Section("Keep it".into()));
         b.push(Block::Button {

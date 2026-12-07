@@ -395,12 +395,25 @@ impl LensScene {
                     w: 0.0,
                     h: 0.0,
                 };
-                let mut b = dot(&pts[0]);
-                for p in pts {
-                    b = union(b, dot(p));
+                // Fit the floor's elements, not the whole floor (which is
+                // as big as the busiest one), and never closer than a
+                // readable minimum.
+                let mut it = self.nodes.iter().filter(|n| !n.dim).map(|n| n.rect);
+                let mut b = match it.next() {
+                    Some(r) => it.fold(r, union),
+                    None => pts
+                        .iter()
+                        .skip(1)
+                        .fold(dot(&pts[0]), |b, p| union(b, dot(p))),
+                };
+                let (min_w, min_h) = (760.0, 460.0);
+                if b.w < min_w {
+                    b.x -= (min_w - b.w) / 2.0;
+                    b.w = min_w;
                 }
-                for n in self.nodes.iter().filter(|n| !n.dim) {
-                    b = union(b, n.rect);
+                if b.h < min_h {
+                    b.y -= (min_h - b.h) / 2.0;
+                    b.h = min_h;
                 }
                 let (mx, my) = (b.w * 0.04 + 24.0, b.h * 0.18 + 24.0);
                 self.scene.bounds = Rect {

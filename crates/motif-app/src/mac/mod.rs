@@ -1334,11 +1334,6 @@ impl Delegate {
                 key = Some(if d == "up" { "up" } else { "down" });
             }
             l.relayout(false);
-            // MOTIF_LENS_FOCUS=<layer>|all picks the floor in focus, for 3D.
-            if let Some(f) = env("MOTIF_LENS_FOCUS") {
-                l.focus_floor(motif_explore::Layer::parse(&f));
-                l.settle();
-            }
             // MOTIF_LENS_TURN=<yaw>,<pitch> in degrees, for 3D.
             if let Some(t) = env("MOTIF_LENS_TURN") {
                 let v: Vec<f64> = t.split(',').filter_map(|x| x.trim().parse().ok()).collect();
@@ -1354,6 +1349,15 @@ impl Delegate {
         match key {
             Some(k) => self.inspector_key(k),
             None => self.show_lens(true),
+        }
+        // MOTIF_LENS_FOCUS=<layer>|all picks the floor in focus, for 3D,
+        // once the question has filled the floors.
+        if let Some(f) = env("MOTIF_LENS_FOCUS") {
+            if let Some(l) = self.ivars().lens.borrow_mut().as_mut() {
+                l.focus_floor(motif_explore::Layer::parse(&f));
+                l.settle();
+            }
+            self.show_lens(true);
         }
     }
 }
