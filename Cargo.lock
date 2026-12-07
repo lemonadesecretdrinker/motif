@@ -133,6 +133,7 @@ dependencies = [
  "motif-core",
  "motif-meta",
  "motif-model",
+ "thiserror",
 ]
 
 [[package]]
