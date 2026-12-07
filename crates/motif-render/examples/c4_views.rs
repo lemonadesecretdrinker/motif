@@ -14,8 +14,7 @@ fn main() {
     )
     .unwrap();
     let actor = Actor::person("example");
-    let mut m =
-        motif_archi::import(&bytes, Arc::new(motif_archimate::registry()), &actor).unwrap();
+    let mut m = motif_archi::import(&bytes, Arc::new(motif_archimate::registry()), &actor).unwrap();
     let mut wanted = vec![("landscape".to_string(), None)];
     for diagram in ["context", "container"] {
         for (id, _) in motif_render::c4::focus_choices(&m, &actor, diagram).unwrap() {
@@ -30,8 +29,13 @@ fn main() {
             continue;
         }
         let id = v.id.clone();
-        let file = v.name.to_lowercase().replace([':', ' '], "-").replace("--", "-");
-        m.apply(&actor, vec![Command::CreateView(Box::new(v))]).unwrap();
+        let file = v
+            .name
+            .to_lowercase()
+            .replace([':', ' '], "-")
+            .replace("--", "-");
+        m.apply(&actor, vec![Command::CreateView(Box::new(v))])
+            .unwrap();
         let svg = motif_render::svg(&motif_render::scene(&m, &actor, &id).unwrap());
         std::fs::write(format!("{out}/{file}.svg"), svg).unwrap();
         println!("{file}.svg");

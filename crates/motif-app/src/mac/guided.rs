@@ -576,7 +576,8 @@ impl GuideState {
                 ) {
                     let decor = super::decorate(model, actor, v).0;
                     let c4 = v.is_c4().then(|| scene.clone());
-                    self.figures.insert(view.clone(), Diagram { scene, decor, c4 });
+                    self.figures
+                        .insert(view.clone(), Diagram { scene, decor, c4 });
                 }
             }
         }

@@ -99,8 +99,9 @@ impl Role {
         Some(match self.ty.local_name() {
             "Person" => Colour(0x08, 0x42, 0x7b),
             "SoftwareSystem" | "SoftwareSystemInstance" => Colour(0x11, 0x68, 0xbd),
-            "Container" | "DataStore" | "MessageQueue" | "WebApplication"
-            | "ContainerInstance" => Colour(0x43, 0x8d, 0xd5),
+            "Container" | "DataStore" | "MessageQueue" | "WebApplication" | "ContainerInstance" => {
+                Colour(0x43, 0x8d, 0xd5)
+            }
             "Component" => Colour(0x85, 0xbb, 0xf0),
             _ => return None,
         })
@@ -337,9 +338,9 @@ pub fn view(
     let origin = Point { x: 0.0, y: 0.0 };
     let mut shape_of: HashMap<ObjectId, ObjectId> = HashMap::new();
     let put = |v: &mut motif_model::view::View,
-                   id: &ObjectId,
-                   parent: Option<&ObjectId>,
-                   shape_of: &mut HashMap<ObjectId, ObjectId>| {
+               id: &ObjectId,
+               parent: Option<&ObjectId>,
+               shape_of: &mut HashMap<ObjectId, ObjectId>| {
         if shape_of.contains_key(id) || model.get(actor, id).is_err() {
             return;
         }
@@ -363,14 +364,17 @@ pub fn view(
         let holder = c4
             .visible(actor)
             .filter(|r| r.endpoints.as_ref().is_some_and(|e| &e.target == id))
-            .filter(|r| {
-                matches!(r.ty.local_name(), "Contains" | "Deploys" | "Groups")
-            })
+            .filter(|r| matches!(r.ty.local_name(), "Contains" | "Deploys" | "Groups"))
             .find_map(|r| {
                 let s = &r.endpoints.as_ref().unwrap().source;
                 shape_of.contains_key(s).then(|| s.clone())
             });
-        put(&mut v, id, holder.as_ref().or(filled.focus.as_ref()), &mut shape_of);
+        put(
+            &mut v,
+            id,
+            holder.as_ref().or(filled.focus.as_ref()),
+            &mut shape_of,
+        );
     }
     for id in &filled.outside {
         put(&mut v, id, None, &mut shape_of);
@@ -378,7 +382,9 @@ pub fn view(
     // Lines for the model's own relationships between shown elements. A
     // relationship C4 made up (none in the model) has no line.
     for rid in &filled.relationships {
-        let Ok(r) = model.get(actor, rid) else { continue };
+        let Ok(r) = model.get(actor, rid) else {
+            continue;
+        };
         let Some(e) = &r.endpoints else { continue };
         if let (Some(s), Some(t)) = (shape_of.get(&e.source), shape_of.get(&e.target)) {
             let _ = put_line(&mut v, s, t, rid);

@@ -75,7 +75,11 @@ fn c4_keeps_people_and_systems_and_says_what_it_leaves_out() {
     assert!(text.contains("= person \"Customer\""), "{text}");
     assert!(text.contains("= softwareSystem"));
     // Goals, processes and the like have no C4 type, and the report says so.
-    assert!(report.lost.keys().any(|k| k.contains("c4 has nothing for")), "{:?}", report.lost.keys());
+    assert!(
+        report.lost.keys().any(|k| k.contains("c4 has nothing for")),
+        "{:?}",
+        report.lost.keys()
+    );
     // Everything written is valid C4 that reads back in.
     let mut reg = motif_meta::Registry::new();
     reg.register(motif_c4::package()).unwrap();

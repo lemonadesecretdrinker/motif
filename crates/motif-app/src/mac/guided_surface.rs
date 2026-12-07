@@ -664,7 +664,11 @@ pub fn diagram(
     let mut sx = x;
     let c4 = c4 && d.c4.is_some();
     let choices: &[(&str, Option<bool>)] = if d.c4.is_some() {
-        &[("Simple", Some(false)), ("ArchiMate", Some(true)), ("C4", None)]
+        &[
+            ("Simple", Some(false)),
+            ("ArchiMate", Some(true)),
+            ("C4", None),
+        ]
     } else {
         &[("Simple", Some(false)), ("ArchiMate", Some(true))]
     };

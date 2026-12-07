@@ -12,9 +12,7 @@
 use super::{actor, Delegate, Document};
 use motif_model::{Command, ObjectId};
 use objc2::{sel, DefinedClass, MainThreadOnly};
-use objc2_app_kit::{
-    NSAlert, NSAlertFirstButtonReturn, NSMenu, NSMenuItem, NSPopUpButton,
-};
+use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSMenu, NSMenuItem, NSPopUpButton};
 use objc2_foundation::{ns_string, NSString};
 
 /// The C4 diagrams, by menu tag: (viewpoint id, menu title).
@@ -33,14 +31,23 @@ pub(super) fn menu_items(
 ) -> Vec<objc2::rc::Retained<NSMenuItem>> {
     let item = |title: &NSString, action, key: &NSString| {
         let i = unsafe {
-            NSMenuItem::initWithTitle_action_keyEquivalent(NSMenuItem::alloc(mtm), title, action, key)
+            NSMenuItem::initWithTitle_action_keyEquivalent(
+                NSMenuItem::alloc(mtm),
+                title,
+                action,
+                key,
+            )
         };
         unsafe { i.setTarget(Some(delegate)) };
         i
     };
     let sub = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("New C4 View"));
     for (tag, (_, title)) in DIAGRAMS.iter().enumerate() {
-        let i = item(&NSString::from_str(title), Some(sel!(newC4View:)), ns_string!(""));
+        let i = item(
+            &NSString::from_str(title),
+            Some(sel!(newC4View:)),
+            ns_string!(""),
+        );
         i.setTag(tag as isize);
         sub.addItem(&i);
     }
@@ -160,7 +167,9 @@ impl Delegate {
 
     /// Draw the view on the canvas in C4, or back in its own notation.
     pub(super) fn toggle_c4(&self) {
-        let Some(id) = self.current_view() else { return };
+        let Some(id) = self.current_view() else {
+            return;
+        };
         let view = {
             let doc = self.ivars().doc.borrow();
             doc.as_ref()

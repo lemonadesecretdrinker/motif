@@ -580,7 +580,11 @@ impl Builder<'_> {
         };
         self.rects.insert(o.id.clone(), rect);
 
-        if let Some(role) = concept.as_ref().and_then(|c| self.roles.get(&c.id)).cloned() {
+        if let Some(role) = concept
+            .as_ref()
+            .and_then(|c| self.roles.get(&c.id))
+            .cloned()
+        {
             return self.c4_shape(o, concept.as_ref().unwrap(), &role, rect);
         }
         let local = o.ty.local_name();
@@ -1144,7 +1148,9 @@ fn c4_texts(
             let Some(c) = o.concept.as_ref().and_then(|id| model.get(actor, id).ok()) else {
                 continue;
             };
-            let Some(role) = roles.get(&c.id) else { continue };
+            let Some(role) = roles.get(&c.id) else {
+                continue;
+            };
             let holds = o.children.iter().any(|ch| ch.concept.is_some());
             let mut t = c4_text(c, role, holds);
             if role.shape(holds) == c4::Shape::Person {

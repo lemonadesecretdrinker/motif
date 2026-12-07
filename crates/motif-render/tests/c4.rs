@@ -57,14 +57,18 @@ fn a_container_view_fills_itself_and_draws_in_c4() {
     let mut m = claims_model(&actor);
     let choices = motif_render::c4::focus_choices(&m, &actor, "container").unwrap();
     let names: Vec<&str> = choices.iter().map(|(_, n)| n.as_str()).collect();
-    assert!(names.contains(&"Claims") && names.contains(&"Payments"), "{names:?}");
+    assert!(
+        names.contains(&"Claims") && names.contains(&"Payments"),
+        "{names:?}"
+    );
 
-    let v = motif_render::c4::view(&m, &actor, "container", Some(&ObjectId::from("claims")))
-        .unwrap();
+    let v =
+        motif_render::c4::view(&m, &actor, "container", Some(&ObjectId::from("claims"))).unwrap();
     assert!(v.is_c4());
     assert_eq!(v.name, "Container: Claims");
     let id = v.id.clone();
-    m.apply(&actor, vec![Command::CreateView(Box::new(v))]).unwrap();
+    m.apply(&actor, vec![Command::CreateView(Box::new(v))])
+        .unwrap();
     let saved = m.view(&actor, &id).unwrap();
     // The system holds its container; the claimant and payments sit outside.
     let claims = saved
@@ -108,7 +112,10 @@ fn a_container_view_fills_itself_and_draws_in_c4() {
     }
     // Every name fits: boxes are laid out at the size their text needs.
     let svg = motif_render::svg(&scene);
-    assert!(svg.contains("stroke-dasharray=\"7 4\""), "a dashed boundary");
+    assert!(
+        svg.contains("stroke-dasharray=\"7 4\""),
+        "a dashed boundary"
+    );
     assert!(svg.contains("<circle"), "a person's head");
     // And the model is untouched: still ArchiMate.
     assert_eq!(
@@ -125,19 +132,27 @@ fn every_archisurance_view_draws_in_c4_too() {
     )
     .unwrap();
     let actor = Actor::person("andy");
-    let mut m =
-        motif_archi::import(&bytes, Arc::new(motif_archimate::registry()), &actor).unwrap();
+    let mut m = motif_archi::import(&bytes, Arc::new(motif_archimate::registry()), &actor).unwrap();
     let ids: Vec<ObjectId> = m.visible_views(&actor).map(|v| v.id.clone()).collect();
     let mut c4_boxes = 0;
     for id in ids {
         let mut v = m.view(&actor, &id).unwrap().clone();
         v.set_notation(Some("c4"));
-        m.apply(&actor, vec![Command::ReplaceView(Box::new(v))]).unwrap();
+        m.apply(&actor, vec![Command::ReplaceView(Box::new(v))])
+            .unwrap();
         let scene = motif_render::scene(&m, &actor, &id).unwrap();
         c4_boxes += scene
             .items
             .iter()
-            .filter(|i| matches!(i, Item::Box { figure: Figure::C4(_), .. }))
+            .filter(|i| {
+                matches!(
+                    i,
+                    Item::Box {
+                        figure: Figure::C4(_),
+                        ..
+                    }
+                )
+            })
             .count();
         let _ = motif_render::svg(&scene);
     }

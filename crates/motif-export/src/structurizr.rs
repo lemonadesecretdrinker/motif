@@ -56,16 +56,16 @@ pub(crate) fn write(model: &Model, actor: &Actor) -> (String, Report) {
         } else {
             s.name.clone()
         };
-        let to = s
-            .to
-            .as_ref()
-            .map(|t| t.local_name().to_string())
-            .unwrap_or_default();
+        let to =
+            s.to.as_ref()
+                .map(|t| t.local_name().to_string())
+                .unwrap_or_default();
         match &s.kind {
             StepKind::Exact | StepKind::HintUsed { .. } => r.exact(),
-            StepKind::NeedsHint { default, .. } => {
-                r.near(format!("written as C4 {to}: the type could be several, {default} used"), what)
-            }
+            StepKind::NeedsHint { default, .. } => r.near(
+                format!("written as C4 {to}: the type could be several, {default} used"),
+                what,
+            ),
             StepKind::StandIn { core, .. } => {
                 r.near(format!("written as C4 {to}, the nearest to a {core}"), what)
             }

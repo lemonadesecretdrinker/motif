@@ -622,7 +622,15 @@ pub fn paint_plain(scene: &Scene, decor: &HashMap<ObjectId, Decor>, scale: f64, 
     t.scaleBy(scale);
     t.translateXBy_yBy(margin - scene.bounds.x, margin - scene.bounds.y);
     t.concat();
-    paint_items(scene, decor, None, &HashSet::new(), &HashMap::new(), false, None);
+    paint_items(
+        scene,
+        decor,
+        None,
+        &HashSet::new(),
+        &HashMap::new(),
+        false,
+        None,
+    );
     NSGraphicsContext::restoreGraphicsState_class();
 }
 
@@ -1369,8 +1377,12 @@ fn c4(
             let whole = NSBezierPath::bezierPathWithRect(rect(r.x + e, r.y, r.w - 2.0 * e, r.h));
             fill_with_shadow(&whole, fill, 0.10, 3.0, 1.0);
             let left = NSBezierPath::bezierPathWithOvalInRect(rect(r.x, r.y, 2.0 * e, r.h));
-            let right =
-                NSBezierPath::bezierPathWithOvalInRect(rect(r.x + r.w - 2.0 * e, r.y, 2.0 * e, r.h));
+            let right = NSBezierPath::bezierPathWithOvalInRect(rect(
+                r.x + r.w - 2.0 * e,
+                r.y,
+                2.0 * e,
+                r.h,
+            ));
             ns(fill).setFill();
             left.fill();
             right.fill();
