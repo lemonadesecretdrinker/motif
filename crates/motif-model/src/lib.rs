@@ -7,6 +7,7 @@
 //! package's rules allow it between its endpoints.
 
 pub mod query;
+pub mod fill;
 pub mod security;
 pub mod view;
 

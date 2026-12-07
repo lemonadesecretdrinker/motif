@@ -1,0 +1,13 @@
+[package]
+name = "motif-c4"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+motif-model.workspace = true
+indexmap.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+motif-core.workspace = true
