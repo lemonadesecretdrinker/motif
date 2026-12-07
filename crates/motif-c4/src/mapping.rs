@@ -1,13 +1,17 @@
 //! How C4 lands on the Motif core.
 //!
-//! People and software systems sit at the conceptual and logical levels,
-//! containers and components at the logical level, and deployment nodes at
-//! the physical level. C4 has no motivation, strategy or behaviour elements,
-//! so those core concepts have no C4 counterpart and are reported as not
-//! shown. Its one relationship, uses, runs against the core's serving.
+//! Software systems, containers and components are all core components; the
+//! grain axis tells them apart (system, unit, part), so they translate
+//! exactly. Instances are the same components in individual mode, deployed
+//! on nodes. Groups and environments are core groupings, an environment
+//! being the `environment` kind. C4 has no motivation, strategy or behaviour
+//! elements, so those core concepts have no C4 counterpart and are reported
+//! as not shown. Its one relationship, uses, runs against the core's serving.
 
 use crate::{t, PREFIX};
-use motif_meta::mapping::{Grade, Level, MappingTable, RelationMapping, TypeMapping};
+use motif_meta::mapping::{
+    Grade, Grain, Level, MappingTable, Mode, RelationMapping, TypeMapping, ValueMapping,
+};
 use motif_meta::TypeRef;
 
 use Grade::*;
@@ -17,129 +21,106 @@ fn core(n: &str) -> TypeRef {
     TypeRef::new("core", n)
 }
 
-type Row = (
-    &'static str,
-    &'static str,
-    Option<Level>,
-    Grade,
-    bool,
-    &'static str,
-);
+struct Row {
+    ty: &'static str,
+    core: &'static str,
+    level: Option<Level>,
+    mode: Option<Mode>,
+    grain: Option<Grain>,
+    grade: Grade,
+    inbound_only: bool,
+    note: &'static str,
+}
+
+const fn row(ty: &'static str, core: &'static str, level: Option<Level>, grade: Grade) -> Row {
+    Row {
+        ty,
+        core,
+        level,
+        mode: None,
+        grain: None,
+        grade,
+        inbound_only: false,
+        note: "",
+    }
+}
+
+impl Row {
+    const fn grain(mut self, g: Grain) -> Self {
+        self.grain = Some(g);
+        self
+    }
+    const fn individual(mut self) -> Self {
+        self.mode = Some(Mode::Individual);
+        self
+    }
+    const fn inbound(mut self) -> Self {
+        self.inbound_only = true;
+        self
+    }
+    const fn note(mut self, n: &'static str) -> Self {
+        self.note = n;
+        self
+    }
+}
 
 const ELEMENTS: &[Row] = &[
-    (
-        "Person",
-        "Role",
-        Some(Conceptual),
-        Close,
-        false,
-        "A user of the system, usually a role",
-    ),
-    (
-        "Person",
-        "Party",
-        Some(Conceptual),
-        Close,
-        true,
-        "A named person or organisation",
-    ),
-    (
-        "Person",
-        "Stakeholder",
-        None,
-        Close,
-        true,
-        "Someone with an interest in the system",
-    ),
-    (
-        "SoftwareSystem",
-        "Component",
-        Some(Logical),
-        Exact,
-        false,
-        "",
-    ),
-    (
-        "SoftwareSystem",
-        "Collaboration",
-        Some(Logical),
-        Close,
-        true,
-        "Several systems working together",
-    ),
-    (
-        "SoftwareSystem",
-        "Product",
-        Some(Conceptual),
-        Close,
-        true,
-        "What a customer gets",
-    ),
-    (
-        "Container",
-        "Component",
-        Some(Logical),
-        Narrower,
-        false,
-        "A separately deployable application or data store",
-    ),
-    (
-        "Container",
-        "Deployable",
-        Some(Physical),
-        Close,
-        true,
-        "What gets deployed",
-    ),
-    (
-        "Component",
-        "Component",
-        Some(Logical),
-        Narrower,
-        false,
-        "A grouping of code inside a container",
-    ),
-    (
-        "Component",
-        "Interface",
-        Some(Logical),
-        Close,
-        true,
-        "An entry point",
-    ),
-    ("DeploymentNode", "Node", Some(Physical), Exact, false, ""),
-    (
-        "DeploymentNode",
-        "Facility",
-        Some(Physical),
-        Close,
-        true,
-        "A data centre or site",
-    ),
-    (
-        "DeploymentNode",
-        "Location",
-        None,
-        Close,
-        true,
-        "Where things run",
-    ),
-    (
-        "InfrastructureNode",
-        "Equipment",
-        Some(Physical),
-        Close,
-        false,
-        "A load balancer, firewall or DNS service",
-    ),
-    (
-        "InfrastructureNode",
-        "Network",
-        Some(Physical),
-        Close,
-        true,
-        "",
-    ),
+    row("Person", "Role", Some(Conceptual), Close).note("A user of the system, usually a role"),
+    row("Person", "Party", Some(Conceptual), Close)
+        .inbound()
+        .note("A named person or organisation"),
+    row("Person", "Stakeholder", None, Close)
+        .inbound()
+        .note("Someone with an interest in the system"),
+    row("SoftwareSystem", "Component", Some(Logical), Exact).grain(Grain::System),
+    row("SoftwareSystem", "Collaboration", Some(Logical), Close)
+        .inbound()
+        .note("Several systems working together"),
+    row("SoftwareSystem", "Product", Some(Conceptual), Close)
+        .inbound()
+        .note("What a customer gets"),
+    row("Container", "Component", Some(Logical), Exact)
+        .grain(Grain::Unit)
+        .note("A separately deployable application or data store"),
+    row("DataStore", "Component", Some(Logical), Narrower)
+        .grain(Grain::Unit)
+        .note("A container that stores data: a database, a bucket, a file store"),
+    row("MessageQueue", "Component", Some(Logical), Narrower)
+        .grain(Grain::Unit)
+        .note("A container that passes messages: a queue or topic"),
+    row("WebApplication", "Component", Some(Logical), Narrower)
+        .grain(Grain::Unit)
+        .note("A container that runs in a web browser"),
+    row("Container", "Deployable", Some(Physical), Close)
+        .inbound()
+        .note("What gets deployed"),
+    row("Component", "Component", Some(Logical), Exact)
+        .grain(Grain::Part)
+        .note("A grouping of code inside a container"),
+    row("Component", "Interface", Some(Logical), Close)
+        .inbound()
+        .note("An entry point"),
+    row("DeploymentNode", "Node", Some(Physical), Exact),
+    row("DeploymentNode", "Facility", Some(Physical), Close)
+        .inbound()
+        .note("A data centre or site"),
+    row("DeploymentNode", "Location", None, Close)
+        .inbound()
+        .note("Where things run"),
+    row("InfrastructureNode", "Equipment", Some(Physical), Close)
+        .note("A load balancer, firewall or DNS service"),
+    row("InfrastructureNode", "Network", Some(Physical), Close).inbound(),
+    row("SoftwareSystemInstance", "Component", Some(Physical), Exact)
+        .grain(Grain::System)
+        .individual()
+        .note("One running copy of a software system"),
+    row("ContainerInstance", "Component", Some(Physical), Exact)
+        .grain(Grain::Unit)
+        .individual()
+        .note("One running copy of a container"),
+    row("Group", "Grouping", None, Exact),
+    row("DeploymentEnvironment", "Grouping", None, Exact)
+        .note("Development, test, live: a grouping of the environment kind"),
 ];
 
 /// (C4 relationship, core relation, grade, inbound only, reversed, note)
@@ -173,30 +154,32 @@ const RELATIONS: &[(&str, &str, Grade, bool, bool, &str)] = &[
         "C4 has no plain association",
     ),
     ("Contains", "Composition", Exact, false, false, ""),
-    ("Contains", "Aggregation", Close, true, false, ""),
+    ("Groups", "Aggregation", Exact, false, false, ""),
+    ("InstanceOf", "DefinedBy", Exact, false, false, ""),
     (
         "Deploys",
         "Allocation",
-        Close,
+        Exact,
         false,
         true,
-        "The node hosts the container: allocation read backwards",
+        "The node hosts the instance: allocation read backwards",
     ),
     ("Deploys", "Assignment", Close, true, false, ""),
 ];
 
 pub fn mapping() -> MappingTable {
     let mut m = MappingTable::new(PREFIX);
-    for &(ty, c, level, grade, inbound_only, note) in ELEMENTS {
+    for r in ELEMENTS {
         m.elements.push(TypeMapping {
-            language_type: t(ty),
-            core: core(c),
-            level,
-            mode: None,
-            grade,
+            language_type: t(r.ty),
+            core: core(r.core),
+            level: r.level,
+            mode: r.mode,
+            grain: r.grain,
+            grade: r.grade,
             when: None,
-            inbound_only,
-            note: note.into(),
+            inbound_only: r.inbound_only,
+            note: r.note.into(),
         });
     }
     for &(ty, c, grade, inbound_only, reversed, note) in RELATIONS {
@@ -210,6 +193,14 @@ pub fn mapping() -> MappingTable {
             note: note.into(),
         });
     }
+    // An environment is a grouping of the environment kind; a group is any other.
+    m.values.push(ValueMapping::new(
+        t("DeploymentEnvironment"),
+        "",
+        "",
+        "kind",
+        "environment",
+    ));
     m
 }
 
@@ -234,5 +225,18 @@ mod tests {
         }
         // Anything else can still come in, as an association stand-in.
         assert!(!m.relation_inbound(&core("Association")).is_empty());
+    }
+
+    #[test]
+    fn grain_tells_systems_containers_and_components_apart() {
+        let m = mapping();
+        let grains: Vec<_> = ["SoftwareSystem", "Container", "Component"]
+            .iter()
+            .map(|n| m.outbound(&t(n))[0].grain)
+            .collect();
+        assert_eq!(
+            grains,
+            vec![Some(Grain::System), Some(Grain::Unit), Some(Grain::Part)]
+        );
     }
 }

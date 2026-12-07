@@ -74,6 +74,97 @@ impl Mode {
     }
 }
 
+/// How big a piece of structure is: the fourth axis beside concept, level
+/// and mode. C4's software system, container and component are all core
+/// components, and a VCF domain, cluster and VM are all core nodes; grain
+/// tells them apart. Software and infrastructure have their own ladders.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Grain {
+    /// Software: a set of systems seen together.
+    Landscape,
+    /// Software: something a team owns and releases, with its own users.
+    System,
+    /// Software: a separately deployed or run unit (a C4 container).
+    Unit,
+    /// Software: a part inside a unit (a C4 component, a module).
+    Part,
+    /// Infrastructure: a whole estate or cloud (a VCF fleet or instance).
+    Estate,
+    /// Infrastructure: an isolated slice with its own management (a VCF domain).
+    Domain,
+    /// Infrastructure: a pool of hosts run as one (a cluster).
+    Cluster,
+    /// Infrastructure: one physical or virtual host.
+    Host,
+    /// Infrastructure: one virtual machine or container runtime.
+    Vm,
+}
+
+impl Grain {
+    pub const ALL: [Grain; 9] = [
+        Grain::Landscape,
+        Grain::System,
+        Grain::Unit,
+        Grain::Part,
+        Grain::Estate,
+        Grain::Domain,
+        Grain::Cluster,
+        Grain::Host,
+        Grain::Vm,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Grain::Landscape => "landscape",
+            Grain::System => "system",
+            Grain::Unit => "unit",
+            Grain::Part => "part",
+            Grain::Estate => "estate",
+            Grain::Domain => "domain",
+            Grain::Cluster => "cluster",
+            Grain::Host => "host",
+            Grain::Vm => "vm",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Grain> {
+        Grain::ALL.into_iter().find(|g| g.as_str() == s)
+    }
+
+    /// `software` or `infrastructure`.
+    pub fn ladder(self) -> &'static str {
+        match self {
+            Grain::Landscape | Grain::System | Grain::Unit | Grain::Part => "software",
+            _ => "infrastructure",
+        }
+    }
+
+    /// Position on its ladder, biggest first.
+    pub fn rank(self) -> u8 {
+        match self {
+            Grain::Landscape | Grain::Estate => 0,
+            Grain::System | Grain::Domain => 1,
+            Grain::Unit | Grain::Cluster => 2,
+            Grain::Part | Grain::Host => 3,
+            Grain::Vm => 4,
+        }
+    }
+
+    /// The next grain down the same ladder, for something nested inside.
+    pub fn finer(self) -> Option<Grain> {
+        Grain::ALL
+            .into_iter()
+            .find(|g| g.ladder() == self.ladder() && g.rank() == self.rank() + 1)
+    }
+
+    /// Whether `inner` may sit inside `self`: same ladder, strictly finer.
+    /// A VM may sit on a host or straight in a cluster.
+    pub fn may_contain(self, inner: Grain) -> bool {
+        self.ladder() == inner.ladder() && inner.rank() > self.rank()
+    }
+}
+
 /// How faithfully a language type carries a core concept, in SKOS terms.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -126,6 +217,9 @@ pub struct TypeMapping {
     pub level: Option<Level>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<Mode>,
+    /// Fixed by the language type (a C4 container is a unit).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grain: Option<Grain>,
     pub grade: Grade,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<Condition>,
@@ -313,6 +407,7 @@ mod tests {
             core: c("Component"),
             level: None,
             mode: None,
+            grain: None,
             grade: Grade::Broader,
             when: None,
             inbound_only: false,
@@ -323,6 +418,7 @@ mod tests {
             core: c("Equipment"),
             level: None,
             mode: None,
+            grain: None,
             grade: Grade::Exact,
             when: Some(Condition::new("layer", "hardware")),
             inbound_only: false,
@@ -331,6 +427,16 @@ mod tests {
         let out = m.outbound(&t("Part"));
         assert_eq!(out[0].core, c("Equipment"));
         assert_eq!(out[1].core, c("Component"));
+    }
+
+    #[test]
+    fn grains_nest_down_their_own_ladder() {
+        assert!(Grain::System.may_contain(Grain::Part));
+        assert!(!Grain::Unit.may_contain(Grain::System));
+        assert!(!Grain::Cluster.may_contain(Grain::Unit));
+        assert_eq!(Grain::System.finer(), Some(Grain::Unit));
+        assert_eq!(Grain::Host.finer(), Some(Grain::Vm));
+        assert_eq!(Grain::Part.finer(), None);
     }
 
     #[test]

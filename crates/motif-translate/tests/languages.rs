@@ -94,7 +94,11 @@ fn c4(actor: &Actor, r: &Arc<Registry>) -> Model {
             customer,
             el("SoftwareSystem", "claims", "Claims System"),
             tech(el("Container", "web", "Web app"), "React"),
-            tech(el("Container", "db", "Claims database"), "PostgreSQL"),
+            tech(el("DataStore", "db", "Claims database"), "PostgreSQL"),
+            el("MessageQueue", "queue", "Claim events"),
+            el("Group", "estate", "Insurer estate"),
+            el("DeploymentEnvironment", "live", "Live"),
+            el("ContainerInstance", "web-1", "Web app"),
             tech(el("Component", "api", "Claims API"), "Rust"),
             tech(el("DeploymentNode", "aws", "AWS"), "EKS"),
             submits,
@@ -103,6 +107,11 @@ fn c4(actor: &Actor, r: &Arc<Registry>) -> Model {
             rel("Contains", "k2", "claims", "db"),
             rel("Contains", "k3", "web", "api"),
             rel("Deploys", "d1", "aws", "web"),
+            rel("Contains", "k4", "claims", "queue"),
+            rel("Groups", "g1", "estate", "claims"),
+            rel("Groups", "g2", "live", "aws"),
+            rel("InstanceOf", "i1", "web-1", "web"),
+            rel("Deploys", "d2", "aws", "web-1"),
         ],
     )
 }
@@ -256,4 +265,77 @@ fn c4_to_bpmn_shows_what_has_no_home() {
         .steps
         .iter()
         .any(|s| s.id.0 == "aws" && matches!(s.kind, StepKind::NotShown { .. })));
+}
+
+#[test]
+fn nested_archimate_components_become_systems_containers_and_components() {
+    let r = registry();
+    let actor = Actor::person("test");
+    let a = motif_archimate::t;
+    let el = |id: &str| Concept::element(a("ApplicationComponent"), id).with_id(id);
+    let nest = |id: &str, s: &str, d: &str| {
+        Concept::relationship(a("CompositionRelationship"), s.into(), d.into()).with_id(id)
+    };
+    let m = build(
+        &r,
+        &actor,
+        vec![
+            el("claims"),
+            el("web"),
+            el("form"),
+            el("billing"),
+            nest("n1", "claims", "web"),
+            nest("n2", "web", "form"),
+        ],
+    );
+    let tr = translator(&r);
+    let out = tr.translate(&m, &actor, "c4");
+    println!("{}", out.report);
+    let c4 = out.into_model(r.clone(), &actor).expect("validates");
+    let ty = |id: &str| {
+        c4.visible(&actor)
+            .find(|c| c.id.0 == id)
+            .unwrap()
+            .ty
+            .local_name()
+            .to_string()
+    };
+    assert_eq!(ty("claims"), "SoftwareSystem");
+    assert_eq!(ty("billing"), "SoftwareSystem");
+    assert_eq!(ty("web"), "Container");
+    assert_eq!(ty("form"), "Component");
+    // And back: the grain is kept, so ArchiMate gets the same model.
+    let back = tr
+        .translate(&c4, &actor, "archimate")
+        .into_model(r.clone(), &actor)
+        .unwrap();
+    assert_eq!(sorted(&m, &actor), sorted(&back, &actor));
+}
+
+#[test]
+fn c4_views_fill_from_a_translated_archimate_model() {
+    let r = registry();
+    let actor = Actor::person("test");
+    let a = motif_archimate::t;
+    let m = build(
+        &r,
+        &actor,
+        vec![
+            Concept::element(a("BusinessRole"), "Claimant").with_id("claimant"),
+            Concept::element(a("ApplicationComponent"), "Claims").with_id("claims"),
+            Concept::element(a("ApplicationComponent"), "Web").with_id("web"),
+            Concept::relationship(a("CompositionRelationship"), "claims".into(), "web".into())
+                .with_id("n1"),
+            Concept::relationship(a("ServingRelationship"), "web".into(), "claimant".into())
+                .with_id("s1"),
+        ],
+    );
+    let c4 = translator(&r)
+        .translate(&m, &actor, "c4")
+        .into_model(r.clone(), &actor)
+        .unwrap();
+    let vp = r.viewpoint("c4", "container").unwrap();
+    let f = motif_model::fill::fill(&c4, &actor, vp, Some(&"claims".into())).unwrap();
+    assert_eq!(f.inside, vec!["web".into()]);
+    assert_eq!(f.outside, vec!["claimant".into()]);
 }

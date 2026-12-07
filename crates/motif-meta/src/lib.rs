@@ -4,6 +4,7 @@
 //! model core knows about any particular language.
 
 pub mod mapping;
+pub mod quantity;
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -65,6 +66,16 @@ pub enum ValueType {
     Enum {
         literals: Vec<String>,
     },
+    /// A number with a unit of the same dimension as `unit`, written as
+    /// text (`512 GiB`); see [`quantity`].
+    Quantity {
+        unit: String,
+    },
+    /// The key of an entry in a named catalogue pack, such as a technology
+    /// (`postgresql-16`). The catalogue checks that the key exists.
+    Catalogue {
+        catalogue: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -82,6 +93,9 @@ impl Value {
             (Value::Integer(_), ValueType::Integer) => true,
             (Value::Boolean(_), ValueType::Boolean) => true,
             (Value::String(s), ValueType::Enum { literals }) => literals.iter().any(|l| l == s),
+            (Value::String(s), ValueType::Quantity { unit }) => quantity::conforms(s, unit),
+            (Value::Integer(_), ValueType::Quantity { .. }) => true,
+            (Value::String(s), ValueType::Catalogue { .. }) => !s.trim().is_empty(),
             _ => false,
         }
     }
@@ -171,6 +185,32 @@ pub struct Viewpoint {
     pub stakeholders: Vec<String>,
     #[serde(default)]
     pub concerns: Vec<String>,
+    /// The element type a view of this viewpoint is about, such as the one
+    /// software system a C4 container view shows. `None`: the view has no
+    /// single subject.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus: Option<TypeRef>,
+    /// How a view fills itself from the model, starting at its focus.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fill: Vec<FillRule>,
+}
+
+/// One step in filling a view from the model. Rules run in order; each
+/// starts from everything the earlier rules brought in (or from the focus).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", tag = "rule")]
+pub enum FillRule {
+    /// Every element of these types in the model (a landscape).
+    All { types: Vec<TypeRef> },
+    /// What the starting elements contain through these relationship types,
+    /// `depth` levels down.
+    Children { relations: Vec<TypeRef>, depth: u8 },
+    /// Elements joined to the starting ones by these relationship types, in
+    /// either direction, that are of the allowed element types. They are
+    /// shown outside the focus boundary.
+    Neighbours { relations: Vec<TypeRef> },
+    /// The container that holds the focus, drawn as its boundary.
+    Parent { relations: Vec<TypeRef> },
 }
 
 /// A language: its concept types, relationship rules and viewpoints.
@@ -402,15 +442,17 @@ impl Registry {
 
     /// Whether a viewpoint allows a concept type to appear in a view.
     pub fn viewpoint_allows(&self, viewpoint: &Viewpoint, ty: &TypeRef) -> bool {
-        if viewpoint.always.contains(ty) {
+        if viewpoint.always.iter().any(|a| self.is_a(ty, a)) {
             return true;
         }
         match self.concept(ty).map(|c| c.kind) {
+            // A subtype counts: a vendor's cluster is a cluster.
             Ok(ConceptKind::Element) => {
-                viewpoint.elements.is_empty() || viewpoint.elements.contains(ty)
+                viewpoint.elements.is_empty() || viewpoint.elements.iter().any(|e| self.is_a(ty, e))
             }
             Ok(ConceptKind::Relationship) => {
-                viewpoint.relationships.is_empty() || viewpoint.relationships.contains(ty)
+                viewpoint.relationships.is_empty()
+                    || viewpoint.relationships.iter().any(|r| self.is_a(ty, r))
             }
             Err(_) => false,
         }

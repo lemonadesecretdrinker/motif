@@ -133,6 +133,7 @@ pub fn mapping() -> MappingTable {
             core: core(c),
             level: None,
             mode: None,
+            grain: None,
             grade,
             when: None,
             inbound_only,

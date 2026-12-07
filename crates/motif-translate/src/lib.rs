@@ -17,8 +17,8 @@
 //! Translation never touches the source model. It returns the new concepts
 //! and a [`Report`]; the caller shows the report, then applies the concepts.
 
-use motif_core::{CORE_KEY, LEVEL_KEY, MODE_KEY};
-use motif_meta::mapping::{Condition, Grade, Level, MappingTable, Mode, TypeMapping};
+use motif_core::{CORE_KEY, GRAIN_KEY, LEVEL_KEY, MODE_KEY};
+use motif_meta::mapping::{Condition, Grade, Grain, Level, MappingTable, Mode, TypeMapping};
 use motif_meta::{ConceptKind, Registry, TypeRef, Value};
 use motif_model::security::Actor;
 use motif_model::{Command, Concept, Model, ModelError, ObjectId, Property};
@@ -172,7 +172,11 @@ struct Placement {
     core: TypeRef,
     level: Option<Level>,
     mode: Option<Mode>,
+    grain: Option<Grain>,
 }
+
+/// What the way back gives: core concept, level, mode and grain.
+type Back = (TypeRef, Option<Level>, Option<Mode>, Option<Grain>);
 
 /// A placement, how sure it is, and the hint keys it used up; or why not.
 type Placed = Result<(Placement, Option<StepKind>, Vec<String>), String>;
@@ -242,11 +246,13 @@ impl Translator {
         let saved_core = prop(&c.properties, CORE_KEY).and_then(|s| TypeRef::parse(s).ok());
         let saved_level = prop(&c.properties, LEVEL_KEY).and_then(Level::parse);
         let saved_mode = prop(&c.properties, MODE_KEY).and_then(Mode::parse);
+        let saved_grain = prop(&c.properties, GRAIN_KEY).and_then(Grain::parse);
         if lang == motif_core::PREFIX {
             let p = Placement {
                 core: c.ty.clone(),
                 level: saved_level,
                 mode: saved_mode,
+                grain: saved_grain,
             };
             return Ok((p, None, vec![]));
         }
@@ -259,6 +265,7 @@ impl Translator {
                 core: core.clone(),
                 level: saved_level,
                 mode: saved_mode,
+                grain: saved_grain,
             };
             let hint = StepKind::HintUsed {
                 key: CORE_KEY.into(),
@@ -280,6 +287,7 @@ impl Translator {
             core: m.core.clone(),
             level: saved_level.or(m.level),
             mode: saved_mode.or(m.mode),
+            grain: saved_grain.or(m.grain),
         };
         let mut consumed = vec![];
         let note = if let Some(w) = &m.when {
@@ -339,28 +347,28 @@ impl Translator {
                     (Some(_), None) | (None, Some(_)) => 1,
                     (None, None) => 0,
                 };
+                let grain_miss = match (p.grain, m.grain) {
+                    (Some(a), Some(b)) => (a != b) as u8 * 2,
+                    (Some(_), None) => 1,
+                    _ => 0,
+                };
                 let implied_miss = table.implied(&m.language_type).any(|v| {
                     !values
                         .iter()
                         .any(|(a, b)| *a == v.core_attribute && *b == v.core_value)
                 }) as u8;
-                (mode_miss, implied_miss, level_miss, m.grade, *i)
+                (mode_miss, grain_miss, implied_miss, level_miss, m.grade, *i)
             })
             .map(|(_, m)| m)
     }
 
     /// What the way back would give for a target element.
-    fn reverse(
-        &self,
-        table: &MappingTable,
-        ty: &TypeRef,
-        props: &[Property],
-    ) -> Option<(TypeRef, Option<Level>, Option<Mode>)> {
+    fn reverse(&self, table: &MappingTable, ty: &TypeRef, props: &[Property]) -> Option<Back> {
         table
             .outbound(ty)
             .into_iter()
             .find(|m| matches(&m.when, props))
-            .map(|m| (m.core.clone(), m.level, m.mode))
+            .map(|m| (m.core.clone(), m.level, m.mode, m.grain))
     }
 
     /// Move attributes the target type lacks into prefixed properties, and
@@ -502,16 +510,101 @@ impl Translator {
         out.ty = ty;
         out.attributes.clear();
         out.properties.retain(|p| {
-            !drop.contains(&p.key) && p.key != CORE_KEY && p.key != LEVEL_KEY && p.key != MODE_KEY
+            !drop.contains(&p.key)
+                && p.key != CORE_KEY
+                && p.key != LEVEL_KEY
+                && p.key != MODE_KEY
+                && p.key != GRAIN_KEY
         });
+        out
+    }
+
+    /// The grain each software component would have from nesting alone.
+    fn infer_grains(
+        &self,
+        all: &[&Concept],
+        cores: &HashMap<ObjectId, TypeRef>,
+    ) -> HashMap<ObjectId, Grain> {
+        let component = motif_core::t("Component");
+        let composition = motif_core::t("Composition");
+        let is_comp = |id: &ObjectId| cores.get(id) == Some(&component);
+        let nests: Vec<(&ObjectId, &ObjectId)> = all
+            .iter()
+            .filter(|r| self.relation_core(r).as_ref() == Some(&composition))
+            .filter_map(|r| r.endpoints.as_ref().map(|e| (&e.source, &e.target)))
+            .filter(|(s, t)| is_comp(s) && is_comp(t))
+            .collect();
+        let mut out: HashMap<ObjectId, Grain> = HashMap::new();
+        let mut frontier: Vec<ObjectId> = all
+            .iter()
+            .filter(|c| c.endpoints.is_none() && is_comp(&c.id))
+            .filter(|c| !nests.iter().any(|(_, t)| **t == c.id))
+            .map(|c| c.id.clone())
+            .collect();
+        for id in &frontier {
+            out.insert(id.clone(), Grain::System);
+        }
+        while !frontier.is_empty() {
+            let mut next = vec![];
+            for (s, t) in &nests {
+                if frontier.contains(s) && !out.contains_key(*t) {
+                    if let Some(f) = out[*s].finer() {
+                        out.insert((*t).clone(), f);
+                        next.push((*t).clone());
+                    }
+                }
+            }
+            frontier = next;
+        }
         out
     }
 
     /// Translate every visible concept of `model` into the `target` language
     /// (a language prefix such as `sysml`, or `core`).
     pub fn translate(&self, model: &Model, actor: &Actor, target: &str) -> Translation {
+        self.translate_into(model, actor, &[target])
+    }
+
+    /// Which of a stack of target languages an element goes to: the one an
+    /// earlier trip saved its type for, else the first that has a type for
+    /// it with the same grain and implied values, else the last.
+    fn pick_target<'t>(&self, c: &Concept, p: &Placement, targets: &[&'t str]) -> &'t str {
+        for t in targets {
+            if prop(&c.properties, &format!("{t}:type")).is_some() {
+                return t;
+            }
+        }
+        let values = self.core_values(c);
+        for t in targets {
+            if *t == motif_core::PREFIX {
+                return t;
+            }
+            let Some(table) = self.tables.get(*t) else {
+                continue;
+            };
+            let Some(m) = self.choose_for(table, p, &values) else {
+                continue;
+            };
+            let implied_ok = table.implied(&m.language_type).all(|v| {
+                values
+                    .iter()
+                    .any(|(a, b)| *a == v.core_attribute && *b == v.core_value)
+            });
+            let grain_ok = m.grain.is_none() || p.grain.is_none() || m.grain == p.grain;
+            if implied_ok && grain_ok {
+                return t;
+            }
+        }
+        targets.last().copied().unwrap_or(motif_core::PREFIX)
+    }
+
+    /// Translate into a stack of languages, such as a vendor pack, the
+    /// language it extends and the core (`["vcf", "infra", "core"]`). Each
+    /// element goes to the first language that fits it, and each
+    /// relationship to the first whose rules allow it between its ends.
+    pub fn translate_into(&self, model: &Model, actor: &Actor, targets: &[&str]) -> Translation {
         let mut report = Report {
-            target: target.into(),
+            target: targets.join(" + "),
             ..Default::default()
         };
         let mut concepts: Vec<Concept> = vec![];
@@ -526,13 +619,12 @@ impl Translator {
 
         let src_types: HashMap<ObjectId, TypeRef> =
             all.iter().map(|c| (c.id.clone(), c.ty.clone())).collect();
-        let to_core = target == motif_core::PREFIX;
-        let ttable = self.tables.get(target);
+        let ttable = targets.iter().find_map(|t| self.tables.get(*t));
         // Place every element on the core first, so that an element with no
         // level of its own (a SysML action) can take one from what performs it.
         let mut placed: HashMap<&ObjectId, Placed> = all
             .iter()
-            .filter(|c| c.endpoints.is_none() && c.ty.package() != target)
+            .filter(|c| c.endpoints.is_none() && !targets.contains(&c.ty.package()))
             .map(|c| (&c.id, self.place(c)))
             .collect();
         let assignment = motif_core::t("Assignment");
@@ -555,6 +647,35 @@ impl Translator {
             }
         }
 
+        // Grain from nesting: a software component in none is a system, and
+        // one inside another is one grain finer (an application component
+        // inside another is a C4 container). Used when the target tells
+        // grains apart and the source does not say.
+        let cores: HashMap<ObjectId, TypeRef> = placed
+            .iter()
+            .filter_map(|(id, p)| {
+                p.as_ref()
+                    .ok()
+                    .map(|(p, ..)| ((*id).clone(), p.core.clone()))
+            })
+            .collect();
+        let nested = self.infer_grains(&all, &cores);
+        let component = motif_core::t("Component");
+        let target_grains = targets.iter().filter_map(|t| self.tables.get(*t)).any(|t| {
+            t.elements
+                .iter()
+                .any(|m| m.core == component && m.grain.is_some())
+        });
+        if target_grains {
+            for (id, p) in placed.iter_mut() {
+                if let (Ok((p, ..)), Some(g)) = (p, nested.get(*id)) {
+                    if p.grain.is_none() {
+                        p.grain = Some(*g);
+                    }
+                }
+            }
+        }
+
         for c in all.iter().filter(|c| c.endpoints.is_none()) {
             let step = |to: Option<TypeRef>, core: Option<TypeRef>, kind| Step {
                 id: c.id.clone(),
@@ -564,7 +685,7 @@ impl Translator {
                 core,
                 kind,
             };
-            if c.ty.package() == target {
+            if targets.contains(&c.ty.package()) {
                 concepts.push((*c).clone());
                 done.insert(c.id.clone(), c.ty.clone());
                 report
@@ -584,6 +705,9 @@ impl Translator {
             // Keep the exact source type when the way back would pick a
             // different one for the same core concept (a Contract is also
             // business information; a C4 container is also a component).
+            let target = self.pick_target(c, &p, targets);
+            let to_core = target == motif_core::PREFIX;
+            let ttable = self.tables.get(target);
             let src_table = self.tables.get(c.ty.package());
             let src_values = self.core_values(c);
             let keep_type = src_table.is_some_and(|t| {
@@ -607,6 +731,12 @@ impl Translator {
                     out.properties.push(Property {
                         key: MODE_KEY.into(),
                         value: m.as_str().into(),
+                    });
+                }
+                if let Some(g) = p.grain {
+                    out.properties.push(Property {
+                        key: GRAIN_KEY.into(),
+                        value: g.as_str().into(),
                     });
                 }
                 (out, note.unwrap_or(StepKind::Exact))
@@ -680,6 +810,15 @@ impl Translator {
                         });
                     }
                 }
+                // A grain that nesting gives is found again the same way.
+                if let Some(g) = p.grain.filter(|g| nested.get(&c.id) != Some(g)) {
+                    if back.as_ref().and_then(|b| b.3) != Some(g) {
+                        out.properties.push(Property {
+                            key: GRAIN_KEY.into(),
+                            value: g.as_str().into(),
+                        });
+                    }
+                }
                 if let Some(md) = p.mode {
                     let back_mode = back.as_ref().and_then(|b| b.2).unwrap_or(Mode::Usage);
                     if back_mode != md {
@@ -700,7 +839,23 @@ impl Translator {
                 };
                 (out, kind)
             };
-            if keep_type {
+            // A type that implies core values (a VCF fleet is a grouping of
+            // the management scope kind) is kept too when the target type
+            // can hold neither the value nor a type that implies it.
+            let values_lost = !to_core
+                && src_table.is_some_and(|t| {
+                    t.implied(&c.ty).any(|v| {
+                        !ttable.is_some_and(|tt| {
+                            tt.value_inbound(&out.ty, &v.core_attribute, &v.core_value)
+                                .is_some()
+                                || tt.implied(&out.ty).any(|w| {
+                                    w.core_attribute == v.core_attribute
+                                        && w.core_value == v.core_value
+                                })
+                        })
+                    })
+                });
+            if keep_type || values_lost {
                 let key = format!("{}:type", c.ty.package());
                 out.properties.retain(|q| q.key != key);
                 out.properties.push(Property {
@@ -736,7 +891,14 @@ impl Translator {
             for c in pending {
                 let e = c.endpoints.as_ref().unwrap();
                 if done.contains_key(&e.source) && done.contains_key(&e.target) {
-                    self.relation(c, target, &mut done, &src_types, &mut concepts, &mut report);
+                    self.relation(
+                        c,
+                        targets,
+                        &mut done,
+                        &src_types,
+                        &mut concepts,
+                        &mut report,
+                    );
                 } else {
                     later.push(c);
                 }
@@ -777,7 +939,35 @@ impl Translator {
             .map(|m| m.core.clone())
     }
 
+    /// Translate a relationship into the first target whose rules allow it.
     fn relation(
+        &self,
+        c: &Concept,
+        targets: &[&str],
+        done: &mut HashMap<ObjectId, TypeRef>,
+        src_types: &HashMap<ObjectId, TypeRef>,
+        concepts: &mut Vec<Concept>,
+        report: &mut Report,
+    ) {
+        for (i, t) in targets.iter().enumerate() {
+            let mut d = done.clone();
+            let mut cs = vec![];
+            let mut r = Report::default();
+            self.relation_one(c, t, &mut d, src_types, &mut cs, &mut r);
+            let failed = r
+                .steps
+                .iter()
+                .any(|s| matches!(s.kind, StepKind::NotShown { .. }));
+            if !failed || i + 1 == targets.len() {
+                *done = d;
+                concepts.extend(cs);
+                report.steps.extend(r.steps);
+                return;
+            }
+        }
+    }
+
+    fn relation_one(
         &self,
         c: &Concept,
         target: &str,
