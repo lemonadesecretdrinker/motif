@@ -40,6 +40,7 @@ impl B {
             core: core(c),
             level: None,
             mode,
+            grain: None,
             grade,
             when: when.map(|(k, v)| Condition::new(k, v)),
             inbound_only,
@@ -330,12 +331,12 @@ pub fn mapping() -> MappingTable {
     b.el("RequirementUsage", "Requirement", u, Exact, None, false, "");
     b.el(
         "ConstraintDefinition",
-        "Requirement",
+        "Constraint",
         d,
-        Narrower,
+        Close,
         None,
         false,
-        "A requirement that limits",
+        "A condition that must hold; the core's constraint limits a design",
     );
     b.el("ConcernDefinition", "Concern", d, Exact, None, false, "");
     for c in [
@@ -347,6 +348,8 @@ pub fn mapping() -> MappingTable {
         "CourseOfAction",
         "Gap",
         "Value",
+        "Assumption",
+        "Risk",
     ] {
         b.el(
             "RequirementDefinition",

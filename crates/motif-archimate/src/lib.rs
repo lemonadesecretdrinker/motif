@@ -336,6 +336,8 @@ fn parse_viewpoints(
                         always: always.clone(),
                         stakeholders: vec![],
                         concerns: vec![],
+                        focus: None,
+                        fill: vec![],
                     });
                 }
                 in_tag = Some(tag);

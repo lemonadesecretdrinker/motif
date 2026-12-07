@@ -26,6 +26,37 @@ pub const NAMESPACE: &str = "urn:motif:core#";
 pub const CORE_KEY: &str = "motif:core";
 pub const LEVEL_KEY: &str = "motif:level";
 pub const MODE_KEY: &str = "motif:mode";
+pub const GRAIN_KEY: &str = "motif:grain";
+
+/// Kinds of grouping, in the core attribute `kind` on Grouping. They behave
+/// differently in checks: a trust boundary is crossed by flows, an
+/// environment holds deployments, a fault domain must not hold every copy.
+pub const GROUPING_KINDS: [&str; 7] = [
+    "general",
+    "environment",
+    "zone",
+    "trust_boundary",
+    "fault_domain",
+    "management_scope",
+    "team",
+];
+
+/// Design qualities a requirement can be about, in the core attribute
+/// `quality`: the VCDX set (availability, manageability, performance,
+/// recoverability, security) and three more architects ask for.
+pub const QUALITIES: [&str; 8] = [
+    "availability",
+    "manageability",
+    "performance",
+    "recoverability",
+    "security",
+    "usability",
+    "cost",
+    "other",
+];
+
+/// Likelihood and impact on a risk, in the core attributes of those names.
+pub const RISK_SCALE: [&str; 5] = ["very_low", "low", "medium", "high", "very_high"];
 
 pub fn t(name: &str) -> TypeRef {
     TypeRef::new(PREFIX, name)
@@ -78,7 +109,7 @@ const fn c(
     }
 }
 
-pub const CONCEPTS: [CoreConcept; 40] = [
+pub const CONCEPTS: [CoreConcept; 43] = [
     c(
         "Party",
         "Party",
@@ -259,7 +290,28 @@ pub const CONCEPTS: [CoreConcept; 40] = [
         "Requirement",
         "motivation",
         INTENTION,
-        "A statement that must be met; a constraint is a requirement that limits",
+        "A statement that must be met",
+    ),
+    c(
+        "Constraint",
+        "Constraint",
+        "motivation",
+        "Requirement",
+        "A requirement that limits how the others may be met",
+    ),
+    c(
+        "Assumption",
+        "Assumption",
+        "motivation",
+        INTENTION,
+        "Something taken as true without proof, to be confirmed",
+    ),
+    c(
+        "Risk",
+        "Risk",
+        "motivation",
+        "Assessment",
+        "Something that might happen and harm an outcome, with its likelihood and impact",
     ),
     c(
         "Value",
@@ -447,6 +499,47 @@ pub fn concept(name: &str) -> Option<&'static CoreConcept> {
     CONCEPTS.iter().find(|c| c.name == name)
 }
 
+fn enum_prop(name: &str, literals: &[&str]) -> PropertyDef {
+    PropertyDef {
+        name: name.into(),
+        value_type: ValueType::Enum {
+            literals: literals.iter().map(|s| s.to_string()).collect(),
+        },
+        default: None,
+    }
+}
+
+fn text_prop(name: &str) -> PropertyDef {
+    PropertyDef {
+        name: name.into(),
+        value_type: ValueType::String,
+        default: None,
+    }
+}
+
+/// The few attributes the core itself defines.
+fn properties(concept: &str) -> Vec<PropertyDef> {
+    match concept {
+        "Junction" => vec![enum_prop("kind", &JUNCTION_KINDS)],
+        "Grouping" => vec![enum_prop("kind", &GROUPING_KINDS)],
+        "Requirement" => vec![enum_prop("quality", &QUALITIES)],
+        "Risk" => vec![
+            enum_prop("likelihood", &RISK_SCALE),
+            enum_prop("impact", &RISK_SCALE),
+            text_prop("response"),
+        ],
+        "Assumption" => vec![text_prop("confirm_by")],
+        // A design decision record: what was chosen, why, what follows, and
+        // what else was weighed.
+        "Decision" => vec![
+            text_prop("justification"),
+            text_prop("implication"),
+            text_prop("alternatives"),
+        ],
+        _ => vec![],
+    }
+}
+
 /// Build the core as a metamodel package.
 pub fn package() -> Arc<MetamodelPackage> {
     let mut concepts = IndexMap::new();
@@ -463,17 +556,7 @@ pub fn package() -> Arc<MetamodelPackage> {
                 } else {
                     vec![t(parent)]
                 },
-                properties: if name == "Junction" {
-                    vec![PropertyDef {
-                        name: "kind".into(),
-                        value_type: ValueType::Enum {
-                            literals: JUNCTION_KINDS.iter().map(|s| s.to_string()).collect(),
-                        },
-                        default: None,
-                    }]
-                } else {
-                    vec![]
-                },
+                properties: properties(name),
             },
         );
     };
@@ -565,6 +648,8 @@ pub fn turtle() -> String {
     o.push_str(
         "core:Mode a owl:Class ;\n    owl:oneOf ( core:Definition core:Usage core:Individual ) .\n",
     );
+    o.push_str("core:Grain a owl:Class ;\n    owl:oneOf ( core:Landscape core:System core:Unit core:Part core:Estate core:Domain core:Cluster core:Host core:Vm ) .\n");
+    o.push_str("core:grain a owl:ObjectProperty, owl:FunctionalProperty ;\n    rdfs:domain core:Endurant ;\n    rdfs:range core:Grain .\n");
     o.push_str("core:level a owl:ObjectProperty, owl:FunctionalProperty ;\n    rdfs:domain core:Element ;\n    rdfs:range core:Level .\n");
     o.push_str("core:mode a owl:ObjectProperty, owl:FunctionalProperty ;\n    rdfs:domain core:Element ;\n    rdfs:range core:Mode .\n");
     o
@@ -582,8 +667,8 @@ mod tests {
     }
 
     #[test]
-    fn has_40_concepts_in_8_areas_and_16_families() {
-        assert_eq!(CONCEPTS.len(), 40);
+    fn has_43_concepts_in_8_areas_and_16_families() {
+        assert_eq!(CONCEPTS.len(), 43);
         for c in &CONCEPTS {
             assert!(AREAS.iter().any(|(a, _)| *a == c.area), "{}", c.name);
         }

@@ -6,6 +6,7 @@
 //! from a loaded metamodel package, and a relationship cannot exist unless the
 //! package's rules allow it between its endpoints.
 
+pub mod fill;
 pub mod security;
 
 use indexmap::IndexMap;
