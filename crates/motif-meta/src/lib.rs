@@ -442,15 +442,17 @@ impl Registry {
 
     /// Whether a viewpoint allows a concept type to appear in a view.
     pub fn viewpoint_allows(&self, viewpoint: &Viewpoint, ty: &TypeRef) -> bool {
-        if viewpoint.always.contains(ty) {
+        if viewpoint.always.iter().any(|a| self.is_a(ty, a)) {
             return true;
         }
         match self.concept(ty).map(|c| c.kind) {
+            // A subtype counts: a vendor's cluster is a cluster.
             Ok(ConceptKind::Element) => {
-                viewpoint.elements.is_empty() || viewpoint.elements.contains(ty)
+                viewpoint.elements.is_empty() || viewpoint.elements.iter().any(|e| self.is_a(ty, e))
             }
             Ok(ConceptKind::Relationship) => {
-                viewpoint.relationships.is_empty() || viewpoint.relationships.contains(ty)
+                viewpoint.relationships.is_empty()
+                    || viewpoint.relationships.iter().any(|r| self.is_a(ty, r))
             }
             Err(_) => false,
         }
