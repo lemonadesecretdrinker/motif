@@ -93,6 +93,7 @@ const RULES: &[(&str, &str, &str)] = &[
     ("Contains", "DeploymentNode", "InfrastructureNode"),
     ("Groups", "Group", "Element"),
     ("Groups", "DeploymentEnvironment", "DeploymentNode"),
+    ("Groups", "DeploymentEnvironment", "InfrastructureNode"),
     ("InstanceOf", "SoftwareSystemInstance", "SoftwareSystem"),
     ("InstanceOf", "ContainerInstance", "Container"),
     ("Deploys", "DeploymentNode", "SoftwareSystemInstance"),
