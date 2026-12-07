@@ -415,7 +415,7 @@ impl LensScene {
                     b.y -= (min_h - b.h) / 2.0;
                     b.h = min_h;
                 }
-                let (mx, my) = (b.w * 0.04 + 24.0, b.h * 0.18 + 24.0);
+                let (mx, my) = (b.w * 0.05 + 24.0, b.h * 0.3 + 60.0);
                 self.scene.bounds = Rect {
                     x: b.x - mx,
                     y: b.y - my,
