@@ -311,8 +311,32 @@ pub fn view(
                 .ok_or_else(|| C4ViewError::NoFocus(want.local_name().into()))?,
         ),
     };
-    let filled = motif_model::fill::fill(&c4, actor, &vp, focus.as_ref())?;
+    let mut filled = motif_model::fill::fill(&c4, actor, &vp, focus.as_ref())?;
     let roles = roles(model, actor);
+    let person = |id: &ObjectId| roles.get(id).is_some_and(|r| r.ty.local_name() == "Person");
+    // C4 diagrams show how people use systems, not how people work with
+    // each other: lines between two people are left out, and a landscape
+    // leaves out people who use no system.
+    let ends = |rid: &ObjectId| {
+        c4.get(actor, rid)
+            .ok()
+            .and_then(|r| r.endpoints.clone())
+            .map(|e| (e.source, e.target))
+    };
+    filled
+        .relationships
+        .retain(|rid| ends(rid).is_none_or(|(a, b)| !(person(&a) && person(&b))));
+    if diagram == "landscape" {
+        let linked: std::collections::HashSet<ObjectId> = filled
+            .relationships
+            .iter()
+            .filter_map(ends)
+            .flat_map(|(a, b)| [a, b])
+            .collect();
+        filled
+            .outside
+            .retain(|id| !person(id) || linked.contains(id));
+    }
     let title = match &focus {
         Some(f) => format!("{}: {}", vp.name, model.get(actor, f)?.name),
         None => vp.name.clone(),
@@ -408,8 +432,59 @@ pub fn view(
     opts.insert(motif_layout::options::LAYER_SPACING.into(), "90".into());
     // Room inside each boundary for its name and kind at the top left.
     opts.insert(motif_layout::options::PADDING.into(), "44".into());
-    if let Ok(p) = motif_layout::Layered.layout(&motif_layout::graph_of(&v), &opts) {
+    if diagram == "landscape" {
+        // A landscape is read as a map, not a flow: people in a row on top,
+        // then the systems in a near-square grid.
+        grid(&mut v, &roles);
+    } else if let Ok(p) = motif_layout::Layered.layout(&motif_layout::graph_of(&v), &opts) {
         v = motif_layout::apply(&v, &p);
     }
     Ok(v)
+}
+
+/// Lay out top-level shapes as rows: people first, then everything else,
+/// in a grid about as wide as it is tall. Each row's cells are as wide as
+/// its widest shape.
+fn grid(v: &mut motif_model::view::View, roles: &HashMap<ObjectId, Role>) {
+    use motif_model::view::Bounds;
+    const GAP_X: i32 = 60;
+    const GAP_Y: i32 = 70;
+    let is_person = |o: &motif_model::view::ViewObject| {
+        o.concept
+            .as_ref()
+            .and_then(|c| roles.get(c))
+            .is_some_and(|r| r.ty.local_name() == "Person")
+    };
+    let (people, rest): (Vec<usize>, Vec<usize>) =
+        (0..v.children.len()).partition(|&i| is_person(&v.children[i]));
+    let size = |o: &motif_model::view::ViewObject| {
+        let b = o.bounds.clone().unwrap_or_default();
+        (b.width.unwrap_or(200), b.height.unwrap_or(110))
+    };
+    let total = people.len().max(rest.len()).max(1);
+    let cols = ((total as f64 * 1.6).sqrt().ceil() as usize).clamp(1, 8);
+    let cell_w = v.children.iter().map(|o| size(o).0).max().unwrap_or(200);
+    let mut y = 0;
+    for group in [people, rest] {
+        for row in group.chunks(cols) {
+            let h = row
+                .iter()
+                .map(|&i| size(&v.children[i]).1)
+                .max()
+                .unwrap_or(0);
+            for (k, &i) in row.iter().enumerate() {
+                let (w, hh) = size(&v.children[i]);
+                v.children[i].bounds = Some(Bounds {
+                    x: Some(k as i32 * (cell_w + GAP_X) + (cell_w - w) / 2),
+                    y: Some(y + (h - hh) / 2),
+                    width: Some(w),
+                    height: Some(hh),
+                });
+            }
+            y += h + GAP_Y;
+        }
+        if y > 0 {
+            y += GAP_Y / 2;
+        }
+    }
 }
