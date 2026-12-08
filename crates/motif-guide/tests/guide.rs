@@ -16,7 +16,7 @@ fn model() -> Model {
 #[test]
 fn catalogue_has_every_scope_and_the_hld_works() {
     let c = catalogue();
-    assert_eq!(c.scopes.len(), 25);
+    assert_eq!(c.scopes.len(), 26);
     assert_eq!(c.families.len(), 3);
     for s in &c.scopes {
         assert!(c.families.iter().any(|f| f.id == s.family), "{}", s.id);
@@ -919,4 +919,37 @@ fn the_document_exports_as_one_web_page() {
     );
     assert!(html.contains("<figure><svg></svg>"));
     assert!(!html.contains("<script"));
+}
+
+#[test]
+fn a_vcf_blueprint_builds_typed_archimate_that_feeds_the_infrastructure_design() {
+    let a = actor();
+    let mut m = Model::new(std::sync::Arc::new(motif_archimate::registry()));
+    let patterns = motif_guide::blueprints::patterns();
+    assert_eq!(patterns.len(), 5);
+    let idd = scope_pack("idd").expect("the infrastructure design scope is workable");
+    assert_eq!(idd.sections.len(), 6);
+    let before = m.len();
+    let commands = motif_guide::blueprints::add(&m, &a, patterns[2].id).unwrap();
+    m.apply(&a, commands).unwrap();
+    assert!(m.len() > before + 20, "{}", m.len());
+    // Everything is ArchiMate, legal, and remembers what it stands for.
+    assert!(m.visible(&a).all(|c| c.ty.package() == "archimate"));
+    assert!(m
+        .visible(&a)
+        .any(|c| c.properties.iter().any(|p| p.key == "vcf:type")));
+    // Requirements carry their design quality, as the scope asks.
+    assert!(m
+        .visible(&a)
+        .any(|c| c.properties.iter().any(|p| p.key == "core:quality")));
+    for c in m.visible(&a).filter(|c| c.endpoints.is_none()) {
+        let fed = idd
+            .sections
+            .iter()
+            .any(|s| s.types.iter().any(|t| t == c.ty.local_name()));
+        assert!(fed, "no section takes {} ({})", c.name, c.ty);
+    }
+    // Twice is fine: fresh ids.
+    let again = motif_guide::blueprints::add(&m, &a, patterns[2].id).unwrap();
+    m.apply(&a, again).unwrap();
 }

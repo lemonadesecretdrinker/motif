@@ -16,6 +16,7 @@
 //! - [`ste`]: Simplified Technical English rules for assured writing.
 //! - [`sample`]: a worked sample design.
 
+pub mod blueprints;
 pub mod checks;
 pub mod design;
 pub mod handoff;

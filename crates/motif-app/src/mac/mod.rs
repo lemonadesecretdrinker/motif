@@ -13,6 +13,7 @@ mod guided_partner;
 mod guided_surface;
 mod guided_ui;
 mod import;
+mod infra;
 mod lens;
 mod nesting;
 mod painted;
@@ -468,6 +469,11 @@ define_class!(
         #[unsafe(method(newC4View:))]
         fn new_c4_view_action(&self, sender: &NSMenuItem) {
             self.new_c4_view(sender.tag().max(0) as usize);
+        }
+
+        #[unsafe(method(addBlueprint:))]
+        fn add_blueprint_action(&self, sender: &NSMenuItem) {
+            self.add_blueprint(sender.tag().max(0) as usize);
         }
 
         #[unsafe(method(toggleC4:))]
@@ -1253,6 +1259,7 @@ impl Delegate {
             }
         }
         self.scripted_tidy();
+        self.scripted_blueprint();
         self.scripted_c4();
         if let Ok(name) = std::env::var("MOTIF_SELECT") {
             let target = {
@@ -3144,6 +3151,7 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         Some(sel!(newPicture:)),
         ns_string!(""),
     ));
+    edit_menu.addItem(&infra::menu_item(mtm, delegate));
     edit_item.setSubmenu(Some(&edit_menu));
     bar.addItem(&edit_item);
     // View menu.

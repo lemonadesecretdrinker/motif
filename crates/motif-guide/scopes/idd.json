@@ -1,0 +1,125 @@
+{
+  "id": "idd",
+  "name": "Infrastructure design",
+  "short": "IDD",
+  "method": "Conceptual, logical and physical design with a decision register (the VCDX way), on the TARS level ladder",
+  "levels": "L1 to L3",
+  "summary": "Drivers and design qualities, the conceptual design (requirements, constraints, assumptions, risks), the logical and physical infrastructure, and every design decision with its justification and implication. Elements are ArchiMate technology elements; the infrastructure and VCF types they stand for are kept, so the design translates to the infrastructure language and back.",
+  "triggers": [
+    { "id": "new-platform", "text": "A new private cloud or platform", "depth": 3 },
+    { "id": "new-domain", "text": "A new workload domain or cluster", "depth": 2 },
+    { "id": "expand", "text": "Add capacity to what exists", "depth": 1 },
+    { "id": "site", "text": "A new site, region or recovery design", "depth": 3 },
+    { "id": "upgrade", "text": "A version upgrade or platform change", "depth": 2 }
+  ],
+  "depths": [
+    { "depth": 1, "name": "I1 Change note", "effort": "About a day" },
+    { "depth": 2, "name": "I2 Standard design", "effort": "About two weeks" },
+    { "depth": 3, "name": "I3 Full design", "effort": "About six weeks" }
+  ],
+  "sections": [
+    {
+      "id": "drivers",
+      "number": 1,
+      "title": "Drivers and design qualities",
+      "level": "L0",
+      "surface": "goals",
+      "ask": {
+        "guided": "Why is this platform needed, and which matters most: staying up, being easy to run, speed, getting back after a failure, or security?",
+        "pro": "Business drivers and the design qualities in priority order: availability, manageability, performance, recoverability, security (AMPRS), plus cost."
+      },
+      "types": ["Driver", "Goal", "Outcome"],
+      "feed": ["Driver", "Goal"]
+    },
+    {
+      "id": "conceptual",
+      "number": 2,
+      "title": "Conceptual design",
+      "level": "L1",
+      "surface": "prose",
+      "ask": {
+        "guided": "What must it do, what limits us, what are we taking as true, and what could go wrong?",
+        "pro": "Requirements by design quality, constraints, assumptions to confirm, and risks with likelihood, impact and response (RCAR)."
+      },
+      "types": ["Requirement", "Constraint", "Assessment"],
+      "feed": ["Requirement", "Constraint"],
+      "items": [
+        { "ref": "2.1", "title": "Requirements", "purpose": "What the design must do, each tied to a design quality (availability, manageability, performance, recoverability, security).", "ask": ["Which quality does each requirement serve?", "How will you know it is met?"], "good": "Every requirement is testable and has a quality.", "types": ["Requirement"], "fields": [{ "key": "core:quality", "label": "design quality" }, { "key": "motif:verify", "label": "verification method" }], "surface": "moscow" },
+        { "ref": "2.2", "title": "Constraints", "purpose": "What the design may not change: budget, hardware, sites, standards.", "ask": ["What is fixed before design starts?"], "good": "Each constraint names who set it.", "types": ["Constraint"], "fields": [{ "key": "motif:owner", "label": "owner" }] },
+        { "ref": "2.3", "title": "Assumptions", "purpose": "What we take as true without proof, each with a date to confirm it.", "ask": ["What would change the design if it were false?"], "good": "Every assumption has a confirm-by date and an owner.", "fields": [{ "key": "motif:owner", "label": "owner" }, { "key": "motif:expires", "label": "confirm-by date" }] },
+        { "ref": "2.4", "title": "Risks", "purpose": "What could harm the outcome, how likely, how bad, and the response.", "ask": ["What keeps you awake about this platform?"], "good": "Each risk has likelihood, impact and a response.", "types": ["Assessment"], "fields": [{ "key": "likelihood", "label": "likelihood" }, { "key": "impact", "label": "impact" }, { "key": "response", "label": "response" }], "min_depth": 2 }
+      ]
+    },
+    {
+      "id": "logical",
+      "number": 3,
+      "title": "Logical design",
+      "level": "L2",
+      "surface": "prose",
+      "guard": true,
+      "ask": {
+        "guided": "How is the platform split up, and what manages each part? No product sizes yet.",
+        "pro": "Fleet, instances, management and workload domains, clusters and management components, product-free where it can be."
+      },
+      "types": ["Node", "SystemSoftware", "TechnologyService", "TechnologyFunction", "Grouping", "CommunicationNetwork", "TechnologyInterface"],
+      "feed": ["Node", "SystemSoftware", "TechnologyService", "CommunicationNetwork"],
+      "items": [
+        { "ref": "3.1", "title": "Platform and domains", "purpose": "The instances and domains, and why each domain exists.", "ask": ["Why is each workload domain separate?"], "good": "Every domain answers a requirement or constraint.", "types": ["Node", "Grouping"], "surface": "diagram" },
+        { "ref": "3.2", "title": "Clusters", "purpose": "Each cluster's job and how many host failures it must survive.", "ask": ["How many hosts can each cluster lose?"], "good": "Failures to tolerate is stated for every cluster.", "types": ["Node"], "fields": [{ "key": "failures_to_tolerate", "label": "host failures to tolerate" }] },
+        { "ref": "3.3", "title": "Management components", "purpose": "What manages what, and where it runs.", "ask": ["Where does each manager run, and what happens if it stops?"], "good": "Every manager is placed on a cluster.", "types": ["SystemSoftware", "TechnologyService"] },
+        { "ref": "3.4", "title": "Network", "purpose": "Segments, gateways and how traffic leaves the platform.", "ask": ["How does traffic reach the physical network?"], "good": "Every segment has a gateway.", "types": ["CommunicationNetwork", "TechnologyInterface"] }
+      ]
+    },
+    {
+      "id": "physical",
+      "number": 4,
+      "title": "Physical design",
+      "level": "L3",
+      "surface": "prose",
+      "owed": { "depth": 2 },
+      "not_owed": "A change note keeps to the logical design; sizes and sites come with a standard design.",
+      "ask": {
+        "guided": "Which sites and racks, which servers, and are there enough of them?",
+        "pro": "Regions, zones, sites and racks; host models and counts; storage; VLAN and IP plan; sizing against demand with failures removed."
+      },
+      "types": ["Location", "Facility", "Device", "Node", "Equipment", "Artifact"],
+      "feed": ["Location", "Facility", "Device"],
+      "items": [
+        { "ref": "4.1", "title": "Sites and racks", "purpose": "Where each cluster's hosts sit, by fault domain.", "ask": ["Can one rack or site failure take out every copy?"], "good": "No fault domain holds every copy.", "types": ["Location", "Facility"], "surface": "diagram" },
+        { "ref": "4.2", "title": "Hosts and sizing", "purpose": "Host model, cores, memory and storage, and the sizing check result.", "ask": ["What runs on each cluster, and how big is it?"], "good": "Sizing passes with failures to tolerate removed.", "types": ["Device"], "fields": [{ "key": "cores", "label": "cores" }, { "key": "memory", "label": "memory" }] },
+        { "ref": "4.3", "title": "Network and addressing", "purpose": "VLAN ids, CIDRs and MTU for every segment.", "ask": ["Which VLAN and range does each segment use?"], "good": "No segment is missing a VLAN or range.", "types": ["CommunicationNetwork"], "fields": [{ "key": "vlan", "label": "VLAN id" }, { "key": "cidr", "label": "address range" }] },
+        { "ref": "4.4", "title": "Technology and versions", "purpose": "Every product named from the technology catalogue.", "ask": ["Which version of each product?"], "good": "No free-text technology left.", "types": ["SystemSoftware"], "fields": [{ "key": "technology", "label": "product and version" }] }
+      ]
+    },
+    {
+      "id": "decisions",
+      "number": 5,
+      "title": "Design decisions",
+      "level": "L1 to L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "What did we choose, why, what does it cost us, and what else did we look at?",
+        "pro": "Decision register: decision, justification, implication, alternatives, the requirements it meets and the constraints, assumptions and risks that shaped it."
+      },
+      "types": ["Assessment", "Principle"],
+      "items": [
+        { "ref": "5.1", "title": "Decision register", "purpose": "Every choice that shapes the design, traceable to requirements.", "ask": ["Which requirement does this decision meet?", "What did you reject, and why?"], "good": "Every decision meets at least one requirement and names an alternative.", "types": ["Assessment", "Principle"], "fields": [{ "key": "justification", "label": "justification" }, { "key": "implication", "label": "implication" }], "surface": "decisions" }
+      ]
+    },
+    {
+      "id": "operations",
+      "number": 6,
+      "title": "Operations and recovery",
+      "level": "L3",
+      "surface": "prose",
+      "owed": { "depth": 2 },
+      "not_owed": "A change note follows the platform's existing runbooks.",
+      "ask": {
+        "guided": "How will it be run, updated, backed up and brought back after a failure?",
+        "pro": "Lifecycle and upgrade path, monitoring, backup, disaster recovery with RPO and RTO, and runbooks to write."
+      },
+      "types": ["Requirement", "TechnologyService", "TechnologyProcess"],
+      "feed": ["TechnologyProcess"]
+    }
+  ]
+}

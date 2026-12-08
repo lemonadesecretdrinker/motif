@@ -928,11 +928,15 @@ dependencies = [
  "motif-ai",
  "motif-archi",
  "motif-archimate",
+ "motif-core",
  "motif-edit",
+ "motif-infra",
  "motif-meta",
  "motif-model",
+ "motif-translate",
  "serde",
  "serde_json",
+ "thiserror",
 ]
 
 [[package]]

@@ -669,6 +669,48 @@
    "wave": 3
   },
   {
+   "id": "idd",
+   "name": "Infrastructure design",
+   "family": "delivery",
+   "origin": "VCDX method on the TARS ladder",
+   "eyebrow": "L1 to L3",
+   "summary": "A platform design: drivers and qualities, requirements, constraints, assumptions and risks, the logical and physical infrastructure, and a decision register. VMware Cloud Foundation blueprints to start from.",
+   "sections": [
+    "Drivers and design qualities",
+    "Conceptual design",
+    "Logical design",
+    "Physical design",
+    "Design decisions",
+    "Operations and recovery"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design",
+    "Service design"
+   ],
+   "packs": [
+    {
+     "name": "Infrastructure language",
+     "to_write": false
+    },
+    {
+     "name": "VMware Cloud Foundation 9",
+     "to_write": false
+    },
+    {
+     "name": "VCF design blueprints",
+     "to_write": false
+    },
+    {
+     "name": "Technology catalogue",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
    "id": "dd",
    "name": "Detailed design",
    "family": "delivery",
