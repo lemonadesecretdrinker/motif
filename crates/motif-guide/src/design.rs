@@ -685,8 +685,12 @@ pub fn plain_word(ty: &str) -> &'static str {
         "CourseOfAction" => "plan",
         "WorkPackage" => "work",
         "Plateau" => "stage",
-        "Node" | "Device" | "SystemSoftware" => "kit",
-        "Location" => "place",
+        "Node" | "Device" | "SystemSoftware" | "Equipment" => "kit",
+        "CommunicationNetwork" | "Path" | "DistributionNetwork" => "network",
+        "TechnologyInterface" => "connection point",
+        "TechnologyFunction" | "TechnologyProcess" => "activity",
+        "Grouping" => "group",
+        "Location" | "Facility" => "place",
         _ => "thing",
     }
 }
