@@ -64,7 +64,7 @@
       "types": ["Node", "SystemSoftware", "TechnologyService", "TechnologyFunction", "Grouping", "CommunicationNetwork", "TechnologyInterface"],
       "feed": ["Node", "SystemSoftware", "TechnologyService", "CommunicationNetwork"],
       "items": [
-        { "ref": "3.1", "title": "Platform and domains", "purpose": "The instances and domains, and why each domain exists.", "ask": ["Why is each workload domain separate?"], "good": "Every domain answers a requirement or constraint.", "types": ["Node", "Grouping"], "surface": "diagram" },
+        { "ref": "3.1", "title": "Platform and domains", "purpose": "The instances and domains, and why each domain exists.", "ask": ["Why is each workload domain separate?"], "good": "Every domain answers a requirement or constraint.", "types": ["Node", "Grouping", "SystemSoftware", "CommunicationNetwork"], "surface": "diagram" },
         { "ref": "3.2", "title": "Clusters", "purpose": "Each cluster's job and how many host failures it must survive.", "ask": ["How many hosts can each cluster lose?"], "good": "Failures to tolerate is stated for every cluster.", "types": ["Node"], "fields": [{ "key": "failures_to_tolerate", "label": "host failures to tolerate" }] },
         { "ref": "3.3", "title": "Management components", "purpose": "What manages what, and where it runs.", "ask": ["Where does each manager run, and what happens if it stops?"], "good": "Every manager is placed on a cluster.", "types": ["SystemSoftware", "TechnologyService"] },
         { "ref": "3.4", "title": "Network", "purpose": "Segments, gateways and how traffic leaves the platform.", "ask": ["How does traffic reach the physical network?"], "good": "Every segment has a gateway.", "types": ["CommunicationNetwork", "TechnologyInterface"] }

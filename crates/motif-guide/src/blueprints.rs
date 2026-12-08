@@ -99,3 +99,50 @@ pub fn add(model: &Model, actor: &Actor, id: &str) -> Result<Vec<Command>, Bluep
         .map(|c| Command::Create(Box::new(c)))
         .collect())
 }
+
+/// Add blueprint `id` to a design. A blueprint brings a physical design,
+/// so a design worked shallower than a standard design (depth 2) is raised
+/// to it, else its physical sections would be struck out. Follow with
+/// [`place_all`] on the changed model to put it on the section diagrams.
+pub fn add_to_design(
+    model: &Model,
+    actor: &Actor,
+    id: &str,
+) -> Result<Vec<Command>, BlueprintError> {
+    let mut commands = add(model, actor, id)?;
+    if let Some(d) = crate::Design::read(model).filter(|d| d.depth < 2) {
+        let mut meta = model.meta().clone();
+        meta.properties = crate::design::with_prop(&meta.properties, crate::design::DEPTH, "D2");
+        commands.push(Command::SetMeta(Box::new(meta)));
+        // The sections owed from depth 2 get their views.
+        if let Some(pack) = crate::scope_pack(&d.scope) {
+            commands.extend(crate::design::missing_section_views(
+                model,
+                actor,
+                &pack,
+                2,
+                &d.triggers,
+                "",
+            ));
+        }
+    }
+    Ok(commands)
+}
+
+/// Put everything the model feeds each section onto that section's
+/// diagram, in every scope of the design.
+pub fn place_all(model: &Model, actor: &Actor) -> Vec<Command> {
+    let Some(d) = crate::Design::read(model) else {
+        return vec![];
+    };
+    let mut out = vec![];
+    for scope in d.scopes() {
+        let Some(pack) = crate::scope_pack(&scope) else {
+            continue;
+        };
+        for s in crate::design::sections(model, actor, &pack, &d) {
+            out.extend(crate::design::place_fed(model, actor, &s));
+        }
+    }
+    out
+}

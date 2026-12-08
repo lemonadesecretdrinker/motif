@@ -582,6 +582,23 @@ pub fn start(
     }
     meta.properties = props;
     let mut commands = vec![Command::SetMeta(Box::new(meta))];
+    commands.extend(missing_section_views(
+        model, actor, pack, depth, triggers, &prefix,
+    ));
+    commands
+}
+
+/// Views for the sections owed at `depth` that have none yet, as when the
+/// design goes deeper. `prefix` goes before a joined scope's view names.
+pub fn missing_section_views(
+    model: &Model,
+    actor: &Actor,
+    pack: &ScopePack,
+    depth: u8,
+    triggers: &[String],
+    prefix: &str,
+) -> Vec<Command> {
+    let mut commands = vec![];
     for planned in pack.plan(depth, triggers) {
         if !planned.owed() || section_view(model, actor, &planned.def.id).is_some() {
             continue;

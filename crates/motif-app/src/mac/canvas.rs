@@ -1511,9 +1511,9 @@ fn draw_c4_text(r: &Rect, label: Option<&motif_render::Label>, top: f64) {
         motif_render::Align::End => r.y + r.h - pad - block,
     }
     .max(area_top);
-    draw::text(name, rect(r.x + pad, y, w, nh), bold);
+    draw::text(name, rect(r.x + pad, y, w, nh + 1.0), bold);
     if !rest.is_empty() {
-        draw::text(rest, rect(r.x + pad, y + nh + 2.0, w, rh), small);
+        draw::text(rest, rect(r.x + pad, y + nh + 3.0, w, rh + 2.0), small);
     }
 }
 

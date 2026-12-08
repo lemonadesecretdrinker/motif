@@ -48,11 +48,20 @@ impl Delegate {
         let made = {
             let doc = self.ivars().doc.borrow();
             let Some(doc) = doc.as_ref() else { return };
-            motif_guide::blueprints::add(doc.model(), &actor(), id)
+            motif_guide::blueprints::add_to_design(doc.model(), &actor(), id)
         };
         match made {
             Ok(commands) => {
-                self.apply_edit(commands, None);
+                if !self.apply_edit(commands, None) {
+                    return;
+                }
+                // Then onto the section diagrams, so it is seen at once.
+                let placed = {
+                    let doc = self.ivars().doc.borrow();
+                    let Some(doc) = doc.as_ref() else { return };
+                    motif_guide::blueprints::place_all(doc.model(), &actor())
+                };
+                self.apply_edit(placed, None);
                 self.refresh_guide();
             }
             Err(e) => self.alert("The blueprint could not be added", &e.to_string()),

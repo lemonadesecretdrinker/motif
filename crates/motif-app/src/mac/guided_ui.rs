@@ -238,12 +238,12 @@ impl Delegate {
         }
         let name_field =
             NSTextField::initWithFrame(NSTextField::alloc(mtm), rect(0.0, 0.0, 200.0, 26.0));
-        name_field.setPlaceholderString(Some(ns_string!("ArchiSurance online claims")));
+        name_field.setPlaceholderString(Some(ns_string!("Name of the design")));
         gallery.addSubview(&name_field);
         let brief_field =
             NSTextField::initWithFrame(NSTextField::alloc(mtm), rect(0.0, 0.0, 200.0, 58.0));
         brief_field.setPlaceholderString(Some(ns_string!(
-            "Let customers file and track claims online, with photos, and get simple claims paid within two days."
+            "What should it do, for whom, and why? A sentence or two is enough."
         )));
         brief_field.setUsesSingleLineMode(false);
         if let Some(cell) = brief_field.cell() {

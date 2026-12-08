@@ -953,3 +953,30 @@ fn a_vcf_blueprint_builds_typed_archimate_that_feeds_the_infrastructure_design()
     let again = motif_guide::blueprints::add(&m, &a, patterns[2].id).unwrap();
     m.apply(&a, again).unwrap();
 }
+
+#[test]
+fn a_blueprint_raises_a_change_note_and_lands_on_the_section_diagrams() {
+    let a = actor();
+    let mut m = Model::new(std::sync::Arc::new(motif_archimate::registry()));
+    let idd = scope_pack("idd").unwrap();
+    let start = design::start(&m, &a, &idd, "Platform", "A new private cloud", &[]);
+    m.apply(&a, start).unwrap();
+    assert_eq!(Design::read(&m).unwrap().depth, 1);
+    let add = motif_guide::blueprints::add_to_design(&m, &a, "vcf-single-site").unwrap();
+    m.apply(&a, add).unwrap();
+    let d = Design::read(&m).unwrap();
+    assert_eq!(d.depth, 2, "physical design is owed now");
+    let place = motif_guide::blueprints::place_all(&m, &a);
+    assert!(!place.is_empty());
+    m.apply(&a, place).unwrap();
+    let secs = design::sections(&m, &a, &idd, &d);
+    let logical = secs.iter().find(|s| s.plan.def.id == "logical").unwrap();
+    assert!(logical.view.is_some_and(|v| !v.children.is_empty()));
+    // Each section's diagram shows what its diagram item takes; the rest
+    // (requirements, managers) waits on its boards, as in every scope.
+    for id in ["logical", "physical"] {
+        let s = secs.iter().find(|s| s.plan.def.id == id).unwrap();
+        assert!(s.view.is_some_and(|v| !v.children.is_empty()), "{id}");
+        assert!(s.placeable().is_empty(), "{id}: all of its diagram placed");
+    }
+}

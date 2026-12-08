@@ -1142,7 +1142,10 @@ impl Builder<'_> {
 /// brackets, then the first sentence of its description. Shapes holding
 /// others keep to name and kind. A person leaves room for the head.
 fn c4_text(c: &Concept, role: &c4::Role, holds: bool) -> String {
-    let mut t = format!("{}\n{}", c.name, role.caption());
+    // A name typed over two lines in Archi is one name here: the first
+    // line of the text is always the whole name.
+    let name = c.name.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut t = format!("{name}\n{}", role.caption());
     let outline = matches!(role.shape(holds), c4::Shape::Node | c4::Shape::Boundary);
     if !outline {
         let doc = c.documentation.trim();
