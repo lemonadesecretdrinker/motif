@@ -26,7 +26,8 @@
         "guided": "Why must the way we work change, and what rules will the new way follow?",
         "pro": "Drivers and the goals they set (from the strategy), and the design principles that bound every target choice."
       },
-      "types": ["Driver", "Goal", "Principle", "Outcome"]
+      "types": ["Driver", "Goal", "Principle", "Outcome"],
+      "feed": ["Driver", "Principle"]
     },
     {
       "id": "streams",
@@ -37,7 +38,8 @@
         "guided": "What does the customer go through from start to finish, and what must we be able to do at each stage?",
         "pro": "Value stream stages in order, each served by the capabilities it needs."
       },
-      "types": ["ValueStream", "Capability", "BusinessActor"]
+      "types": ["ValueStream", "Capability", "BusinessActor"],
+      "feed": ["ValueStream"]
     },
     {
       "id": "capabilities",
@@ -48,7 +50,8 @@
         "guided": "How good are we at each ability today, out of five, and how good must we be? Every gap needs a piece of work, or a reason to live with it.",
         "pro": "Capability heat map: maturity today and target (1 to 5). Each gap is closed by a work package or accepted."
       },
-      "types": ["Capability"]
+      "types": ["Capability"],
+      "feed": ["Capability"]
     },
     {
       "id": "canvas",
@@ -65,7 +68,8 @@
         "ValueStream", "BusinessCollaboration", "BusinessRole", "BusinessProcess",
         "BusinessObject", "DataObject", "ApplicationComponent", "ApplicationService",
         "Location", "BusinessActor", "Goal"
-      ]
+      ],
+      "feed": ["BusinessCollaboration", "BusinessRole", "Location"]
     },
     {
       "id": "transition",
@@ -76,7 +80,8 @@
         "guided": "What are the steps from today to the target, and which pieces of work land in each? Drag work to the step it lands in.",
         "pro": "Plateaus from baseline to target, with the work packages and deliverables that reach each one. Each work package can start its own HLD."
       },
-      "types": ["Plateau", "WorkPackage", "Deliverable", "ImplementationEvent"]
+      "types": ["Plateau", "WorkPackage", "Deliverable", "ImplementationEvent"],
+      "feed": ["Plateau", "WorkPackage", "Deliverable"]
     }
   ]
 }

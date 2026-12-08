@@ -736,6 +736,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "motif-ad"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-core",
+ "motif-meta",
+ "motif-model",
+]
+
+[[package]]
 name = "motif-ai"
 version = "0.1.0"
 dependencies = [
@@ -758,6 +768,7 @@ dependencies = [
  "motif-draft",
  "motif-edit",
  "motif-explore",
+ "motif-export",
  "motif-format",
  "motif-guide",
  "motif-ingest",
@@ -796,6 +807,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "motif-bpmn"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-core",
+ "motif-meta",
+ "motif-model",
+]
+
+[[package]]
+name = "motif-c4"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-core",
+ "motif-meta",
+ "motif-model",
+ "thiserror",
+]
+
+[[package]]
 name = "motif-cli"
 version = "0.1.0"
 dependencies = [
@@ -815,6 +847,14 @@ dependencies = [
  "motif-render",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "motif-core"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-meta",
 ]
 
 [[package]]
@@ -854,6 +894,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "motif-export"
+version = "0.1.0"
+dependencies = [
+ "motif-archi",
+ "motif-archimate",
+ "motif-c4",
+ "motif-core",
+ "motif-infra",
+ "motif-meta",
+ "motif-model",
+ "motif-translate",
+ "thiserror",
+]
+
+[[package]]
 name = "motif-format"
 version = "0.1.0"
 dependencies = [
@@ -873,9 +928,31 @@ dependencies = [
  "motif-ai",
  "motif-archi",
  "motif-archimate",
+ "motif-core",
  "motif-edit",
+ "motif-infra",
+ "motif-layout",
  "motif-meta",
  "motif-model",
+ "motif-render",
+ "motif-translate",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "motif-infra"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-archimate",
+ "motif-c4",
+ "motif-core",
+ "motif-meta",
+ "motif-model",
+ "motif-sysml",
+ "motif-translate",
  "serde",
  "serde_json",
 ]
@@ -963,13 +1040,41 @@ version = "0.1.0"
 dependencies = [
  "motif-archi",
  "motif-archimate",
+ "motif-c4",
+ "motif-core",
+ "motif-edit",
  "motif-explore",
+ "motif-infra",
  "motif-layout",
  "motif-meta",
  "motif-model",
  "motif-pack",
+ "motif-translate",
  "quick-xml",
  "thiserror",
+]
+
+[[package]]
+name = "motif-sysml"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-core",
+ "motif-meta",
+ "motif-model",
+]
+
+[[package]]
+name = "motif-translate"
+version = "0.1.0"
+dependencies = [
+ "motif-archimate",
+ "motif-bpmn",
+ "motif-c4",
+ "motif-core",
+ "motif-meta",
+ "motif-model",
+ "motif-sysml",
 ]
 
 [[package]]

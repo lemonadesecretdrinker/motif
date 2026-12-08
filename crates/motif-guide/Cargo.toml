@@ -12,8 +12,14 @@ motif-archimate.workspace = true
 motif-model.workspace = true
 motif-edit.workspace = true
 motif-ai.workspace = true
+motif-core.workspace = true
+motif-infra.workspace = true
+motif-translate.workspace = true
+motif-layout.workspace = true
 serde.workspace = true
+thiserror.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+motif-render.workspace = true
 motif-archi.workspace = true

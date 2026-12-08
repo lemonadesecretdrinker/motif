@@ -23,6 +23,13 @@ own MIT-licensed data files), with C4, SysML v2, UML and NAF to follow.
 | `motif-cli` | The `motif` command: `validate`, `import`, `export`, `svg` (with `--pictures` and `--pack`), `pictures`, `packs`, `layout`, `explore`, `impact`, `path`, `draft` and `ingest`, on Motif folders or `.archimate` files |
 | `motif-ai` | Language-model providers for agents: Claude by default, on-premises models (Ollama, vLLM, LM Studio, llama.cpp) via the OpenAI-compatible API, MCP server config, label-aware send check |
 | `motif-app` | The macOS app (AppKit via objc2): open a Motif folder or `.archimate` file and browse its views. The canvas draws the same display list as SVG export, through AppKit drawing for now, ready to move to wgpu/Metal |
+| `motif-core` | The baseline metamodel every language hangs off: 43 concepts (with a junction), 16 relation families, level, mode and grain axes, OWL export (`core.ttl`) |
+| `motif-sysml` | A SysML v2 package (the subset architecture work needs), its core mapping and textual notation output |
+| `motif-c4` | The C4 model (people, systems, containers and their kinds, components, groups, deployment environments, nodes and instances), the six C4 views as self-filling viewpoints, its core mapping, and Structurizr DSL in and out |
+| `motif-infra` | Infrastructure language (regions, sites, platforms, domains, clusters, hosts, VMs, networks, storage, zones) with sizing as quantities; the VMware Cloud Foundation 9 pack and its five design blueprints; the technology catalogue; capacity checks; the RCAR and design decision registers; the infrastructure design scope pack |
+| `motif-bpmn` | A BPMN 2.0 package (processes, activities, events, gateways, data, pools and lanes) and its core mapping |
+| `motif-ad` | The architecture description layer after ISO/IEC/IEEE 42010 (viewpoints, views, model kinds, frameworks), a clause-by-clause completeness check, and the NAF v4 framework pack |
+| `motif-translate` | Translation between languages through the core, with a report of every step and lossless round trips; translation into a stack of languages (`vcf` + `infra` + `core`) |
 
 Model reads for reports and agents go through `Model::query`, which applies policy for the asking
 actor; `motif_format::provenance` reads the branch and commit a model folder was loaded at.

@@ -12,7 +12,7 @@
 //!   confirmed), and may carry `motif:owner` and `motif:evidence`. An
 //!   element with no status is proposed: blank is not yes.
 
-use crate::pack::{Planned, ScopePack};
+use crate::pack::{Item, Planned, ScopePack};
 use motif_meta::Registry;
 use motif_model::security::Actor;
 use motif_model::view::{View, ViewObject};
@@ -27,6 +27,12 @@ pub const DEPTH: &str = "motif:depth";
 pub const TRIGGERS: &str = "motif:triggers";
 pub const BRIEF: &str = "motif:brief";
 pub const VERSION: &str = "motif:version";
+/// How strictly assured writing follows Simplified Technical English, 0 to
+/// 100 (see [`crate::ste`]).
+pub const STE: &str = "motif:ste";
+/// On a section's view: the author's words for one of its items, e.g.
+/// `motif:item.3.1`.
+pub const ITEM: &str = "motif:item.";
 pub const SECTION: &str = "motif:section";
 pub const STATUS: &str = "motif:status";
 pub const OWNER: &str = "motif:owner";
@@ -143,6 +149,8 @@ pub struct Design {
     pub triggers: Vec<String>,
     pub brief: String,
     pub version: String,
+    /// Simplified Technical English strength, 0 to 100.
+    pub ste: u8,
 }
 
 impl Design {
@@ -175,6 +183,10 @@ impl Design {
                 .unwrap_or_default(),
             brief: prop(p, BRIEF).unwrap_or_default().to_string(),
             version: prop(p, VERSION).unwrap_or("0.1").to_string(),
+            ste: prop(p, STE)
+                .and_then(|n| n.trim().trim_end_matches('%').parse::<u8>().ok())
+                .unwrap_or(crate::ste::DEFAULT)
+                .min(100),
         })
     }
 }
@@ -185,8 +197,121 @@ pub struct Section<'a> {
     pub plan: Planned<'a>,
     /// The view holding it, once the design has one.
     pub view: Option<&'a View>,
-    /// The elements on its view, in the order they were placed.
+    /// The elements on its view, in the order they were placed, then
+    /// those the model feeds it.
     pub elements: Vec<&'a Concept>,
+    /// Elements the model feeds the section that are not on its view: of
+    /// a type the section takes, and placed in no section yet.
+    pub fed: Vec<ObjectId>,
+    /// The method's items the section owes at this depth, in order.
+    pub items: Vec<&'a Item>,
+    /// Items it does not owe, with the reason.
+    pub not_owed: Vec<(&'a Item, String)>,
+}
+
+/// How an item is answered so far.
+#[derive(Clone, Debug)]
+pub struct Answer<'a> {
+    pub item: &'a Item,
+    /// The author's words for it.
+    pub words: &'a str,
+    /// The section's elements of the types that answer it.
+    pub elements: Vec<&'a Concept>,
+    /// Elements missing a property the method requires: (element, what).
+    pub missing: Vec<(&'a Concept, String)>,
+}
+
+impl Answer<'_> {
+    /// Stated at all: blank is not yes.
+    pub fn stated(&self) -> bool {
+        !self.words.trim().is_empty() || !self.elements.is_empty()
+    }
+}
+
+impl<'a> Section<'a> {
+    /// The section as one of its items sees it: the same view, with only
+    /// the elements of the types that answer the item.
+    pub fn sub(&self, item: &Item) -> Section<'a> {
+        let keep = |c: &&Concept| item.types.iter().any(|t| t == c.ty.local_name());
+        let elements: Vec<&'a Concept> = self.elements.iter().copied().filter(keep).collect();
+        Section {
+            plan: self.plan.clone(),
+            view: self.view,
+            fed: self
+                .fed
+                .iter()
+                .filter(|id| elements.iter().any(|c| &c.id == *id))
+                .cloned()
+                .collect(),
+            elements,
+            items: vec![],
+            not_owed: vec![],
+        }
+    }
+
+    /// The working surfaces the section shows, each with what it works on:
+    /// the section's own, or one for each item that has one.
+    pub fn surfaces(&self) -> Vec<(crate::pack::Surface, Section<'a>)> {
+        if self.plan.def.items.is_empty() {
+            return vec![(self.plan.def.surface, self.clone())];
+        }
+        self.items
+            .iter()
+            .filter_map(|i| Some((i.surface?, self.sub(i))))
+            .collect()
+    }
+
+    /// Fed elements that belong on the section's diagram: all of them,
+    /// or for a section with items, those answering an item drawn as the
+    /// diagram (requirements and roles stay on their boards).
+    pub fn placeable(&self) -> Vec<ObjectId> {
+        if self.plan.def.items.is_empty() {
+            return self.fed.clone();
+        }
+        self.items
+            .iter()
+            .filter(|i| i.surface == Some(crate::pack::Surface::Diagram))
+            .flat_map(|i| self.sub(i).fed)
+            .collect()
+    }
+
+    /// The author's words for an item.
+    pub fn item_words(&self, reference: &str) -> &'a str {
+        self.view
+            .and_then(|v| prop(&v.properties, &format!("{ITEM}{reference}")))
+            .unwrap_or("")
+    }
+
+    /// Each owed item and how the model and the author answer it.
+    pub fn answers(&self) -> Vec<Answer<'a>> {
+        self.items
+            .iter()
+            .map(|item| {
+                let elements: Vec<&'a Concept> = self
+                    .elements
+                    .iter()
+                    .copied()
+                    .filter(|c| item.types.iter().any(|t| t == c.ty.local_name()))
+                    .collect();
+                let missing = elements
+                    .iter()
+                    .flat_map(|c| {
+                        item.fields.iter().filter_map(move |f| {
+                            let set =
+                                prop(&c.properties, &f.key).is_some_and(|v| !v.trim().is_empty());
+                            (!set).then(|| (*c, f.label.clone()))
+                        })
+                    })
+                    .collect();
+                Answer {
+                    item,
+                    words: self.item_words(&item.reference),
+                    elements,
+                    missing,
+                }
+            })
+            .collect()
+    }
 }
 
 impl Section<'_> {
@@ -207,6 +332,11 @@ impl Section<'_> {
 }
 
 impl Design {
+    /// The writing rules the design keeps to.
+    pub fn rules(&self) -> crate::ste::Rules {
+        crate::ste::Rules::new(self.ste)
+    }
+
     /// Every scope on the model, the first one first.
     pub fn scopes(&self) -> Vec<String> {
         std::iter::once(self.scope.clone())
@@ -252,27 +382,131 @@ pub fn elements_on<'a>(model: &'a Model, actor: &Actor, view: &View) -> Vec<&'a 
         .collect()
 }
 
-/// Every section of the design, owed or not.
+/// Every section of the design, owed or not. Each holds the elements on
+/// its view and, by default, the elements the model feeds it: every
+/// element of a type the section takes that no section view shows, so
+/// what is modelled anywhere reaches the document.
 pub fn sections<'a>(
     model: &'a Model,
     actor: &'a Actor,
     pack: &'a ScopePack,
     design: &Design,
 ) -> Vec<Section<'a>> {
-    pack.plan(design.depth_in(pack), &design.triggers)
+    // Elements already placed on a section, in any scope.
+    let mut placed: BTreeSet<ObjectId> = BTreeSet::new();
+    for v in model.visible_views(actor) {
+        if prop(&v.properties, SECTION).is_some() {
+            for c in elements_on(model, actor, v) {
+                placed.insert(c.id.clone());
+            }
+        }
+    }
+    let mut out: Vec<Section<'a>> = pack
+        .plan(design.depth_in(pack), &design.triggers)
         .into_iter()
         .map(|plan| {
             let view = section_view(model, actor, &plan.def.id);
             let elements = view
                 .map(|v| elements_on(model, actor, v))
                 .unwrap_or_default();
+            let depth = design.depth_in(pack);
+            let (items, not_owed) =
+                plan.def
+                    .items
+                    .iter()
+                    .fold((vec![], vec![]), |(mut owed, mut not), item| {
+                        if item.owed(depth, &design.triggers) {
+                            owed.push(item);
+                        } else {
+                            not.push((item, item.not_owed_reason(depth)));
+                        }
+                        (owed, not)
+                    });
             Section {
                 plan,
                 view,
                 elements,
+                fed: vec![],
+                items,
+                not_owed,
             }
         })
-        .collect()
+        .collect();
+    for s in out
+        .iter_mut()
+        .filter(|s| s.plan.owed() && !s.plan.def.feed.is_empty())
+    {
+        let feed = &s.plan.def.feed;
+        let fed: Vec<&'a Concept> = model
+            .visible(actor)
+            .filter(|c| {
+                c.endpoints.is_none()
+                    && !placed.contains(&c.id)
+                    && feed.iter().any(|t| t == c.ty.local_name())
+            })
+            .collect();
+        for c in fed {
+            placed.insert(c.id.clone());
+            s.fed.push(c.id.clone());
+            s.elements.push(c);
+        }
+    }
+    out
+}
+
+/// Put the elements the model fed a section onto its view, in rows below
+/// what is there. One undo step.
+pub fn place_fed(model: &Model, actor: &Actor, s: &Section<'_>) -> Vec<Command> {
+    let Some(view) = s.view else { return vec![] };
+    let placeable = s.placeable();
+    if placeable.is_empty() {
+        return vec![];
+    }
+    let mut v = view.clone();
+    let bottom = v
+        .children
+        .iter()
+        .filter_map(|o| o.bounds.as_ref())
+        .map(|b| f64::from(b.y.unwrap_or(0) + b.height.unwrap_or(55)))
+        .fold(0.0, f64::max);
+    let mut shapes: Vec<(ObjectId, ObjectId)> = v
+        .objects()
+        .iter()
+        .filter_map(|o| Some((o.concept.clone()?, o.id.clone())))
+        .collect();
+    for (i, id) in placeable.iter().enumerate() {
+        let at = motif_edit::view::Point {
+            x: 40.0 + (i % 4) as f64 * 180.0,
+            y: bottom + 40.0 + (i / 4) as f64 * 100.0,
+        };
+        if let Ok(shape) =
+            motif_edit::view::put_shape(&mut v, id, at, motif_edit::view::DEFAULT_SIZE, None)
+        {
+            shapes.push((id.clone(), shape));
+        }
+    }
+    // Draw the relationships whose ends are both on the view now.
+    let find = |x: &ObjectId| shapes.iter().find(|(c, _)| c == x).map(|(_, s)| s.clone());
+    let drawn: BTreeSet<ObjectId> = v
+        .connections()
+        .iter()
+        .filter_map(|c| c.relationship.clone())
+        .collect();
+    for id in &placeable {
+        for r in model.relationships_of(id) {
+            let Some(e) = r.endpoints.as_ref() else {
+                continue;
+            };
+            if drawn.contains(&r.id) {
+                continue;
+            }
+            if let (Some(a), Some(b)) = (find(&e.source), find(&e.target)) {
+                let _ = motif_edit::view::put_line(&mut v, &a, &b, &r.id);
+            }
+        }
+    }
+    let _ = actor;
+    vec![Command::ReplaceView(Box::new(v))]
 }
 
 /// Elements in the design: those on any section view, each once.
@@ -348,6 +582,23 @@ pub fn start(
     }
     meta.properties = props;
     let mut commands = vec![Command::SetMeta(Box::new(meta))];
+    commands.extend(missing_section_views(
+        model, actor, pack, depth, triggers, &prefix,
+    ));
+    commands
+}
+
+/// Views for the sections owed at `depth` that have none yet, as when the
+/// design goes deeper. `prefix` goes before a joined scope's view names.
+pub fn missing_section_views(
+    model: &Model,
+    actor: &Actor,
+    pack: &ScopePack,
+    depth: u8,
+    triggers: &[String],
+    prefix: &str,
+) -> Vec<Command> {
+    let mut commands = vec![];
     for planned in pack.plan(depth, triggers) {
         if !planned.owed() || section_view(model, actor, &planned.def.id).is_some() {
             continue;
@@ -368,6 +619,21 @@ pub fn start(
 }
 
 /// The command that sets a section's prose.
+/// Set how strictly the design's writing follows Simplified Technical
+/// English, 0 to 100.
+pub fn set_ste(model: &Model, strength: u8) -> Command {
+    let mut meta = model.meta().clone();
+    meta.properties = with_prop(&meta.properties, STE, &strength.min(100).to_string());
+    Command::SetMeta(Box::new(meta))
+}
+
+/// Set the author's words for one of a section's items.
+pub fn set_item_words(view: &View, reference: &str, text: &str) -> Command {
+    let mut v = view.clone();
+    v.properties = with_prop(&v.properties, &format!("{ITEM}{reference}"), text.trim());
+    Command::ReplaceView(Box::new(v))
+}
+
 pub fn set_prose(view: &View, text: &str) -> Command {
     let mut v = view.clone();
     v.documentation = text.to_string();
@@ -419,8 +685,12 @@ pub fn plain_word(ty: &str) -> &'static str {
         "CourseOfAction" => "plan",
         "WorkPackage" => "work",
         "Plateau" => "stage",
-        "Node" | "Device" | "SystemSoftware" => "kit",
-        "Location" => "place",
+        "Node" | "Device" | "SystemSoftware" | "Equipment" => "kit",
+        "CommunicationNetwork" | "Path" | "DistributionNetwork" => "network",
+        "TechnologyInterface" => "connection point",
+        "TechnologyFunction" | "TechnologyProcess" => "activity",
+        "Grouping" => "group",
+        "Location" | "Facility" => "place",
         _ => "thing",
     }
 }

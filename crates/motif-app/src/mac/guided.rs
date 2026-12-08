@@ -63,12 +63,16 @@ impl Mode {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Hit {
     Section(String),
+    /// Change the design's STE strength by this many points.
+    Ste(i8),
     Chip(ObjectId),
     /// A partner card's action: card index, action index.
     Action(usize, usize),
     SetStatus(ObjectId, Status),
     ShowInModel(ObjectId),
     EditProse(String),
+    /// Write one of a section's items: section, item number.
+    EditItem(String, String),
     /// The prose itself: a double-click edits it.
     ProseArea(String),
     Add(String),
@@ -97,8 +101,18 @@ pub enum Hit {
     Level(ObjectId, bool, u8),
     /// Relate an element to another in the design.
     Relate(ObjectId),
+    /// Start an HLD for a work package, in its own window.
+    StartHld(ObjectId),
+    /// Open the HLD a work package started.
+    OpenHld(ObjectId),
+    /// Open the model this HLD was started from.
+    OpenParent,
+    /// Put what the model fed a section onto its diagram.
+    PlaceFed(String),
     /// Simple (false) or ArchiMate (true) for page diagrams.
     DiagramStyle(bool),
+    /// Page diagrams in C4 notation.
+    DiagramC4,
     OpenDiagram(String),
     // The partner drafting.
     /// Read the front door's description into a scope.
@@ -146,12 +160,18 @@ pub struct Chip {
     pub documentation: String,
     /// What it is linked to: (verb, other element).
     pub links: Vec<(String, String)>,
+    /// A work package, which can start its own HLD.
+    pub work: bool,
+    /// The HLD it started, if any.
+    pub hld: Option<String>,
 }
 
 impl Chip {
     fn of(model: &Model, actor: &Actor, c: &Concept) -> Chip {
         Chip {
             links: design::links(model, actor, &c.id),
+            work: c.ty.local_name() == "WorkPackage",
+            hld: motif_guide::handoff::hld_of(c).map(str::to_string),
             id: c.id.clone(),
             name: c.name.clone(),
             type_label: design::type_label(c.ty.local_name()),
@@ -174,6 +194,7 @@ impl Chip {
 }
 
 #[derive(Clone, Debug)]
+#[allow(clippy::large_enum_variant)]
 pub enum Bit {
     Text(String),
     Chip(String, Chip),
@@ -198,6 +219,30 @@ pub struct SectionInfo {
     pub work: Work,
     /// The section's view drawn below a surface that is not a diagram.
     pub figure: Option<Diagram>,
+    /// The prose shown was written from the model, not by a person.
+    pub model_written: bool,
+    /// Elements the model feeds the section that are not on its diagram.
+    pub fed: usize,
+    /// What the method says the section must contain, item by item.
+    pub items: Vec<ItemInfo>,
+}
+
+/// One item a section owes, as the page shows it.
+#[derive(Clone, Debug)]
+pub struct ItemInfo {
+    pub reference: String,
+    pub title: String,
+    /// The author's words, else what the model holds for it.
+    pub prose: Vec<Bit>,
+    pub model_written: bool,
+    /// "Not stated yet." and the method's question, when nothing answers it.
+    pub open: Option<String>,
+    pub good: String,
+    /// Properties the method requires that elements lack, in words.
+    pub missing: Vec<String>,
+    /// The item's working surface, with its table when it is a table.
+    pub work: Option<Work>,
+    pub table: Option<Block>,
 }
 
 /// What a section works with on the page, beyond its prose.
@@ -289,6 +334,8 @@ pub struct GuideState {
     /// Page diagrams in ArchiMate rather than Simple; unset follows the
     /// wording (Pro shows ArchiMate).
     pub archimate: Option<bool>,
+    /// Page diagrams in C4 notation (over the ArchiMate/Simple choice).
+    pub c4: bool,
     /// A requirement card being dragged, and the pointer in page terms.
     pub drag: Option<(ObjectId, NSPoint)>,
     /// Words the partner drafted for a section, waiting for Keep.
@@ -321,9 +368,23 @@ pub struct DesignInfo {
     pub effort: String,
     pub version: String,
     pub progress: (usize, usize),
+    /// Where an HLD was started from: (work package, parent folder name).
+    pub parent: Option<(String, String)>,
+    /// Simplified Technical English strength, 0 to 100.
+    pub ste: u8,
 }
 
 impl GuideState {
+    /// Every surface on the page with its section: each section's own,
+    /// then those under its items.
+    pub fn works(&self) -> impl Iterator<Item = (&SectionInfo, &Work)> {
+        self.sections.iter().flat_map(|sec| {
+            std::iter::once(&sec.work)
+                .chain(sec.items.iter().filter_map(|i| i.work.as_ref()))
+                .map(move |w| (sec, w))
+        })
+    }
+
     /// Take a fresh snapshot of the design in `model`.
     pub fn sync(&mut self, model: &Model, actor: &Actor, commit: Option<&str>) {
         self.sections.clear();
@@ -373,7 +434,19 @@ impl GuideState {
                 .unwrap_or_else(|| format!("D{}", d.depth)),
             effort: depth.map(|x| x.effort.clone()).unwrap_or_default(),
             version: d.version.clone(),
+            ste: d.ste,
             progress: design::progress(&secs),
+            parent: motif_guide::handoff::parent_of(model).map(|(path, work)| {
+                let work = model
+                    .get(actor, &work)
+                    .map(|c| c.name.clone())
+                    .unwrap_or_else(|_| "a work package".into());
+                let folder = std::path::Path::new(&path)
+                    .file_name()
+                    .map(|f| f.to_string_lossy().to_string())
+                    .unwrap_or(path);
+                (work, folder)
+            }),
         });
         for s in &secs {
             let def = s.plan.def;
@@ -382,17 +455,58 @@ impl GuideState {
                 .iter()
                 .map(|c| Chip::of(model, actor, c))
                 .collect();
-            let prose = pieces(s.prose(), &s.elements)
-                .into_iter()
-                .map(|piece| match piece {
-                    Piece::Text(t) => Bit::Text(t),
-                    Piece::Chip { text, element } => {
-                        let chip = elements
-                            .iter()
-                            .find(|c| c.id == element)
-                            .cloned()
-                            .expect("chips come from the section's elements");
-                        Bit::Chip(text, chip)
+            // No words of its own: the model writes them, unless the
+            // method's items carry the content (then the section's own
+            // words are only its lead-in).
+            let model_written =
+                s.prose().trim().is_empty() && !s.elements.is_empty() && s.items.is_empty();
+            let words = if model_written {
+                motif_guide::prose::from_model(model, actor, &s.elements, &d.rules())
+            } else {
+                s.prose().to_string()
+            };
+            let bits = |words: &str| -> Vec<Bit> {
+                pieces(words, &s.elements)
+                    .into_iter()
+                    .map(|piece| match piece {
+                        Piece::Text(t) => Bit::Text(t),
+                        Piece::Chip { text, element } => {
+                            let chip = elements
+                                .iter()
+                                .find(|c| c.id == element)
+                                .cloned()
+                                .expect("chips come from the section's elements");
+                            Bit::Chip(text, chip)
+                        }
+                    })
+                    .collect()
+            };
+            let prose = bits(&words);
+            let items: Vec<ItemInfo> = s
+                .answers()
+                .iter()
+                .map(|a| {
+                    let own = !a.words.trim().is_empty();
+                    let text = if own {
+                        a.words.to_string()
+                    } else {
+                        motif_guide::prose::from_model(model, actor, &a.elements, &d.rules())
+                    };
+                    ItemInfo {
+                        reference: a.item.reference.clone(),
+                        title: a.item.title.clone(),
+                        prose: bits(&text),
+                        model_written: !own && !a.elements.is_empty(),
+                        open: (!a.stated()).then(|| publish::open_line(a.item)),
+                        good: a.item.good.clone(),
+                        missing: publish::missing_lines(a),
+                        work: a
+                            .item
+                            .surface
+                            .map(|k| work_of(model, actor, k, &s.sub(a.item), &elements)),
+                        table: a.item.surface.and_then(|k| {
+                            publish::surface_table(model, actor, k, &s.sub(a.item), &secs)
+                        }),
                     }
                 })
                 .collect();
@@ -413,72 +527,28 @@ impl GuideState {
                     .ok()
                     .map(|scene| Diagram {
                         decor: super::decorate(model, actor, v).0,
+                        c4: motif_render::scene_c4(model, actor, &v.id).ok(),
                         scene,
                     })
             };
+            let drawn_by_item = s.items.iter().any(|i| i.surface == Some(Surface::Diagram));
             let figure = match (def.surface, s.view) {
                 (Surface::Diagram, _) => None,
+                _ if drawn_by_item => None,
                 (_, Some(v)) if !v.children.is_empty() => drawing(v),
                 _ => None,
             };
-            let work = match def.surface {
-                Surface::Moscow => Work::Moscow(surface::moscow(s)),
-                Surface::Raci => Work::Raci(surface::raci(model, s)),
-                Surface::Goals => Work::Goals(surface::goals(s)),
-                Surface::Swot | Surface::Roadmap => match Board::of(def.surface) {
-                    Some(b) => Work::Board(b, surface::board(s, &b)),
-                    None => Work::Table,
-                },
-                Surface::ValueStreams => {
-                    let chip = |id: &ObjectId| elements.iter().find(|c| &c.id == id).cloned();
-                    let (stages, loose) = surface::value_streams(model, s);
-                    Work::Streams(
-                        stages
-                            .iter()
-                            .filter_map(|st| {
-                                Some((
-                                    chip(&st.id)?,
-                                    st.capabilities.iter().filter_map(chip).collect(),
-                                ))
-                            })
-                            .collect(),
-                        loose.iter().filter_map(chip).collect(),
-                    )
-                }
-                Surface::Heatmap => Work::Heatmap(surface::heatmap(model, actor, s)),
-                Surface::Canvas => {
-                    let chips = |ids: &[ObjectId]| -> Vec<Chip> {
-                        ids.iter()
-                            .filter_map(|id| elements.iter().find(|c| &c.id == id).cloned())
-                            .collect()
-                    };
-                    Work::Canvas(
-                        surface::canvas(s)
-                            .iter()
-                            .map(|r| CanvasRow {
-                                name: r.name,
-                                plain: r.plain,
-                                note: r.note.clone(),
-                                today: chips(&r.today),
-                                target: chips(&r.target),
-                            })
-                            .collect(),
-                    )
-                }
-                Surface::Plateaus => Work::Plateaus(surface::plateaus(model, s)),
-                Surface::Diagram => match s.view {
-                    Some(v) => match motif_render::scene(model, actor, &v.id) {
-                        Ok(scene) => Work::Diagram(Diagram {
-                            decor: super::decorate(model, actor, v).0,
-                            scene,
-                        }),
-                        Err(_) => Work::Table,
-                    },
-                    None => Work::Table,
-                },
-                _ => Work::Table,
+            // A section with items shows a surface under each item that
+            // has one, not one of its own.
+            let work = if s.items.is_empty() {
+                work_of(model, actor, def.surface, s, &elements)
+            } else {
+                Work::Table
             };
             self.sections.push(SectionInfo {
+                model_written,
+                items,
+                fed: s.placeable().len(),
                 work,
                 id: def.id.clone(),
                 number: s.plan.number,
@@ -505,7 +575,9 @@ impl GuideState {
                     motif_render::scene(model, actor, view),
                 ) {
                     let decor = super::decorate(model, actor, v).0;
-                    self.figures.insert(view.clone(), Diagram { scene, decor });
+                    let c4 = v.is_c4().then(|| scene.clone());
+                    self.figures
+                        .insert(view.clone(), Diagram { scene, decor, c4 });
                 }
             }
         }
@@ -714,6 +786,298 @@ pub(super) fn chip(text: &str, c: &Chip, pro: bool, at: NSPoint, size: f64, draw
 }
 
 /// Lay out prose with chips, wrapping at `width`. Returns the height used.
+/// What a surface works with on the page, for the elements it works on.
+fn work_of(
+    model: &Model,
+    actor: &Actor,
+    kind: Surface,
+    s: &motif_guide::Section<'_>,
+    elements: &[Chip],
+) -> Work {
+    match kind {
+        Surface::Moscow => Work::Moscow(surface::moscow(s)),
+        Surface::Raci => Work::Raci(surface::raci(model, s)),
+        Surface::Goals => Work::Goals(surface::goals(s)),
+        Surface::Swot | Surface::Roadmap => match Board::of(kind) {
+            Some(b) => Work::Board(b, surface::board(s, &b)),
+            None => Work::Table,
+        },
+        Surface::ValueStreams => {
+            let chip = |id: &ObjectId| elements.iter().find(|c| &c.id == id).cloned();
+            let (stages, loose) = surface::value_streams(model, s);
+            Work::Streams(
+                stages
+                    .iter()
+                    .filter_map(|st| {
+                        Some((
+                            chip(&st.id)?,
+                            st.capabilities.iter().filter_map(chip).collect(),
+                        ))
+                    })
+                    .collect(),
+                loose.iter().filter_map(chip).collect(),
+            )
+        }
+        Surface::Heatmap => Work::Heatmap(surface::heatmap(model, actor, s)),
+        Surface::Canvas => {
+            let chips = |ids: &[ObjectId]| -> Vec<Chip> {
+                ids.iter()
+                    .filter_map(|id| elements.iter().find(|c| &c.id == id).cloned())
+                    .collect()
+            };
+            Work::Canvas(
+                surface::canvas(s)
+                    .iter()
+                    .map(|r| CanvasRow {
+                        name: r.name,
+                        plain: r.plain,
+                        note: r.note.clone(),
+                        today: chips(&r.today),
+                        target: chips(&r.target),
+                    })
+                    .collect(),
+            )
+        }
+        Surface::Plateaus => Work::Plateaus(surface::plateaus(model, s)),
+        // An empty view shows nothing; the table of what the model
+        // fed stands in until it is placed on the diagram.
+        Surface::Diagram => match s.view.filter(|v| !v.children.is_empty()) {
+            Some(v) => match motif_render::scene(model, actor, &v.id) {
+                Ok(scene) => Work::Diagram(Diagram {
+                    decor: super::decorate(model, actor, v).0,
+                    c4: motif_render::scene_c4(model, actor, &v.id).ok(),
+                    scene,
+                }),
+                Err(_) => Work::Table,
+            },
+            None => Work::Table,
+        },
+        _ => Work::Table,
+    }
+}
+
+/// Paint a surface. Returns the height and the elements it shows.
+#[allow(clippy::too_many_arguments)]
+fn paint_work(
+    state: &GuideState,
+    sid: &str,
+    work: &Work,
+    rows_of: &Option<Block>,
+    elements: &[Chip],
+    pro: bool,
+    x: f64,
+    y0: f64,
+    w: f64,
+    draw_it: bool,
+    hits: &mut Hits,
+) -> (f64, Vec<ObjectId>) {
+    let mut y = y0;
+    let sel = state.selected.as_ref().map(|c| c.id.clone());
+    let shown: Vec<ObjectId> = match work {
+        Work::Table => {
+            if let Some(Block::Table { head, rows }) = rows_of {
+                y += table(head, rows, x, y, w, draw_it) + 8.0;
+            }
+            vec![]
+        }
+        Work::Moscow(cols) => {
+            y += surfaces::moscow(
+                sid,
+                cols,
+                pro,
+                sel.as_ref(),
+                state.drag.as_ref(),
+                x,
+                y,
+                w,
+                draw_it,
+                hits,
+            ) + 6.0;
+            cols.iter().flatten().map(|r| r.id.clone()).collect()
+        }
+        Work::Raci(grid) => {
+            y += surfaces::raci(grid, pro, x, y, w, draw_it, hits) + 6.0;
+            grid.roles
+                .iter()
+                .map(|(id, _)| id.clone())
+                .chain(grid.rows.iter().map(|r| r.id.clone()))
+                .collect()
+        }
+        Work::Goals(cards) => {
+            y += surfaces::goals(cards, pro, sel.as_ref(), x, y, w, draw_it, hits) + 6.0;
+            cards.iter().map(|g| g.id.clone()).collect()
+        }
+        Work::Board(spec, cols) => {
+            y += surfaces::board(
+                sid,
+                spec,
+                cols,
+                pro,
+                sel.as_ref(),
+                state.drag.as_ref(),
+                x,
+                y,
+                w,
+                draw_it,
+                hits,
+            ) + 6.0;
+            cols.iter().flatten().map(|k| k.id.clone()).collect()
+        }
+        Work::Streams(stages, loose) => {
+            y += surfaces::streams(stages, loose, pro, sel.as_ref(), x, y, w, draw_it, hits) + 6.0;
+            elements.iter().map(|c| c.id.clone()).collect()
+        }
+        Work::Heatmap(rows) => {
+            y += surfaces::heatmap(rows, pro, sel.as_ref(), x, y, w, draw_it, hits) + 6.0;
+            rows.iter().map(|r| r.id.clone()).collect()
+        }
+        Work::Canvas(rows) => {
+            y += surfaces::canvas(rows, pro, sel.as_ref(), x, y, w, draw_it, hits) + 6.0;
+            rows.iter()
+                .flat_map(|r| r.today.iter().chain(r.target.iter()))
+                .map(|c| c.id.clone())
+                .collect()
+        }
+        Work::Plateaus(road) => {
+            y += surfaces::plateaus(
+                sid,
+                road,
+                pro,
+                sel.as_ref(),
+                state.drag.as_ref(),
+                x,
+                y,
+                w,
+                draw_it,
+                hits,
+            ) + 6.0;
+            road.plateaus
+                .iter()
+                .chain(road.work.iter().flatten())
+                .map(|k| k.id.clone())
+                .collect()
+        }
+        Work::Diagram(d) => {
+            let archimate = state.archimate.unwrap_or(pro);
+            y += surfaces::diagram(
+                d,
+                archimate,
+                state.c4,
+                pro,
+                sid,
+                sel.as_ref(),
+                x,
+                y,
+                w,
+                draw_it,
+                hits,
+            ) + 6.0;
+            elements.iter().map(|c| c.id.clone()).collect()
+        }
+    };
+    (y - y0, shown)
+}
+
+/// One item: its number and title, then what answers it or an open line
+/// with the method's question, and a link to write it. Returns the height.
+#[allow(clippy::too_many_arguments)]
+fn item_block(
+    section: &str,
+    it: &ItemInfo,
+    guard: &[String],
+    pro: bool,
+    x: f64,
+    y0: f64,
+    w: f64,
+    draw_it: bool,
+    hits: &mut Hits,
+) -> f64 {
+    let mut y = y0 + 4.0;
+    let head = format!("{} {}", it.reference, it.title);
+    let hs = st(14.0, Weight::Semibold, theme::INK);
+    if draw_it {
+        draw::text(&head, rect(x, y, w - 120.0, 18.0), hs);
+    }
+    let link = if it.open.is_some() {
+        "Write it"
+    } else if it.model_written {
+        "Write your own"
+    } else {
+        "Edit"
+    };
+    let ks = st(12.0, Weight::Medium, theme::ACCENT);
+    let kw = draw::width_of(link, ks) + 4.0;
+    let kr = rect(x + w - kw, y + 1.0, kw, 16.0);
+    if draw_it {
+        draw::text(link, kr, ks);
+    }
+    hits.push((kr, Hit::EditItem(section.to_string(), it.reference.clone())));
+    y += 22.0;
+    match &it.open {
+        Some(open) => {
+            let os = st(13.0, Weight::Regular, WARN).wrapped();
+            let oh = draw::measure(open, w - 12.0, os).height;
+            if draw_it {
+                fill_rect(rect(x, y + 1.0, 3.0, oh), theme::tint(WARN, 0.5));
+                draw::text(open, rect(x + 12.0, y, w - 12.0, oh + 2.0), os);
+            }
+            y += oh + 4.0;
+            if !it.good.is_empty() {
+                let g = format!("Good enough: {}", it.good);
+                let gs = st(11.5, Weight::Regular, theme::INK3).wrapped();
+                let gh = draw::measure(&g, w - 12.0, gs).height;
+                if draw_it {
+                    draw::text(&g, rect(x + 12.0, y, w - 12.0, gh + 2.0), gs);
+                }
+                y += gh + 4.0;
+            }
+        }
+        None => {
+            let fh = flow(
+                &it.prose,
+                guard,
+                pro,
+                x + 12.0,
+                y,
+                w - 12.0,
+                14.0,
+                draw_it,
+                hits,
+            );
+            if draw_it {
+                fill_rect(
+                    rect(x, y + 2.0, 3.0, (fh - 6.0).max(4.0)),
+                    if it.model_written {
+                        theme::HAIRLINE
+                    } else {
+                        theme::tint(theme::ACCENT, 0.55)
+                    },
+                );
+            }
+            y += fh;
+            if it.model_written {
+                if draw_it {
+                    draw::text(
+                        "✦ From the model. Write your own words to replace it.",
+                        rect(x + 12.0, y, w - 12.0, 15.0),
+                        st(11.0, Weight::Regular, theme::INK3),
+                    );
+                }
+                y += 17.0;
+            }
+        }
+    }
+    for m in &it.missing {
+        let ms = st(12.5, Weight::Regular, WARN).wrapped();
+        let mh = draw::measure(m, w - 12.0, ms).height;
+        if draw_it {
+            draw::text(m, rect(x + 12.0, y, w - 12.0, mh + 2.0), ms);
+        }
+        y += mh + 4.0;
+    }
+    y - y0 + 6.0
+}
+
 #[allow(clippy::too_many_arguments)]
 fn flow(
     bits: &[Bit],
@@ -1036,7 +1400,49 @@ pub fn spine(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
     let tr = rect(x + inner - 62.0, y + 8.0, 52.0, 22.0);
     button("Tailor", tr, false, draw_it);
     hits.push((tr, Hit::OpenGallery));
-    y += 76.0;
+    y += 70.0;
+    // How strictly the writing keeps to Simplified Technical English:
+    // the name on one line, the rule set and the stepper below it.
+    let ste_r = rect(x, y, inner, 52.0);
+    let minus = rect(x + inner - 90.0, y + 26.0, 20.0, 20.0);
+    let plus = rect(x + inner - 30.0, y + 26.0, 20.0, 20.0);
+    if draw_it {
+        let path = rounded(ste_r, 8.0);
+        ns(theme::WHITE).setFill();
+        path.fill();
+        ns(theme::HAIRLINE).setStroke();
+        path.setLineWidth(1.0);
+        path.stroke();
+        draw::text(
+            "Simplified Technical English",
+            rect(x + 10.0, y + 7.0, inner - 20.0, 16.0),
+            st(12.0, Weight::Medium, theme::INK),
+        );
+        draw::text(
+            if d.ste == 0 { "Off" } else { "ASD-STE100" },
+            rect(x + 10.0, y + 29.0, inner - 110.0, 16.0),
+            st(11.0, Weight::Regular, theme::INK2),
+        );
+        draw::text(
+            &format!("{}%", d.ste),
+            rect(x + inner - 70.0, y + 27.0, 40.0, 18.0),
+            st(13.0, Weight::Semibold, theme::ACCENT).aligned(NSTextAlignment::Center),
+        );
+        for (r, label) in [(minus, "−"), (plus, "+")] {
+            let path = rounded(r, 10.0);
+            ns(theme::HAIRLINE).setStroke();
+            path.setLineWidth(1.0);
+            path.stroke();
+            draw::text(
+                label,
+                rect(r.origin.x, r.origin.y + 1.0, r.size.width, 18.0),
+                st(13.0, Weight::Medium, theme::INK).aligned(NSTextAlignment::Center),
+            );
+        }
+    }
+    hits.push((minus, Hit::Ste(-10)));
+    hits.push((plus, Hit::Ste(10)));
+    y += 66.0;
     head("Sections", y);
     y += 22.0;
     let pro = state.pro;
@@ -1207,6 +1613,28 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
         );
     }
     y += 16.0;
+    // An HLD started from a roadmap says where it came from.
+    if let Some((work, folder)) = &d.parent {
+        y += 6.0;
+        let lead = format!("Delivers the work package \u{201c}{work}\u{201d} from {folder}.");
+        let ls = st(12.5, Weight::Medium, theme::INK);
+        let lw = draw::width_of(&lead, ls);
+        let link = "Open the roadmap ↗";
+        let ks = st(12.5, Weight::Medium, theme::ACCENT);
+        let kw = draw::width_of(link, ks) + 4.0;
+        if draw_it {
+            ns(theme::tint(theme::ACCENT, 0.92)).setFill();
+            rounded(
+                rect(x - 8.0, y - 4.0, (lw + kw + 30.0).min(w + 16.0), 24.0),
+                6.0,
+            )
+            .fill();
+            draw::text(&lead, rect(x, y, lw + 2.0, 16.0), ls);
+            draw::text(link, rect(x + lw + 12.0, y, kw, 16.0), ks);
+        }
+        hits.push((rect(x + lw + 12.0, y - 2.0, kw, 20.0), Hit::OpenParent));
+        y += 20.0;
+    }
     state.tops.clear();
     let sections = state.sections.clone();
     for s in sections.iter().filter(|s| s.number.is_some()) {
@@ -1271,20 +1699,32 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
                     rect(bar_x, y + 2.0, 3.0, fh - 6.0),
                     if marked {
                         WARN
+                    } else if s.model_written {
+                        theme::HAIRLINE
                     } else {
                         theme::tint(theme::ACCENT, 0.55)
                     },
                 );
             }
             y += fh + 2.0;
-        } else if draw_it && s.surface == Surface::Prose {
+            if s.model_written {
+                if draw_it {
+                    draw::text(
+                        "✦ Written from the model, and kept up to date with it. Write your own words to replace it.",
+                        rect(x + 12.0, y, w - 12.0, 15.0),
+                        st(11.5, Weight::Regular, theme::INK3),
+                    );
+                }
+                y += 18.0;
+            }
+        } else if draw_it && s.surface == Surface::Prose && s.items.is_empty() {
             draw::text(
                 "Not written yet. Write it, and name elements as you go: each name becomes a chip.",
                 rect(x, y, w, 18.0),
                 st(13.5, Weight::Regular, theme::INK3),
             );
         }
-        if !has_prose && s.surface == Surface::Prose {
+        if !has_prose && s.surface == Surface::Prose && s.items.is_empty() {
             y += 22.0;
         }
         // The prose area is where a double-click edits it.
@@ -1297,7 +1737,9 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
         );
         // Write link.
         let wl = match (has_prose, s.surface) {
+            (true, _) if s.model_written => "Write your own",
             (true, _) => "Edit text",
+            (false, _) if !s.items.is_empty() => "Write a lead-in",
             (false, Surface::Prose) => "Write",
             (false, _) => "Write an introduction",
         };
@@ -1327,119 +1769,70 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
         if !busy {
             hits.push((dr, Hit::DraftProse(s.id.clone())));
         }
-        y += 26.0;
-        let sel = state.selected.as_ref().map(|c| c.id.clone());
-        let shown: Vec<ObjectId> = match &s.work {
-            Work::Table => {
-                if let Some(Block::Table { head, rows }) = &s.table {
-                    y += table(head, rows, x, y, w, draw_it) + 8.0;
+        // What the model fed the section that its diagram does not show.
+        if s.fed > 0 {
+            let link = "Place on the diagram";
+            let ks = st(12.0, Weight::Medium, theme::ACCENT);
+            let kw = draw::width_of(link, ks) + 4.0;
+            let note = format!(
+                "{} from the model ·",
+                if s.fed == 1 {
+                    "1 element".to_string()
+                } else {
+                    format!("{} elements", s.fed)
                 }
-                vec![]
+            );
+            let ns_ = st(12.0, Weight::Regular, theme::INK2);
+            let nw = draw::width_of(&note, ns_) + 4.0;
+            let kx = x + w - kw;
+            if draw_it {
+                draw::text(&note, rect(kx - nw - 4.0, y + 2.0, nw, 16.0), ns_);
+                draw::text(link, rect(kx, y + 2.0, kw, 16.0), ks);
             }
-            Work::Moscow(cols) => {
-                y += surfaces::moscow(
+            hits.push((rect(kx, y, kw, 20.0), Hit::PlaceFed(s.id.clone())));
+        }
+        y += 26.0;
+        // What the method says the section must contain, item by item.
+        let mut item_shown: Vec<ObjectId> = vec![];
+        for it in &s.items {
+            y += item_block(&s.id, it, &s.guard, pro, x, y, w, draw_it, &mut hits);
+            if let Some(work) = &it.work {
+                let (h, ids) = paint_work(
+                    state,
                     &s.id,
-                    cols,
+                    work,
+                    &it.table,
+                    &s.elements,
                     pro,
-                    sel.as_ref(),
-                    state.drag.as_ref(),
                     x,
                     y,
                     w,
                     draw_it,
                     &mut hits,
-                ) + 6.0;
-                cols.iter().flatten().map(|r| r.id.clone()).collect()
+                );
+                y += h + 6.0;
+                item_shown.extend(ids);
             }
-            Work::Raci(grid) => {
-                y += surfaces::raci(grid, pro, x, y, w, draw_it, &mut hits) + 6.0;
-                grid.roles
-                    .iter()
-                    .map(|(id, _)| id.clone())
-                    .chain(grid.rows.iter().map(|r| r.id.clone()))
-                    .collect()
-            }
-            Work::Goals(cards) => {
-                y += surfaces::goals(cards, pro, sel.as_ref(), x, y, w, draw_it, &mut hits) + 6.0;
-                cards.iter().map(|g| g.id.clone()).collect()
-            }
-            Work::Board(spec, cols) => {
-                y += surfaces::board(
-                    &s.id,
-                    spec,
-                    cols,
-                    pro,
-                    sel.as_ref(),
-                    state.drag.as_ref(),
-                    x,
-                    y,
-                    w,
-                    draw_it,
-                    &mut hits,
-                ) + 6.0;
-                cols.iter().flatten().map(|k| k.id.clone()).collect()
-            }
-            Work::Streams(stages, loose) => {
-                y += surfaces::streams(
-                    stages,
-                    loose,
-                    pro,
-                    sel.as_ref(),
-                    x,
-                    y,
-                    w,
-                    draw_it,
-                    &mut hits,
-                ) + 6.0;
-                s.elements.iter().map(|c| c.id.clone()).collect()
-            }
-            Work::Heatmap(rows) => {
-                y += surfaces::heatmap(rows, pro, sel.as_ref(), x, y, w, draw_it, &mut hits) + 6.0;
-                rows.iter().map(|r| r.id.clone()).collect()
-            }
-            Work::Canvas(rows) => {
-                y += surfaces::canvas(rows, pro, sel.as_ref(), x, y, w, draw_it, &mut hits) + 6.0;
-                rows.iter()
-                    .flat_map(|r| r.today.iter().chain(r.target.iter()))
-                    .map(|c| c.id.clone())
-                    .collect()
-            }
-            Work::Plateaus(road) => {
-                y += surfaces::plateaus(
-                    &s.id,
-                    road,
-                    pro,
-                    sel.as_ref(),
-                    state.drag.as_ref(),
-                    x,
-                    y,
-                    w,
-                    draw_it,
-                    &mut hits,
-                ) + 6.0;
-                road.plateaus
-                    .iter()
-                    .chain(road.work.iter().flatten())
-                    .map(|k| k.id.clone())
-                    .collect()
-            }
-            Work::Diagram(d) => {
-                let archimate = state.archimate.unwrap_or(pro);
-                y += surfaces::diagram(
-                    d,
-                    archimate,
-                    pro,
-                    &s.id,
-                    sel.as_ref(),
-                    x,
-                    y,
-                    w,
-                    draw_it,
-                    &mut hits,
-                ) + 6.0;
-                s.elements.iter().map(|c| c.id.clone()).collect()
-            }
-        };
+        }
+        if !s.items.is_empty() {
+            y += 6.0;
+        }
+        let sel = state.selected.as_ref().map(|c| c.id.clone());
+        let (h, mut shown) = paint_work(
+            state,
+            &s.id,
+            &s.work,
+            &s.table,
+            &s.elements,
+            pro,
+            x,
+            y,
+            w,
+            draw_it,
+            &mut hits,
+        );
+        y += h;
+        shown.extend(item_shown);
         // The section's model view, under its surface.
         if let Some(d) = &s.figure {
             y += 6.0;
@@ -1447,6 +1840,7 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
             y += surfaces::diagram(
                 d,
                 archimate,
+                state.c4,
                 pro,
                 &s.id,
                 sel.as_ref(),
@@ -1577,11 +1971,24 @@ pub fn publish_page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it
                 }
                 y += h + 10.0;
             }
-            Block::Missing(t) => {
+            Block::Subheading(h) => {
+                y += 4.0;
                 if draw_it {
-                    draw::text(t, rect(x, y, w, 18.0), st(14.0, Weight::Regular, WARN));
+                    draw::text(
+                        h,
+                        rect(x, y, w, 20.0),
+                        st(14.5, Weight::Semibold, theme::INK),
+                    );
                 }
                 y += 24.0;
+            }
+            Block::Missing(t) => {
+                let s = st(14.0, Weight::Regular, WARN).wrapped();
+                let h = draw::measure(t, w, s).height;
+                if draw_it {
+                    draw::text(t, rect(x, y, w, h + 4.0), s);
+                }
+                y += h + 8.0;
             }
             Block::Table { head, rows } => {
                 y += table(head, rows, x, y, w, draw_it) + 10.0;
@@ -1791,6 +2198,12 @@ pub fn partner(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
                 "Placeholder".into(),
                 Hit::SetStatus(c.id.clone(), Status::Placeholder),
             ));
+        }
+        if c.work {
+            match &c.hld {
+                Some(_) => acts.push(("Open its HLD ↗".into(), Hit::OpenHld(c.id.clone()))),
+                None => acts.push(("Start an HLD".into(), Hit::StartHld(c.id.clone()))),
+            }
         }
         acts.push(("Relate to…".into(), Hit::Relate(c.id.clone())));
         acts.push(("Show in model".into(), Hit::ShowInModel(c.id.clone())));

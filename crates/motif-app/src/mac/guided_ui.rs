@@ -18,6 +18,7 @@ use objc2_app_kit::{
     NSMenuItem, NSModalResponseOK, NSSavePanel, NSScrollView, NSTextField, NSTextView, NSView,
 };
 use objc2_foundation::{ns_string, NSPoint, NSSize, NSString};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 /// The guided panes.
@@ -237,12 +238,12 @@ impl Delegate {
         }
         let name_field =
             NSTextField::initWithFrame(NSTextField::alloc(mtm), rect(0.0, 0.0, 200.0, 26.0));
-        name_field.setPlaceholderString(Some(ns_string!("ArchiSurance online claims")));
+        name_field.setPlaceholderString(Some(ns_string!("Name of the design")));
         gallery.addSubview(&name_field);
         let brief_field =
             NSTextField::initWithFrame(NSTextField::alloc(mtm), rect(0.0, 0.0, 200.0, 58.0));
         brief_field.setPlaceholderString(Some(ns_string!(
-            "Let customers file and track claims online, with photos, and get simple claims paid within two days."
+            "What should it do, for whom, and why? A sentence or two is enough."
         )));
         brief_field.setUsesSingleLineMode(false);
         if let Some(cell) = brief_field.cell() {
@@ -586,6 +587,9 @@ impl Delegate {
 
     /// Open the worked sample design.
     pub(super) fn open_sample(&self) {
+        if !self.confirm_discard("open the sample design") {
+            return;
+        }
         let registry = Arc::new(motif_archimate::registry());
         match motif_guide::sample::sample(registry, &actor()) {
             Ok(model) => {
@@ -620,6 +624,9 @@ impl Delegate {
             Design::read(d.model()).map_or(true, |x| adding || x.scopes().contains(&pack.id))
         });
         if !reuse {
+            if !self.confirm_discard("start a new design") {
+                return;
+            }
             let registry = Arc::new(motif_archimate::registry());
             let title = if name.trim().is_empty() {
                 "Untitled design"
@@ -668,6 +675,21 @@ impl Delegate {
     pub(super) fn guide_hit(&self, hit: Hit, clicks: isize) {
         match hit {
             Hit::Section(id) => self.go_to_section(&id),
+            Hit::Ste(step) => {
+                let commands = {
+                    let doc = self.ivars().doc.borrow();
+                    let Some(doc) = doc.as_ref() else { return };
+                    let Some(d) = Design::read(doc.model()) else {
+                        return;
+                    };
+                    let to = (d.ste as i16 + step as i16).clamp(0, 100) as u8;
+                    if to == d.ste {
+                        return;
+                    }
+                    vec![design::set_ste(doc.model(), to)]
+                };
+                self.apply_edit(commands, None);
+            }
             Hit::Chip(id) => {
                 let chip = {
                     let s = self.ivars().guide.borrow();
@@ -721,6 +743,7 @@ impl Delegate {
             }
             Hit::ShowInModel(id) => self.show_in_model(&id),
             Hit::EditProse(id) => self.edit_prose(&id),
+            Hit::EditItem(id, item) => self.edit_item(&id, &item),
             Hit::ProseArea(id) => {
                 if clicks >= 2 {
                     self.edit_prose(&id);
@@ -853,8 +876,40 @@ impl Delegate {
                 self.apply_edit(commands, None);
             }
             Hit::Relate(id) => self.relate_menu(&id),
+            Hit::StartHld(id) => self.start_hld(&id),
+            Hit::OpenHld(id) => self.open_hld(&id),
+            Hit::OpenParent => self.open_parent(),
+            Hit::PlaceFed(section) => {
+                let commands = {
+                    let doc = self.ivars().doc.borrow();
+                    let Some(doc) = doc.as_ref() else { return };
+                    let model = doc.model();
+                    let a = actor();
+                    let Some(d) = Design::read(model) else { return };
+                    d.scopes()
+                        .iter()
+                        .filter_map(|id| motif_guide::scope_pack(id))
+                        .find(|p| p.section(&section).is_some())
+                        .map(|pack| {
+                            design::sections(model, &a, &pack, &d)
+                                .iter()
+                                .find(|s| s.plan.def.id == section)
+                                .map(|s| design::place_fed(model, &a, s))
+                                .unwrap_or_default()
+                        })
+                        .unwrap_or_default()
+                };
+                self.apply_edit(commands, None);
+            }
             Hit::DiagramStyle(archimate) => {
-                self.ivars().guide.borrow_mut().archimate = Some(archimate);
+                let mut g = self.ivars().guide.borrow_mut();
+                g.archimate = Some(archimate);
+                g.c4 = false;
+                drop(g);
+                self.fit_guide();
+            }
+            Hit::DiagramC4 => {
+                self.ivars().guide.borrow_mut().c4 = true;
                 self.fit_guide();
             }
             Hit::Suggest | Hit::DraftProse(_) | Hit::KeepDraft | Hit::DiscardDraft => {
@@ -873,7 +928,7 @@ impl Delegate {
         // The section and column the card is in now, and its board if any.
         let (target, now, board) = {
             let s = self.ivars().guide.borrow();
-            let Some((section, now, board)) = s.sections.iter().find_map(|sec| match &sec.work {
+            let Some((section, now, board)) = s.works().find_map(|(sec, work)| match work {
                 guided::Work::Moscow(cols) => cols
                     .iter()
                     .position(|col| col.iter().any(|r| &r.id == id))
@@ -947,9 +1002,8 @@ impl Delegate {
             .ivars()
             .guide
             .borrow()
-            .sections
-            .iter()
-            .find_map(|sec| match &sec.work {
+            .works()
+            .find_map(|(sec, work)| match work {
                 guided::Work::Raci(g) if g.rows.iter().any(|r| &r.id == activity) => {
                     Some(sec.id.clone())
                 }
@@ -1157,6 +1211,72 @@ impl Delegate {
         self.apply_edit(vec![design::set_prose(&view, new.trim())], None);
     }
 
+    /// Write one of a section's items: the method's question above, the
+    /// words below, kept on the section's view.
+    fn edit_item(&self, section: &str, item: &str) {
+        self.set_current_section(section);
+        let found = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let model = doc.model();
+            let a = actor();
+            let Some(d) = Design::read(model) else { return };
+            let Some(v) = design::section_view(model, &a, section) else {
+                return;
+            };
+            let def = d
+                .scopes()
+                .iter()
+                .filter_map(|id| motif_guide::scope_pack(id))
+                .find_map(|p| {
+                    p.section(section)
+                        .and_then(|s| s.items.iter().find(|i| i.reference == item).cloned())
+                });
+            let Some(def) = def else { return };
+            let current = design::prop(&v.properties, &format!("{}{item}", design::ITEM))
+                .unwrap_or("")
+                .to_string();
+            (v.clone(), def, current)
+        };
+        let (view, def, current) = found;
+        let mtm = self.mtm();
+        let alert = NSAlert::new(mtm);
+        alert.setMessageText(&NSString::from_str(&format!(
+            "{} {}",
+            def.reference, def.title
+        )));
+        let mut info = def.purpose.clone();
+        for q in &def.ask {
+            info.push_str(&format!("\n• {q}"));
+        }
+        if !def.good.is_empty() {
+            info.push_str(&format!("\n\nGood enough: {}", def.good));
+        }
+        alert.setInformativeText(&NSString::from_str(&info));
+        alert.addButtonWithTitle(ns_string!("Done"));
+        alert.addButtonWithTitle(ns_string!("Cancel"));
+        let scroll =
+            NSScrollView::initWithFrame(NSScrollView::alloc(mtm), rect(0.0, 0.0, 520.0, 180.0));
+        scroll.setHasVerticalScroller(true);
+        scroll.setBorderType(objc2_app_kit::NSBorderType::BezelBorder);
+        let text = NSTextView::initWithFrame(NSTextView::alloc(mtm), rect(0.0, 0.0, 516.0, 180.0));
+        text.setString(&NSString::from_str(&current));
+        text.setRichText(false);
+        text.setFont(Some(&objc2_app_kit::NSFont::systemFontOfSize(14.0)));
+        text.setAutoresizingMask(NSAutoresizingMaskOptions::ViewWidthSizable);
+        scroll.setDocumentView(Some(&text));
+        alert.setAccessoryView(Some(&scroll));
+        alert.window().setInitialFirstResponder(Some(&text));
+        if alert.runModal() != NSAlertFirstButtonReturn {
+            return;
+        }
+        let new = text.string().to_string();
+        if new.trim() == current.trim() {
+            return;
+        }
+        self.apply_edit(vec![design::set_item_words(&view, item, &new)], None);
+    }
+
     /// The types a section usually holds, to add one.
     fn add_menu(&self, section: &str) {
         self.set_current_section(section);
@@ -1292,6 +1412,166 @@ impl Delegate {
         }
     }
 
+    /// The folder the open model is saved in, if it is.
+    fn model_folder(&self) -> Option<PathBuf> {
+        match self.ivars().doc.borrow().as_ref()?.origin() {
+            Origin::Folder(p) => Some(p.clone()),
+            _ => None,
+        }
+    }
+
+    /// Open a model folder in a window of its own. A scripted run opens it
+    /// in this window instead, so a snapshot shows it.
+    fn open_beside(&self, path: PathBuf) {
+        if std::env::var_os("MOTIF_SNAPSHOT").is_some() {
+            self.open(path);
+            return;
+        }
+        let spawned = std::env::current_exe()
+            .and_then(|exe| std::process::Command::new(exe).arg(&path).spawn());
+        if let Err(e) = spawned {
+            self.alert("The design could not be opened", &e.to_string());
+        }
+    }
+
+    /// Start an HLD for a work package: a model of its own beside this one,
+    /// started from the work, its capabilities and goals, and opened in a
+    /// new window. The roadmap has to be saved first, so the two can find
+    /// each other.
+    fn start_hld(&self, work: &ObjectId) {
+        if self.model_folder().is_none() {
+            match std::env::var("MOTIF_HLD_DIR") {
+                // A scripted run saves where it is told.
+                Ok(dir) => {
+                    let name = motif_guide::handoff::folder_name(&self.model_name_now(), "");
+                    let path = PathBuf::from(dir).join(name);
+                    let result = {
+                        let mut doc = self.ivars().doc.borrow_mut();
+                        let Some(doc) = doc.as_mut() else { return };
+                        doc.save_as(&actor(), &path)
+                    };
+                    if let Err(e) = result {
+                        self.alert("The model could not be saved", &e.to_string());
+                        return;
+                    }
+                }
+                Err(_) => {
+                    self.alert(
+                        "Save this design first",
+                        "The HLD is a model of its own beside this one, and each keeps the way back to the other. Choose where to save this one.",
+                    );
+                    self.save_as();
+                }
+            }
+        }
+        let Some(parent_dir) = self.model_folder() else {
+            return;
+        };
+        let a = actor();
+        let made = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let model = doc.model();
+            let Ok(w) = model.get(&a, work) else { return };
+            let parent_folder = parent_dir
+                .file_name()
+                .map(|f| f.to_string_lossy().to_string())
+                .unwrap_or_default();
+            let base = motif_guide::handoff::folder_name(&parent_folder, &w.name);
+            let up = parent_dir.parent().map(PathBuf::from).unwrap_or_default();
+            let mut child_dir = up.join(&base);
+            let mut n = 2;
+            while child_dir.exists() {
+                child_dir = up.join(format!("{base}-{n}"));
+                n += 1;
+            }
+            let child_name = child_dir
+                .file_name()
+                .map(|f| f.to_string_lossy().to_string())
+                .unwrap_or_default();
+            match motif_guide::handoff::start_hld(model, &a, work, &format!("../{parent_folder}")) {
+                Ok(child) => Ok((
+                    child,
+                    child_dir,
+                    motif_guide::handoff::link_work(w, &format!("../{child_name}")),
+                )),
+                Err(e) => Err(e.to_string()),
+            }
+        };
+        let (child, child_dir, link) = match made {
+            Ok(x) => x,
+            Err(e) => {
+                self.alert("The HLD could not be started", &e);
+                return;
+            }
+        };
+        let mut doc = Document::from_model(child, Origin::New);
+        if let Err(e) = doc.save_as(&a, &child_dir) {
+            self.alert("The HLD could not be saved", &e.to_string());
+            return;
+        }
+        if self.apply_edit(vec![link], None) {
+            self.save();
+        }
+        self.open_beside(child_dir);
+    }
+
+    /// Open the HLD a work package started.
+    fn open_hld(&self, work: &ObjectId) {
+        let rel = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            doc.model()
+                .get(&actor(), work)
+                .ok()
+                .and_then(motif_guide::handoff::hld_of)
+                .map(str::to_string)
+        };
+        let (Some(rel), Some(dir)) = (rel, self.model_folder()) else {
+            return;
+        };
+        let path = dir.join(rel);
+        if path.exists() {
+            self.open_beside(path);
+        } else {
+            self.alert(
+                "That HLD is not where it was",
+                &format!("Motif looked for it at {}.", path.display()),
+            );
+        }
+    }
+
+    /// Open the roadmap this HLD was started from.
+    fn open_parent(&self) {
+        let rel = {
+            let doc = self.ivars().doc.borrow();
+            doc.as_ref()
+                .and_then(|d| motif_guide::handoff::parent_of(d.model()))
+                .map(|(p, _)| p)
+        };
+        let (Some(rel), Some(dir)) = (rel, self.model_folder()) else {
+            return;
+        };
+        let path = dir.join(rel);
+        if path.exists() {
+            self.open_beside(path);
+        } else {
+            self.alert(
+                "The roadmap is not where it was",
+                &format!("Motif looked for it at {}.", path.display()),
+            );
+        }
+    }
+
+    fn model_name_now(&self) -> String {
+        self.ivars()
+            .doc
+            .borrow()
+            .as_ref()
+            .map(|d| d.model().meta().name.clone())
+            .unwrap_or_default()
+    }
+
     /// Make the chosen relationship, drawn on every section view that
     /// shows both ends.
     pub(super) fn guide_relate(&self, index: isize) {
@@ -1422,7 +1702,7 @@ impl Delegate {
         }
     }
 
-    fn export_markdown(&self) {
+    pub(super) fn export_markdown(&self) {
         let (md, name, figures) = {
             let s = self.ivars().guide.borrow();
             let Some(doc) = s.doc.as_ref() else { return };
@@ -1479,6 +1759,35 @@ impl Delegate {
     /// selects an element on the page, `MOTIF_PICK=<scope>` picks a scope
     /// in the gallery.
     pub(super) fn scripted_guide(&self) {
+        // MOTIF_PAGE_C4=1 draws page diagrams in C4.
+        if std::env::var_os("MOTIF_PAGE_C4").is_some() {
+            self.ivars().guide.borrow_mut().c4 = true;
+        }
+        // MOTIF_STE=<0-100> sets the STE strength, and
+        // MOTIF_PROSE=<section>=<text> writes a section's words.
+        let mut commands = vec![];
+        {
+            let doc = self.ivars().doc.borrow();
+            if let Some(doc) = doc.as_ref() {
+                let model = doc.model();
+                if let Some(n) = std::env::var("MOTIF_STE")
+                    .ok()
+                    .and_then(|n| n.parse::<u8>().ok())
+                {
+                    commands.push(design::set_ste(model, n));
+                }
+                if let Ok(spec) = std::env::var("MOTIF_PROSE") {
+                    if let Some((id, text)) = spec.split_once('=') {
+                        if let Some(v) = design::section_view(model, &actor(), id) {
+                            commands.push(design::set_prose(v, text));
+                        }
+                    }
+                }
+            }
+        }
+        if !commands.is_empty() {
+            self.apply_edit(commands, None);
+        }
         if std::env::var_os("MOTIF_PRO").is_some() {
             self.set_pro(true);
         }
@@ -1507,6 +1816,32 @@ impl Delegate {
         if let Ok(pick) = std::env::var("MOTIF_PICK") {
             self.ivars().guide.borrow_mut().gallery.pick = pick;
             self.fit_guide();
+            // MOTIF_BUILD=1 then starts the picked scope on the open model.
+            if std::env::var_os("MOTIF_BUILD").is_some() {
+                self.build_design();
+                // A blueprint goes into the design just built.
+                self.scripted_blueprint();
+                // Building opens Write; honour a later mode asked for.
+                match std::env::var("MOTIF_MODE").as_deref() {
+                    Ok("model") => self.set_guide_mode(Mode::Model),
+                    Ok("publish") => self.set_guide_mode(Mode::Publish),
+                    _ => {}
+                }
+            }
+        }
+        // MOTIF_START_HLD=<work package> starts its HLD, saving the model
+        // under MOTIF_HLD_DIR first when it is new.
+        if let Ok(name) = std::env::var("MOTIF_START_HLD") {
+            let id = self.ivars().doc.borrow().as_ref().and_then(|d| {
+                d.model()
+                    .visible(&actor())
+                    .find(|c| c.name == name && c.ty.local_name() == "WorkPackage")
+                    .map(|c| c.id.clone())
+            });
+            match id {
+                Some(id) => self.start_hld(&id),
+                None => eprintln!("Motif: MOTIF_START_HLD: no work package named {name:?}"),
+            }
         }
         if let Ok(name) = std::env::var("MOTIF_CHIP") {
             let id = self

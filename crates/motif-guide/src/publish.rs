@@ -14,6 +14,8 @@ use motif_model::{Concept, Model, ObjectId};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Block {
     Heading(String),
+    /// One of a section's items, by the method's number and title.
+    Subheading(String),
     Para(String),
     /// Shown when an owed section has nothing yet.
     Missing(String),
@@ -72,12 +74,27 @@ pub fn section_table(
     s: &Section<'_>,
     sections: &[Section<'_>],
 ) -> Option<Block> {
+    if !s.items.is_empty() {
+        // Each item with a surface carries its own table.
+        return None;
+    }
+    surface_table(model, actor, s.plan.def.surface, s, sections)
+}
+
+/// The table one surface shows for the elements it works on.
+pub fn surface_table(
+    model: &Model,
+    actor: &Actor,
+    surface: Surface,
+    s: &Section<'_>,
+    sections: &[Section<'_>],
+) -> Option<Block> {
     let els = &s.elements;
     if els.is_empty() {
         return None;
     }
     let is = |c: &Concept, n: &str| c.ty.local_name() == n;
-    let (head, rows): (Vec<&str>, Vec<Vec<String>>) = match s.plan.def.surface {
+    let (head, rows): (Vec<&str>, Vec<Vec<String>>) = match surface {
         Surface::Prose => return None,
         Surface::Concerns => {
             let rows = els
@@ -193,7 +210,7 @@ pub fn section_table(
             (vec!["Activity", "Who"], rows)
         }
         Surface::Swot | Surface::Roadmap => {
-            let spec = crate::surface::Board::of(s.plan.def.surface).expect("a board surface");
+            let spec = crate::surface::Board::of(surface).expect("a board surface");
             let cols = crate::surface::board(s, &spec);
             let rows = cols
                 .iter()
@@ -374,17 +391,37 @@ pub fn document(
             "Model commit".to_string(),
             commit.unwrap_or("Not committed yet").to_string(),
         ),
-        (
-            "Tailoring".to_string(),
-            if not_owed.is_empty() {
+        ("Tailoring".to_string(), {
+            let mut t = if not_owed.is_empty() {
                 format!("{depth}.")
             } else {
                 format!("{depth}. Not included: {}.", not_owed.join("; "))
-            },
-        ),
+            };
+            let items: Vec<String> = sections
+                .iter()
+                .filter(|s| s.plan.owed())
+                .flat_map(|s| s.not_owed.iter())
+                .map(|(i, why)| format!("{} {} ({why})", i.reference, i.title))
+                .collect();
+            if !items.is_empty() {
+                t.push_str(&format!(" Items left out: {}.", items.join("; ")));
+            }
+            t
+        }),
         (
             "Confirmed".to_string(),
             format!("{done} of {all} model items"),
+        ),
+        (
+            "Writing".to_string(),
+            if design.ste == 0 {
+                "Plain English, with no Simplified Technical English rules".to_string()
+            } else {
+                format!(
+                    "ASD-STE100 Simplified Technical English, {}% strictness",
+                    design.ste
+                )
+            },
         ),
     ];
     if !model.meta().purpose.trim().is_empty() {
@@ -395,45 +432,68 @@ pub fn document(
     for s in sections.iter().filter(|s| s.plan.owed()) {
         let n = s.plan.number.unwrap_or_default();
         blocks.push(Block::Heading(format!("{n}. {}", s.plan.def.title)));
-        if s.is_empty() {
+        if !s.items.is_empty() {
+            // The method says what the section contains: its own words
+            // lead in, then each item it owes, stated or shown as open.
+            for para in crate::ste::paragraphs(s.prose()) {
+                blocks.push(Block::Para(para.to_string()));
+            }
+            for a in s.answers() {
+                blocks.push(Block::Subheading(format!(
+                    "{} {}",
+                    a.item.reference, a.item.title
+                )));
+                for b in item_blocks(model, actor, &a, &design.rules()) {
+                    blocks.push(b);
+                }
+                match a.item.surface {
+                    // The section's view is the item's diagram.
+                    Some(Surface::Diagram) => {
+                        if let Some(v) = s.view.filter(|v| !v.children.is_empty()) {
+                            figures += 1;
+                            blocks.push(figure(v, figures));
+                        }
+                    }
+                    Some(surface) => {
+                        let sub = s.sub(a.item);
+                        if let Some(t) = surface_table(model, actor, surface, &sub, &sections) {
+                            blocks.push(t);
+                        }
+                    }
+                    None => {}
+                }
+            }
+            // A view with no diagram item is drawn after the items.
+            let drawn = s.items.iter().any(|i| i.surface == Some(Surface::Diagram));
+            if !drawn {
+                if let Some(v) = s.view.filter(|v| !v.children.is_empty()) {
+                    figures += 1;
+                    blocks.push(figure(v, figures));
+                }
+            }
+            continue;
+        } else if s.is_empty() {
             blocks.push(Block::Missing("Open: not written yet.".into()));
             continue;
-        }
-        for para in s
-            .prose()
-            .split("\n\n")
-            .map(str::trim)
-            .filter(|p| !p.is_empty())
-        {
-            blocks.push(Block::Para(para.to_string()));
+        } else {
+            for para in crate::ste::paragraphs(s.prose()) {
+                blocks.push(Block::Para(para.to_string()));
+            }
+            // No words of its own: the model writes them.
+            if s.prose().trim().is_empty() {
+                let words = crate::prose::from_model(model, actor, &s.elements, &design.rules());
+                for para in crate::ste::paragraphs(&words) {
+                    blocks.push(Block::Para(para.to_string()));
+                }
+            }
         }
         // The section's view, when anything is drawn on it.
         if let Some(v) = s.view.filter(|v| !v.children.is_empty()) {
             figures += 1;
-            // The view's own name, without a scope prefix ("TOM: ") or a
-            // section number.
-            let name = v
-                .name
-                .split_once(": ")
-                .filter(|(p, _)| !p.contains(' ') || p.len() <= 12)
-                .map(|(_, rest)| rest)
-                .unwrap_or(&v.name);
-            let name = name
-                .split_once(". ")
-                .filter(|(n, _)| n.chars().all(|c| c.is_ascii_digit()))
-                .map(|(_, rest)| rest)
-                .unwrap_or(name);
-            blocks.push(Block::Figure {
-                view: v.id.clone(),
-                caption: format!("Figure {figures}. {name}"),
-                file: format!("figures/figure-{figures}.svg"),
-            });
+            blocks.push(figure(v, figures));
         }
         if let Some(t) = section_table(model, actor, s, &sections) {
             blocks.push(t);
-        } else if s.prose().trim().is_empty() {
-            let names: Vec<String> = s.elements.iter().map(|c| c.name.clone()).collect();
-            blocks.push(Block::Para(names.join(", ")));
         }
     }
     let open = design::design_elements(&sections)
@@ -461,11 +521,167 @@ pub fn document(
     }
 }
 
+/// A view drawn in the document, captioned with its own name, without a
+/// scope prefix ("TOM: ") or a section number.
+fn figure(v: &motif_model::view::View, n: usize) -> Block {
+    let name = v
+        .name
+        .split_once(": ")
+        .filter(|(p, _)| !p.contains(' ') || p.len() <= 12)
+        .map(|(_, rest)| rest)
+        .unwrap_or(&v.name);
+    let name = name
+        .split_once(". ")
+        .filter(|(n, _)| n.chars().all(|c| c.is_ascii_digit()))
+        .map(|(_, rest)| rest)
+        .unwrap_or(name);
+    Block::Figure {
+        view: v.id.clone(),
+        caption: format!("Figure {n}. {name}"),
+        file: format!("figures/figure-{n}.svg"),
+    }
+}
+
+/// One item's content: the author's words, else what the model holds for
+/// it, else an open line with the method's question. Then any element
+/// missing a property the method requires.
+pub fn item_blocks(
+    model: &Model,
+    actor: &Actor,
+    a: &design::Answer<'_>,
+    rules: &crate::ste::Rules,
+) -> Vec<Block> {
+    let mut out = vec![];
+    if !a.words.trim().is_empty() {
+        for p in crate::ste::paragraphs(a.words) {
+            out.push(Block::Para(p.to_string()));
+        }
+    } else if !a.elements.is_empty() {
+        let words = crate::prose::from_model(model, actor, &a.elements, rules);
+        for p in crate::ste::paragraphs(&words) {
+            out.push(Block::Para(p.to_string()));
+        }
+    } else {
+        out.push(Block::Missing(open_line(a.item)));
+    }
+    for line in missing_lines(a) {
+        out.push(Block::Missing(line));
+    }
+    out
+}
+
+/// "Not stated yet." with the method's first question.
+pub fn open_line(item: &crate::pack::Item) -> String {
+    match item.ask.first() {
+        Some(q) => format!("Not stated yet. {q}"),
+        None => format!("Not stated yet: {}", lower_first(&item.purpose)),
+    }
+}
+
+/// "Owner not given: A, B." for each property the method requires.
+pub fn missing_lines(a: &design::Answer<'_>) -> Vec<String> {
+    let mut by: Vec<(String, Vec<String>)> = vec![];
+    for (c, what) in &a.missing {
+        match by.iter_mut().find(|(w, _)| w == what) {
+            Some((_, v)) => v.push(c.name.clone()),
+            None => by.push((what.clone(), vec![c.name.clone()])),
+        }
+    }
+    by.into_iter()
+        .map(|(what, names)| {
+            let mut w = what.chars();
+            let what: String = w
+                .next()
+                .map(|f| f.to_uppercase().chain(w).collect())
+                .unwrap_or_default();
+            format!("{what} not given: {}.", names.join(", "))
+        })
+        .collect()
+}
+
 fn md_cell(s: &str) -> String {
     s.replace('|', "\\|").replace('\n', " ")
 }
 
+fn html(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+const HTML_STYLE: &str = "body{font:15px/1.5 -apple-system,Helvetica,Arial,sans-serif;max-width:52em;margin:2em auto;padding:0 1em;color:#1d1d1f}\
+h1{font-size:1.8em}h2{margin-top:1.8em}h3{margin-top:1.2em}\
+table{border-collapse:collapse;width:100%;margin:.8em 0}td,th{border:1px solid #d2d2d7;padding:.35em .6em;text-align:left;vertical-align:top}\
+th{background:#f5f5f7}.missing{color:#b25000}figure{margin:1em 0}figure svg{max-width:100%;height:auto}\
+figcaption{color:#6e6e73;font-size:.9em}@media print{body{margin:0}}";
+
 impl Doc {
+    /// The document as one HTML page, with each figure drawn inline by
+    /// `figure` (an SVG for the view), so it opens, prints and converts
+    /// to PDF or Word without other files.
+    pub fn to_html(&self, figure: &dyn Fn(&ObjectId) -> Option<String>) -> String {
+        let mut out = format!(
+            "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>{t}</title><style>{HTML_STYLE}</style></head><body>\n<h1>{t}</h1>\n<table>\n",
+            t = html(&self.title)
+        );
+        for (k, v) in &self.control {
+            out.push_str(&format!(
+                "<tr><th>{}</th><td>{}</td></tr>\n",
+                html(k),
+                html(v)
+            ));
+        }
+        out.push_str("</table>\n");
+        for b in &self.blocks {
+            match b {
+                Block::Heading(h) => out.push_str(&format!("<h2>{}</h2>\n", html(h))),
+                Block::Subheading(h) => out.push_str(&format!("<h3>{}</h3>\n", html(h))),
+                Block::Para(p) => out.push_str(&format!("<p>{}</p>\n", html(p))),
+                Block::Missing(m) => {
+                    out.push_str(&format!("<p class=\"missing\"><em>{}</em></p>\n", html(m)))
+                }
+                Block::Figure { view, caption, .. } => {
+                    out.push_str("<figure>");
+                    if let Some(svg) = figure(view) {
+                        out.push_str(&svg);
+                    }
+                    out.push_str(&format!(
+                        "<figcaption>{}</figcaption></figure>\n",
+                        html(caption)
+                    ));
+                }
+                Block::Table { head, rows } => {
+                    out.push_str("<table><tr>");
+                    for h in head {
+                        out.push_str(&format!("<th>{}</th>", html(h)));
+                    }
+                    out.push_str("</tr>\n");
+                    for r in rows {
+                        out.push_str("<tr>");
+                        for c in r {
+                            out.push_str(&format!("<td>{}</td>", html(c)));
+                        }
+                        out.push_str("</tr>\n");
+                    }
+                    out.push_str("</table>\n");
+                }
+            }
+        }
+        if !self.open.is_empty() {
+            out.push_str(&format!(
+                "<h2>Still open ({}). Blank is not yes.</h2>\n<ul>\n",
+                self.open.len()
+            ));
+            for o in &self.open {
+                out.push_str(&format!("<li>{}</li>\n", html(o)));
+            }
+            out.push_str("</ul>\n");
+        }
+        out.push_str("</body></html>\n");
+        out
+    }
+
     pub fn to_markdown(&self) -> String {
         let mut out = format!("# {}\n\n| | |\n|---|---|\n", self.title);
         for (k, v) in &self.control {
@@ -475,6 +691,7 @@ impl Doc {
             out.push('\n');
             match b {
                 Block::Heading(h) => out.push_str(&format!("## {h}\n")),
+                Block::Subheading(h) => out.push_str(&format!("### {h}\n")),
                 Block::Para(p) => out.push_str(&format!("{p}\n")),
                 Block::Missing(m) => out.push_str(&format!("*{m}*\n")),
                 Block::Figure { caption, file, .. } => {

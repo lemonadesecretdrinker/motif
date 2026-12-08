@@ -26,7 +26,8 @@
         "guided": "Why do we exist, and what will be true when we get there? One sentence each.",
         "pro": "Mission (Driver) and vision (Goal), with the values (Principle) that bound the ways."
       },
-      "types": ["Driver", "Goal", "Principle", "Value"]
+      "types": ["Driver", "Goal", "Principle", "Value"],
+      "feed": ["Driver", "Value"]
     },
     {
       "id": "swot",
@@ -37,7 +38,8 @@
         "guided": "What do we do well, what holds us back, what could we use, and what could hurt us? Each weakness and threat needs an answer.",
         "pro": "SWOT as Assessments. Every Weakness and Threat is answered by a goal or course of action, or accepted."
       },
-      "types": ["Assessment", "Driver"]
+      "types": ["Assessment", "Driver"],
+      "feed": ["Assessment"]
     },
     {
       "id": "ends",
@@ -48,7 +50,8 @@
         "guided": "What will be better, how will we measure it, and who owns each number? The same goals can sit in your designs too.",
         "pro": "Strategic goals and outcomes with measure, baseline, target and owner: the strategy map and scorecard."
       },
-      "types": ["Goal", "Outcome"]
+      "types": ["Goal", "Outcome"],
+      "feed": ["Goal", "Outcome"]
     },
     {
       "id": "ways",
@@ -59,7 +62,8 @@
         "guided": "What will we do to get there, and which abilities does each line of effort build?",
         "pro": "Courses of action realising the goals, and the capabilities they build or change."
       },
-      "types": ["CourseOfAction", "Capability", "ValueStream"]
+      "types": ["CourseOfAction", "Capability", "ValueStream"],
+      "feed": ["CourseOfAction", "Capability", "ValueStream"]
     },
     {
       "id": "means",
@@ -72,7 +76,8 @@
         "guided": "What will it take: people, money, systems and partners?",
         "pro": "Resources assigned to capabilities, with the gaps between today and the target."
       },
-      "types": ["Resource", "Capability", "BusinessActor"]
+      "types": ["Resource", "Capability", "BusinessActor"],
+      "feed": ["Resource"]
     },
     {
       "id": "roadmap",
@@ -85,7 +90,8 @@
         "guided": "What happens now, next and later? Drag each piece of work to when it lands.",
         "pro": "Work packages and deliverables by horizon, each realising a course of action."
       },
-      "types": ["WorkPackage", "Deliverable", "Plateau"]
+      "types": ["WorkPackage", "Deliverable", "Plateau"],
+      "feed": ["WorkPackage", "Deliverable", "Plateau", "ImplementationEvent"]
     }
   ]
 }

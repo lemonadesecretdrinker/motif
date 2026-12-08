@@ -585,19 +585,21 @@
   },
   {
    "id": "hld",
-   "name": "High-Level Design",
+   "name": "High-Level Architecture",
    "family": "delivery",
    "origin": "TARS template A",
    "eyebrow": "L0 to L2",
-   "summary": "Need, concept and the product-free logical design. Feeds the LLD.",
+   "summary": "Need, concept and the product-free logical design, in Template A's sections 2 to 10. Feeds the LLD.",
    "sections": [
-    "Need",
-    "Stakeholders",
-    "Goals",
-    "Requirements",
-    "Concept",
-    "Logical design",
-    "Risks"
+    "Introduction and method",
+    "Operational context and need",
+    "Conceptual architecture",
+    "Logical architecture",
+    "Security",
+    "Data",
+    "Roadmap",
+    "RAID",
+    "Traceability"
    ],
    "uses": [
     "Business analysis report",
@@ -661,6 +663,48 @@
     },
     {
      "name": "C4",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "idd",
+   "name": "Infrastructure design",
+   "family": "delivery",
+   "origin": "VCDX method on the TARS ladder",
+   "eyebrow": "L1 to L3",
+   "summary": "A platform design: drivers and qualities, requirements, constraints, assumptions and risks, the logical and physical infrastructure, and a decision register. VMware Cloud Foundation blueprints to start from.",
+   "sections": [
+    "Drivers and design qualities",
+    "Conceptual design",
+    "Logical design",
+    "Physical design",
+    "Design decisions",
+    "Operations and recovery"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design",
+    "Service design"
+   ],
+   "packs": [
+    {
+     "name": "Infrastructure language",
+     "to_write": false
+    },
+    {
+     "name": "VMware Cloud Foundation 9",
+     "to_write": false
+    },
+    {
+     "name": "VCF design blueprints",
+     "to_write": false
+    },
+    {
+     "name": "Technology catalogue",
      "to_write": false
     }
    ],

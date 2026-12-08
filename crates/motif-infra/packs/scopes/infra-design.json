@@ -1,0 +1,127 @@
+{
+  "id": "infra-design",
+  "name": "Infrastructure design",
+  "short": "IDD",
+  "method": "Conceptual, logical and physical design with a decision register (the VCDX way), on the TARS level ladder",
+  "levels": "L1 to L3",
+  "summary": "Drivers and design qualities, the conceptual design (requirements, constraints, assumptions, risks), the logical and physical infrastructure, and every design decision with its justification and implication.",
+  "language": ["infra", "vcf", "core"],
+  "patterns": "vcf-blueprints",
+  "triggers": [
+    { "id": "new-platform", "text": "A new private cloud or platform", "depth": 3 },
+    { "id": "new-domain", "text": "A new workload domain or cluster", "depth": 2 },
+    { "id": "expand", "text": "Add capacity to what exists", "depth": 1 },
+    { "id": "site", "text": "A new site, region or recovery design", "depth": 3 },
+    { "id": "upgrade", "text": "A version upgrade or platform change", "depth": 2 }
+  ],
+  "depths": [
+    { "depth": 1, "name": "I1 Change note", "effort": "About a day" },
+    { "depth": 2, "name": "I2 Standard design", "effort": "About two weeks" },
+    { "depth": 3, "name": "I3 Full design", "effort": "About six weeks" }
+  ],
+  "sections": [
+    {
+      "id": "drivers",
+      "number": 1,
+      "title": "Drivers and design qualities",
+      "level": "L0",
+      "surface": "prose",
+      "ask": {
+        "guided": "Why is this platform needed, and which matters most: staying up, being easy to run, speed, getting back after a failure, or security?",
+        "pro": "Business drivers and the design qualities in priority order: availability, manageability, performance, recoverability, security (AMPRS), plus cost."
+      },
+      "types": ["core:Driver", "core:Goal", "core:Requirement"],
+      "feed": ["core:Driver"]
+    },
+    {
+      "id": "conceptual",
+      "number": 2,
+      "title": "Conceptual design",
+      "level": "L1",
+      "surface": "register",
+      "ask": {
+        "guided": "What must it do, what limits us, what are we taking as true, and what could go wrong?",
+        "pro": "Requirements by design quality, constraints, assumptions to confirm, and risks with likelihood, impact and response (RCAR)."
+      },
+      "types": ["core:Requirement", "core:Constraint", "core:Assumption", "core:Risk"],
+      "feed": ["core:Requirement", "core:Constraint", "core:Assumption", "core:Risk"],
+      "items": [
+        { "ref": "2.1", "title": "Requirements", "purpose": "What the design must do, each tied to a design quality.", "ask": ["Which quality does each requirement serve?", "How will you know it is met?"], "good": "Every requirement is testable and has a quality.", "types": ["core:Requirement"] },
+        { "ref": "2.2", "title": "Constraints", "purpose": "What the design may not change: budget, hardware, sites, standards.", "ask": ["What is fixed before design starts?"], "good": "Each constraint names who set it.", "types": ["core:Constraint"] },
+        { "ref": "2.3", "title": "Assumptions", "purpose": "What we take as true without proof, each with a date to confirm it.", "ask": ["What would change the design if it were false?"], "good": "Every assumption has a confirm-by date and an owner.", "types": ["core:Assumption"] },
+        { "ref": "2.4", "title": "Risks", "purpose": "What could harm the outcome, how likely, how bad, and the response.", "ask": ["What keeps you awake about this platform?"], "good": "Each risk has likelihood, impact and a response.", "types": ["core:Risk"], "min_depth": 2 }
+      ]
+    },
+    {
+      "id": "logical",
+      "number": 3,
+      "title": "Logical design",
+      "level": "L2",
+      "surface": "diagram",
+      "viewpoint": "infra:logical",
+      "ask": {
+        "guided": "How is the platform split up, and what manages each part? No product sizes yet.",
+        "pro": "Fleet, instances, management and workload domains, clusters and management components, product-free where it can be."
+      },
+      "types": ["infra:Platform", "infra:Domain", "infra:Cluster", "infra:PlatformService", "infra:ManagementScope", "infra:FaultDomain"],
+      "feed": ["infra:Platform", "infra:Domain", "infra:Cluster", "infra:PlatformService"],
+      "items": [
+        { "ref": "3.1", "title": "Platform and domains", "purpose": "The instances and domains, and why each domain exists.", "ask": ["Why is each workload domain separate?"], "good": "Every domain answers a requirement or constraint." },
+        { "ref": "3.2", "title": "Clusters", "purpose": "Each cluster's job and how many host failures it must survive.", "ask": ["How many hosts can each cluster lose?"], "good": "Failures to tolerate is stated for every cluster." },
+        { "ref": "3.3", "title": "Management components", "purpose": "What manages what, and where it runs.", "ask": ["Where does each manager run, and what happens if it stops?"], "good": "Every manager is placed on a cluster." },
+        { "ref": "3.4", "title": "Network", "purpose": "Segments, gateways and how traffic leaves the platform.", "ask": ["How does traffic reach the physical network?"], "good": "Every segment has a gateway.", "viewpoint": "infra:network", "types": ["infra:Segment", "infra:Gateway", "infra:LoadBalancer", "infra:Firewall", "infra:Zone"] }
+      ]
+    },
+    {
+      "id": "physical",
+      "number": 4,
+      "title": "Physical design",
+      "level": "L3",
+      "surface": "diagram",
+      "viewpoint": "infra:physical",
+      "ask": {
+        "guided": "Which sites and racks, which servers, and are there enough of them?",
+        "pro": "Regions, zones, sites and racks; host models and counts; storage; VLAN and IP plan; sizing against demand with failures removed."
+      },
+      "types": ["infra:Region", "infra:AvailabilityZone", "infra:Site", "infra:Rack", "infra:Host", "infra:Datastore", "infra:VirtualMachine"],
+      "feed": ["infra:Region", "infra:Site", "infra:Host", "infra:Datastore"],
+      "checks": ["sizing", "technology"],
+      "items": [
+        { "ref": "4.1", "title": "Sites and racks", "purpose": "Where each cluster's hosts sit, by fault domain.", "ask": ["Can one rack or site failure take out every copy?"], "good": "No fault domain holds every copy." },
+        { "ref": "4.2", "title": "Hosts and sizing", "purpose": "Host model, cores, memory and storage, and the sizing check result.", "ask": ["What runs on each cluster, and how big is it?"], "good": "Sizing passes with failures to tolerate removed.", "viewpoint": "infra:placement" },
+        { "ref": "4.3", "title": "Network and addressing", "purpose": "VLAN ids, CIDRs and MTU for every segment.", "ask": ["Which VLAN and range does each segment use?"], "good": "No segment is missing a VLAN or range.", "min_depth": 2 },
+        { "ref": "4.4", "title": "Technology and versions", "purpose": "Every product named from the technology catalogue.", "ask": ["Which version of each product?"], "good": "No free-text technology left." }
+      ]
+    },
+    {
+      "id": "decisions",
+      "number": 5,
+      "title": "Design decisions",
+      "level": "L1 to L3",
+      "surface": "decisions",
+      "ask": {
+        "guided": "What did we choose, why, what does it cost us, and what else did we look at?",
+        "pro": "Decision register: decision, justification, implication, alternatives, the requirements it meets and the constraints, assumptions and risks that shaped it."
+      },
+      "types": ["core:Decision"],
+      "feed": ["core:Decision"],
+      "items": [
+        { "ref": "5.1", "title": "Decision register", "purpose": "Every choice that shapes the design, traceable to requirements.", "ask": ["Which requirement does this decision meet?", "What did you reject, and why?"], "good": "Every decision meets at least one requirement and names an alternative." }
+      ]
+    },
+    {
+      "id": "operations",
+      "number": 6,
+      "title": "Operations and recovery",
+      "level": "L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "How will it be run, updated, backed up and brought back after a failure?",
+        "pro": "Lifecycle and upgrade path, monitoring, backup, disaster recovery with RPO and RTO, and runbooks to write."
+      },
+      "types": ["core:Requirement", "infra:PlatformService"],
+      "feed": [],
+      "min_depth": 2
+    }
+  ]
+}

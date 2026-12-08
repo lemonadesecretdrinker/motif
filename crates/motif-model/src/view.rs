@@ -169,7 +169,37 @@ pub struct View {
     pub locked: bool,
 }
 
+/// The view feature naming a notation other than the language's own,
+/// e.g. `c4`. Appearance only: the model keeps its types.
+pub const NOTATION_KEY: &str = "motif:notation";
+
 impl View {
+    /// The notation the view is drawn in, when it is not its language's
+    /// own: `Some("c4")` for C4.
+    pub fn notation(&self) -> Option<&str> {
+        self.features
+            .iter()
+            .find(|f| f.key == NOTATION_KEY)
+            .map(|f| f.value.as_str())
+            .filter(|v| !v.is_empty())
+    }
+
+    /// Draw the view in another notation, or (`None`) in its own.
+    pub fn set_notation(&mut self, notation: Option<&str>) {
+        self.features.retain(|f| f.key != NOTATION_KEY);
+        if let Some(n) = notation {
+            self.features.push(Property {
+                key: NOTATION_KEY.into(),
+                value: n.into(),
+            });
+        }
+    }
+
+    /// Whether the view is drawn in C4 notation.
+    pub fn is_c4(&self) -> bool {
+        self.notation() == Some("c4")
+    }
+
     pub fn new(id: impl Into<ObjectId>, ty: TypeRef, name: impl Into<String>) -> Self {
         View {
             id: id.into(),

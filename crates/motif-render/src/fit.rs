@@ -33,11 +33,20 @@ pub(crate) const PICTURE_NAME_W: f64 = 96.0;
 
 /// Each shape's box, relative to its parent as bounds are, after making
 /// room for names.
-pub(crate) fn fit(model: &Model, actor: &Actor, view: &View) -> HashMap<ObjectId, Rect> {
+pub(crate) fn fit(
+    model: &Model,
+    actor: &Actor,
+    view: &View,
+    texts: &HashMap<ObjectId, String>,
+) -> HashMap<ObjectId, Rect> {
     let mut out = HashMap::new();
-    level(model, actor, view, &view.children, &mut out);
+    level(model, actor, view, texts, &view.children, &mut out);
     out.into_iter().map(|(id, (r, _))| (id, r)).collect()
 }
+
+/// Text starting with this grows its box taller only (a C4 person, whose
+/// head takes the top of the box).
+pub(crate) const TALLER: char = '\u{1}';
 
 /// The saved box of a shape, relative to its parent.
 pub(crate) fn saved(o: &ViewObject) -> Rect {
@@ -66,18 +75,23 @@ fn level(
     model: &Model,
     actor: &Actor,
     view: &View,
+    texts: &HashMap<ObjectId, String>,
     objs: &[ViewObject],
     out: &mut HashMap<ObjectId, (Rect, Rect)>,
 ) {
     // (saved box, fitted box, what it draws over), relative to the parent.
     let mut boxes: Vec<(Rect, Rect, Rect)> = Vec::with_capacity(objs.len());
     for o in objs {
-        level(model, actor, view, &o.children, out);
+        level(model, actor, view, texts, &o.children, out);
         let r = saved(o);
         let before = r;
         let concept = o.concept.as_ref().and_then(|id| model.get(actor, id).ok());
         let junction = concept.is_some_and(|c| c.ty.local_name() == "Junction");
-        let text = name(model, actor, o);
+        // A shape's text as drawn: its name, or more (C4 adds its kind).
+        let text = texts
+            .get(&o.id)
+            .cloned()
+            .unwrap_or_else(|| name(model, actor, o));
         let holds = !o.children.is_empty();
         let picture = concept.is_some()
             && view.shows_picture(o)
@@ -97,7 +111,18 @@ fn level(
             };
             (r, r)
         } else {
-            let r = notation(r, &text);
+            // C4 people: text under a head, so grow taller, not wider.
+            let r = match text.strip_prefix(TALLER) {
+                Some(t) => {
+                    let w = r.w.max(words(t) + 2.0 * PAD + ICON);
+                    Rect {
+                        w,
+                        h: r.h.max(needs(t, w)),
+                        ..r
+                    }
+                }
+                None => notation(r, &text),
+            };
             (r, r)
         };
         boxes.push((before, r, e));

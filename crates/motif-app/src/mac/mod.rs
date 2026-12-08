@@ -3,14 +3,17 @@
 //! History dock) over a status bar, laid out as in the mockups.
 
 mod art;
+mod c4;
 mod canvas;
 mod draw;
 mod edit;
+mod files;
 mod guided;
 mod guided_partner;
 mod guided_surface;
 mod guided_ui;
 mod import;
+mod infra;
 mod lens;
 mod nesting;
 mod painted;
@@ -36,12 +39,12 @@ use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
     NSAppearance, NSAppearanceNameAqua, NSApplication, NSApplicationActivationPolicy,
-    NSApplicationDelegate, NSAutoresizingMaskOptions, NSBackingStoreType, NSBezelStyle,
-    NSBitmapImageFileType, NSBorderType, NSButton, NSCellImagePosition, NSControl, NSImage, NSMenu,
-    NSMenuItem, NSModalResponseOK, NSOpenPanel, NSScrollView,
-    NSScrollViewDidEndLiveMagnifyNotification, NSSegmentedControl, NSToolbar, NSToolbarDelegate,
-    NSToolbarDisplayMode, NSToolbarFlexibleSpaceItemIdentifier, NSToolbarItem, NSView, NSWindow,
-    NSWindowDelegate, NSWindowStyleMask, NSWindowToolbarStyle,
+    NSApplicationDelegate, NSApplicationTerminateReply, NSAutoresizingMaskOptions,
+    NSBackingStoreType, NSBezelStyle, NSBitmapImageFileType, NSBorderType, NSButton,
+    NSCellImagePosition, NSControl, NSImage, NSMenu, NSMenuItem, NSModalResponseOK, NSOpenPanel,
+    NSScrollView, NSScrollViewDidEndLiveMagnifyNotification, NSSegmentedControl, NSToolbar,
+    NSToolbarDelegate, NSToolbarDisplayMode, NSToolbarFlexibleSpaceItemIdentifier, NSToolbarItem,
+    NSView, NSWindow, NSWindowDelegate, NSWindowStyleMask, NSWindowToolbarStyle,
 };
 use objc2_foundation::{
     ns_string, NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSObject,
@@ -179,6 +182,15 @@ define_class!(
             self.scripted_start();
         }
 
+        #[unsafe(method(applicationShouldTerminate:))]
+        fn should_terminate_now(&self, _app: &NSApplication) -> NSApplicationTerminateReply {
+            if self.confirm_discard("quit Motif") {
+                NSApplicationTerminateReply::TerminateNow
+            } else {
+                NSApplicationTerminateReply::TerminateCancel
+            }
+        }
+
         #[unsafe(method(applicationShouldTerminateAfterLastWindowClosed:))]
         fn should_terminate(&self, _app: &NSApplication) -> bool {
             true
@@ -186,6 +198,17 @@ define_class!(
     }
 
     unsafe impl NSWindowDelegate for Delegate {
+        #[unsafe(method(windowShouldClose:))]
+        fn window_should_close(&self, _sender: &NSWindow) -> objc2::runtime::Bool {
+            if !self.confirm_discard("close this window") {
+                return objc2::runtime::Bool::NO;
+            }
+            // Asked once: quitting after the last window closes does not
+            // ask again.
+            self.ivars().doc.borrow_mut().take();
+            objc2::runtime::Bool::YES
+        }
+
         #[unsafe(method(windowDidResize:))]
         fn window_did_resize(&self, _n: &NSNotification) {
             self.refit();
@@ -373,9 +396,9 @@ define_class!(
             self.save_as();
         }
 
-        #[unsafe(method(exportArchi:))]
-        fn export_archi_action(&self, _sender: Option<&AnyObject>) {
-            self.export_archi();
+        #[unsafe(method(exportAs:))]
+        fn export_as_action(&self, sender: &NSMenuItem) {
+            self.export_as(sender.tag());
         }
 
         #[unsafe(method(undoEdit:))]
@@ -441,6 +464,21 @@ define_class!(
         #[unsafe(method(newPicture:))]
         fn new_picture_action(&self, _sender: Option<&AnyObject>) {
             self.new_picture();
+        }
+
+        #[unsafe(method(newC4View:))]
+        fn new_c4_view_action(&self, sender: &NSMenuItem) {
+            self.new_c4_view(sender.tag().max(0) as usize);
+        }
+
+        #[unsafe(method(addBlueprint:))]
+        fn add_blueprint_action(&self, sender: &NSMenuItem) {
+            self.add_blueprint(sender.tag().max(0) as usize);
+        }
+
+        #[unsafe(method(toggleC4:))]
+        fn toggle_c4_action(&self, _sender: Option<&AnyObject>) {
+            self.toggle_c4();
         }
 
         #[unsafe(method(artPoll:))]
@@ -1221,6 +1259,11 @@ impl Delegate {
             }
         }
         self.scripted_tidy();
+        // A blueprint without MOTIF_BUILD goes into the model as it is.
+        if std::env::var_os("MOTIF_BUILD").is_none() {
+            self.scripted_blueprint();
+        }
+        self.scripted_c4();
         if let Ok(name) = std::env::var("MOTIF_SELECT") {
             let target = {
                 let model = ivars.doc.borrow();
@@ -1297,6 +1340,14 @@ impl Delegate {
                 c.select(&which);
             }
         }
+        // MOTIF_EXPORT=<tag> runs one File > Export item, writing to
+        // MOTIF_EXPORT_TO.
+        if let Some(tag) = std::env::var("MOTIF_EXPORT")
+            .ok()
+            .and_then(|t| t.parse().ok())
+        {
+            self.export_as(tag);
+        }
         if let Ok(out) = std::env::var("MOTIF_SNAPSHOT") {
             let settings = ivars.settings.borrow().as_ref().and_then(|c| c.window());
             let main = ivars.ui.borrow().as_ref().map(|ui| ui.window.clone());
@@ -1312,6 +1363,9 @@ impl Delegate {
     }
 
     fn open_panel(&self) {
+        if !self.confirm_discard("open another model") {
+            return;
+        }
         let mtm = self.mtm();
         let panel = NSOpenPanel::openPanel(mtm);
         panel.setCanChooseFiles(true);
@@ -3027,11 +3081,7 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         Some(sel!(saveDocumentAs:)),
         ns_string!("S"),
     ));
-    file_menu.addItem(&mine(
-        ns_string!("Export Archi File…"),
-        Some(sel!(exportArchi:)),
-        ns_string!("E"),
-    ));
+    file_menu.addItem(&files::export_menu(mtm, delegate));
     file_menu.addItem(&NSMenuItem::separatorItem(mtm));
     file_menu.addItem(&mine(
         ns_string!("Import from Document…"),
@@ -3104,6 +3154,7 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         Some(sel!(newPicture:)),
         ns_string!(""),
     ));
+    edit_menu.addItem(&infra::menu_item(mtm, delegate));
     edit_item.setSubmenu(Some(&edit_menu));
     bar.addItem(&edit_item);
     // View menu.
@@ -3151,6 +3202,10 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         Some(sel!(togglePictures:)),
         ns_string!("P"),
     ));
+    view_menu.addItem(&NSMenuItem::separatorItem(mtm));
+    for i in c4::menu_items(mtm, delegate) {
+        view_menu.addItem(&i);
+    }
     view_item.setSubmenu(Some(&view_menu));
     bar.addItem(&view_item);
     bar

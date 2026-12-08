@@ -1,0 +1,20 @@
+[package]
+name = "motif-export"
+description = "Write a model in other tools' formats, with a report of what each format cannot hold"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+motif-model.workspace = true
+motif-archi.workspace = true
+motif-archimate.workspace = true
+motif-core.workspace = true
+motif-c4.workspace = true
+motif-infra.workspace = true
+motif-translate.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
