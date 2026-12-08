@@ -1819,6 +1819,8 @@ impl Delegate {
             // MOTIF_BUILD=1 then starts the picked scope on the open model.
             if std::env::var_os("MOTIF_BUILD").is_some() {
                 self.build_design();
+                // A blueprint goes into the design just built.
+                self.scripted_blueprint();
                 // Building opens Write; honour a later mode asked for.
                 match std::env::var("MOTIF_MODE").as_deref() {
                     Ok("model") => self.set_guide_mode(Mode::Model),

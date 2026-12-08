@@ -1239,9 +1239,6 @@ impl Delegate {
     /// by name, and `MOTIF_SNAPSHOT=out.png` saves the window and quits.
     fn scripted_start(&self) {
         self.scripted_import();
-        // A blueprint before anything that looks for sections and views it
-        // brings.
-        self.scripted_blueprint();
         // The guided mode first, so a view or selection asked for below is
         // not reset when the mode changes.
         self.scripted_guide();
@@ -1262,6 +1259,10 @@ impl Delegate {
             }
         }
         self.scripted_tidy();
+        // A blueprint without MOTIF_BUILD goes into the model as it is.
+        if std::env::var_os("MOTIF_BUILD").is_none() {
+            self.scripted_blueprint();
+        }
         self.scripted_c4();
         if let Ok(name) = std::env::var("MOTIF_SELECT") {
             let target = {
