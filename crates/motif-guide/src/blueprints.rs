@@ -141,8 +141,137 @@ pub fn place_all(model: &Model, actor: &Actor) -> Vec<Command> {
             continue;
         };
         for s in crate::design::sections(model, actor, &pack, &d) {
-            out.extend(crate::design::place_fed(model, actor, &s));
+            out.extend(place_nested(model, actor, &s));
         }
     }
     out
+}
+
+/// The relationships that put one element inside another, best first:
+/// "the source holds the target".
+const HOLDS: [&str; 3] = [
+    "CompositionRelationship",
+    "AggregationRelationship",
+    "AssignmentRelationship",
+];
+
+/// Put what the model feeds a section onto its diagram, nested: each
+/// element sits inside the element that holds it (by composition, then
+/// aggregation, then assignment), so a site sits in its region and a
+/// cluster in its domain, and the lines left are the ones that say
+/// something else. Laid out top to bottom with containers sized around
+/// what they hold. Nesting always rests on a relationship in the model.
+pub fn place_nested(model: &Model, actor: &Actor, s: &crate::design::Section<'_>) -> Vec<Command> {
+    use motif_edit::view::{put_line, put_shape, Point};
+    use motif_layout::LayoutEngine;
+    use std::collections::{BTreeSet, HashMap};
+
+    let Some(view) = s.view else { return vec![] };
+    let placeable = s.placeable();
+    if placeable.is_empty() {
+        return vec![];
+    }
+    let mut v = view.clone();
+    // Each element's one holder among those going on the view.
+    let going: BTreeSet<&ObjectId> = placeable.iter().collect();
+    let mut holder: HashMap<ObjectId, ObjectId> = HashMap::new();
+    for kind in HOLDS {
+        for id in &placeable {
+            if holder.contains_key(id) {
+                continue;
+            }
+            let found = model.relationships_of(id).into_iter().find_map(|r| {
+                let e = r.endpoints.as_ref()?;
+                (r.ty.local_name() == kind
+                    && &e.target == id
+                    && e.source != *id
+                    && going.contains(&e.source))
+                .then(|| e.source.clone())
+            });
+            if let Some(p) = found {
+                // No loops: a holder may not sit inside its own child.
+                let mut up = Some(&p);
+                let mut looped = false;
+                while let Some(u) = up {
+                    if u == id {
+                        looped = true;
+                        break;
+                    }
+                    up = holder.get(u);
+                }
+                if !looped {
+                    holder.insert(id.clone(), p);
+                }
+            }
+        }
+    }
+    // A group that holds nothing here says nothing on the diagram.
+    let holds_some: BTreeSet<&ObjectId> = holder.values().collect();
+    let placeable: Vec<ObjectId> = placeable
+        .iter()
+        .filter(|id| {
+            holds_some.contains(id)
+                || !model
+                    .get(actor, id)
+                    .is_ok_and(|c| c.ty.local_name() == "Grouping")
+        })
+        .cloned()
+        .collect();
+    // Shapes, holders before what they hold.
+    let mut shapes: HashMap<ObjectId, ObjectId> = v
+        .objects()
+        .iter()
+        .filter_map(|o| Some((o.concept.clone()?, o.id.clone())))
+        .collect();
+    let at = Point { x: 0.0, y: 0.0 };
+    let mut left: Vec<&ObjectId> = placeable.iter().collect();
+    while !left.is_empty() {
+        let before = left.len();
+        left.retain(|id| {
+            let parent = match holder.get(*id) {
+                Some(p) => match shapes.get(p) {
+                    Some(ps) => Some(ps.clone()),
+                    None => return true, // its holder first
+                },
+                None => None,
+            };
+            if let Ok(shape) = put_shape(&mut v, id, at, (170, 60), parent.as_ref()) {
+                shapes.insert((*id).clone(), shape);
+            }
+            false
+        });
+        if left.len() == before {
+            break;
+        }
+    }
+    // Lines for every relationship between shapes on the view; those
+    // between a holder and what it holds are hidden by the nesting.
+    let drawn: BTreeSet<ObjectId> = v
+        .connections()
+        .iter()
+        .filter_map(|c| c.relationship.clone())
+        .collect();
+    let mut done = drawn;
+    for id in &placeable {
+        for r in model.relationships_of(id) {
+            let Some(e) = r.endpoints.as_ref() else {
+                continue;
+            };
+            if !done.insert(r.id.clone()) {
+                continue;
+            }
+            if let (Some(a), Some(b)) = (shapes.get(&e.source), shapes.get(&e.target)) {
+                let _ = put_line(&mut v, a, b, &r.id);
+            }
+        }
+    }
+    let mut opts = motif_layout::LayoutOptions::new();
+    opts.insert(motif_layout::options::DIRECTION.into(), "DOWN".into());
+    opts.insert(motif_layout::options::NODE_SPACING.into(), "30".into());
+    opts.insert(motif_layout::options::LAYER_SPACING.into(), "50".into());
+    if let Ok(p) = motif_layout::Layered.layout(&motif_layout::graph_of(&v), &opts) {
+        v = motif_layout::apply(&v, &p);
+    }
+    let _ = actor;
+    vec![Command::ReplaceView(Box::new(v))]
 }

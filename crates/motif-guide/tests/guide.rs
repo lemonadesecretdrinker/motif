@@ -977,6 +977,13 @@ fn a_blueprint_raises_a_change_note_and_lands_on_the_section_diagrams() {
     for id in ["logical", "physical"] {
         let s = secs.iter().find(|s| s.plan.def.id == id).unwrap();
         assert!(s.view.is_some_and(|v| !v.children.is_empty()), "{id}");
-        assert!(s.placeable().is_empty(), "{id}: all of its diagram placed");
+        // Groups that hold nothing (decisions read as ArchiMate groupings)
+        // stay off the diagram; everything else is placed.
+        let left: Vec<_> = s
+            .placeable()
+            .into_iter()
+            .filter(|c| m.get(&a, c).unwrap().ty.local_name() != "Grouping")
+            .collect();
+        assert!(left.is_empty(), "{id}: all of its diagram placed");
     }
 }
