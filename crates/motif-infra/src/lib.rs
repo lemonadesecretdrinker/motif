@@ -29,6 +29,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 pub mod catalogue;
+pub mod icons;
 pub mod register;
 pub mod scope;
 pub mod sizing;
@@ -181,6 +182,14 @@ pub const TYPES: &[InfraType] = &[
         "A layer 2 network: a VLAN or overlay segment",
     ),
     it(
+        "Switch",
+        "Equipment",
+        None,
+        Some(Physical),
+        Close,
+        "A physical network switch: joins devices on one network",
+    ),
+    it(
         "Gateway",
         "Equipment",
         None,
@@ -257,6 +266,9 @@ const RULES: &[(&str, &str, &str)] = &[
     ("Contains", "Region", "Site"),
     ("Contains", "AvailabilityZone", "Site"),
     ("Contains", "Site", "Rack"),
+    ("Contains", "Rack", "Switch"),
+    ("ConnectsTo", "Host", "Switch"),
+    ("ConnectsTo", "Switch", "Gateway"),
     ("Contains", "Rack", "Host"),
     ("Contains", "Platform", "Domain"),
     ("Contains", "Platform", "Cluster"),

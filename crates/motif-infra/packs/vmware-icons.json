@@ -1,0 +1,818 @@
+{
+  "id": "vmware",
+  "name": "VMware icons",
+  "version": "2020.11.20",
+  "description": "The VMware diagram icons (Validated Design stencils, release 2020-11-20), each typed against ArchiMate, the core and, where one fits, the infrastructure or VCF language.",
+  "source": "https://github.com/h0bbel/vmware-stencils (svg folder)",
+  "note": "Only the typing lives here. The pictures are VMware's and are not bundled: `motif vmware-icons <folder>` reads them from your own copy.",
+  "icons": [
+    {
+      "file": "alert",
+      "caption": "Alert",
+      "archimate": "TechnologyEvent",
+      "specialisation": "Alert",
+      "words": ["alert", "alarm"]
+    },
+    {
+      "file": "alignment",
+      "caption": "Alignment",
+      "archimate": "Goal",
+      "specialisation": "Alignment",
+      "words": ["alignment"]
+    },
+    {
+      "file": "application",
+      "caption": "Application",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Application",
+      "words": ["app", "application"]
+    },
+    {
+      "file": "blueprint",
+      "caption": "Blueprint",
+      "archimate": "Artifact",
+      "specialisation": "Blueprint",
+      "words": ["blueprint"]
+    },
+    {
+      "file": "book",
+      "caption": "Book",
+      "archimate": "Representation",
+      "specialisation": "Book",
+      "words": ["book", "guide", "manual"]
+    },
+    {
+      "file": "calendar",
+      "caption": "Calendar",
+      "archimate": "BusinessEvent",
+      "specialisation": "Schedule",
+      "words": ["schedule", "calendar"]
+    },
+    {
+      "file": "car",
+      "caption": "Car",
+      "archimate": "Equipment",
+      "specialisation": "Vehicle",
+      "words": ["car", "vehicle"]
+    },
+    {
+      "file": "certificate-server",
+      "caption": "Certificate server",
+      "archimate": "Node",
+      "specialisation": "Certificate server",
+      "words": ["certificate authority", "enterprise ca", "pki"]
+    },
+    {
+      "file": "cloud-native-apps",
+      "caption": "Cloud native apps",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Cloud-native app",
+      "words": ["cloud native", "cloud-native"]
+    },
+    {
+      "file": "cog",
+      "caption": "Cog",
+      "archimate": "TechnologyFunction",
+      "specialisation": "Configuration",
+      "words": ["configuration", "settings"]
+    },
+    {
+      "file": "consumption-plane",
+      "caption": "Consumption plane",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Cloud management platform",
+      "words": ["consumption plane", "cloud management", "cmp"]
+    },
+    {
+      "file": "cpu",
+      "caption": "CPU",
+      "archimate": "Device",
+      "specialisation": "CPU",
+      "words": ["cpu", "processor"]
+    },
+    {
+      "file": "data-center",
+      "caption": "Data centre",
+      "archimate": "Facility",
+      "specialisation": "Data centre",
+      "also": ["infra:Site"],
+      "words": ["data centre", "data center", "datacenter", "datacentre"]
+    },
+    {
+      "file": "data-protection",
+      "caption": "Data protection",
+      "archimate": "TechnologyService",
+      "specialisation": "Data protection",
+      "words": ["backup", "data protection"]
+    },
+    {
+      "file": "database-server",
+      "caption": "Database server",
+      "archimate": "Node",
+      "specialisation": "Database server",
+      "words": ["database server", "db server"]
+    },
+    {
+      "file": "database",
+      "caption": "Database",
+      "archimate": "SystemSoftware",
+      "specialisation": "Database",
+      "words": ["database", "db"]
+    },
+    {
+      "file": "datastore",
+      "caption": "Datastore",
+      "archimate": "Node",
+      "specialisation": "Datastore",
+      "also": ["infra:Datastore"],
+      "words": ["datastore", "vmfs", "nfs"]
+    },
+    {
+      "file": "desktop",
+      "caption": "Desktop",
+      "archimate": "Device",
+      "specialisation": "Desktop",
+      "words": ["desktop", "workstation", "pc"]
+    },
+    {
+      "file": "directory-server",
+      "caption": "Directory server",
+      "archimate": "Node",
+      "specialisation": "Directory server",
+      "words": ["directory", "ldap", "active directory"]
+    },
+    {
+      "file": "discovery",
+      "caption": "Discovery",
+      "archimate": "TechnologyService",
+      "specialisation": "Discovery",
+      "words": ["discovery"]
+    },
+    {
+      "file": "disk",
+      "caption": "Disk",
+      "archimate": "Device",
+      "specialisation": "Disc",
+      "words": ["disc", "dvd", "iso"]
+    },
+    {
+      "file": "file",
+      "caption": "File",
+      "archimate": "Artifact",
+      "specialisation": "File",
+      "words": ["file"]
+    },
+    {
+      "file": "firewall",
+      "caption": "Firewall",
+      "archimate": "Device",
+      "specialisation": "Firewall",
+      "also": ["infra:Firewall"],
+      "words": ["firewall"]
+    },
+    {
+      "file": "folder",
+      "caption": "Folder",
+      "archimate": "Artifact",
+      "specialisation": "Folder",
+      "words": ["folder"]
+    },
+    {
+      "file": "group",
+      "caption": "Group",
+      "archimate": "BusinessActor",
+      "specialisation": "User group",
+      "words": ["group", "team", "users"]
+    },
+    {
+      "file": "hard-disk",
+      "caption": "Hard disk",
+      "archimate": "Device",
+      "specialisation": "Hard disk",
+      "words": ["hard disk", "hdd", "disk"]
+    },
+    {
+      "file": "horizon",
+      "caption": "VMware Horizon",
+      "archimate": "SystemSoftware",
+      "specialisation": "VMware Horizon",
+      "words": ["horizon", "vdi"]
+    },
+    {
+      "file": "identity",
+      "caption": "Identity",
+      "archimate": "TechnologyService",
+      "specialisation": "Identity",
+      "words": ["identity", "sso", "iam"]
+    },
+    {
+      "file": "inftrastructure",
+      "caption": "Infrastructure",
+      "archimate": "Node",
+      "specialisation": "Infrastructure",
+      "also": ["infra:Platform"],
+      "words": ["infrastructure", "platform"]
+    },
+    {
+      "file": "key",
+      "caption": "Key",
+      "archimate": "Artifact",
+      "specialisation": "Key",
+      "words": ["key", "secret", "credential"]
+    },
+    {
+      "file": "keyboard",
+      "caption": "Keyboard",
+      "archimate": "Device",
+      "specialisation": "Keyboard",
+      "words": ["keyboard"]
+    },
+    {
+      "file": "kubernetes",
+      "caption": "Kubernetes",
+      "archimate": "SystemSoftware",
+      "specialisation": "Kubernetes",
+      "technology": "kubernetes",
+      "words": ["kubernetes", "k8s"]
+    },
+    {
+      "file": "laptop",
+      "caption": "Laptop",
+      "archimate": "Device",
+      "specialisation": "Laptop",
+      "words": ["laptop", "notebook"]
+    },
+    {
+      "file": "license",
+      "caption": "Licence",
+      "archimate": "Contract",
+      "specialisation": "Licence",
+      "words": ["licence", "license"]
+    },
+    {
+      "file": "load-balancer",
+      "caption": "Load balancer",
+      "archimate": "Device",
+      "specialisation": "Load balancer",
+      "also": ["infra:LoadBalancer"],
+      "words": ["load balancer", "lb"]
+    },
+    {
+      "file": "local-building",
+      "caption": "Local building",
+      "archimate": "Facility",
+      "specialisation": "Office",
+      "words": ["office", "building", "branch"]
+    },
+    {
+      "file": "mail-server",
+      "caption": "Mail server",
+      "archimate": "Node",
+      "specialisation": "Mail server",
+      "words": ["mail", "smtp", "exchange"]
+    },
+    {
+      "file": "memory",
+      "caption": "Memory",
+      "archimate": "Device",
+      "specialisation": "Memory",
+      "words": ["memory", "ram"]
+    },
+    {
+      "file": "mobile-tower",
+      "caption": "Mobile tower",
+      "archimate": "CommunicationNetwork",
+      "specialisation": "Mobile network",
+      "words": ["mobile network", "cellular", "4g", "5g"]
+    },
+    {
+      "file": "mobile",
+      "caption": "Mobile",
+      "archimate": "Device",
+      "specialisation": "Mobile phone",
+      "words": ["mobile", "phone", "smartphone"]
+    },
+    {
+      "file": "mouse",
+      "caption": "Mouse",
+      "archimate": "Device",
+      "specialisation": "Mouse",
+      "words": ["mouse"]
+    },
+    {
+      "file": "network-port",
+      "caption": "Network port",
+      "archimate": "TechnologyInterface",
+      "specialisation": "Network port",
+      "words": ["port", "network port"]
+    },
+    {
+      "file": "networking",
+      "caption": "Networking",
+      "archimate": "CommunicationNetwork",
+      "specialisation": "Network",
+      "also": ["infra:Segment"],
+      "words": ["network", "vlan", "lan"]
+    },
+    {
+      "file": "nsx-controller",
+      "caption": "NSX Controller",
+      "archimate": "SystemSoftware",
+      "specialisation": "NSX Controller",
+      "words": ["nsx controller"]
+    },
+    {
+      "file": "nsx-csm",
+      "caption": "NSX Cloud Service Manager",
+      "archimate": "SystemSoftware",
+      "specialisation": "NSX Cloud Service Manager",
+      "words": ["csm", "cloud service manager"]
+    },
+    {
+      "file": "nsx-dlr-control",
+      "caption": "NSX DLR control",
+      "archimate": "SystemSoftware",
+      "specialisation": "NSX distributed logical router",
+      "words": ["dlr", "distributed logical router"]
+    },
+    {
+      "file": "nsx-gateway",
+      "caption": "NSX gateway",
+      "archimate": "Node",
+      "specialisation": "NSX gateway",
+      "also": ["vcf:Tier0Gateway", "vcf:Tier1Gateway"],
+      "words": ["nsx edge", "tier-0", "tier-1", "t0", "t1", "edge gateway"]
+    },
+    {
+      "file": "nsx-manager",
+      "caption": "NSX Manager",
+      "archimate": "SystemSoftware",
+      "specialisation": "NSX Manager",
+      "also": ["vcf:NsxManager"],
+      "words": ["nsx manager"]
+    },
+    {
+      "file": "nsx",
+      "caption": "NSX",
+      "archimate": "SystemSoftware",
+      "specialisation": "NSX",
+      "words": ["nsx"]
+    },
+    {
+      "file": "physical-nic",
+      "caption": "Physical NIC",
+      "archimate": "Device",
+      "specialisation": "Physical NIC",
+      "words": ["nic", "pnic", "network card"]
+    },
+    {
+      "file": "pivotal",
+      "caption": "Pivotal",
+      "archimate": "SystemSoftware",
+      "specialisation": "Pivotal Cloud Foundry",
+      "words": ["pivotal", "pcf"]
+    },
+    {
+      "file": "pks",
+      "caption": "PKS",
+      "archimate": "SystemSoftware",
+      "specialisation": "PKS",
+      "words": ["pks", "tkgi"]
+    },
+    {
+      "file": "psc",
+      "caption": "Platform Services Controller",
+      "archimate": "SystemSoftware",
+      "specialisation": "Platform Services Controller",
+      "words": ["psc", "platform services controller"]
+    },
+    {
+      "file": "public-cloud",
+      "caption": "Public cloud",
+      "archimate": "Node",
+      "specialisation": "Public cloud",
+      "words": ["public cloud", "cloud"]
+    },
+    {
+      "file": "rack-server",
+      "caption": "Rack server",
+      "archimate": "Device",
+      "specialisation": "Rack server",
+      "words": ["rack server"]
+    },
+    {
+      "file": "rack-servers",
+      "caption": "Rack",
+      "archimate": "Equipment",
+      "specialisation": "Rack",
+      "also": ["infra:Rack"],
+      "words": ["rack"]
+    },
+    {
+      "file": "reservation",
+      "caption": "Reservation",
+      "archimate": "TechnologyService",
+      "specialisation": "Capacity reservation",
+      "words": ["reservation"]
+    },
+    {
+      "file": "router",
+      "caption": "Router",
+      "archimate": "Device",
+      "specialisation": "Router",
+      "also": ["infra:Gateway"],
+      "words": ["router", "gateway"]
+    },
+    {
+      "file": "scsi-controller",
+      "caption": "SCSI controller",
+      "archimate": "Device",
+      "specialisation": "SCSI controller",
+      "words": ["scsi", "storage controller", "hba"]
+    },
+    {
+      "file": "security",
+      "caption": "Security",
+      "archimate": "Grouping",
+      "specialisation": "Security zone",
+      "also": ["infra:Zone"],
+      "words": ["security zone", "zone", "dmz"]
+    },
+    {
+      "file": "self-service",
+      "caption": "Self-service",
+      "archimate": "ApplicationService",
+      "specialisation": "Self-service",
+      "words": ["self-service", "self service", "portal"]
+    },
+    {
+      "file": "server",
+      "caption": "Server",
+      "archimate": "Device",
+      "specialisation": "Server",
+      "also": ["infra:Host"],
+      "words": ["server"]
+    },
+    {
+      "file": "servers",
+      "caption": "Servers",
+      "archimate": "Node",
+      "specialisation": "Server cluster",
+      "also": ["infra:Cluster"],
+      "words": ["cluster", "servers"]
+    },
+    {
+      "file": "service-provider",
+      "caption": "Service provider cloud",
+      "archimate": "Node",
+      "specialisation": "Service provider cloud",
+      "words": ["service provider", "vcpp"]
+    },
+    {
+      "file": "site-container",
+      "caption": "Site container",
+      "archimate": "Location",
+      "specialisation": "Region",
+      "also": ["infra:Region"],
+      "words": ["region", "site group"]
+    },
+    {
+      "file": "ssd",
+      "caption": "SSD",
+      "archimate": "Device",
+      "specialisation": "SSD",
+      "words": ["ssd", "flash", "nvme"]
+    },
+    {
+      "file": "switch",
+      "caption": "Switch",
+      "archimate": "Device",
+      "specialisation": "Switch",
+      "also": ["infra:Switch"],
+      "words": ["switch", "tor", "top of rack"]
+    },
+    {
+      "file": "template",
+      "caption": "Template",
+      "archimate": "Artifact",
+      "specialisation": "VM template",
+      "words": ["template", "ova", "ovf"]
+    },
+    {
+      "file": "usb",
+      "caption": "USB",
+      "archimate": "Device",
+      "specialisation": "USB device",
+      "words": ["usb"]
+    },
+    {
+      "file": "user",
+      "caption": "User",
+      "archimate": "BusinessActor",
+      "specialisation": "User",
+      "words": ["user", "person", "customer"]
+    },
+    {
+      "file": "vapp",
+      "caption": "vApp",
+      "archimate": "Node",
+      "specialisation": "vApp",
+      "words": ["vapp"]
+    },
+    {
+      "file": "vcenter-server",
+      "caption": "vCenter Server",
+      "archimate": "SystemSoftware",
+      "specialisation": "vCenter Server",
+      "also": ["vcf:VCenter"],
+      "technology": "vcenter-9",
+      "words": ["vcenter"]
+    },
+    {
+      "file": "virtual-appliance",
+      "caption": "Virtual appliance",
+      "archimate": "Node",
+      "specialisation": "Virtual appliance",
+      "words": ["appliance"]
+    },
+    {
+      "file": "virtual-switch",
+      "caption": "Virtual switch",
+      "archimate": "CommunicationNetwork",
+      "specialisation": "Virtual switch",
+      "words": ["vswitch", "vds", "distributed switch", "port group", "virtual switch"]
+    },
+    {
+      "file": "vm-server",
+      "caption": "ESXi host",
+      "archimate": "Node",
+      "specialisation": "ESXi host",
+      "also": ["vcf:EsxiHost"],
+      "technology": "esxi-9",
+      "words": ["esxi", "host"]
+    },
+    {
+      "file": "vm",
+      "caption": "Virtual machine",
+      "archimate": "Node",
+      "specialisation": "Virtual machine",
+      "also": ["infra:VirtualMachine"],
+      "words": ["vm", "virtual machine"]
+    },
+    {
+      "file": "vmc-dellemc",
+      "caption": "VMware Cloud on Dell EMC",
+      "archimate": "Node",
+      "specialisation": "VMware Cloud on Dell EMC",
+      "words": ["dell emc"]
+    },
+    {
+      "file": "vmc",
+      "caption": "VMware Cloud on AWS",
+      "archimate": "Node",
+      "specialisation": "VMware Cloud on AWS",
+      "words": ["vmc", "vmware cloud on aws"]
+    },
+    {
+      "file": "vmware-appdefense",
+      "caption": "VMware AppDefense",
+      "archimate": "SystemSoftware",
+      "specialisation": "VMware AppDefense",
+      "words": ["appdefense"]
+    },
+    {
+      "file": "vmware-cloud-assembly",
+      "caption": "VMware Cloud Assembly",
+      "archimate": "ApplicationComponent",
+      "specialisation": "VMware Cloud Assembly",
+      "words": ["cloud assembly"]
+    },
+    {
+      "file": "vmware-cloud-director",
+      "caption": "VMware Cloud Director",
+      "archimate": "SystemSoftware",
+      "specialisation": "VMware Cloud Director",
+      "words": ["cloud director", "vcd"]
+    },
+    {
+      "file": "vmware-cloud-foundation",
+      "caption": "VMware Cloud Foundation",
+      "archimate": "Node",
+      "specialisation": "VMware Cloud Foundation",
+      "also": ["vcf:Instance"],
+      "words": ["vcf", "cloud foundation"]
+    },
+    {
+      "file": "vmware-cloud-pks",
+      "caption": "VMware Cloud PKS",
+      "archimate": "SystemSoftware",
+      "specialisation": "VMware Cloud PKS",
+      "words": ["cloud pks"]
+    },
+    {
+      "file": "vmware-cloud",
+      "caption": "VMware Cloud",
+      "archimate": "Node",
+      "specialisation": "VMware Cloud",
+      "words": ["vmware cloud"]
+    },
+    {
+      "file": "vmware-code-stream",
+      "caption": "VMware Code Stream",
+      "archimate": "ApplicationComponent",
+      "specialisation": "VMware Code Stream",
+      "words": ["code stream", "pipeline"]
+    },
+    {
+      "file": "vmware-cost-insight",
+      "caption": "VMware Cost Insight",
+      "archimate": "ApplicationComponent",
+      "specialisation": "VMware Cost Insight",
+      "words": ["cost insight"]
+    },
+    {
+      "file": "vmware-hcx",
+      "caption": "VMware HCX",
+      "archimate": "SystemSoftware",
+      "specialisation": "VMware HCX",
+      "words": ["hcx"]
+    },
+    {
+      "file": "vmware-nsx",
+      "caption": "VMware NSX",
+      "archimate": "SystemSoftware",
+      "specialisation": "VMware NSX",
+      "technology": "nsx-9",
+      "words": ["vmware nsx"]
+    },
+    {
+      "file": "vmware-nsxt",
+      "caption": "VMware NSX-T",
+      "archimate": "SystemSoftware",
+      "specialisation": "VMware NSX-T",
+      "words": ["nsx-t"]
+    },
+    {
+      "file": "vmware-nsxv",
+      "caption": "VMware NSX-V",
+      "archimate": "SystemSoftware",
+      "specialisation": "VMware NSX-V",
+      "words": ["nsx-v"]
+    },
+    {
+      "file": "vmware-pulse-iot",
+      "caption": "VMware Pulse IoT Center",
+      "archimate": "ApplicationComponent",
+      "specialisation": "VMware Pulse IoT Center",
+      "words": ["pulse", "iot"]
+    },
+    {
+      "file": "vmware-secure-state",
+      "caption": "VMware Secure State",
+      "archimate": "ApplicationComponent",
+      "specialisation": "VMware Secure State",
+      "words": ["secure state"]
+    },
+    {
+      "file": "vmware-service-catalog",
+      "caption": "VMware Service Broker",
+      "archimate": "ApplicationComponent",
+      "specialisation": "VMware Service Broker",
+      "words": ["service broker", "service catalog", "catalog"]
+    },
+    {
+      "file": "vmware-site-recovery",
+      "caption": "VMware Site Recovery",
+      "archimate": "SystemSoftware",
+      "specialisation": "VMware Site Recovery",
+      "words": ["site recovery", "srm"]
+    },
+    {
+      "file": "vmware-vcloud-extender",
+      "caption": "VMware vCloud Extender",
+      "archimate": "SystemSoftware",
+      "specialisation": "VMware vCloud Extender",
+      "words": ["vcloud extender"]
+    },
+    {
+      "file": "vmware-vrealize-automation",
+      "caption": "VMware vRealize Automation",
+      "archimate": "SystemSoftware",
+      "specialisation": "VCF Automation",
+      "also": ["vcf:VcfAutomation"],
+      "technology": "vcf-automation-9",
+      "words": ["vrealize automation", "aria automation", "vcf automation", "vra"]
+    },
+    {
+      "file": "vmware-vrealize-business",
+      "caption": "VMware vRealize Business",
+      "archimate": "ApplicationComponent",
+      "specialisation": "vRealize Business",
+      "words": ["vrealize business"]
+    },
+    {
+      "file": "vmware-vrealize-log-insight",
+      "caption": "VMware vRealize Log Insight",
+      "archimate": "SystemSoftware",
+      "specialisation": "VCF Operations for logs",
+      "also": ["vcf:VcfOperationsForLogs"],
+      "technology": "vcf-operations-logs-9",
+      "words": ["log insight", "vrli", "operations for logs"]
+    },
+    {
+      "file": "vmware-vrealize-network-insight",
+      "caption": "VMware vRealize Network Insight",
+      "archimate": "SystemSoftware",
+      "specialisation": "VCF Operations for networks",
+      "words": ["network insight", "vrni", "operations for networks"]
+    },
+    {
+      "file": "vmware-vrealize-orchestraor",
+      "caption": "VMware vRealize Orchestrator (outline)",
+      "archimate": "SystemSoftware",
+      "specialisation": "Orchestrator (outline)"
+    },
+    {
+      "file": "vmware-vrealize-orchestrator",
+      "caption": "VMware vRealize Orchestrator",
+      "archimate": "SystemSoftware",
+      "specialisation": "Orchestrator",
+      "words": ["orchestrator", "vro"]
+    },
+    {
+      "file": "vmware-vrealize-suite",
+      "caption": "VMware vRealize Suite",
+      "archimate": "SystemSoftware",
+      "specialisation": "vRealize Suite",
+      "words": ["vrealize suite", "aria suite"]
+    },
+    {
+      "file": "vmware-vsan",
+      "caption": "VMware vSAN",
+      "archimate": "SystemSoftware",
+      "specialisation": "vSAN",
+      "also": ["vcf:VsanDatastore"],
+      "technology": "vsan-9",
+      "words": ["vsan"]
+    },
+    {
+      "file": "vmware-vshield",
+      "caption": "VMware vShield",
+      "archimate": "SystemSoftware",
+      "specialisation": "vShield",
+      "words": ["vshield"]
+    },
+    {
+      "file": "vmware-vsphere-replication",
+      "caption": "VMware vSphere Replication",
+      "archimate": "SystemSoftware",
+      "specialisation": "vSphere Replication",
+      "words": ["vsphere replication", "replication"]
+    },
+    {
+      "file": "vmware-workspace-one",
+      "caption": "VMware Workspace ONE",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Workspace ONE",
+      "words": ["workspace one"]
+    },
+    {
+      "file": "vpn",
+      "caption": "VPN",
+      "archimate": "Path",
+      "specialisation": "VPN",
+      "words": ["vpn", "tunnel"]
+    },
+    {
+      "file": "vrops",
+      "caption": "vRealize Operations",
+      "archimate": "SystemSoftware",
+      "specialisation": "VCF Operations",
+      "also": ["vcf:VcfOperations"],
+      "technology": "vcf-operations-9",
+      "words": ["vrops", "vrealize operations", "aria operations", "vcf operations"]
+    },
+    {
+      "file": "vxlan",
+      "caption": "VXLAN",
+      "archimate": "CommunicationNetwork",
+      "specialisation": "Overlay segment",
+      "also": ["vcf:NsxSegment"],
+      "words": ["vxlan", "geneve", "overlay", "segment"]
+    },
+    {
+      "file": "wavefront",
+      "caption": "Wavefront",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Wavefront",
+      "words": ["wavefront", "operations for applications"]
+    },
+    {
+      "file": "wi-fi",
+      "caption": "Wi-Fi",
+      "archimate": "CommunicationNetwork",
+      "specialisation": "Wi-Fi",
+      "words": ["wi-fi", "wifi", "wireless"]
+    }
+  ]
+}

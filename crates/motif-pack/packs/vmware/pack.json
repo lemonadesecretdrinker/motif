@@ -1,0 +1,2117 @@
+{
+  "format": 1,
+  "id": "vmware",
+  "name": "VMware icons",
+  "version": "2020.11.20",
+  "description": "The VMware diagram icons (Validated Design stencils, release 2020-11-20), each typed against ArchiMate, the core and, where one fits, the infrastructure or VCF language.",
+  "provides": [
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyEvent",
+      "specialisation": "Alert",
+      "file": "images/alert.svg",
+      "caption": "Alert"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Goal",
+      "specialisation": "Alignment",
+      "file": "images/alignment.svg",
+      "caption": "Alignment"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Application",
+      "file": "images/application.svg",
+      "caption": "Application"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Blueprint",
+      "file": "images/blueprint.svg",
+      "caption": "Blueprint"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Representation",
+      "specialisation": "Book",
+      "file": "images/book.svg",
+      "caption": "Book"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessEvent",
+      "specialisation": "Schedule",
+      "file": "images/calendar.svg",
+      "caption": "Calendar"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "specialisation": "Vehicle",
+      "file": "images/car.svg",
+      "caption": "Car"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Certificate server",
+      "file": "images/certificate-server.svg",
+      "caption": "Certificate server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Cloud-native app",
+      "file": "images/cloud-native-apps.svg",
+      "caption": "Cloud native apps"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Configuration",
+      "file": "images/cog.svg",
+      "caption": "Cog"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Cloud management platform",
+      "file": "images/consumption-plane.svg",
+      "caption": "Consumption plane"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "CPU",
+      "file": "images/cpu.svg",
+      "caption": "CPU"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Data centre",
+      "file": "images/data-center.svg",
+      "caption": "Data centre"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "specialisation": "Data protection",
+      "file": "images/data-protection.svg",
+      "caption": "Data protection"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Database server",
+      "file": "images/database-server.svg",
+      "caption": "Database server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Database",
+      "file": "images/database.svg",
+      "caption": "Database"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Datastore",
+      "file": "images/datastore.svg",
+      "caption": "Datastore"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Desktop",
+      "file": "images/desktop.svg",
+      "caption": "Desktop"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Directory server",
+      "file": "images/directory-server.svg",
+      "caption": "Directory server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "specialisation": "Discovery",
+      "file": "images/discovery.svg",
+      "caption": "Discovery"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Disc",
+      "file": "images/disk.svg",
+      "caption": "Disk"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "File",
+      "file": "images/file.svg",
+      "caption": "File"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Firewall",
+      "file": "images/firewall.svg",
+      "caption": "Firewall"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Folder",
+      "file": "images/folder.svg",
+      "caption": "Folder"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "User group",
+      "file": "images/group.svg",
+      "caption": "Group"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Hard disk",
+      "file": "images/hard-disk.svg",
+      "caption": "Hard disk"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "VMware Horizon",
+      "file": "images/horizon.svg",
+      "caption": "VMware Horizon"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "specialisation": "Identity",
+      "file": "images/identity.svg",
+      "caption": "Identity"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Infrastructure",
+      "file": "images/inftrastructure.svg",
+      "caption": "Infrastructure"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Key",
+      "file": "images/key.svg",
+      "caption": "Key"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Keyboard",
+      "file": "images/keyboard.svg",
+      "caption": "Keyboard"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Kubernetes",
+      "file": "images/kubernetes.svg",
+      "caption": "Kubernetes"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Laptop",
+      "file": "images/laptop.svg",
+      "caption": "Laptop"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Contract",
+      "specialisation": "Licence",
+      "file": "images/license.svg",
+      "caption": "Licence"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Load balancer",
+      "file": "images/load-balancer.svg",
+      "caption": "Load balancer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Office",
+      "file": "images/local-building.svg",
+      "caption": "Local building"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Mail server",
+      "file": "images/mail-server.svg",
+      "caption": "Mail server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Memory",
+      "file": "images/memory.svg",
+      "caption": "Memory"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "specialisation": "Mobile network",
+      "file": "images/mobile-tower.svg",
+      "caption": "Mobile tower"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mobile phone",
+      "file": "images/mobile.svg",
+      "caption": "Mobile"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mouse",
+      "file": "images/mouse.svg",
+      "caption": "Mouse"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "specialisation": "Network port",
+      "file": "images/network-port.svg",
+      "caption": "Network port"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "specialisation": "Network",
+      "file": "images/networking.svg",
+      "caption": "Networking"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "NSX Controller",
+      "file": "images/nsx-controller.svg",
+      "caption": "NSX Controller"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "NSX Cloud Service Manager",
+      "file": "images/nsx-csm.svg",
+      "caption": "NSX Cloud Service Manager"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "NSX distributed logical router",
+      "file": "images/nsx-dlr-control.svg",
+      "caption": "NSX DLR control"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "NSX gateway",
+      "file": "images/nsx-gateway.svg",
+      "caption": "NSX gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "NSX Manager",
+      "file": "images/nsx-manager.svg",
+      "caption": "NSX Manager"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "NSX",
+      "file": "images/nsx.svg",
+      "caption": "NSX"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Physical NIC",
+      "file": "images/physical-nic.svg",
+      "caption": "Physical NIC"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Pivotal Cloud Foundry",
+      "file": "images/pivotal.svg",
+      "caption": "Pivotal"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "PKS",
+      "file": "images/pks.svg",
+      "caption": "PKS"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Platform Services Controller",
+      "file": "images/psc.svg",
+      "caption": "Platform Services Controller"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Public cloud",
+      "file": "images/public-cloud.svg",
+      "caption": "Public cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Rack server",
+      "file": "images/rack-server.svg",
+      "caption": "Rack server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "specialisation": "Rack",
+      "file": "images/rack-servers.svg",
+      "caption": "Rack"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "specialisation": "Capacity reservation",
+      "file": "images/reservation.svg",
+      "caption": "Reservation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Router",
+      "file": "images/router.svg",
+      "caption": "Router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "SCSI controller",
+      "file": "images/scsi-controller.svg",
+      "caption": "SCSI controller"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Grouping",
+      "specialisation": "Security zone",
+      "file": "images/security.svg",
+      "caption": "Security"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationService",
+      "specialisation": "Self-service",
+      "file": "images/self-service.svg",
+      "caption": "Self-service"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Server",
+      "file": "images/server.svg",
+      "caption": "Server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Server cluster",
+      "file": "images/servers.svg",
+      "caption": "Servers"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Service provider cloud",
+      "file": "images/service-provider.svg",
+      "caption": "Service provider cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Location",
+      "specialisation": "Region",
+      "file": "images/site-container.svg",
+      "caption": "Site container"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "SSD",
+      "file": "images/ssd.svg",
+      "caption": "SSD"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Switch",
+      "file": "images/switch.svg",
+      "caption": "Switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "VM template",
+      "file": "images/template.svg",
+      "caption": "Template"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "USB device",
+      "file": "images/usb.svg",
+      "caption": "USB"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "User",
+      "file": "images/user.svg",
+      "caption": "User"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "vApp",
+      "file": "images/vapp.svg",
+      "caption": "vApp"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "vCenter Server",
+      "file": "images/vcenter-server.svg",
+      "caption": "vCenter Server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Virtual appliance",
+      "file": "images/virtual-appliance.svg",
+      "caption": "Virtual appliance"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "specialisation": "Virtual switch",
+      "file": "images/virtual-switch.svg",
+      "caption": "Virtual switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "ESXi host",
+      "file": "images/vm-server.svg",
+      "caption": "ESXi host"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Virtual machine",
+      "file": "images/vm.svg",
+      "caption": "Virtual machine"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "VMware Cloud on Dell EMC",
+      "file": "images/vmc-dellemc.svg",
+      "caption": "VMware Cloud on Dell EMC"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "VMware Cloud on AWS",
+      "file": "images/vmc.svg",
+      "caption": "VMware Cloud on AWS"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "VMware AppDefense",
+      "file": "images/vmware-appdefense.svg",
+      "caption": "VMware AppDefense"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "VMware Cloud Assembly",
+      "file": "images/vmware-cloud-assembly.svg",
+      "caption": "VMware Cloud Assembly"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "VMware Cloud Director",
+      "file": "images/vmware-cloud-director.svg",
+      "caption": "VMware Cloud Director"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "VMware Cloud Foundation",
+      "file": "images/vmware-cloud-foundation.svg",
+      "caption": "VMware Cloud Foundation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "VMware Cloud PKS",
+      "file": "images/vmware-cloud-pks.svg",
+      "caption": "VMware Cloud PKS"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "VMware Cloud",
+      "file": "images/vmware-cloud.svg",
+      "caption": "VMware Cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "VMware Code Stream",
+      "file": "images/vmware-code-stream.svg",
+      "caption": "VMware Code Stream"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "VMware Cost Insight",
+      "file": "images/vmware-cost-insight.svg",
+      "caption": "VMware Cost Insight"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "VMware HCX",
+      "file": "images/vmware-hcx.svg",
+      "caption": "VMware HCX"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "VMware NSX",
+      "file": "images/vmware-nsx.svg",
+      "caption": "VMware NSX"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "VMware NSX-T",
+      "file": "images/vmware-nsxt.svg",
+      "caption": "VMware NSX-T"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "VMware NSX-V",
+      "file": "images/vmware-nsxv.svg",
+      "caption": "VMware NSX-V"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "VMware Pulse IoT Center",
+      "file": "images/vmware-pulse-iot.svg",
+      "caption": "VMware Pulse IoT Center"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "VMware Secure State",
+      "file": "images/vmware-secure-state.svg",
+      "caption": "VMware Secure State"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "VMware Service Broker",
+      "file": "images/vmware-service-catalog.svg",
+      "caption": "VMware Service Broker"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "VMware Site Recovery",
+      "file": "images/vmware-site-recovery.svg",
+      "caption": "VMware Site Recovery"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "VMware vCloud Extender",
+      "file": "images/vmware-vcloud-extender.svg",
+      "caption": "VMware vCloud Extender"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "VCF Automation",
+      "file": "images/vmware-vrealize-automation.svg",
+      "caption": "VMware vRealize Automation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "vRealize Business",
+      "file": "images/vmware-vrealize-business.svg",
+      "caption": "VMware vRealize Business"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "VCF Operations for logs",
+      "file": "images/vmware-vrealize-log-insight.svg",
+      "caption": "VMware vRealize Log Insight"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "VCF Operations for networks",
+      "file": "images/vmware-vrealize-network-insight.svg",
+      "caption": "VMware vRealize Network Insight"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Orchestrator (outline)",
+      "file": "images/vmware-vrealize-orchestraor.svg",
+      "caption": "VMware vRealize Orchestrator (outline)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Orchestrator",
+      "file": "images/vmware-vrealize-orchestrator.svg",
+      "caption": "VMware vRealize Orchestrator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "vRealize Suite",
+      "file": "images/vmware-vrealize-suite.svg",
+      "caption": "VMware vRealize Suite"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "vSAN",
+      "file": "images/vmware-vsan.svg",
+      "caption": "VMware vSAN"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "vShield",
+      "file": "images/vmware-vshield.svg",
+      "caption": "VMware vShield"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "vSphere Replication",
+      "file": "images/vmware-vsphere-replication.svg",
+      "caption": "VMware vSphere Replication"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Workspace ONE",
+      "file": "images/vmware-workspace-one.svg",
+      "caption": "VMware Workspace ONE"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Path",
+      "specialisation": "VPN",
+      "file": "images/vpn.svg",
+      "caption": "VPN"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "VCF Operations",
+      "file": "images/vrops.svg",
+      "caption": "vRealize Operations"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "specialisation": "Overlay segment",
+      "file": "images/vxlan.svg",
+      "caption": "VXLAN"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Wavefront",
+      "file": "images/wavefront.svg",
+      "caption": "Wavefront"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "specialisation": "Wi-Fi",
+      "file": "images/wi-fi.svg",
+      "caption": "Wi-Fi"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyEvent",
+      "name_has": [
+        "alert",
+        "alarm"
+      ],
+      "file": "images/alert.svg",
+      "caption": "Alert"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Goal",
+      "name_has": [
+        "alignment"
+      ],
+      "file": "images/alignment.svg",
+      "caption": "Alignment"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "app",
+        "application"
+      ],
+      "file": "images/application.svg",
+      "caption": "Application"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "blueprint"
+      ],
+      "file": "images/blueprint.svg",
+      "caption": "Blueprint"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Representation",
+      "name_has": [
+        "book",
+        "guide",
+        "manual"
+      ],
+      "file": "images/book.svg",
+      "caption": "Book"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessEvent",
+      "name_has": [
+        "schedule",
+        "calendar"
+      ],
+      "file": "images/calendar.svg",
+      "caption": "Calendar"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "name_has": [
+        "car",
+        "vehicle"
+      ],
+      "file": "images/car.svg",
+      "caption": "Car"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "certificate authority",
+        "enterprise ca",
+        "pki"
+      ],
+      "file": "images/certificate-server.svg",
+      "caption": "Certificate server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "cloud native",
+        "cloud-native"
+      ],
+      "file": "images/cloud-native-apps.svg",
+      "caption": "Cloud native apps"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "configuration",
+        "settings"
+      ],
+      "file": "images/cog.svg",
+      "caption": "Cog"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "consumption plane",
+        "cloud management",
+        "cmp"
+      ],
+      "file": "images/consumption-plane.svg",
+      "caption": "Consumption plane"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "cpu",
+        "processor"
+      ],
+      "file": "images/cpu.svg",
+      "caption": "CPU"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "data centre",
+        "data center",
+        "datacenter",
+        "datacentre"
+      ],
+      "file": "images/data-center.svg",
+      "caption": "Data centre"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "name_has": [
+        "backup",
+        "data protection"
+      ],
+      "file": "images/data-protection.svg",
+      "caption": "Data protection"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "database server",
+        "db server"
+      ],
+      "file": "images/database-server.svg",
+      "caption": "Database server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "database",
+        "db"
+      ],
+      "file": "images/database.svg",
+      "caption": "Database"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "datastore",
+        "vmfs",
+        "nfs"
+      ],
+      "file": "images/datastore.svg",
+      "caption": "Datastore"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "desktop",
+        "workstation",
+        "pc"
+      ],
+      "file": "images/desktop.svg",
+      "caption": "Desktop"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "directory",
+        "ldap",
+        "active directory"
+      ],
+      "file": "images/directory-server.svg",
+      "caption": "Directory server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "name_has": [
+        "discovery"
+      ],
+      "file": "images/discovery.svg",
+      "caption": "Discovery"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "disc",
+        "dvd",
+        "iso"
+      ],
+      "file": "images/disk.svg",
+      "caption": "Disk"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "file"
+      ],
+      "file": "images/file.svg",
+      "caption": "File"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "firewall"
+      ],
+      "file": "images/firewall.svg",
+      "caption": "Firewall"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "folder"
+      ],
+      "file": "images/folder.svg",
+      "caption": "Folder"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "group",
+        "team",
+        "users"
+      ],
+      "file": "images/group.svg",
+      "caption": "Group"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "hard disk",
+        "hdd",
+        "disk"
+      ],
+      "file": "images/hard-disk.svg",
+      "caption": "Hard disk"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "horizon",
+        "vdi"
+      ],
+      "file": "images/horizon.svg",
+      "caption": "VMware Horizon"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "name_has": [
+        "identity",
+        "sso",
+        "iam"
+      ],
+      "file": "images/identity.svg",
+      "caption": "Identity"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "infrastructure",
+        "platform"
+      ],
+      "file": "images/inftrastructure.svg",
+      "caption": "Infrastructure"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "key",
+        "secret",
+        "credential"
+      ],
+      "file": "images/key.svg",
+      "caption": "Key"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "keyboard"
+      ],
+      "file": "images/keyboard.svg",
+      "caption": "Keyboard"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "kubernetes",
+        "k8s"
+      ],
+      "file": "images/kubernetes.svg",
+      "caption": "Kubernetes"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "laptop",
+        "notebook"
+      ],
+      "file": "images/laptop.svg",
+      "caption": "Laptop"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Contract",
+      "name_has": [
+        "licence",
+        "license"
+      ],
+      "file": "images/license.svg",
+      "caption": "Licence"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "load balancer",
+        "lb"
+      ],
+      "file": "images/load-balancer.svg",
+      "caption": "Load balancer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "office",
+        "building",
+        "branch"
+      ],
+      "file": "images/local-building.svg",
+      "caption": "Local building"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "mail",
+        "smtp",
+        "exchange"
+      ],
+      "file": "images/mail-server.svg",
+      "caption": "Mail server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "memory",
+        "ram"
+      ],
+      "file": "images/memory.svg",
+      "caption": "Memory"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "name_has": [
+        "mobile network",
+        "cellular",
+        "4g",
+        "5g"
+      ],
+      "file": "images/mobile-tower.svg",
+      "caption": "Mobile tower"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mobile",
+        "phone",
+        "smartphone"
+      ],
+      "file": "images/mobile.svg",
+      "caption": "Mobile"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mouse"
+      ],
+      "file": "images/mouse.svg",
+      "caption": "Mouse"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "name_has": [
+        "port",
+        "network port"
+      ],
+      "file": "images/network-port.svg",
+      "caption": "Network port"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "name_has": [
+        "network",
+        "vlan",
+        "lan"
+      ],
+      "file": "images/networking.svg",
+      "caption": "Networking"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "nsx controller"
+      ],
+      "file": "images/nsx-controller.svg",
+      "caption": "NSX Controller"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "csm",
+        "cloud service manager"
+      ],
+      "file": "images/nsx-csm.svg",
+      "caption": "NSX Cloud Service Manager"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "dlr",
+        "distributed logical router"
+      ],
+      "file": "images/nsx-dlr-control.svg",
+      "caption": "NSX DLR control"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "nsx edge",
+        "tier-0",
+        "tier-1",
+        "t0",
+        "t1",
+        "edge gateway"
+      ],
+      "file": "images/nsx-gateway.svg",
+      "caption": "NSX gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "nsx manager"
+      ],
+      "file": "images/nsx-manager.svg",
+      "caption": "NSX Manager"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "nsx"
+      ],
+      "file": "images/nsx.svg",
+      "caption": "NSX"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "nic",
+        "pnic",
+        "network card"
+      ],
+      "file": "images/physical-nic.svg",
+      "caption": "Physical NIC"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "pivotal",
+        "pcf"
+      ],
+      "file": "images/pivotal.svg",
+      "caption": "Pivotal"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "pks",
+        "tkgi"
+      ],
+      "file": "images/pks.svg",
+      "caption": "PKS"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "psc",
+        "platform services controller"
+      ],
+      "file": "images/psc.svg",
+      "caption": "Platform Services Controller"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "public cloud",
+        "cloud"
+      ],
+      "file": "images/public-cloud.svg",
+      "caption": "Public cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "rack server"
+      ],
+      "file": "images/rack-server.svg",
+      "caption": "Rack server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "name_has": [
+        "rack"
+      ],
+      "file": "images/rack-servers.svg",
+      "caption": "Rack"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "name_has": [
+        "reservation"
+      ],
+      "file": "images/reservation.svg",
+      "caption": "Reservation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "router",
+        "gateway"
+      ],
+      "file": "images/router.svg",
+      "caption": "Router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "scsi",
+        "storage controller",
+        "hba"
+      ],
+      "file": "images/scsi-controller.svg",
+      "caption": "SCSI controller"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Grouping",
+      "name_has": [
+        "security zone",
+        "zone",
+        "dmz"
+      ],
+      "file": "images/security.svg",
+      "caption": "Security"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationService",
+      "name_has": [
+        "self-service",
+        "self service",
+        "portal"
+      ],
+      "file": "images/self-service.svg",
+      "caption": "Self-service"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "server"
+      ],
+      "file": "images/server.svg",
+      "caption": "Server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "cluster",
+        "servers"
+      ],
+      "file": "images/servers.svg",
+      "caption": "Servers"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "service provider",
+        "vcpp"
+      ],
+      "file": "images/service-provider.svg",
+      "caption": "Service provider cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Location",
+      "name_has": [
+        "region",
+        "site group"
+      ],
+      "file": "images/site-container.svg",
+      "caption": "Site container"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ssd",
+        "flash",
+        "nvme"
+      ],
+      "file": "images/ssd.svg",
+      "caption": "SSD"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "switch",
+        "tor",
+        "top of rack"
+      ],
+      "file": "images/switch.svg",
+      "caption": "Switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "template",
+        "ova",
+        "ovf"
+      ],
+      "file": "images/template.svg",
+      "caption": "Template"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "usb"
+      ],
+      "file": "images/usb.svg",
+      "caption": "USB"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "user",
+        "person",
+        "customer"
+      ],
+      "file": "images/user.svg",
+      "caption": "User"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "vapp"
+      ],
+      "file": "images/vapp.svg",
+      "caption": "vApp"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "vcenter"
+      ],
+      "file": "images/vcenter-server.svg",
+      "caption": "vCenter Server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "appliance"
+      ],
+      "file": "images/virtual-appliance.svg",
+      "caption": "Virtual appliance"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "name_has": [
+        "vswitch",
+        "vds",
+        "distributed switch",
+        "port group",
+        "virtual switch"
+      ],
+      "file": "images/virtual-switch.svg",
+      "caption": "Virtual switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "esxi",
+        "host"
+      ],
+      "file": "images/vm-server.svg",
+      "caption": "ESXi host"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "vm",
+        "virtual machine"
+      ],
+      "file": "images/vm.svg",
+      "caption": "Virtual machine"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "dell emc"
+      ],
+      "file": "images/vmc-dellemc.svg",
+      "caption": "VMware Cloud on Dell EMC"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "vmc",
+        "vmware cloud on aws"
+      ],
+      "file": "images/vmc.svg",
+      "caption": "VMware Cloud on AWS"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "appdefense"
+      ],
+      "file": "images/vmware-appdefense.svg",
+      "caption": "VMware AppDefense"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "cloud assembly"
+      ],
+      "file": "images/vmware-cloud-assembly.svg",
+      "caption": "VMware Cloud Assembly"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "cloud director",
+        "vcd"
+      ],
+      "file": "images/vmware-cloud-director.svg",
+      "caption": "VMware Cloud Director"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "vcf",
+        "cloud foundation"
+      ],
+      "file": "images/vmware-cloud-foundation.svg",
+      "caption": "VMware Cloud Foundation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "cloud pks"
+      ],
+      "file": "images/vmware-cloud-pks.svg",
+      "caption": "VMware Cloud PKS"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "vmware cloud"
+      ],
+      "file": "images/vmware-cloud.svg",
+      "caption": "VMware Cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "code stream",
+        "pipeline"
+      ],
+      "file": "images/vmware-code-stream.svg",
+      "caption": "VMware Code Stream"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "cost insight"
+      ],
+      "file": "images/vmware-cost-insight.svg",
+      "caption": "VMware Cost Insight"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "hcx"
+      ],
+      "file": "images/vmware-hcx.svg",
+      "caption": "VMware HCX"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "vmware nsx"
+      ],
+      "file": "images/vmware-nsx.svg",
+      "caption": "VMware NSX"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "nsx-t"
+      ],
+      "file": "images/vmware-nsxt.svg",
+      "caption": "VMware NSX-T"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "nsx-v"
+      ],
+      "file": "images/vmware-nsxv.svg",
+      "caption": "VMware NSX-V"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "pulse",
+        "iot"
+      ],
+      "file": "images/vmware-pulse-iot.svg",
+      "caption": "VMware Pulse IoT Center"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "secure state"
+      ],
+      "file": "images/vmware-secure-state.svg",
+      "caption": "VMware Secure State"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "service broker",
+        "service catalog",
+        "catalog"
+      ],
+      "file": "images/vmware-service-catalog.svg",
+      "caption": "VMware Service Broker"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "site recovery",
+        "srm"
+      ],
+      "file": "images/vmware-site-recovery.svg",
+      "caption": "VMware Site Recovery"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "vcloud extender"
+      ],
+      "file": "images/vmware-vcloud-extender.svg",
+      "caption": "VMware vCloud Extender"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "vrealize automation",
+        "aria automation",
+        "vcf automation",
+        "vra"
+      ],
+      "file": "images/vmware-vrealize-automation.svg",
+      "caption": "VMware vRealize Automation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "vrealize business"
+      ],
+      "file": "images/vmware-vrealize-business.svg",
+      "caption": "VMware vRealize Business"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "log insight",
+        "vrli",
+        "operations for logs"
+      ],
+      "file": "images/vmware-vrealize-log-insight.svg",
+      "caption": "VMware vRealize Log Insight"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "network insight",
+        "vrni",
+        "operations for networks"
+      ],
+      "file": "images/vmware-vrealize-network-insight.svg",
+      "caption": "VMware vRealize Network Insight"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "orchestrator",
+        "vro"
+      ],
+      "file": "images/vmware-vrealize-orchestrator.svg",
+      "caption": "VMware vRealize Orchestrator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "vrealize suite",
+        "aria suite"
+      ],
+      "file": "images/vmware-vrealize-suite.svg",
+      "caption": "VMware vRealize Suite"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "vsan"
+      ],
+      "file": "images/vmware-vsan.svg",
+      "caption": "VMware vSAN"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "vshield"
+      ],
+      "file": "images/vmware-vshield.svg",
+      "caption": "VMware vShield"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "vsphere replication",
+        "replication"
+      ],
+      "file": "images/vmware-vsphere-replication.svg",
+      "caption": "VMware vSphere Replication"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "workspace one"
+      ],
+      "file": "images/vmware-workspace-one.svg",
+      "caption": "VMware Workspace ONE"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Path",
+      "name_has": [
+        "vpn",
+        "tunnel"
+      ],
+      "file": "images/vpn.svg",
+      "caption": "VPN"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "vrops",
+        "vrealize operations",
+        "aria operations",
+        "vcf operations"
+      ],
+      "file": "images/vrops.svg",
+      "caption": "vRealize Operations"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "name_has": [
+        "vxlan",
+        "geneve",
+        "overlay",
+        "segment"
+      ],
+      "file": "images/vxlan.svg",
+      "caption": "VXLAN"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "wavefront",
+        "operations for applications"
+      ],
+      "file": "images/wavefront.svg",
+      "caption": "Wavefront"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "name_has": [
+        "wi-fi",
+        "wifi",
+        "wireless"
+      ],
+      "file": "images/wi-fi.svg",
+      "caption": "Wi-Fi"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Site",
+      "file": "images/data-center.svg",
+      "caption": "Data centre"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Datastore",
+      "file": "images/datastore.svg",
+      "caption": "Datastore"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Firewall",
+      "file": "images/firewall.svg",
+      "caption": "Firewall"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Platform",
+      "file": "images/inftrastructure.svg",
+      "caption": "Infrastructure"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:LoadBalancer",
+      "file": "images/load-balancer.svg",
+      "caption": "Load balancer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Segment",
+      "file": "images/networking.svg",
+      "caption": "Networking"
+    },
+    {
+      "kind": "image",
+      "applies_to": "vcf:Tier0Gateway",
+      "file": "images/nsx-gateway.svg",
+      "caption": "NSX gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "vcf:Tier1Gateway",
+      "file": "images/nsx-gateway.svg",
+      "caption": "NSX gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "vcf:NsxManager",
+      "file": "images/nsx-manager.svg",
+      "caption": "NSX Manager"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Rack",
+      "file": "images/rack-servers.svg",
+      "caption": "Rack"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Gateway",
+      "file": "images/router.svg",
+      "caption": "Router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Zone",
+      "file": "images/security.svg",
+      "caption": "Security"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Host",
+      "file": "images/server.svg",
+      "caption": "Server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Cluster",
+      "file": "images/servers.svg",
+      "caption": "Servers"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Region",
+      "file": "images/site-container.svg",
+      "caption": "Site container"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Switch",
+      "file": "images/switch.svg",
+      "caption": "Switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "vcf:VCenter",
+      "file": "images/vcenter-server.svg",
+      "caption": "vCenter Server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "vcf:EsxiHost",
+      "file": "images/vm-server.svg",
+      "caption": "ESXi host"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:VirtualMachine",
+      "file": "images/vm.svg",
+      "caption": "Virtual machine"
+    },
+    {
+      "kind": "image",
+      "applies_to": "vcf:Instance",
+      "file": "images/vmware-cloud-foundation.svg",
+      "caption": "VMware Cloud Foundation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "vcf:VcfAutomation",
+      "file": "images/vmware-vrealize-automation.svg",
+      "caption": "VMware vRealize Automation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "vcf:VcfOperationsForLogs",
+      "file": "images/vmware-vrealize-log-insight.svg",
+      "caption": "VMware vRealize Log Insight"
+    },
+    {
+      "kind": "image",
+      "applies_to": "vcf:VsanDatastore",
+      "file": "images/vmware-vsan.svg",
+      "caption": "VMware vSAN"
+    },
+    {
+      "kind": "image",
+      "applies_to": "vcf:VcfOperations",
+      "file": "images/vrops.svg",
+      "caption": "vRealize Operations"
+    },
+    {
+      "kind": "image",
+      "applies_to": "vcf:NsxSegment",
+      "file": "images/vxlan.svg",
+      "caption": "VXLAN"
+    },
+    {
+      "kind": "image",
+      "when": {
+        "property": "technology",
+        "equals": "kubernetes"
+      },
+      "file": "images/kubernetes.svg",
+      "caption": "Kubernetes"
+    },
+    {
+      "kind": "image",
+      "when": {
+        "property": "technology",
+        "equals": "vcenter-9"
+      },
+      "file": "images/vcenter-server.svg",
+      "caption": "vCenter Server"
+    },
+    {
+      "kind": "image",
+      "when": {
+        "property": "technology",
+        "equals": "esxi-9"
+      },
+      "file": "images/vm-server.svg",
+      "caption": "ESXi host"
+    },
+    {
+      "kind": "image",
+      "when": {
+        "property": "technology",
+        "equals": "nsx-9"
+      },
+      "file": "images/vmware-nsx.svg",
+      "caption": "VMware NSX"
+    },
+    {
+      "kind": "image",
+      "when": {
+        "property": "technology",
+        "equals": "vcf-automation-9"
+      },
+      "file": "images/vmware-vrealize-automation.svg",
+      "caption": "VMware vRealize Automation"
+    },
+    {
+      "kind": "image",
+      "when": {
+        "property": "technology",
+        "equals": "vcf-operations-logs-9"
+      },
+      "file": "images/vmware-vrealize-log-insight.svg",
+      "caption": "VMware vRealize Log Insight"
+    },
+    {
+      "kind": "image",
+      "when": {
+        "property": "technology",
+        "equals": "vsan-9"
+      },
+      "file": "images/vmware-vsan.svg",
+      "caption": "VMware vSAN"
+    },
+    {
+      "kind": "image",
+      "when": {
+        "property": "technology",
+        "equals": "vcf-operations-9"
+      },
+      "file": "images/vrops.svg",
+      "caption": "vRealize Operations"
+    }
+  ]
+}

@@ -72,8 +72,10 @@ fn flipping_a_view_changes_only_how_it_is_drawn() {
 
     let after = motif_render::scene_with(&m, &a, &id, &images).unwrap();
     assert_eq!(before.items.len(), after.items.len());
-    // Every element is a picture from Everyday (or a region if it holds
-    // shapes); the groups are regions; each box still shows its type.
+    // Every element is a picture from Everyday, or from the VMware icons
+    // where its type and name say it is one (a Unix server), or a region
+    // if it holds shapes; the groups are regions; each box still shows its
+    // type.
     for (item_b, item_a) in before.items.iter().zip(&after.items) {
         if let (
             Item::Box { shows: s1, .. },
@@ -86,7 +88,8 @@ fn flipping_a_view_changes_only_how_it_is_drawn() {
             match look {
                 Look::Picture(p) | Look::Region(Some(p)) => assert!(matches!(
                     &p.source,
-                    Some(PictureSource::Pack { pack, .. }) if pack == "everyday"
+                    Some(PictureSource::Pack { pack, .. })
+                        if pack == "everyday" || pack == "vmware"
                 )),
                 Look::Region(None) => assert_eq!(s2.local_name(), "Group"),
                 other => panic!("{s2}: {other:?}"),

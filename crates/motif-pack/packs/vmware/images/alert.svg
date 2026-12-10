@@ -1,0 +1,13 @@
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 24 25" style="" fill="#231E21">
+
+<g>
+	<defs>
+		<rect id="SVGID_1_" width="24" height="25"/>
+	</defs>
+	<clipPath id="SVGID_2_">
+		<use xlink:href="#SVGID_1_" style=""/>
+	</clipPath>
+	<path class="st0" d="M12,3.2l10.4,20.8H1.6L12,3.2z M12,0.9l-12,24h24L12,0.9z M12.6,17.7l0.4-7.4h-1.8l0.4,7.4H12.6z M12,19
+		c-0.6,0-1,0.5-1,1c0,0.6,0.4,1.1,1,1.1c0.6,0,1-0.5,1-1.1C13,19.5,12.6,19,12,19z"/>
+</g>
+</svg>

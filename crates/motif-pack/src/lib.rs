@@ -9,8 +9,9 @@
 //! property value, or both. The narrowest matching rule wins; between
 //! equally narrow rules, the later pack wins. A rule may leave out the type
 //! if it names a property: it then names one picture exactly (a SIDC does)
-//! and beats every other rule. One pack is built in: `everyday`, a picture
-//! for every ArchiMate element type.
+//! and beats every other rule. Two packs are built in: `everyday`, a picture
+//! for every ArchiMate element type, and `vmware`, VMware's diagram icons,
+//! each typed by `motif-infra` (see its `icons` module).
 //!
 //! ArchiSense picture packs load as they are. Their `pack.json` lists
 //! `assets`; an asset with `archimate` hints (type and specialisation)
@@ -173,8 +174,14 @@ impl Pack {
 
     /// Check a manifest and read its files, and any extra pictures that no
     /// rule names (they can still be chosen for one shape).
+    ///
+    /// A rule for a type in a language the registry does not load at all
+    /// (a pack typed for ArchiMate and the infrastructure language, read by
+    /// an ArchiMate-only model) is left out rather than refused, so the rest
+    /// of the pack still draws. A type missing from a loaded language is
+    /// still an error.
     fn checked(
-        manifest: Manifest,
+        mut manifest: Manifest,
         extra: Vec<String>,
         mut read: impl FnMut(&str) -> Result<Option<Vec<u8>>, PackError>,
         registry: &Registry,
@@ -182,6 +189,13 @@ impl Pack {
         if manifest.format > FORMAT {
             return Err(PackError::TooNew(manifest.format));
         }
+        manifest.provides.retain(|p| match p {
+            Provided::Image {
+                applies_to: Some(t),
+                ..
+            } => registry.package(t.package()).is_some(),
+            _ => true,
+        });
         let bad = |message: String| PackError::Invalid {
             pack: manifest.id.clone(),
             message,
@@ -300,7 +314,7 @@ fn inside(file: &str) -> bool {
 
 static BUILTIN: &[(&str, &str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/builtin.rs"));
 
-/// The packs that come with Motif: `everyday`.
+/// The packs that come with Motif: `everyday`, then `vmware`.
 pub fn builtin(registry: &Registry) -> Vec<Pack> {
     let mut ids: Vec<&str> = BUILTIN.iter().map(|(p, ..)| *p).collect();
     ids.dedup();
@@ -1048,7 +1062,10 @@ mod tests {
     fn builtin_packs_load_and_cover_every_element_type() {
         let r = motif_archimate::registry();
         let packs = builtin(&r);
-        assert_eq!(packs.iter().map(Pack::id).collect::<Vec<_>>(), ["everyday"]);
+        assert_eq!(
+            packs.iter().map(Pack::id).collect::<Vec<_>>(),
+            ["everyday", "vmware"]
+        );
         let images = Images::new(packs);
         let mut missing = vec![];
         for p in r.packages() {
