@@ -1255,6 +1255,12 @@ impl Delegate {
         add.setSubmenu(Some(&self.types_menu()));
         menu.addItem(&add);
         menu.addItem(&self.menu_item("Describe a Change\u{2026}", sel!(describeChange:)));
+        // The view's notation, from anywhere on it.
+        menu.addItem(&NSMenuItem::separatorItem(mtm));
+        let draw_in = NSMenuItem::new(mtm);
+        draw_in.setTitle(ns_string!("Draw This View In"));
+        draw_in.setSubmenu(Some(&super::c4::notation_menu(mtm, self)));
+        menu.addItem(&draw_in);
         ivars.edit.borrow_mut().menu_at = Some(q);
         Some(menu)
     }

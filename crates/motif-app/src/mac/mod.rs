@@ -21,6 +21,7 @@ mod painted;
 mod panels;
 mod pictures;
 mod settings;
+mod switch;
 mod theme;
 mod tidy;
 mod workbench;
@@ -631,7 +632,7 @@ impl Delegate {
         } else if id == PICTURES_ID {
             // How the view on the canvas is drawn. Pictures change the
             // drawing only; every shape keeps its type.
-            let seg = NSSegmentedControl::new(mtm);
+            let seg: Retained<NSSegmentedControl> = switch::NotationSwitch::new(mtm).into_super();
             seg.setSegmentCount(2);
             for (i, label) in ["ArchiMate", "Pictures"].iter().enumerate() {
                 seg.setLabel_forSegment(&NSString::from_str(label), i as isize);
@@ -659,6 +660,8 @@ impl Delegate {
             let notations = c4::notation_menu(mtm, self);
             unsafe { seg.setMenu(Some(&notations)) };
             seg.setMenu_forSegment(Some(&c4::notation_menu(mtm, self)), 0);
+            // A small arrow says the segment has a menu (click and hold).
+            seg.setShowsMenuIndicator_forSegment(true, 0);
             item.setView(Some(&seg));
             item.setLabel(ns_string!("Show As"));
             self.ivars()
