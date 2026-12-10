@@ -551,7 +551,13 @@ fn paint_items(
                     selection = Some(*r);
                 }
             }
-            Item::Line { id, .. } if lit.is_some_and(|l| !l.contains(id)) => {}
+            // Lines on demand: lines away from the selection stay, faint
+            // and unlabelled, so the view never looks unconnected.
+            Item::Line {
+                id, points, dash, ..
+            } if lit.is_some_and(|l| !l.contains(id)) => {
+                draw::with_alpha(0.22, || line(points, theme::LINE, 1.0, *dash));
+            }
             Item::Line {
                 id,
                 points,
