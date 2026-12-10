@@ -169,6 +169,11 @@ define_class!(
         #[unsafe(method(applicationDidFinishLaunching:))]
         fn did_finish_launching(&self, _n: &NSNotification) {
             self.build_window();
+            // Right-click on the Show As switch: the toolbar would take it.
+            match self.ivars().pictures.borrow().as_ref() {
+                Some(seg) => switch::install_monitor(seg),
+                None => eprintln!("Motif: the Show As switch is not in the toolbar"),
+            }
             let path = self.ivars().path.borrow_mut().take();
             match path {
                 Some(p) => self.open(p),
@@ -501,6 +506,21 @@ define_class!(
         #[unsafe(method(toggleC4:))]
         fn toggle_c4_action(&self, _sender: Option<&AnyObject>) {
             self.toggle_c4();
+        }
+
+        #[unsafe(method(probeSwitch:))]
+        fn probe_switch_action(&self, _sender: Option<&AnyObject>) {
+            let ivars = self.ivars();
+            let ui = ivars.ui.borrow();
+            let seg = ivars.pictures.borrow();
+            if let (Some(ui), Some(seg)) = (ui.as_ref(), seg.as_ref()) {
+                switch::probe(&switch::Probe {
+                    target: self,
+                    window: &ui.window,
+                    switch: seg,
+                    canvas: &ui.canvas,
+                });
+            }
         }
 
         #[unsafe(method(artPoll:))]
@@ -1382,6 +1402,21 @@ impl Delegate {
             .and_then(|t| t.parse().ok())
         {
             self.export_as(tag);
+        }
+        // MOTIF_PROBE_SWITCH=1 presses the Show As switch every way a
+        // person would, reports which ways open the notation menu, and quits.
+        if std::env::var_os("MOTIF_PROBE_SWITCH").is_some() {
+            let none: Option<&AnyObject> = None;
+            let delay: f64 = 1.5;
+            unsafe {
+                let _: () = msg_send![
+                    self,
+                    performSelector: sel!(probeSwitch:),
+                    withObject: none,
+                    afterDelay: delay
+                ];
+            }
+            return;
         }
         if let Ok(out) = std::env::var("MOTIF_SNAPSHOT") {
             let settings = ivars.settings.borrow().as_ref().and_then(|c| c.window());
