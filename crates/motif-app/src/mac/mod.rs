@@ -1689,7 +1689,7 @@ impl Delegate {
             .viewpoint
             .as_ref()
             .and_then(|vp| model.registry().viewpoint(view.ty.package(), vp))
-            .map(|vp| format!("{} viewpoint", vp.name))
+            .map(|vp| format!("{} view \u{00b7} {} viewpoint", notation(view), vp.name))
             .unwrap_or_else(|| format!("{} view", notation(view)));
         ivars.status.borrow_mut().left = format!(
             "{}   ·   {viewpoint}   ·   {elements} elements   ·   {relationships} relationships",

@@ -953,12 +953,18 @@ fn proposed(r: &Rect) {
 
 /// The resize grip: a small white square with an accent edge.
 fn resize_grip(c: Point) {
-    let sq = NSBezierPath::bezierPathWithRect(rect(c.x - 4.5, c.y - 4.5, 9.0, 9.0));
-    ns(theme::WHITE).setFill();
+    // An accent square with two diagonal ridges, like a window's grip.
+    let sq = NSBezierPath::bezierPathWithRect(rect(c.x - 6.0, c.y - 6.0, 12.0, 12.0));
+    ns(theme::ACCENT).setFill();
     sq.fill();
-    sq.setLineWidth(1.5);
-    ns(theme::ACCENT).setStroke();
-    sq.stroke();
+    let ridges = NSBezierPath::bezierPath();
+    ridges.moveToPoint(p(c.x - 3.0, c.y + 4.0));
+    ridges.lineToPoint(p(c.x + 4.0, c.y - 3.0));
+    ridges.moveToPoint(p(c.x + 1.0, c.y + 4.0));
+    ridges.lineToPoint(p(c.x + 4.0, c.y + 1.0));
+    ridges.setLineWidth(1.4);
+    ns(theme::WHITE).setStroke();
+    ridges.stroke();
 }
 
 /// The connect handle: a small accent disc with an arrow.
@@ -1596,12 +1602,10 @@ fn drawn(
         return;
     };
     // A keyword in guillemets, small, over the name.
+    // A holder's title is one line ("«part» Name"), as it was fitted.
     let (keyword, name) = match l.text.split_once('\n') {
         Some((k, n)) if k.starts_with('«') => (k, n),
-        _ => match l.text.split_once(' ') {
-            Some((k, n)) if k.starts_with('«') && k.ends_with('»') => (k, n),
-            _ => ("", l.text.as_str()),
-        },
+        _ => ("", l.text.as_str()),
     };
     let align = match l.align {
         motif_render::Align::Start => NSTextAlignment::Left,
