@@ -1077,7 +1077,9 @@ dependencies = [
  "motif-meta",
  "motif-model",
  "motif-pack",
+ "motif-sysml",
  "motif-translate",
+ "motif-uml",
  "quick-xml",
  "thiserror",
 ]

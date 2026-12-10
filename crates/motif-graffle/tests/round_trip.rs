@@ -305,3 +305,58 @@ fn through_the_core_and_back_restores_archimate() {
         differ.join("\n")
     );
 }
+
+#[test]
+fn a_drawing_opens_as_drawn_and_switches_notation() {
+    use motif_render::notation::{Notation, Shape as Drawn};
+    use motif_render::{Figure, Head, Item};
+    let got = import(&hand_drawn(), &ImportOptions::default()).unwrap();
+    let (m, a) = (&got.model, actor());
+    let v = m.visible_views(&a).next().unwrap();
+    assert_eq!(Notation::of(v), Notation::Graffle, "opens as drawn");
+    let figure_of = |scene: &motif_render::Scene, name: &str| {
+        let c = m.visible(&a).find(|c| c.name == name).unwrap();
+        let o = v
+            .objects()
+            .into_iter()
+            .find(|o| o.concept.as_ref() == Some(&c.id))
+            .unwrap();
+        scene
+            .items
+            .iter()
+            .find_map(|i| match i {
+                Item::Box { id, figure, .. } if *id == o.id => Some(*figure),
+                _ => None,
+            })
+            .unwrap()
+    };
+    let drawn = motif_render::scene(m, &a, &v.id).unwrap();
+    assert_eq!(
+        figure_of(&drawn, "Claims DB"),
+        Figure::Drawn(Drawn::Cylinder, false)
+    );
+    assert_eq!(
+        figure_of(&drawn, "Take payment"),
+        Figure::Drawn(Drawn::Rounded, false)
+    );
+    // The stick arrow is kept as an open arrow.
+    assert!(drawn.items.iter().any(|i| matches!(
+        i,
+        Item::Line {
+            source_head: Head::OpenArrow,
+            ..
+        } | Item::Line {
+            target_head: Head::OpenArrow,
+            ..
+        }
+    )));
+    // The same view in ArchiMate and in UML: same shapes, other looks.
+    let archimate = motif_render::scene_in(m, &a, &v.id, Notation::Own).unwrap();
+    assert!(!matches!(
+        figure_of(&archimate, "Claims DB"),
+        Figure::Drawn(..)
+    ));
+    let uml = motif_render::scene_in(m, &a, &v.id, Notation::Uml).unwrap();
+    assert!(matches!(figure_of(&uml, "Claims DB"), Figure::Drawn(..)));
+    assert_eq!(uml.items.len(), drawn.items.len());
+}

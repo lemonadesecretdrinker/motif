@@ -476,6 +476,11 @@ define_class!(
             self.add_blueprint(sender.tag().max(0) as usize);
         }
 
+        #[unsafe(method(setNotation:))]
+        fn set_notation_action(&self, sender: &NSMenuItem) {
+            self.set_notation(sender.tag().max(0) as usize);
+        }
+
         #[unsafe(method(toggleC4:))]
         fn toggle_c4_action(&self, _sender: Option<&AnyObject>) {
             self.toggle_c4();
@@ -1264,6 +1269,7 @@ impl Delegate {
             self.scripted_blueprint();
         }
         self.scripted_c4();
+        self.scripted_notation();
         if let Ok(name) = std::env::var("MOTIF_SELECT") {
             let target = {
                 let model = ivars.doc.borrow();

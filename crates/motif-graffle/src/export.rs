@@ -319,6 +319,17 @@ fn sheet_of(
             Figure::C4(c4::Shape::Node) => ("Rectangle", false, false, None),
             Figure::C4(c4::Shape::Boundary) => ("Rectangle", false, true, None),
             Figure::Group => ("Rectangle", false, false, *fill),
+            Figure::Drawn(d, dashed) => {
+                use motif_render::notation::Shape as D;
+                let name = match d {
+                    D::Ellipse | D::Start | D::End => "Circle",
+                    D::Cylinder => "Cylinder",
+                    D::Cloud => "Cloud",
+                    D::Diamond => "Diamond",
+                    _ => "Rectangle",
+                };
+                (name, *d == D::Rounded, *dashed, *fill)
+            }
             _ => ("Rectangle", false, false, *fill),
         };
         let holder = !o.children.is_empty() || matches!(figure, Figure::Group);

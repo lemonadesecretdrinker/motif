@@ -517,6 +517,9 @@ fn paint_items(
                             c4_titles.push((*r, l.clone()));
                         }
                     }
+                    (Figure::Drawn(shape, dashed), _) => {
+                        drawn(r, *shape, *dashed, *fill, *stroke, label.as_ref());
+                    }
                     (Figure::Group, _) | (_, Some(Kind::Group)) => {
                         group(r, *fill);
                         if !name.is_empty() {
@@ -1521,6 +1524,94 @@ fn draw_c4_text(r: &Rect, label: Option<&motif_render::Label>, top: f64) {
     if !rest.is_empty() {
         draw::text(rest, rect(r.x + pad, y + nh + 3.0, w, rh + 2.0), small);
     }
+}
+
+/// A SysML, UML or OmniGraffle shape, from the same outline the SVG uses.
+fn drawn(
+    r: &Rect,
+    shape: motif_render::notation::Shape,
+    dashed: bool,
+    fill: Option<Colour>,
+    stroke: Colour,
+    label: Option<&motif_render::Label>,
+) {
+    use motif_render::notation::{self, Step};
+    let fill = fill.unwrap_or(theme::WHITE);
+    let parts = notation::outline(shape, r);
+    let count = parts.len();
+    for (i, part) in parts.iter().enumerate() {
+        let path = NSBezierPath::bezierPath();
+        for step in &part.steps {
+            match step {
+                Step::Move(a) => path.moveToPoint(p(a.x, a.y)),
+                Step::Line(a) => path.lineToPoint(p(a.x, a.y)),
+                Step::Curve(a, b, c) => path.curveToPoint_controlPoint1_controlPoint2(
+                    p(c.x, c.y),
+                    p(a.x, a.y),
+                    p(b.x, b.y),
+                ),
+                Step::Close => path.closePath(),
+            }
+        }
+        if part.filled || part.ink {
+            let f = if part.ink { stroke } else { fill };
+            if i == 0 && !part.ink {
+                fill_with_shadow(&path, f, 0.08, 2.0, 1.0);
+            } else {
+                ns(f).setFill();
+                path.fill();
+            }
+        }
+        if !notation::unstroked(shape, i, count) {
+            ns(stroke).setStroke();
+            path.setLineWidth(1.0);
+            if dashed {
+                let dash = [6.0f64, 4.0];
+                unsafe { path.setLineDash_count_phase(dash.as_ptr(), 2, 0.0) };
+            }
+            path.stroke();
+        }
+    }
+    let Some(l) = label.filter(|l| !l.text.is_empty()) else {
+        return;
+    };
+    // A keyword in guillemets, small, over the name.
+    let (keyword, name) = match l.text.split_once('\n') {
+        Some((k, n)) if k.starts_with('«') => (k, n),
+        _ => match l.text.split_once(' ') {
+            Some((k, n)) if k.starts_with('«') && k.ends_with('»') => (k, n),
+            _ => ("", l.text.as_str()),
+        },
+    };
+    let align = match l.align {
+        motif_render::Align::Start => NSTextAlignment::Left,
+        motif_render::Align::Centre => NSTextAlignment::Center,
+        motif_render::Align::End => NSTextAlignment::Right,
+    };
+    let pad = 6.0;
+    let w = r.w - 2.0 * pad;
+    let bold = Style::new(12.0, Weight::Medium, l.colour)
+        .wrapped()
+        .aligned(align);
+    let small = Style::new(10.5, Weight::Regular, l.colour)
+        .wrapped()
+        .aligned(align);
+    let kh = if keyword.is_empty() {
+        0.0
+    } else {
+        draw::measure(keyword, w, small).height + 1.0
+    };
+    let nh = draw::measure(name, w, bold).height;
+    let block = kh + nh;
+    let y = match l.position {
+        motif_render::Align::Start => r.y + pad,
+        motif_render::Align::Centre => r.y + (r.h - block) / 2.0,
+        motif_render::Align::End => r.y + r.h - pad - block,
+    };
+    if !keyword.is_empty() {
+        draw::text(keyword, rect(r.x + pad, y, w, kh), small);
+    }
+    draw::text(name, rect(r.x + pad, y + kh, w, nh + 1.0), bold);
 }
 
 fn junction(r: &Rect, or: bool) {

@@ -7,13 +7,14 @@
 //! model elements), and a line that does not join two typed shapes is
 //! reported and left out.
 
-use crate::drawing::{Drawing, Rect, Shape, Sheet};
+use crate::drawing::{Drawing, Line, Rect, Shape, Sheet};
 use crate::keys;
 use crate::rules::{Rules, ShapeFacts, Style};
 use motif_meta::{ConceptKind, Registry, TypeRef, Value};
 use motif_model::security::Actor;
 use motif_model::view::{Bounds, ModelMeta, View, ViewConnection, ViewObject};
 use motif_model::{Command, Concept, Endpoints, Model, ModelError, ObjectId, Property};
+use motif_render::notation::keys as look;
 use motif_translate::StepKind;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
@@ -1422,8 +1423,17 @@ fn view_of(
         }
     }
     let c4 = language == motif_c4::PREFIX || value(keys::NOTATION).as_deref() == Some("c4");
+    // A sheet Motif wrote keeps the notation it was drawn in. A drawing
+    // made in OmniGraffle opens as drawn (its own shapes, colours and
+    // arrows), and can be switched to any other notation.
+    let from_motif =
+        value(keys::ID).is_some() || sheet.shapes.iter().any(|s| s.value(keys::SHAPE).is_some());
     if c4 {
         v.set_notation(Some("c4"));
+    } else if let Some(n) = value(keys::NOTATION) {
+        v.set_notation(Some(&n));
+    } else if !from_motif {
+        v.set_notation(Some("graffle"));
     }
     // Which shapes become view objects, and their ids.
     let mut ids: HashMap<i64, ObjectId> = HashMap::new();
@@ -1508,6 +1518,17 @@ fn view_of(
         if concept.is_none() && s.fill.is_none() && !s.stroke {
             style.insert("borderType".to_string(), "2".into());
         }
+        if let Some(c) = s.text_colour {
+            style.insert("fontColor".to_string(), hex(c));
+        }
+        // The shape's look in the drawing, for the OmniGraffle notation.
+        let mut features = vec![feature(look::SHAPE, &s.shape)];
+        if s.rounded {
+            features.push(feature(look::ROUNDED, "true"));
+        }
+        if s.dashed {
+            features.push(feature(look::DASHED, "true"));
+        }
         ViewObject {
             id: ids[&s.id].clone(),
             ty,
@@ -1519,7 +1540,7 @@ fn view_of(
             picture: None,
             texts,
             properties: vec![],
-            features: vec![],
+            features,
             children: vec![],
             connections: vec![],
         }
@@ -1590,7 +1611,8 @@ fn view_of(
                     continue;
                 };
                 let e = r.endpoints.as_ref().unwrap();
-                let (s, t) = if &e.source == x { (a, b) } else { (b, a) };
+                let forward = &e.source == x;
+                let (s, t) = if forward { (a, b) } else { (b, a) };
                 ViewConnection {
                     id: lid,
                     ty: motif_archimate::t("Connection"),
@@ -1599,10 +1621,10 @@ fn view_of(
                     target: t.clone(),
                     relationship: Some(rel),
                     bendpoints: vec![],
-                    style: BTreeMap::new(),
+                    style: line_style(l),
                     texts: BTreeMap::new(),
                     properties: vec![],
-                    features: vec![],
+                    features: line_look(l, forward),
                     connections: vec![],
                 }
             }
@@ -1614,10 +1636,10 @@ fn view_of(
                 target: b.clone(),
                 relationship: None,
                 bendpoints: vec![],
-                style: BTreeMap::new(),
+                style: line_style(l),
                 texts: BTreeMap::new(),
                 properties: vec![],
-                features: vec![],
+                features: line_look(l, true),
                 connections: vec![],
             },
             _ => continue,
@@ -1631,6 +1653,41 @@ fn view_of(
         }
     }
     v
+}
+
+fn feature(key: &str, value: &str) -> motif_model::Property {
+    motif_model::Property {
+        key: key.into(),
+        value: value.into(),
+    }
+}
+
+/// A line's colour and width in the drawing.
+fn line_style(l: &Line) -> BTreeMap<String, String> {
+    let mut style = BTreeMap::new();
+    if let Some(c) = l.colour {
+        style.insert("lineColor".to_string(), hex(c));
+    }
+    if let Some(w) = l.width {
+        style.insert("lineWidth".to_string(), format!("{}", w.round().max(1.0)));
+    }
+    style
+}
+
+/// A line's arrows and dashes in the drawing, for the OmniGraffle
+/// notation. `forward` is false when the relationship runs from the line's
+/// head to its tail, so the ends swap.
+fn line_look(l: &Line, forward: bool) -> Vec<motif_model::Property> {
+    let (head, tail) = if forward {
+        (&l.head_arrow, &l.tail_arrow)
+    } else {
+        (&l.tail_arrow, &l.head_arrow)
+    };
+    vec![
+        feature(look::HEAD, head),
+        feature(look::TAIL, tail),
+        feature(look::PATTERN, &l.pattern.to_string()),
+    ]
 }
 
 #[cfg(test)]

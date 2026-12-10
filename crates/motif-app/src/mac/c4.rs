@@ -6,11 +6,12 @@
 //! selected when it fits, else one picked from a list. The view shows the
 //! model's own elements and relationships, drawn in C4 notation (people,
 //! systems, containers, boundaries, "Uses" lines), so the model keeps its
-//! types and nothing is copied. View > Draw in C4 switches any view
-//! between C4 and its own notation.
+//! types and nothing is copied. View > Draw This View In switches any view
+//! between ArchiMate, C4, SysML v2, UML and OmniGraffle notation.
 
 use super::{actor, Delegate, Document};
 use motif_model::{Command, ObjectId};
+use motif_render::notation::Notation;
 use objc2::{sel, DefinedClass, MainThreadOnly};
 use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSMenu, NSMenuItem, NSPopUpButton};
 use objc2_foundation::{ns_string, NSString};
@@ -54,14 +55,21 @@ pub(super) fn menu_items(
     let new = NSMenuItem::new(mtm);
     new.setTitle(ns_string!("New C4 View"));
     new.setSubmenu(Some(&sub));
-    vec![
-        new,
-        item(
-            ns_string!("Draw This View in C4"),
-            Some(sel!(toggleC4:)),
+    // Any view in any notation: appearance only, the model keeps its types.
+    let notations = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Draw This View In"));
+    for (tag, n) in Notation::ALL.iter().enumerate() {
+        let i = item(
+            &NSString::from_str(n.label()),
+            Some(sel!(setNotation:)),
             ns_string!(""),
-        ),
-    ]
+        );
+        i.setTag(tag as isize);
+        notations.addItem(&i);
+    }
+    let draw_in = NSMenuItem::new(mtm);
+    draw_in.setTitle(ns_string!("Draw This View In"));
+    draw_in.setSubmenu(Some(&notations));
+    vec![new, draw_in]
 }
 
 impl Delegate {
@@ -181,6 +189,39 @@ impl Delegate {
         let on = view.is_c4();
         view.set_notation(if on { None } else { Some("c4") });
         self.apply_edit(vec![Command::ReplaceView(Box::new(view))], None);
+    }
+
+    /// Draw the view on the canvas in `Notation::ALL[tag]`.
+    pub(super) fn set_notation(&self, tag: usize) {
+        let Some(&n) = Notation::ALL.get(tag) else {
+            return;
+        };
+        let Some(id) = self.current_view() else {
+            return;
+        };
+        let view = {
+            let doc = self.ivars().doc.borrow();
+            doc.as_ref()
+                .and_then(|d: &Document| d.model().view(&actor(), &id).ok().cloned())
+        };
+        let Some(mut view) = view else { return };
+        if Notation::of(&view) == n {
+            return;
+        }
+        view.set_notation(n.key());
+        self.apply_edit(vec![Command::ReplaceView(Box::new(view))], None);
+    }
+
+    /// `MOTIF_NOTATION=uml` (or archimate, c4, sysml, graffle) draws the
+    /// open view in that notation, for snapshots.
+    pub(super) fn scripted_notation(&self) {
+        let Ok(name) = std::env::var("MOTIF_NOTATION") else {
+            return;
+        };
+        let n = Notation::parse(&name);
+        if let Some(tag) = Notation::ALL.iter().position(|x| *x == n) {
+            self.set_notation(tag);
+        }
     }
 
     /// `MOTIF_C4=<diagram>[:<element name>]` makes a C4 view for snapshots,
