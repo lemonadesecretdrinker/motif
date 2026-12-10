@@ -37,12 +37,12 @@ const ELEMENTS: &[(&str, &str, Grade, bool, &str)] = &[
     ("Collaboration", "Collaboration", Exact, false, ""),
     (
         "Actor",
-        "Role",
+        "Party",
         Close,
         false,
-        "A role a user or system plays",
+        "A person or system outside that uses the subject",
     ),
-    ("Actor", "Party", Close, true, ""),
+    ("Actor", "Role", Close, true, ""),
     ("Actor", "Stakeholder", Close, true, ""),
     (
         "UseCase",

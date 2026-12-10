@@ -222,9 +222,9 @@ impl Delegate {
         if let Some(tag) = Notation::ALL.iter().position(|x| *x == n) {
             self.set_notation(tag);
         }
-        // MOTIF_ADD="Use Case;Cylinder" adds those elements from the
+        // MOTIF_ADD_NATIVE="Use Case;Cylinder" adds those elements from the
         // notation's own palette, left to right along the top.
-        if let Ok(adds) = std::env::var("MOTIF_ADD") {
+        if let Ok(adds) = std::env::var("MOTIF_ADD_NATIVE") {
             self.scripted_add(&adds);
         }
     }

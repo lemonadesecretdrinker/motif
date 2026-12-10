@@ -1749,11 +1749,23 @@ impl Delegate {
             };
             let a = actor();
             let selected = concept.as_ref().and_then(|id| model.get(&a, id).ok());
+            // On a view in another notation, what the element is there,
+            // beside the type the model keeps it as.
+            let notation = self.view_notation();
+            let native = selected.and_then(|c| {
+                motif_graffle::native::native_type(notation, model, &a, c)
+                    .filter(|t| t != &c.ty)
+                    .map(|t| format!("{} {}", notation.label(), motif_render::type_words(&t)))
+            });
             ivars.status.borrow_mut().selection = selected.map(|c| {
                 let kind = if c.endpoints.is_some() {
                     format!("{} relationship", theme::relation_label(c.ty.local_name()))
                 } else {
                     theme::type_label(c.ty.local_name())
+                };
+                let kind = match &native {
+                    Some(n) => format!("{n} \u{00b7} {kind} in the model"),
+                    None => kind,
                 };
                 if c.name.is_empty() {
                     kind
@@ -1764,6 +1776,11 @@ impl Delegate {
             match selected {
                 Some(c) => {
                     let mut b = concept_blocks(model, &a, c, self.proposed(&c.id).is_some());
+                    if let (Some(n), Some(Block::Header { subtitle, .. })) =
+                        (&native, b.first_mut())
+                    {
+                        *subtitle = format!("{n} \u{00b7} {subtitle} in the model");
+                    }
                     if let Some(shape) = hit.as_ref() {
                         pictures::shape_section(
                             &mut b,

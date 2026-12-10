@@ -875,7 +875,7 @@ impl Delegate {
                         y: -80.0,
                     },
                 ),
-                None => eprintln!("Motif: MOTIF_ADD: the palette has no {name:?}"),
+                None => eprintln!("Motif: MOTIF_ADD_NATIVE: the palette has no {name:?}"),
             }
         }
         self.finish_rename(true);

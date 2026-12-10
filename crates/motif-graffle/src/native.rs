@@ -350,6 +350,48 @@ pub fn relationship_choices(
     Some(out)
 }
 
+/// What an element or relationship of the model is in `notation`'s
+/// language (`uml:Actor`), for showing beside its own type. `None` for
+/// the model's own notation and OmniGraffle, which has no types.
+pub fn native_type(
+    notation: Notation,
+    model: &Model,
+    actor: &Actor,
+    c: &Concept,
+) -> Option<TypeRef> {
+    let lang = match notation {
+        Notation::C4 => motif_c4::PREFIX,
+        Notation::Uml => motif_uml::PREFIX,
+        Notation::SysML => motif_sysml::PREFIX,
+        _ => return None,
+    };
+    if c.ty.package() == lang {
+        return Some(c.ty.clone());
+    }
+    let mut concepts = vec![];
+    if let Some(e) = &c.endpoints {
+        for id in [&e.source, &e.target] {
+            concepts.push(model.get(actor, id).ok()?.clone());
+        }
+    }
+    concepts.push(c.clone());
+    let (reg, mut m) = mini(model);
+    m.apply(
+        actor,
+        concepts
+            .into_iter()
+            .map(|c| Command::Create(Box::new(c)))
+            .collect(),
+    )
+    .ok()?;
+    crate::translator(reg)
+        .translate(&m, actor, lang)
+        .concepts
+        .into_iter()
+        .find(|x| x.id == c.id && x.ty.package() == lang)
+        .map(|x| x.ty)
+}
+
 fn ns_or(ends: &[Concept], id: &ObjectId) -> TypeRef {
     ends.iter()
         .find(|c| &c.id == id)
