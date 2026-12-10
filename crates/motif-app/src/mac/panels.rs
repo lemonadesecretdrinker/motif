@@ -61,6 +61,17 @@ pub enum Block {
         note: String,
         key: String,
     },
+    /// Colour swatches to click, in rows; `None` is "no colour of its own".
+    Swatches(Vec<SwatchChoice>),
+}
+
+/// One colour in a [`Block::Swatches`] row.
+pub struct SwatchChoice {
+    pub colour: Option<Colour>,
+    /// Its name, shown under the swatches when it is the one chosen.
+    pub name: String,
+    pub key: String,
+    pub chosen: bool,
 }
 
 /// Where the inspector's clickable blocks landed, and their keys.
@@ -267,6 +278,51 @@ pub fn inspector(blocks: &[Block], bounds: NSRect, draw_it: bool, hits: &mut Hit
                 }
                 hits.push((r, key.clone()));
                 y += 23.0;
+            }
+            Block::Swatches(choices) => {
+                const S: f64 = 22.0;
+                const GAP: f64 = 6.0;
+                let per_row = (((inner + GAP) / (S + GAP)).floor() as usize).max(1);
+                for (i, c) in choices.iter().enumerate() {
+                    let (row, col) = (i / per_row, i % per_row);
+                    let r = rect(x + col as f64 * (S + GAP), y + row as f64 * (S + GAP), S, S);
+                    if draw_it {
+                        if c.chosen {
+                            ns(theme::ACCENT).setFill();
+                            rounded(
+                                rect(r.origin.x - 2.5, r.origin.y - 2.5, S + 5.0, S + 5.0),
+                                6.0,
+                            )
+                            .fill();
+                        }
+                        ns(c.colour.unwrap_or(theme::WHITE)).setFill();
+                        rounded(r, 4.0).fill();
+                        ns(theme::HAIRLINE).setStroke();
+                        rounded(r, 4.0).stroke();
+                        if c.colour.is_none() {
+                            // No colour of its own: a slash, as colour
+                            // pickers draw "none".
+                            hairline(
+                                p(r.origin.x + 4.0, r.origin.y + S - 4.0),
+                                p(r.origin.x + S - 4.0, r.origin.y + 4.0),
+                                theme::INK3,
+                            );
+                        }
+                    }
+                    hits.push((r, c.key.clone()));
+                }
+                let rows = choices.len().div_ceil(per_row) as f64;
+                y += rows * (S + GAP) + 2.0;
+                if let Some(c) = choices.iter().find(|c| c.chosen) {
+                    if draw_it {
+                        draw::text(
+                            &c.name,
+                            rect(x, y, inner, 16.0),
+                            Style::new(12.0, Weight::Regular, theme::INK2),
+                        );
+                    }
+                    y += 22.0;
+                }
             }
         }
     }
