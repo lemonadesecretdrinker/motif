@@ -706,6 +706,16 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
         if state.anchored && element && state.lens.is_none() {
             handle(connect_handle(&r));
         }
+        // A grip at the bottom right corner: drag it to resize the shape.
+        let boxed = state
+            .selected
+            .as_ref()
+            .is_some_and(|id| state.decor.contains_key(id));
+        if state.anchored && boxed && state.lens.is_none() {
+            if let Some(b) = state.selected.as_ref().and_then(|id| state.rect_of(id)) {
+                resize_grip(resize_handle(&b));
+            }
+        }
         if let (Some((prev, next, n)), Some(base)) = (&state.hops, state.hop_base()) {
             // Names of where the arrows go are left out where they would
             // cover another shape or run off the diagram.
@@ -939,6 +949,16 @@ fn proposed(r: &Rect) {
     unsafe { outline.setLineDash_count_phase(dash.as_ptr(), 2, 0.0) };
     ns(theme::ACCENT).setStroke();
     outline.stroke();
+}
+
+/// The resize grip: a small white square with an accent edge.
+fn resize_grip(c: Point) {
+    let sq = NSBezierPath::bezierPathWithRect(rect(c.x - 4.5, c.y - 4.5, 9.0, 9.0));
+    ns(theme::WHITE).setFill();
+    sq.fill();
+    sq.setLineWidth(1.5);
+    ns(theme::ACCENT).setStroke();
+    sq.stroke();
 }
 
 /// The connect handle: a small accent disc with an arrow.

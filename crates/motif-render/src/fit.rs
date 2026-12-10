@@ -155,9 +155,35 @@ fn name(model: &Model, actor: &Actor, o: &ViewObject) -> String {
 
 /// A box holding other shapes grows to hold them (as fitted), with its
 /// title.
-fn holder(r: Rect, o: &ViewObject, fitted: &HashMap<ObjectId, (Rect, Rect)>, text: &str) -> Rect {
+fn holder(
+    r: Rect,
+    o: &ViewObject,
+    fitted: &mut HashMap<ObjectId, (Rect, Rect)>,
+    text: &str,
+) -> Rect {
     let mut w = r.w.max(text_width(text, TITLE) + 2.0 * PAD + ICON + 4.0);
     let mut h = r.h;
+    // The title sits at the top left: what the box holds starts below it,
+    // so no child ever covers its holder's name.
+    let title = if text.trim().is_empty() {
+        0.0
+    } else {
+        wrap(text, w - 2.0 * PAD - ICON, TITLE).len() as f64 * TITLE * 1.25 + PAD
+    };
+    let top = o
+        .children
+        .iter()
+        .filter_map(|c| fitted.get(&c.id).map(|(_, e)| e.y))
+        .fold(f64::INFINITY, f64::min);
+    if top.is_finite() && top < title {
+        let dy = title - top;
+        for c in &o.children {
+            if let Some((r, e)) = fitted.get_mut(&c.id) {
+                r.y += dy;
+                e.y += dy;
+            }
+        }
+    }
     for c in &o.children {
         // What each draws over, names under pictures included.
         if let Some((_, cr)) = fitted.get(&c.id) {
