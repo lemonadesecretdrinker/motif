@@ -42,19 +42,13 @@ pub(super) fn menu_items(
         unsafe { i.setTarget(Some(delegate)) };
         i
     };
-    let sub = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("New C4 View"));
-    for (tag, (_, title)) in DIAGRAMS.iter().enumerate() {
-        let i = item(
-            &NSString::from_str(title),
-            Some(sel!(newC4View:)),
-            ns_string!(""),
-        );
-        i.setTag(tag as isize);
-        sub.addItem(&i);
-    }
-    let new = NSMenuItem::new(mtm);
-    new.setTitle(ns_string!("New C4 View"));
-    new.setSubmenu(Some(&sub));
+    // One New View for every notation; C4's self-filling views are among
+    // its choices.
+    let new = item(
+        ns_string!("New View\u{2026}"),
+        Some(sel!(newView:)),
+        ns_string!(""),
+    );
     // Any view in any notation: appearance only, the model keeps its types.
     let notations = notation_menu(mtm, delegate);
     let draw_in = NSMenuItem::new(mtm);
@@ -158,6 +152,70 @@ impl Delegate {
             self.zoom(super::ZoomAction::Fit);
         }
         true
+    }
+
+    /// Ask which notation to start a view in, then make it. C4 can also
+    /// start from the model (a landscape, context, container, component or
+    /// deployment view that fills itself).
+    pub(super) fn new_view_dialog(&self) {
+        let mut entries: Vec<(String, Notation, Option<usize>)> = vec![];
+        for n in Notation::ALL {
+            entries.push((format!("{}: empty", n.label()), n, None));
+            if n == Notation::C4 {
+                for (tag, (_, title)) in DIAGRAMS.iter().enumerate() {
+                    entries.push((format!("C4: {title} (from the model)"), n, Some(tag)));
+                }
+            }
+        }
+        let picked = if std::env::var_os("MOTIF_SNAPSHOT").is_some() {
+            std::env::var("MOTIF_NEW_VIEW").ok().and_then(|want| {
+                entries
+                    .iter()
+                    .position(|(l, ..)| l.to_lowercase().starts_with(&want.to_lowercase()))
+            })
+        } else {
+            let mtm = self.mtm();
+            let alert = NSAlert::new(mtm);
+            alert.setMessageText(ns_string!("New view"));
+            alert.setInformativeText(ns_string!(
+                "Which notation does it start in? You can switch notation any time; the model keeps every element's type."
+            ));
+            let pop = NSPopUpButton::initWithFrame_pullsDown(
+                NSPopUpButton::alloc(mtm),
+                super::rect(0.0, 0.0, 320.0, 26.0),
+                false,
+            );
+            for (label, ..) in &entries {
+                pop.addItemWithTitle(&NSString::from_str(label));
+            }
+            alert.setAccessoryView(Some(&pop));
+            alert.addButtonWithTitle(ns_string!("Make View"));
+            alert.addButtonWithTitle(ns_string!("Cancel"));
+            if alert.runModal() != NSAlertFirstButtonReturn {
+                return;
+            }
+            Some(pop.indexOfSelectedItem().max(0) as usize)
+        };
+        let Some(&(_, n, diagram)) = picked.and_then(|i| entries.get(i)) else {
+            return;
+        };
+        if let Some(tag) = diagram {
+            return self.new_c4_view(tag);
+        }
+        let mut view = motif_model::view::View::new(
+            ObjectId::new(),
+            motif_archimate::t("ArchimateDiagramModel"),
+            format!("New {} View", n.label()),
+        );
+        view.set_notation(n.key());
+        let id = view.id.clone();
+        if !self.apply_edit(vec![Command::CreateView(Box::new(view))], None) {
+            return;
+        }
+        let index = self.ivars().views.borrow().iter().position(|v| *v == id);
+        if let Some(i) = index {
+            self.show_view(i);
+        }
     }
 
     /// Ask which element the view is about.

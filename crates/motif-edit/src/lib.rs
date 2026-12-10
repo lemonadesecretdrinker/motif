@@ -81,14 +81,28 @@ pub struct Document {
 impl Document {
     /// A new, empty model with one empty ArchiMate view.
     pub fn new(registry: Arc<Registry>, actor: &Actor, name: &str) -> Result<Self, EditError> {
+        Self::new_in(registry, actor, name, None)
+    }
+
+    /// A new model whose first view is drawn in `notation` (a view
+    /// notation key such as `uml`), or in the model's own with `None`.
+    pub fn new_in(
+        registry: Arc<Registry>,
+        actor: &Actor,
+        name: &str,
+        notation: Option<(&str, &str)>,
+    ) -> Result<Self, EditError> {
         let mut model = Model::new(registry);
         let mut meta = model.meta().clone();
         meta.name = name.to_string();
-        let first = motif_model::view::View::new(
+        let mut first = motif_model::view::View::new(
             ObjectId::new(),
             motif_archimate::t("ArchimateDiagramModel"),
-            "Default View",
+            notation.map_or("Default View".to_string(), |(_, label)| {
+                format!("{label} View")
+            }),
         );
+        first.set_notation(notation.map(|(key, _)| key));
         model.apply(
             actor,
             vec![

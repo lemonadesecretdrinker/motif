@@ -1553,11 +1553,52 @@ impl Delegate {
         if !self.confirm_discard("start a new model") {
             return;
         }
+        // Which notation the model starts in: its first view is drawn in
+        // it, and the palette offers its types. Every element is still
+        // typed and linked to the core underneath.
+        let Some(start) = self.pick_start_notation() else {
+            return;
+        };
         let registry = std::sync::Arc::new(motif_archimate::registry());
-        match Document::new(registry, &actor(), "Untitled") {
+        let notation = start.key().map(|k| (k, start.label()));
+        match Document::new_in(registry, &actor(), "Untitled", notation) {
             Ok(doc) => self.install(doc),
             Err(e) => self.alert("A new model could not be made", &e.to_string()),
         }
+    }
+
+    /// Ask which notation a new model starts in.
+    fn pick_start_notation(&self) -> Option<Notation> {
+        if std::env::var_os("MOTIF_SNAPSHOT").is_some() {
+            return Some(
+                std::env::var("MOTIF_NEW_NOTATION")
+                    .map(|n| Notation::parse(&n))
+                    .unwrap_or(Notation::Own),
+            );
+        }
+        let mtm = self.mtm();
+        let alert = NSAlert::new(mtm);
+        alert.setMessageText(ns_string!("New model"));
+        alert.setInformativeText(ns_string!(
+            "Which notation do you want to start in? You can switch any view later; every element keeps its type and its link to the core."
+        ));
+        let pop = objc2_app_kit::NSPopUpButton::initWithFrame_pullsDown(
+            objc2_app_kit::NSPopUpButton::alloc(mtm),
+            rect(0.0, 0.0, 280.0, 26.0),
+            false,
+        );
+        for n in Notation::ALL {
+            pop.addItemWithTitle(&NSString::from_str(n.label()));
+        }
+        alert.setAccessoryView(Some(&pop));
+        alert.addButtonWithTitle(ns_string!("Create"));
+        alert.addButtonWithTitle(ns_string!("Cancel"));
+        if alert.runModal() != objc2_app_kit::NSAlertFirstButtonReturn {
+            return None;
+        }
+        Notation::ALL
+            .get(pop.indexOfSelectedItem().max(0) as usize)
+            .copied()
     }
 
     pub(super) fn alert(&self, title: &str, detail: &str) {

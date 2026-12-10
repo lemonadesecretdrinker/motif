@@ -476,6 +476,11 @@ define_class!(
             self.add_blueprint(sender.tag().max(0) as usize);
         }
 
+        #[unsafe(method(newView:))]
+        fn new_view_action(&self, _sender: Option<&AnyObject>) {
+            self.new_view_dialog();
+        }
+
         #[unsafe(method(addNativeChoice:))]
         fn add_native_choice_action(&self, sender: &NSMenuItem) {
             self.add_native(sender.tag());
@@ -3142,7 +3147,7 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         ns_string!("n"),
     ));
     let empty = mine(
-        ns_string!("New Empty Model"),
+        ns_string!("New Empty Model\u{2026}"),
         Some(sel!(newDocument:)),
         ns_string!("n"),
     );
