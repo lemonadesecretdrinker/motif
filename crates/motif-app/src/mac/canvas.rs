@@ -547,7 +547,7 @@ fn paint_items(
             Item::Line {
                 id, points, dash, ..
             } if lit.is_some_and(|l| !l.contains(id)) => {
-                draw::with_alpha(0.22, || line(points, theme::LINE, 1.0, *dash));
+                draw::with_alpha(0.38, || line(points, theme::LINE, 1.2, *dash));
             }
             Item::Line {
                 id,
