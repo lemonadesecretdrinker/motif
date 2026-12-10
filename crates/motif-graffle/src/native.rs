@@ -155,6 +155,7 @@ pub fn element_choices(notation: Notation, model: &Model, actor: &Actor) -> Opti
                 let Some(rule) = rules.shape(&ShapeFacts {
                     shape: &s,
                     holds: false,
+                    style: crate::rules::Style::Plain,
                 }) else {
                     continue;
                 };

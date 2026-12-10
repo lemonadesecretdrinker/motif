@@ -814,5 +814,130 @@
       "specialisation": "Wi-Fi",
       "words": ["wi-fi", "wifi", "wireless"]
     }
-  ]
+  ],
+  "kit": {
+    "about": "VMware's colour and box stencil (vmw_color): no things, so nothing here becomes an element by itself. The dashed box is a grouping, each line style is a relationship, the text labels are notes, and the colours are appearance only.",
+    "boxes": [
+      {
+        "name": "Dash Box",
+        "looks": "dashed outline round other shapes",
+        "type": "archimate:Grouping"
+      }
+    ],
+    "lines": [
+      {
+        "name": "stroke",
+        "looks": "solid line, no arrows",
+        "type": "infra:ConnectsTo",
+        "why": "a plain line joins two things on the network"
+      },
+      {
+        "name": "Arrow",
+        "looks": "solid line, arrow at the end",
+        "type": "core:Flow",
+        "why": "traffic or data passes one way"
+      },
+      {
+        "name": "Double Arrow",
+        "looks": "solid line, arrows at both ends",
+        "type": "infra:ConnectsTo",
+        "why": "traffic passes both ways"
+      },
+      {
+        "name": "Dash strok",
+        "looks": "dashed line, no arrows",
+        "type": "core:Association",
+        "why": "a logical link, not a cable"
+      },
+      {
+        "name": "Dash arow",
+        "looks": "dashed line, arrow at the end",
+        "type": "core:Flow",
+        "why": "a flow, as ArchiMate draws it; with words such as replicates it is infra:Replicates"
+      },
+      {
+        "name": "Double Dash arow",
+        "looks": "dashed line, arrows at both ends",
+        "type": "core:Association",
+        "why": "a two-way logical link"
+      }
+    ],
+    "text": [
+      {
+        "name": "Black Text",
+        "is": "note"
+      },
+      {
+        "name": "White Text",
+        "is": "note"
+      }
+    ],
+    "colours": [
+      {
+        "name": "Midnight",
+        "hex": "#1D2155",
+        "use": "brand"
+      },
+      {
+        "name": "Indigo",
+        "hex": "#1E4489",
+        "use": "brand"
+      },
+      {
+        "name": "Ocean",
+        "hex": "#268FCE",
+        "use": "brand"
+      },
+      {
+        "name": "Aqua",
+        "hex": "#1CBFD3",
+        "use": "brand"
+      },
+      {
+        "name": "Pine",
+        "hex": "#0C968D",
+        "use": "brand"
+      },
+      {
+        "name": "Leaf",
+        "hex": "#79BF43",
+        "use": "brand"
+      },
+      {
+        "name": "Plum",
+        "hex": "#79459B",
+        "use": "brand"
+      },
+      {
+        "name": "Saffron",
+        "hex": "#F6C22B",
+        "use": "brand"
+      },
+      {
+        "name": "Tangerine",
+        "hex": "#EB7924",
+        "use": "brand"
+      },
+      {
+        "name": "Crimson",
+        "hex": "#A02843",
+        "use": "brand"
+      },
+      {
+        "name": "Secondary Color1",
+        "hex": "#E8F2DE",
+        "use": "tint"
+      },
+      {
+        "name": "Secondary Color2",
+        "hex": "#DDE7F5",
+        "use": "tint"
+      },
+      {
+        "name": "Text color",
+        "hex": "#231F20",
+        "use": "text"
+      }
+    ]
+  }
 }

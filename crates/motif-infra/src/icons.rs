@@ -53,6 +53,57 @@ pub struct Icon {
     pub words: Vec<String>,
 }
 
+/// VMware's colour and box stencil: a box, line styles, text labels and
+/// colours. None of them is a thing, so none becomes an element alone.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Kit {
+    #[serde(default)]
+    pub about: String,
+    pub boxes: Vec<KitPart>,
+    /// Each line style and the relationship it is.
+    pub lines: Vec<KitPart>,
+    /// Text labels: notes on a view, not elements.
+    pub text: Vec<KitText>,
+    /// VMware's palette: appearance only, never meaning.
+    pub colours: Vec<Colour>,
+}
+
+/// A box or line style and the type it stands for.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct KitPart {
+    /// Its name in the stencil.
+    pub name: String,
+    pub looks: String,
+    /// A type with its language: `archimate:Grouping`, `infra:ConnectsTo`.
+    #[serde(rename = "type")]
+    pub ty: String,
+    #[serde(default)]
+    pub why: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct KitText {
+    pub name: String,
+    pub is: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Colour {
+    pub name: String,
+    /// `#RRGGBB`.
+    pub hex: String,
+    /// `brand`, `tint` or `text`.
+    pub r#use: String,
+}
+
+impl Colour {
+    pub fn rgb(&self) -> Option<[u8; 3]> {
+        let h = self.hex.strip_prefix('#')?;
+        let n = |i: usize| u8::from_str_radix(h.get(i..i + 2)?, 16).ok();
+        Some([n(0)?, n(2)?, n(4)?])
+    }
+}
+
 /// The typing for the whole icon set.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Icons {
@@ -65,6 +116,9 @@ pub struct Icons {
     #[serde(default)]
     pub note: String,
     pub icons: Vec<Icon>,
+    /// The colour and box stencil.
+    #[serde(default)]
+    pub kit: Kit,
 }
 
 impl Icons {
@@ -74,6 +128,25 @@ impl Icons {
 
     pub fn get(&self, file: &str) -> Option<&Icon> {
         self.icons.iter().find(|i| i.file == file)
+    }
+
+    /// The icon whose words best match a name (the longest words found as
+    /// whole words win), as a drawing's label says what a box is.
+    pub fn by_name(&self, name: &str) -> Option<&Icon> {
+        let low = name.to_lowercase();
+        self.icons
+            .iter()
+            .filter_map(|i| {
+                let score: usize = i
+                    .words
+                    .iter()
+                    .filter(|w| has_words(&low, &w.to_lowercase()))
+                    .map(String::len)
+                    .sum();
+                (score > 0).then_some((i, score))
+            })
+            .max_by_key(|(_, s)| *s)
+            .map(|(i, _)| i)
     }
 
     /// The pack manifest for the icons in `present` (by file name), most
@@ -146,6 +219,15 @@ impl Icons {
             provides,
         }
     }
+}
+
+/// Whether `text` holds `words` as whole words.
+fn has_words(text: &str, words: &str) -> bool {
+    text.match_indices(words).any(|(i, _)| {
+        let before = text[..i].chars().next_back();
+        let after = text[i + words.len()..].chars().next();
+        !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(char::is_alphanumeric)
+    })
 }
 
 /// What [`install`] did.
@@ -685,6 +767,49 @@ mod tests {
             assert!(motif_pack::svg::sanitise(svg.as_bytes()).is_ok(), "{f}");
             assert!(!svg.contains("<style") && !svg.contains("<script"), "{f}");
         }
+    }
+
+    /// The colour and box stencil: the box and every line style are typed
+    /// with real types; colours are VMware's.
+    #[test]
+    fn the_colour_and_box_stencil_is_typed() {
+        let r = reg();
+        let kit = Icons::builtin().kit;
+        let names: Vec<&str> = kit.lines.iter().map(|l| l.name.as_str()).collect();
+        assert_eq!(
+            names,
+            [
+                "stroke",
+                "Arrow",
+                "Double Arrow",
+                "Dash strok",
+                "Dash arow",
+                "Double Dash arow"
+            ]
+        );
+        for l in &kit.lines {
+            let t = TypeRef::parse(&l.ty).unwrap();
+            r.instantiable(&t, ConceptKind::Relationship)
+                .unwrap_or_else(|e| panic!("{}: {e}", l.name));
+        }
+        for b in &kit.boxes {
+            let t = TypeRef::parse(&b.ty).unwrap();
+            assert!(r.concept(&t).is_ok(), "{}", b.name);
+        }
+        assert_eq!(kit.colours.len(), 13);
+        assert!(kit.colours.iter().all(|c| c.rgb().is_some()));
+        let ocean = kit.colours.iter().find(|c| c.name == "Ocean").unwrap();
+        assert_eq!(ocean.rgb(), Some([0x26, 0x8F, 0xCE]));
+    }
+
+    #[test]
+    fn a_label_finds_its_icon() {
+        let i = Icons::builtin();
+        let f = |n: &str| i.by_name(n).map(|i| i.file.as_str());
+        assert_eq!(f("Top of rack switch A"), Some("switch"));
+        assert_eq!(f("Management vCenter"), Some("vcenter-server"));
+        assert_eq!(f("NSX Manager 1"), Some("nsx-manager"));
+        assert_eq!(f("Lunch menu"), None);
     }
 
     #[test]
