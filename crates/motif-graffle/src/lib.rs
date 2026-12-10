@@ -28,6 +28,7 @@ pub mod drawing;
 pub mod export;
 pub mod file;
 pub mod import;
+pub mod native;
 pub mod plist;
 pub mod rtf;
 pub mod rules;

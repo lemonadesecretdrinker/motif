@@ -222,6 +222,11 @@ impl Delegate {
         if let Some(tag) = Notation::ALL.iter().position(|x| *x == n) {
             self.set_notation(tag);
         }
+        // MOTIF_ADD="Use Case;Cylinder" adds those elements from the
+        // notation's own palette, left to right along the top.
+        if let Ok(adds) = std::env::var("MOTIF_ADD") {
+            self.scripted_add(&adds);
+        }
     }
 
     /// `MOTIF_C4=<diagram>[:<element name>]` makes a C4 view for snapshots,

@@ -476,6 +476,16 @@ define_class!(
             self.add_blueprint(sender.tag().max(0) as usize);
         }
 
+        #[unsafe(method(addNativeChoice:))]
+        fn add_native_choice_action(&self, sender: &NSMenuItem) {
+            self.add_native(sender.tag());
+        }
+
+        #[unsafe(method(connectNative:))]
+        fn connect_native_action(&self, sender: &NSMenuItem) {
+            self.connect_native_tag(sender.tag());
+        }
+
         #[unsafe(method(setNotation:))]
         fn set_notation_action(&self, sender: &NSMenuItem) {
             self.set_notation(sender.tag().max(0) as usize);
