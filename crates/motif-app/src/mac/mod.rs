@@ -1796,6 +1796,44 @@ impl Delegate {
                     {
                         *subtitle = format!("{n} \u{00b7} {subtitle} in the model");
                     }
+                    // What the view's notation shows that the element does
+                    // not say yet, to fill in here.
+                    if matches!(
+                        notation,
+                        motif_render::notation::Notation::C4
+                            | motif_render::notation::Notation::SysML
+                            | motif_render::notation::Notation::Uml
+                    ) {
+                        let needs = motif_graffle::native::needs(notation, model, &a, c);
+                        b.push(Block::Section(format!("For {}", notation.label())));
+                        if needs.is_empty() {
+                            b.push(Block::Muted(format!(
+                                "Everything {} shows is filled in.",
+                                notation.label()
+                            )));
+                        }
+                        for n in needs {
+                            if n.options.is_empty() {
+                                b.push(Block::Button {
+                                    label: format!("Set {}\u{2026}", n.label),
+                                    key: format!("need:{}", n.key),
+                                    primary: false,
+                                });
+                            } else {
+                                b.push(Block::Muted(format!(
+                                    "{}: taken as {} until you pick one",
+                                    n.label, n.default
+                                )));
+                                for (value, makes) in n.options {
+                                    b.push(Block::Row {
+                                        label: value.clone(),
+                                        note: makes,
+                                        key: format!("hint:{}={value}", n.key),
+                                    });
+                                }
+                            }
+                        }
+                    }
                     if let Some(shape) = hit.as_ref() {
                         pictures::shape_section(
                             &mut b,
@@ -2490,6 +2528,16 @@ impl Delegate {
         }
         if let Some(id) = key.strip_prefix("import-out:") {
             self.leave_out(&ObjectId(id.to_string()));
+            return;
+        }
+        if let Some(need) = key.strip_prefix("need:") {
+            self.fill_need(need);
+            return;
+        }
+        if let Some(kv) = key.strip_prefix("hint:") {
+            if let Some((k, v)) = kv.split_once('=') {
+                self.set_property(k, v);
+            }
             return;
         }
         if let Some(id) = key.strip_prefix("lens:") {

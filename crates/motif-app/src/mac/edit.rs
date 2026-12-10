@@ -1567,6 +1567,84 @@ impl Delegate {
         }
     }
 
+    /// Ask for something the view's notation needs (a technology, a
+    /// description) and set it on the selected element.
+    pub(super) fn fill_need(&self, key: &str) {
+        let Some(id) = self.selected_concept() else {
+            return;
+        };
+        let current = {
+            let doc = self.ivars().doc.borrow();
+            let Some(c) = doc.as_ref().and_then(|d| d.model().get(&actor(), &id).ok()) else {
+                return;
+            };
+            if key == "documentation" {
+                c.documentation.clone()
+            } else {
+                c.properties
+                    .iter()
+                    .find(|p| p.key.eq_ignore_ascii_case(key))
+                    .map(|p| p.value.clone())
+                    .unwrap_or_default()
+            }
+        };
+        let label = if key == "documentation" {
+            "Description"
+        } else {
+            key
+        };
+        let mtm = self.mtm();
+        let alert = NSAlert::new(mtm);
+        alert.setMessageText(&NSString::from_str(label));
+        alert.setInformativeText(ns_string!(
+            "Kept on the element in the model, so every notation that shows it has it."
+        ));
+        alert.addButtonWithTitle(ns_string!("Set"));
+        alert.addButtonWithTitle(ns_string!("Cancel"));
+        let field =
+            NSTextField::initWithFrame(NSTextField::alloc(mtm), rect(0.0, 0.0, 360.0, 48.0));
+        field.setStringValue(&NSString::from_str(&current));
+        alert.setAccessoryView(Some(&field));
+        alert.window().setInitialFirstResponder(Some(&field));
+        if alert.runModal() != NSAlertFirstButtonReturn {
+            return;
+        }
+        let text = field.stringValue().to_string().trim().to_string();
+        if key == "documentation" {
+            self.apply_edit(vec![Command::SetDocumentation { id, text }], None);
+        } else {
+            self.set_property(key, &text);
+        }
+    }
+
+    /// Set (or, with an empty value, clear) a property of the selected
+    /// element.
+    pub(super) fn set_property(&self, key: &str, value: &str) {
+        let Some(id) = self.selected_concept() else {
+            return;
+        };
+        let properties = {
+            let doc = self.ivars().doc.borrow();
+            let Some(c) = doc.as_ref().and_then(|d| d.model().get(&actor(), &id).ok()) else {
+                return;
+            };
+            let mut ps: Vec<motif_model::Property> = c
+                .properties
+                .iter()
+                .filter(|p| !p.key.eq_ignore_ascii_case(key))
+                .cloned()
+                .collect();
+            if !value.is_empty() {
+                ps.push(motif_model::Property {
+                    key: key.into(),
+                    value: value.into(),
+                });
+            }
+            ps
+        };
+        self.apply_edit(vec![Command::SetProperties { id, properties }], None);
+    }
+
     /// Ask which notation a new model starts in.
     fn pick_start_notation(&self) -> Option<Notation> {
         if std::env::var_os("MOTIF_SNAPSHOT").is_some() {

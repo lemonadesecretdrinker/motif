@@ -392,6 +392,131 @@ pub fn native_type(
         .map(|x| x.ty)
 }
 
+/// Something a notation shows that an element does not say yet.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Need {
+    /// The property to set, e.g. `sysml:layer` or `Technology`.
+    pub key: String,
+    /// In words: "Layer", "Technology".
+    pub label: String,
+    /// What it is taken as meanwhile, if anything.
+    pub default: String,
+    /// Values to pick from, each with what it makes the element; empty
+    /// for free text.
+    pub options: Vec<(String, String)>,
+}
+
+/// What `notation` needs to know about `c` that the model does not say,
+/// so switching to it loses nothing and guesses nothing: hints the
+/// translation had to take a default for (from the metamodel's mappings),
+/// and what the notation prints on the shape (a C4 technology, a
+/// description). Empty when nothing is missing.
+pub fn needs(notation: Notation, model: &Model, actor: &Actor, c: &Concept) -> Vec<Need> {
+    let lang = match notation {
+        Notation::C4 => motif_c4::PREFIX,
+        Notation::Uml => motif_uml::PREFIX,
+        Notation::SysML => motif_sysml::PREFIX,
+        _ => return vec![],
+    };
+    let mut out = vec![];
+    // Hints, both ways: into the core from the model's language, and out
+    // of it into the notation's.
+    let (reg, mut m) = mini(model);
+    let mut concepts = vec![];
+    if let Some(e) = &c.endpoints {
+        for id in [&e.source, &e.target] {
+            if let Ok(x) = model.get(actor, id) {
+                concepts.push(x.clone());
+            }
+        }
+    }
+    concepts.push(c.clone());
+    if m.apply(
+        actor,
+        concepts
+            .into_iter()
+            .map(|c| Command::Create(Box::new(c)))
+            .collect(),
+    )
+    .is_ok()
+    {
+        let report = crate::translator(reg).translate(&m, actor, lang).report;
+        for step in report.steps.iter().filter(|s| s.id == c.id) {
+            if let motif_translate::StepKind::NeedsHint { default, options } = &step.kind {
+                let mut parsed = vec![];
+                let mut key = String::new();
+                for o in options {
+                    // "sysml:layer = logical (LogicalComponent)"
+                    let Some((k, rest)) = o.split_once(" = ") else {
+                        continue;
+                    };
+                    let (value, makes) = match rest.split_once(" (") {
+                        Some((v, m)) => (v.trim(), m.trim_end_matches(')')),
+                        None => (rest.trim(), ""),
+                    };
+                    key = k.trim().to_string();
+                    parsed.push((
+                        value.to_string(),
+                        motif_render::type_words(&motif_core::t(makes)),
+                    ));
+                }
+                if !key.is_empty() && !out.iter().any(|n: &Need| n.key == key) {
+                    out.push(Need {
+                        label: words_of_key(&key),
+                        key,
+                        default: motif_render::type_words(&motif_core::t(default)),
+                        options: parsed,
+                    });
+                }
+            }
+        }
+    }
+    // What the notation prints that the element lacks.
+    if notation == Notation::C4 && c.endpoints.is_none() {
+        let native = native_type(notation, model, actor, c);
+        let tech = native.as_ref().is_some_and(|t| {
+            motif_c4::ELEMENTS
+                .iter()
+                .any(|e| e.0 == t.local_name() && e.4)
+        });
+        let has = |k: &str| {
+            c.properties
+                .iter()
+                .any(|p| p.key.eq_ignore_ascii_case(k) && !p.value.trim().is_empty())
+        };
+        if tech && !has("technology") {
+            out.push(Need {
+                key: "Technology".into(),
+                label: "Technology".into(),
+                default: String::new(),
+                options: vec![],
+            });
+        }
+    }
+    if matches!(notation, Notation::C4)
+        && c.endpoints.is_none()
+        && c.documentation.trim().is_empty()
+    {
+        out.push(Need {
+            key: "documentation".into(),
+            label: "Description".into(),
+            default: String::new(),
+            options: vec![],
+        });
+    }
+    out
+}
+
+/// "sysml:layer" in words: "Layer".
+fn words_of_key(key: &str) -> String {
+    let local = key.rsplit(':').next().unwrap_or(key);
+    let mut w = motif_render::type_words(&motif_core::t(local));
+    if let Some(f) = w.get_mut(0..1) {
+        f.make_ascii_uppercase();
+    }
+    w
+}
+
 fn ns_or(ends: &[Concept], id: &ObjectId) -> TypeRef {
     ends.iter()
         .find(|c| &c.id == id)
@@ -452,6 +577,20 @@ mod tests {
         let back = crate::translator(reg).translate(&m2, &a, "uml");
         let c = back.concepts.iter().find(|c| c.id == id).unwrap();
         assert_eq!(c.ty, motif_uml::t("Actor"));
+    }
+
+    #[test]
+    fn c4_asks_for_technology_and_description() {
+        let (m, a) = model();
+        let web = m.get(&a, &"web".into()).unwrap().clone();
+        let n = needs(Notation::C4, &m, &a, &web);
+        assert!(n.iter().any(|n| n.key == "documentation"), "{n:?}");
+        let node = Concept::element(motif_archimate::t("Node"), "Server").with_id("srv");
+        let mut m2 = m;
+        m2.apply(&a, vec![Command::Create(Box::new(node.clone()))])
+            .unwrap();
+        let n = needs(Notation::C4, &m2, &a, &node);
+        assert!(n.iter().any(|n| n.key == "Technology"), "{n:?}");
     }
 
     #[test]

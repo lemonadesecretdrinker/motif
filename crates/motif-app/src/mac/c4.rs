@@ -291,6 +291,11 @@ impl Delegate {
     /// `MOTIF_NOTATION=uml` (or archimate, c4, sysml, graffle) draws the
     /// open view in that notation, for snapshots.
     pub(super) fn scripted_notation(&self) {
+        // MOTIF_NEW_VIEW="uml" (or "c4: container") makes a new view as
+        // View > New View does.
+        if std::env::var_os("MOTIF_NEW_VIEW").is_some() {
+            self.new_view_dialog();
+        }
         let Ok(name) = std::env::var("MOTIF_NOTATION") else {
             return;
         };
