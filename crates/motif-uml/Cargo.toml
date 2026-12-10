@@ -1,0 +1,14 @@
+[package]
+name = "motif-uml"
+description = "A UML 2.5 package (the subset architecture work draws) and its mapping to the Motif core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+indexmap.workspace = true
+
+[dev-dependencies]
+motif-core.workspace = true

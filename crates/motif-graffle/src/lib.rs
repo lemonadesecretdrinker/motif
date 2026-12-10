@@ -85,6 +85,7 @@ pub fn registry() -> Arc<Registry> {
         motif_infra::package(),
         motif_infra::vcf::package(),
         motif_sysml::package(),
+        motif_uml::package(),
         motif_bpmn::package(),
     ] {
         if r.package(&p.prefix).is_none() {
@@ -119,16 +120,18 @@ pub(crate) fn tables() -> Vec<motif_meta::mapping::MappingTable> {
         motif_infra::mapping(),
         motif_infra::vcf::mapping(),
         motif_sysml::mapping(),
+        motif_uml::mapping(),
         motif_bpmn::mapping(),
     ]
 }
 
 /// The languages a drawing can be imported into, for menus and help.
-pub const LANGUAGES: [(&str, &str); 7] = [
+pub const LANGUAGES: [(&str, &str); 8] = [
     ("archimate", "ArchiMate 3.2"),
     ("c4", "C4 model"),
     ("infra", "Infrastructure"),
     ("sysml", "SysML v2"),
+    ("uml", "UML 2.5"),
     ("bpmn", "BPMN 2.0"),
     ("vcf", "VMware Cloud Foundation"),
     ("core", "Core"),
