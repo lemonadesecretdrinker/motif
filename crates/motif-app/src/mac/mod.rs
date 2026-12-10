@@ -2657,7 +2657,9 @@ fn notation(view: &View) -> &'static str {
     match view.ty.local_name() {
         "SketchModel" => "Sketch",
         "CanvasModel" => "Canvas",
-        _ => "ArchiMate",
+        // The notation it is drawn in: ArchiMate, C4, SysML v2, UML or
+        // OmniGraffle.
+        _ => motif_render::notation::Notation::of(view).label(),
     }
 }
 
