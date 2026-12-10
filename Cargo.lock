@@ -762,6 +762,7 @@ dependencies = [
 name = "motif-app"
 version = "0.1.0"
 dependencies = [
+ "block2",
  "motif-ai",
  "motif-archi",
  "motif-archimate",
