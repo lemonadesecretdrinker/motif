@@ -14,6 +14,10 @@ pub struct Rules {
     /// Colour classes by name, matched to the nearest within reach.
     #[serde(default)]
     pub layers: BTreeMap<String, [u8; 3]>,
+    /// House palettes by drawing style (`vmware`): a sheet filled in one
+    /// is read in that style.
+    #[serde(default)]
+    pub palettes: BTreeMap<String, BTreeMap<String, [u8; 3]>>,
     pub shapes: Vec<ShapeRule>,
     pub lines: Vec<LineRule>,
 }
@@ -33,6 +37,8 @@ pub struct ShapeWhen {
     pub holds: Option<bool>,
     /// A key/value pair the shape's data must have: `[key, value]`.
     pub data: Option<[String; 2]>,
+    /// The drawing's style: `archimate`, `c4` or `vmware`.
+    pub style: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -58,7 +64,7 @@ pub struct LineWhen {
     /// Words, any of which the line's label must hold.
     #[serde(default)]
     pub words: Vec<String>,
-    /// The drawing's style: `archimate` or `c4`.
+    /// The drawing's style: `archimate`, `c4` or `vmware`.
     pub style: Option<String>,
 }
 
@@ -80,6 +86,8 @@ pub enum Style {
     Plain,
     ArchiMate,
     C4,
+    /// Drawn with VMware's stencils and colours.
+    Vmware,
 }
 
 impl Style {
@@ -88,6 +96,7 @@ impl Style {
             Style::Plain => "plain",
             Style::ArchiMate => "archimate",
             Style::C4 => "c4",
+            Style::Vmware => "vmware",
         }
     }
 }
@@ -96,6 +105,7 @@ impl Style {
 pub struct ShapeFacts<'a> {
     pub shape: &'a Shape,
     pub holds: bool,
+    pub style: Style,
 }
 
 const SMALL: f64 = 30.0;
@@ -121,19 +131,12 @@ impl Rules {
 
     /// The colour class of a fill, if it is near one.
     pub fn layer(&self, fill: Option<Rgb>) -> Option<&str> {
-        let (r, g, b) = fill?;
-        self.layers
-            .iter()
-            .map(|(n, c)| {
-                let d = ((r as f64 - c[0] as f64).powi(2)
-                    + (g as f64 - c[1] as f64).powi(2)
-                    + (b as f64 - c[2] as f64).powi(2))
-                .sqrt();
-                (n, d)
-            })
-            .filter(|(_, d)| *d <= REACH)
-            .min_by(|a, b| a.1.total_cmp(&b.1))
-            .map(|(n, _)| n.as_str())
+        nearest(&self.layers, fill)
+    }
+
+    /// The colour of a house palette (`vmware`) a fill is, if it is near one.
+    pub fn palette_colour(&self, palette: &str, fill: Option<Rgb>) -> Option<&str> {
+        nearest(self.palettes.get(palette)?, fill)
     }
 
     pub fn shape(&self, f: &ShapeFacts) -> Option<&ShapeRule> {
@@ -150,6 +153,7 @@ impl Rules {
                 && w.dashed.map_or(true, |v| v == s.dashed)
                 && w.holds.map_or(true, |v| v == f.holds)
                 && w.layer.as_deref().map_or(true, |l| Some(l) == layer)
+                && w.style.as_deref().map_or(true, |x| x == f.style.name())
                 && w.data.as_ref().map_or(true, |[k, v]| {
                     s.value(k).is_some_and(|x| x.eq_ignore_ascii_case(v))
                 })
@@ -174,6 +178,23 @@ impl Rules {
                 && w.style.as_deref().map_or(true, |s| s == style.name())
         })
     }
+}
+
+/// The named colour nearest `fill`, within reach.
+fn nearest(colours: &BTreeMap<String, [u8; 3]>, fill: Option<Rgb>) -> Option<&str> {
+    let (r, g, b) = fill?;
+    colours
+        .iter()
+        .map(|(n, c)| {
+            let d = ((r as f64 - c[0] as f64).powi(2)
+                + (g as f64 - c[1] as f64).powi(2)
+                + (b as f64 - c[2] as f64).powi(2))
+            .sqrt();
+            (n, d)
+        })
+        .filter(|(_, d)| *d <= REACH)
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(n, _)| n.as_str())
 }
 
 /// Whether `text` has `words` as whole words.
@@ -221,6 +242,7 @@ mod tests {
             r.shape(&ShapeFacts {
                 shape: &s,
                 holds: false,
+                style: Style::Plain,
             })
             .unwrap()
             .ty
@@ -287,5 +309,24 @@ mod tests {
             ("Association".into(), false)
         );
         assert!(!contains_words("houses", "uses"));
+    }
+
+    /// The VMware palette the rules read is VMware's, as typed in the
+    /// icon pack's kit (less the text colour).
+    #[test]
+    fn the_vmware_palette_matches_the_kit() {
+        let r = Rules::builtin();
+        let kit = motif_infra::icons::Icons::builtin().kit;
+        let want: BTreeMap<String, [u8; 3]> = kit
+            .colours
+            .iter()
+            .filter(|c| c.r#use != "text")
+            .map(|c| (c.name.clone(), c.rgb().unwrap()))
+            .collect();
+        assert_eq!(r.palettes["vmware"], want);
+        assert_eq!(
+            r.palette_colour("vmware", Some((38, 143, 206))),
+            Some("Ocean")
+        );
     }
 }

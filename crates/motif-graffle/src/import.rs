@@ -434,6 +434,17 @@ fn sheet_style(sheet: &Sheet, rules: &Rules) -> Style {
     if c4 {
         return Style::C4;
     }
+    // VMware's brand colours (not its pale tints, which sit near
+    // ArchiMate's), on a sheet Motif did not write.
+    let vmware = sheet.shapes.iter().all(|s| s.value(keys::TYPE).is_none())
+        && sheet.shapes.iter().any(|s| {
+            rules
+                .palette_colour("vmware", s.fill)
+                .is_some_and(|c| !c.starts_with("Secondary"))
+        });
+    if vmware {
+        return Style::Vmware;
+    }
     let archimate = sheet.shapes.iter().any(|s| {
         s.value(keys::TYPE)
             .is_some_and(|t| t.starts_with("archimate:"))
@@ -444,6 +455,12 @@ fn sheet_style(sheet: &Sheet, rules: &Rules) -> Style {
     } else {
         Style::Plain
     }
+}
+
+/// The VMware icon typing, read once.
+fn vmware_icons() -> &'static motif_infra::icons::Icons {
+    static ICONS: std::sync::OnceLock<motif_infra::icons::Icons> = std::sync::OnceLock::new();
+    ICONS.get_or_init(motif_infra::icons::Icons::builtin)
 }
 
 /// For each shape, the smallest other shape that holds it.
@@ -546,6 +563,7 @@ pub fn import(drawing: &Drawing, options: &ImportOptions) -> Result<Imported, Im
         let shapes: Vec<&Shape> = sheet.shapes.iter().collect();
         let holder = parents(&shapes);
         let holds: HashSet<i64> = holder.values().copied().collect();
+        let style = sheet_style(sheet, rules);
         for s in &sheet.shapes {
             let saved = s.value(keys::TYPE).and_then(|t| TypeRef::parse(t).ok());
             // Notes and groups Motif wrote stay notes and groups.
@@ -583,6 +601,24 @@ pub fn import(drawing: &Drawing, options: &ImportOptions) -> Result<Imported, Im
                     found = Some((t, How::Words { text: cue.clone() }));
                 }
             }
+            // On a VMware drawing, a box whose words name a VMware icon
+            // ("ESXi host 01") is what that icon stands for.
+            if found.is_none() && style == Style::Vmware {
+                found = vmware_icons().by_name(&s.text).and_then(|i| {
+                    let t = TypeRef::new("archimate", &i.archimate);
+                    registry
+                        .instantiable(&t, ConceptKind::Element)
+                        .is_ok()
+                        .then(|| {
+                            (
+                                t,
+                                How::Words {
+                                    text: format!("VMware {}", i.caption),
+                                },
+                            )
+                        })
+                });
+            }
             if found.is_none() && s.is_free_text() {
                 if s.text.trim().is_empty() {
                     report.leave(
@@ -599,6 +635,7 @@ pub fn import(drawing: &Drawing, options: &ImportOptions) -> Result<Imported, Im
                 let facts = ShapeFacts {
                     shape: s,
                     holds: holds.contains(&s.id),
+                    style,
                 };
                 found = rules.shape(&facts).and_then(|r| {
                     TypeRef::parse(&r.ty)

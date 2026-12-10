@@ -360,3 +360,91 @@ fn a_drawing_opens_as_drawn_and_switches_notation() {
     assert!(matches!(figure_of(&uml, "Claims DB"), Figure::Drawn(..)));
     assert_eq!(uml.items.len(), drawn.items.len());
 }
+
+/// A drawing made with VMware's stencils: brand-colour boxes, VMware's
+/// line styles, a dashed box round other shapes.
+fn vmware_drawn() -> Drawing {
+    let ocean = Some((38, 143, 206));
+    let mut domain = shape(1, 0.0, 0.0, 600.0, 400.0, "Management domain");
+    domain.fill = ocean;
+    let mut cluster = shape(2, 20.0, 40.0, 400.0, 300.0, "vSphere cluster");
+    cluster.dashed = true;
+    let host = shape(3, 40.0, 80.0, 120.0, 55.0, "ESXi host 01");
+    let vc = shape(4, 200.0, 80.0, 120.0, 55.0, "Management vCenter");
+    let sw = shape(5, 700.0, 0.0, 120.0, 55.0, "Top of rack switch A");
+    let rt = shape(6, 900.0, 0.0, 120.0, 55.0, "Core router");
+    let dr = shape(7, 700.0, 300.0, 120.0, 55.0, "Recovery site storage");
+    let both = |id, t, h| Line {
+        tail_arrow: "FilledArrow".into(),
+        ..line(id, t, h, "FilledArrow", "")
+    };
+    Drawing {
+        sheets: vec![Sheet {
+            title: "VCF".into(),
+            shapes: vec![domain, cluster, host, vc, sw, rt, dr],
+            lines: vec![
+                line(10, 3, 5, "0", ""),
+                both(11, 5, 6),
+                line(12, 4, 3, "FilledArrow", ""),
+                Line {
+                    pattern: 24,
+                    ..line(13, 3, 7, "FilledArrow", "replicates")
+                },
+            ],
+            data: vec![],
+        }],
+        data: vec![],
+    }
+}
+
+#[test]
+fn a_vmware_drawing_is_typed_in_vmware_style() {
+    let got = import(&vmware_drawn(), &ImportOptions::default()).unwrap();
+    println!("{}", got.report);
+    let m = &got.model;
+    let a = actor();
+    let ty = |name: &str| {
+        m.visible(&a)
+            .find(|c| c.name == name)
+            .unwrap_or_else(|| panic!("{name} missing"))
+            .ty
+            .to_string()
+    };
+    // Words that name a VMware icon give its type.
+    assert_eq!(ty("Top of rack switch A"), "archimate:Device");
+    assert_eq!(ty("Core router"), "archimate:Device");
+    assert_eq!(ty("ESXi host 01"), "archimate:Node");
+    assert_eq!(ty("Management vCenter"), "archimate:SystemSoftware");
+    assert_eq!(ty("vSphere cluster"), "archimate:Node");
+    // A VMware colour box round other shapes is a grouping.
+    assert_eq!(ty("Management domain"), "archimate:Grouping");
+    // Each line style is a relationship, legal in ArchiMate.
+    let rel = |g: i64| {
+        got.report
+            .relationships
+            .iter()
+            .find(|t| t.graphic == g)
+            .unwrap_or_else(|| panic!("line {g}"))
+            .ty
+            .local_name()
+            .to_string()
+    };
+    assert_eq!(rel(10), "AssociationRelationship");
+    assert_eq!(rel(11), "AssociationRelationship");
+    assert_eq!(rel(12), "FlowRelationship");
+    assert_eq!(rel(13), "FlowRelationship");
+    let copy = got
+        .report
+        .relationships
+        .iter()
+        .find(|t| t.graphic == 13)
+        .unwrap();
+    assert!(
+        format!("{:?}", copy.how).contains("copied"),
+        "{:?}",
+        copy.how
+    );
+    for c in m.visible(&a) {
+        assert!(m.registry().concept(&c.ty).is_ok(), "{}", c.ty);
+    }
+}

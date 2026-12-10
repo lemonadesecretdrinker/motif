@@ -109,6 +109,18 @@ enum Command {
         #[arg(long)]
         pack: Option<PathBuf>,
     },
+    /// Rebuild the VMware icon pack from a copy of VMware's stencils (the
+    /// stencil repository or its `svg` folder): each icon is cleaned and
+    /// typed (ArchiMate, core, infrastructure and VCF). The pack is built
+    /// in; use this when VMware publishes new icons.
+    VmwareIcons {
+        /// The stencil repository, or its `svg` folder.
+        source: PathBuf,
+        /// The packs folder to write the `vmware` pack into (Motif's own
+        /// packs folder if not given).
+        #[arg(long)]
+        into: Option<PathBuf>,
+    },
     /// Lay out views automatically and save the model folder.
     Layout {
         folder: PathBuf,
@@ -609,6 +621,29 @@ fn run(cli: Cli) -> Result<()> {
                         );
                     }
                 }
+            }
+        }
+        Command::VmwareIcons { source, into } => {
+            let into = into
+                .or_else(motif_pack::own_packs_dir)
+                .ok_or("no packs folder: give --into")?;
+            let done = motif_infra::icons::install(&source, &into).map_err(|e| e.to_string())?;
+            println!(
+                "{} VMware icons typed and installed in {}",
+                done.icons.len(),
+                done.dir.display()
+            );
+            if !done.missing.is_empty() {
+                println!("not in the copy: {}", done.missing.join(", "));
+            }
+            if !done.untyped.is_empty() {
+                println!(
+                    "left out, no typing for them yet: {}",
+                    done.untyped.join(", ")
+                );
+            }
+            for (f, why) in &done.refused {
+                println!("refused {f}: {why}");
             }
         }
         Command::Art {

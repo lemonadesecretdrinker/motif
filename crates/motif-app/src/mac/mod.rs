@@ -8,6 +8,7 @@ mod canvas;
 mod draw;
 mod edit;
 mod files;
+mod fill;
 mod guided;
 mod guided_partner;
 mod guided_surface;
@@ -1887,6 +1888,7 @@ impl Delegate {
                         .and_then(|id| model.view(&a, &id).ok());
                     if let (Some(shape), Some(v)) = (hit.as_ref(), view) {
                         nesting::shape_section(&mut b, model, &a, v, shape);
+                        fill::shape_section(&mut b, v, shape);
                     }
                     b
                 }
@@ -2542,6 +2544,10 @@ impl Delegate {
         }
         if let Some(id) = key.strip_prefix("pack:") {
             self.toggle_pack(id);
+            return;
+        }
+        if let Some(hex) = key.strip_prefix("fill:") {
+            self.set_shape_fill((hex != "none").then_some(hex));
             return;
         }
         if let Some(id) = key.strip_prefix("nest:") {

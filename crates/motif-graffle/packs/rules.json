@@ -1,6 +1,6 @@
 {
   "name": "OmniGraffle drawings",
-  "about": "How Motif types OmniGraffle shapes and lines that carry no type of their own. Rules are tried in order and the first that matches wins. Types are written with their language (core:, archimate:, c4:); core types reach every language through the baseline metamodel. Every shape and line typed by a rule is listed in the import report for review.",
+  "about": "How Motif types OmniGraffle shapes and lines that carry no type of their own. Rules are tried in order and the first that matches wins. Types are written with their language (core:, archimate:, c4:); core types reach every language through the baseline metamodel. Every shape and line typed by a rule is listed in the import report for review. A drawing in VMware's colours (the palettes entry) is read in VMware's style: its line styles are typed as VMware draws them, and a box whose words name a VMware icon (\"ESXi host\", \"Top of rack switch\") takes that icon's type.",
   "layers": {
     "business": [255, 255, 181],
     "application": [181, 255, 255],
@@ -11,9 +11,27 @@
     "migration": [224, 255, 224],
     "location": [251, 184, 117]
   },
+  "palettes": {
+    "vmware": {
+      "Midnight": [29, 33, 85],
+      "Indigo": [30, 68, 137],
+      "Ocean": [38, 143, 206],
+      "Aqua": [28, 191, 211],
+      "Pine": [12, 150, 141],
+      "Leaf": [121, 191, 67],
+      "Plum": [121, 69, 155],
+      "Saffron": [246, 194, 43],
+      "Tangerine": [235, 121, 36],
+      "Crimson": [160, 40, 67],
+      "Secondary Color1": [232, 242, 222],
+      "Secondary Color2": [221, 231, 245]
+    }
+  },
   "shapes": [
     { "when": { "shape": ["Circle"], "small": true, "text": false }, "type": "core:Junction", "why": "a small circle with no words joins lines" },
     { "when": { "shape": ["Diamond"], "small": true, "text": false }, "type": "core:Junction", "why": "a small diamond with no words joins lines" },
+    { "when": { "style": "vmware", "holds": true }, "type": "archimate:Grouping", "why": "a VMware box round other shapes groups them" },
+    { "when": { "style": "vmware", "text": true }, "type": "archimate:Node", "why": "a box on a VMware drawing is a piece of infrastructure: a node" },
     { "when": { "layer": "business", "rounded": true }, "type": "archimate:BusinessProcess", "why": "a rounded box in the business colour" },
     { "when": { "layer": "business" }, "type": "archimate:BusinessActor", "why": "a box in the business colour" },
     { "when": { "layer": "application", "rounded": true }, "type": "archimate:ApplicationService", "why": "a rounded box in the application colour" },
@@ -47,6 +65,8 @@
     { "when": { "head": ["UMLInheritance"], "dashed": true }, "family": "Realisation", "why": "a hollow triangle on a dashed line" },
     { "when": { "head": ["UMLInheritance"] }, "family": "Specialisation", "why": "a hollow triangle on a solid line" },
     { "when": { "dotted": true }, "family": "Access", "why": "a dotted line" },
+    { "when": { "words": ["replicates", "replication", "replicates to", "copies to"] }, "family": "infra:Replicates", "why": "the line says data is copied to another place" },
+    { "when": { "style": "vmware", "head": ["FilledArrow"], "tail": ["FilledArrow"], "dashed": true }, "family": "Association", "why": "VMware's two-way dashed arrow is a logical link" },
     { "when": { "head": ["FilledArrow"], "dashed": true }, "family": "Flow", "why": "a filled arrow on a dashed line" },
     { "when": { "words": ["serves", "serving", "provides to"] }, "family": "Serving", "why": "the line says it serves" },
     { "when": { "words": ["realises", "realizes", "implements"] }, "family": "Realisation", "why": "the line says it realises" },
@@ -60,6 +80,10 @@
     { "when": { "words": ["located at", "based at", "sits in"] }, "family": "LocatedAt", "why": "the line says where" },
     { "when": { "words": ["runs on", "deployed on", "hosted on", "deployed to"] }, "family": "Allocation", "why": "the line says where it runs" },
     { "when": { "words": ["uses", "calls", "depends on", "makes"] }, "family": "Serving", "reversed": true, "why": "the line says it uses" },
+    { "when": { "style": "vmware", "head": ["FilledArrow"], "tail": ["FilledArrow"] }, "family": "infra:ConnectsTo", "why": "VMware's two-way arrow: traffic passes both ways" },
+    { "when": { "style": "vmware", "head": ["FilledArrow"] }, "family": "Flow", "why": "VMware's arrow: traffic or data passes one way" },
+    { "when": { "style": "vmware", "dashed": true }, "family": "Association", "why": "VMware's dashed line is a logical link, not a cable" },
+    { "when": { "style": "vmware" }, "family": "infra:ConnectsTo", "why": "VMware's plain line joins two things on the network" },
     { "when": { "head": ["FilledArrow"] }, "family": "Triggering", "why": "a filled arrow on a solid line" },
     { "when": { "style": "c4", "head": ["*"] }, "family": "Serving", "reversed": true, "why": "an arrow on a C4 drawing means uses" },
     { "when": { "head": ["*"], "dashed": true }, "family": "Influence", "why": "an open arrow on a dashed line" },
