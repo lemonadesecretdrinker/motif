@@ -1642,6 +1642,10 @@ impl Delegate {
         let mut scene = motif_render::scene_as(model, &a, &id, &ivars.images.borrow(), chosen).ok();
         let pictures = chosen.unwrap_or(view.representation == Representation::Pictures);
         if let Some(seg) = ivars.pictures.borrow().as_ref() {
+            // The first segment names the notation the view is drawn in.
+            let drawn_in = motif_render::notation::Notation::of(view).label();
+            seg.setLabel_forSegment(&NSString::from_str(drawn_in), 0);
+            seg.sizeToFit();
             seg.setSelectedSegment(pictures as isize);
         }
         ivars.work.borrow_mut().pictures_on = pictures;
