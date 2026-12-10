@@ -56,20 +56,34 @@ pub(super) fn menu_items(
     new.setTitle(ns_string!("New C4 View"));
     new.setSubmenu(Some(&sub));
     // Any view in any notation: appearance only, the model keeps its types.
-    let notations = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Draw This View In"));
-    for (tag, n) in Notation::ALL.iter().enumerate() {
-        let i = item(
-            &NSString::from_str(n.label()),
-            Some(sel!(setNotation:)),
-            ns_string!(""),
-        );
-        i.setTag(tag as isize);
-        notations.addItem(&i);
-    }
+    let notations = notation_menu(mtm, delegate);
     let draw_in = NSMenuItem::new(mtm);
     draw_in.setTitle(ns_string!("Draw This View In"));
     draw_in.setSubmenu(Some(&notations));
     vec![new, draw_in]
+}
+
+/// A menu of the notations a view can be drawn in, for the View menu and
+/// the toolbar's Show As switch.
+pub(super) fn notation_menu(
+    mtm: objc2::MainThreadMarker,
+    delegate: &Delegate,
+) -> objc2::rc::Retained<NSMenu> {
+    let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Draw This View In"));
+    for (tag, n) in Notation::ALL.iter().enumerate() {
+        let i = unsafe {
+            NSMenuItem::initWithTitle_action_keyEquivalent(
+                NSMenuItem::alloc(mtm),
+                &NSString::from_str(n.label()),
+                Some(sel!(setNotation:)),
+                ns_string!(""),
+            )
+        };
+        unsafe { i.setTarget(Some(delegate)) };
+        i.setTag(tag as isize);
+        menu.addItem(&i);
+    }
+    menu
 }
 
 impl Delegate {
@@ -199,6 +213,10 @@ impl Delegate {
         let Some(id) = self.current_view() else {
             return;
         };
+        // Picking a notation while pictures show draws it in that notation.
+        if self.ivars().work.borrow().pictures_on {
+            self.set_view_pictures(Some(false));
+        }
         let view = {
             let doc = self.ivars().doc.borrow();
             doc.as_ref()

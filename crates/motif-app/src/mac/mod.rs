@@ -630,7 +630,12 @@ impl Delegate {
             for (i, label) in ["ArchiMate", "Pictures"].iter().enumerate() {
                 seg.setLabel_forSegment(&NSString::from_str(label), i as isize);
             }
-            seg.setToolTip_forSegment(Some(ns_string!("Draw this view in ArchiMate notation")), 0);
+            seg.setToolTip_forSegment(
+                Some(ns_string!(
+                    "Draw this view in its notation. Right-click for ArchiMate, C4, SysML v2, UML or OmniGraffle."
+                )),
+                0,
+            );
             seg.setToolTip_forSegment(
                 Some(ns_string!(
                     "Draw this view as pictures from image packs (⇧⌘P). Elements keep their types."
@@ -643,6 +648,11 @@ impl Delegate {
                 seg.setTarget(Some(self));
                 seg.setAction(Some(sel!(picturesChanged:)));
             }
+            // Right-click (or click and hold the first segment) picks the
+            // notation: ArchiMate, C4, SysML v2, UML or OmniGraffle.
+            let notations = c4::notation_menu(mtm, self);
+            unsafe { seg.setMenu(Some(&notations)) };
+            seg.setMenu_forSegment(Some(&c4::notation_menu(mtm, self)), 0);
             item.setView(Some(&seg));
             item.setLabel(ns_string!("Show As"));
             self.ivars()
