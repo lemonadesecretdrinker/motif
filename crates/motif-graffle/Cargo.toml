@@ -1,0 +1,29 @@
+[package]
+name = "motif-graffle"
+description = "OmniGraffle documents in and out, every shape and line typed against the baseline metamodel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+motif-model.workspace = true
+motif-archimate.workspace = true
+motif-core.workspace = true
+motif-c4.workspace = true
+motif-infra.workspace = true
+motif-sysml.workspace = true
+motif-bpmn.workspace = true
+motif-translate.workspace = true
+motif-render.workspace = true
+motif-pack.workspace = true
+quick-xml.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+flate2 = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+motif-archi.workspace = true

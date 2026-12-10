@@ -30,6 +30,7 @@ own MIT-licensed data files), with C4, SysML v2, UML and NAF to follow.
 | `motif-bpmn` | A BPMN 2.0 package (processes, activities, events, gateways, data, pools and lanes) and its core mapping |
 | `motif-ad` | The architecture description layer after ISO/IEC/IEEE 42010 (viewpoints, views, model kinds, frameworks), a clause-by-clause completeness check, and the NAF v4 framework pack |
 | `motif-translate` | Translation between languages through the core, with a report of every step and lossless round trips; translation into a stack of languages (`vcf` + `infra` + `core`) |
+| `motif-graffle` | OmniGraffle documents in and out (flat, package or zipped): every shape and line typed through the baseline core, drawing rules for drawings Motif never saw, typed stencils for each language |
 
 Model reads for reports and agents go through `Model::query`, which applies policy for the asking
 actor; `motif_format::provenance` reads the branch and commit a model folder was loaded at.
@@ -75,6 +76,31 @@ in the house style, the picture is cleaned (drawing only: no scripts, styles or 
 once you keep it, it joins the `my-pictures` pack in Motif's packs folder, tied to the element's type and
 specialisation. The pack is written in ArchiSense's format, so ArchiSense draws with it too. Elements also show their
 picture outside views: on guided pages, in the model workspace and on the strategy boards.
+
+## OmniGraffle
+
+OmniGraffle draws; Motif says what each drawing means. Out, every view becomes a canvas drawn as Motif draws it
+(ArchiMate or C4), and every shape and line carries its element's id, type, core meaning, properties and documentation
+in OmniGraffle's own Object Data and Notes, so people can read and edit them there. Elements and relationships on no
+view go on a last canvas, so nothing is lost. In, a shape gets its type from, in order: the type Motif wrote on it, a
+`type` its author gave it in Object Data (`Node`, `c4:Container`, `application component`), words on it
+(`[Container: Java]`, `«Node»`), then the drawing rules: Archi's layer colours, shapes (cylinders, clouds, circles,
+rounded corners) and arrow heads, and words on lines (`reads`, `runs on`). Free text becomes a note on the view, never an
+element. The drawing is put together in the baseline core, relationships are checked against its rules (a line the rules
+do not allow is kept as an association and listed, with what it was drawn as, so a later trip restores it), a shape
+inside another stands for a real relationship, and then the whole is translated into the language asked for. The report
+lists every shape and line typed by reading the drawing, for review.
+
+```sh
+motif graffle export crates/motif-archi/tests/data/Archisurance.archimate Archisurance.graffle
+motif graffle import Archisurance.graffle /tmp/archisurance-c4 --language c4
+motif graffle stencils stencils/   # typed shapes for each language; open one in OmniGraffle to add it
+motif graffle rules > my-rules.json   # then: motif graffle import drawing.graffle out --rules my-rules.json
+```
+
+Archisurance goes to OmniGraffle and back unchanged, and through the core and back to ArchiMate with every type kept.
+Every command that reads a model also reads `.graffle` files, the app opens them (File > Open) and writes them
+(File > Export > OmniGraffle).
 
 ## Third-party data
 

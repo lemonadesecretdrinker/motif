@@ -30,16 +30,19 @@ pub enum Format {
     SysML,
     /// Structurizr DSL, for C4 diagrams.
     Structurizr,
+    /// OmniGraffle, one canvas per view, every shape and line typed.
+    OmniGraffle,
 }
 
 impl Format {
-    pub const ALL: [Format; 6] = [
+    pub const ALL: [Format; 7] = [
         Format::Archi,
         Format::Exchange,
         Format::Csv,
         Format::Turtle,
         Format::SysML,
         Format::Structurizr,
+        Format::OmniGraffle,
     ];
 
     pub fn name(self) -> &'static str {
@@ -50,6 +53,7 @@ impl Format {
             Format::Turtle => "OWL / RDF (Turtle)",
             Format::SysML => "SysML v2 text",
             Format::Structurizr => "Structurizr DSL (C4)",
+            Format::OmniGraffle => "OmniGraffle",
         }
     }
 
@@ -61,6 +65,7 @@ impl Format {
             Format::Turtle => "ttl",
             Format::SysML => "sysml",
             Format::Structurizr => "dsl",
+            Format::OmniGraffle => "graffle",
         }
     }
 
@@ -197,6 +202,21 @@ pub fn export(
                 vec![File {
                     name: name("sysml"),
                     bytes: text.into_bytes(),
+                }],
+                r,
+            )
+        }
+        Format::OmniGraffle => {
+            let (bytes, g) = motif_graffle::export(model, actor, &Default::default());
+            let r = Report {
+                exact: g.exact,
+                approximate: g.approximate,
+                lost: g.lost,
+            };
+            (
+                vec![File {
+                    name: name("graffle"),
+                    bytes,
                 }],
                 r,
             )

@@ -15,6 +15,7 @@ motif-core.workspace = true
 motif-c4.workspace = true
 motif-infra.workspace = true
 motif-translate.workspace = true
+motif-graffle.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

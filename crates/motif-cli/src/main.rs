@@ -236,6 +236,59 @@ enum Command {
         #[arg(long)]
         save: Option<PathBuf>,
     },
+    /// OmniGraffle: read a drawing into a typed model, write a model as a
+    /// drawing, or make stencils of typed shapes.
+    Graffle {
+        #[command(subcommand)]
+        command: GraffleCommand,
+    },
+}
+
+#[derive(Subcommand)]
+enum GraffleCommand {
+    /// Read an OmniGraffle document (flat, package or zipped) into a Motif
+    /// folder. Every shape and line is typed, through the baseline core,
+    /// and the report lists the ones typed by reading the drawing.
+    Import {
+        graffle: PathBuf,
+        folder: PathBuf,
+        /// The language to model in: archimate, c4, infra, sysml, bpmn,
+        /// vcf or core.
+        #[arg(long, default_value = "archimate")]
+        language: String,
+        /// Drawing rules to use instead of the built-in ones (JSON, as
+        /// `motif graffle rules` prints).
+        #[arg(long)]
+        rules: Option<PathBuf>,
+    },
+    /// Write a model as an OmniGraffle document: one canvas per view, every
+    /// shape and line carrying its type and meaning in its data.
+    Export {
+        model: PathBuf,
+        graffle: PathBuf,
+        /// Only views with this name or id (repeatable).
+        #[arg(long = "view")]
+        views: Vec<String>,
+        /// Draw every view in C4 notation.
+        #[arg(long)]
+        c4: bool,
+        /// Write OmniGraffle 7.16's zipped form instead of the flat file
+        /// every version opens.
+        #[arg(long)]
+        zipped: bool,
+        /// Leave out the last canvas of elements no view shows.
+        #[arg(long)]
+        views_only: bool,
+    },
+    /// Write OmniGraffle stencils of typed shapes, one per language.
+    Stencils {
+        folder: PathBuf,
+        /// Languages (repeatable; every one if none).
+        #[arg(long = "language")]
+        languages: Vec<String>,
+    },
+    /// Print the built-in drawing rules, to copy and change.
+    Rules,
 }
 
 fn main() -> ExitCode {
@@ -254,18 +307,28 @@ fn actor() -> Actor {
     Actor::person(std::env::var("USER").unwrap_or_else(|_| "motif".into()))
 }
 
+/// ArchiMate and Archi's notations, with the core and the other languages
+/// a model may be in (C4, infrastructure, SysML v2, BPMN).
 fn registry() -> Arc<motif_meta::Registry> {
-    Arc::new(motif_archimate::registry())
+    motif_graffle::registry()
+}
+
+fn is_graffle(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("graffle") || e.eq_ignore_ascii_case("gstencil"))
 }
 
 fn load(path: &Path, repair: bool) -> Result<Model> {
     let at = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
-    if path.is_dir() {
+    if path.is_dir() && !is_graffle(path) {
         let mut m = Model::new(registry());
         motif_format::Store::default()
             .load(&mut m, &actor(), path)
             .map_err(|e| at(&e))?;
         Ok(m)
+    } else if is_graffle(path) {
+        let got = motif_graffle::import_path(path, &Default::default()).map_err(|e| at(&e))?;
+        Ok(got.model)
     } else {
         let bytes = std::fs::read(path).map_err(|e| at(&e))?;
         let options = motif_archi::ImportOptions { repair };
@@ -323,6 +386,7 @@ fn summary(m: &Model) -> String {
 fn run(cli: Cli) -> Result<()> {
     match cli.command {
         Command::Ai { command } => ai::run(command)?,
+        Command::Graffle { command } => graffle(command)?,
         Command::Validate { model } => {
             let m = load(&model, false)?;
             println!("{}: valid; {}", model.display(), summary(&m));
@@ -1256,4 +1320,92 @@ fn slug(s: &str) -> String {
         .filter(|p| !p.is_empty())
         .collect::<Vec<_>>()
         .join("-")
+}
+
+fn graffle(command: GraffleCommand) -> Result<()> {
+    match command {
+        GraffleCommand::Import {
+            graffle,
+            folder,
+            language,
+            rules,
+        } => {
+            let mut options = motif_graffle::ImportOptions::language(&language);
+            if let Some(r) = rules {
+                let text =
+                    std::fs::read_to_string(&r).map_err(|e| format!("{}: {e}", r.display()))?;
+                options.rules = motif_graffle::Rules::from_json(&text)
+                    .map_err(|e| format!("{}: {e}", r.display()))?;
+            }
+            let got = motif_graffle::import_path(&graffle, &options)
+                .map_err(|e| format!("{}: {e}", graffle.display()))?;
+            print!("{}", got.report);
+            motif_format::Store::default()
+                .save(&got.model, &actor(), &folder)
+                .map_err(|e| format!("{}: {e}", folder.display()))?;
+            println!("imported {} into {}", summary(&got.model), folder.display());
+        }
+        GraffleCommand::Export {
+            model,
+            graffle,
+            views,
+            c4,
+            zipped,
+            views_only,
+        } => {
+            let m = load(&model, false)?;
+            let a = actor();
+            let mut ids = vec![];
+            for name in &views {
+                let v = m
+                    .visible_views(&a)
+                    .find(|v| &v.name == name || v.id.0 == *name)
+                    .ok_or_else(|| format!("no view named `{name}`"))?;
+                ids.push(v.id.clone());
+            }
+            let options = motif_graffle::ExportOptions {
+                views: ids,
+                everything: !views_only,
+                c4,
+                zipped,
+            };
+            let (bytes, report) = motif_graffle::export(&m, &a, &options);
+            std::fs::write(&graffle, bytes).map_err(|e| format!("{}: {e}", graffle.display()))?;
+            println!(
+                "{} canvases, {} elements and relationships typed",
+                report.sheets, report.exact
+            );
+            for (why, what) in report.approximate.iter().chain(&report.lost) {
+                println!("{why}: {}", what.join(", "));
+            }
+            println!("exported {} to {}", summary(&m), graffle.display());
+        }
+        GraffleCommand::Stencils { folder, languages } => {
+            std::fs::create_dir_all(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
+            let all: Vec<String> = if languages.is_empty() {
+                motif_graffle::LANGUAGES
+                    .iter()
+                    .map(|(l, _)| l.to_string())
+                    .collect()
+            } else {
+                languages
+            };
+            for l in all {
+                let bytes = motif_graffle::stencil::stencil(&l)
+                    .ok_or_else(|| format!("`{l}` is not a language Motif knows"))?;
+                let name = motif_graffle::LANGUAGES
+                    .iter()
+                    .find(|(x, _)| *x == l)
+                    .map(|(_, n)| format!("Motif {n}"))
+                    .unwrap_or_else(|| format!("Motif {l}"));
+                let path = folder.join(format!("{name}.gstencil"));
+                std::fs::write(&path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+                println!("{}", path.display());
+            }
+        }
+        GraffleCommand::Rules => {
+            print!("{}", motif_graffle::rules::BUILTIN);
+        }
+    }
+    Ok(())
 }

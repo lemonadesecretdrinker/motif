@@ -1372,7 +1372,7 @@ impl Delegate {
         panel.setCanChooseDirectories(true);
         panel.setAllowsMultipleSelection(false);
         panel.setMessage(Some(ns_string!(
-            "Choose a Motif model folder or an Archi .archimate file"
+            "Choose a Motif model folder, an Archi .archimate file or an OmniGraffle drawing"
         )));
         if panel.runModal() == NSModalResponseOK {
             let urls: Retained<NSArray<NSURL>> = panel.URLs();
@@ -1383,11 +1383,52 @@ impl Delegate {
     }
 
     fn open(&self, path: PathBuf) {
+        if path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("graffle"))
+        {
+            self.open_graffle(path);
+            return;
+        }
         let registry = Arc::new(motif_archimate::registry());
         match Document::open(&path, registry, &actor()) {
             Ok(doc) => self.install(doc),
             Err(e) => {
                 if let Some(w) = self.ivars().ui.borrow().as_ref().map(|u| u.window.clone()) {
+                    w.setTitle(ns_string!("Motif"));
+                    w.setSubtitle(&NSString::from_str(&format!("Could not open: {e}")));
+                }
+                eprintln!("Motif: {}: {e}", path.display());
+            }
+        }
+    }
+
+    /// An OmniGraffle drawing, every shape and line typed in ArchiMate
+    /// through the baseline core. Saving asks for a Motif folder.
+    fn open_graffle(&self, path: PathBuf) {
+        let window = self.ivars().ui.borrow().as_ref().map(|u| u.window.clone());
+        match motif_graffle::import_path(&path, &motif_graffle::ImportOptions::default()) {
+            Ok(got) => {
+                eprintln!("Motif: {}\n{}", path.display(), got.report);
+                let review = got.report.to_review().count();
+                let left = got.report.left_out.values().map(Vec::len).sum::<usize>();
+                self.install(Document::from_model(
+                    got.model,
+                    motif_edit::Origin::Archi(path.clone()),
+                ));
+                if let Some(w) = window {
+                    let mut said = vec!["From OmniGraffle".to_string()];
+                    if review > 0 {
+                        said.push(format!("{review} typed from the drawing: check them"));
+                    }
+                    if left > 0 {
+                        said.push(format!("{left} left out"));
+                    }
+                    w.setSubtitle(&NSString::from_str(&said.join(" · ")));
+                }
+            }
+            Err(e) => {
+                if let Some(w) = window {
                     w.setTitle(ns_string!("Motif"));
                     w.setSubtitle(&NSString::from_str(&format!("Could not open: {e}")));
                 }

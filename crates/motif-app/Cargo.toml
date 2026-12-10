@@ -12,6 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 motif-export.workspace = true
+motif-graffle.workspace = true
 motif-meta.workspace = true
 motif-archimate.workspace = true
 motif-model.workspace = true
