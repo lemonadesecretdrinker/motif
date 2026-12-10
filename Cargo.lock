@@ -762,6 +762,7 @@ dependencies = [
 name = "motif-app"
 version = "0.1.0"
 dependencies = [
+ "block2",
  "motif-ai",
  "motif-archi",
  "motif-archimate",
@@ -770,6 +771,7 @@ dependencies = [
  "motif-explore",
  "motif-export",
  "motif-format",
+ "motif-graffle",
  "motif-guide",
  "motif-ingest",
  "motif-layout",
@@ -839,6 +841,7 @@ dependencies = [
  "motif-edit",
  "motif-explore",
  "motif-format",
+ "motif-graffle",
  "motif-ingest",
  "motif-layout",
  "motif-meta",
@@ -901,6 +904,7 @@ dependencies = [
  "motif-archimate",
  "motif-c4",
  "motif-core",
+ "motif-graffle",
  "motif-infra",
  "motif-meta",
  "motif-model",
@@ -919,6 +923,31 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
+]
+
+[[package]]
+name = "motif-graffle"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "motif-archi",
+ "motif-archimate",
+ "motif-bpmn",
+ "motif-c4",
+ "motif-core",
+ "motif-infra",
+ "motif-meta",
+ "motif-model",
+ "motif-pack",
+ "motif-render",
+ "motif-sysml",
+ "motif-translate",
+ "motif-uml",
+ "quick-xml",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "zip",
 ]
 
 [[package]]
@@ -1049,7 +1078,9 @@ dependencies = [
  "motif-meta",
  "motif-model",
  "motif-pack",
+ "motif-sysml",
  "motif-translate",
+ "motif-uml",
  "quick-xml",
  "thiserror",
 ]
@@ -1075,6 +1106,15 @@ dependencies = [
  "motif-meta",
  "motif-model",
  "motif-sysml",
+]
+
+[[package]]
+name = "motif-uml"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-core",
+ "motif-meta",
 ]
 
 [[package]]

@@ -20,6 +20,7 @@ mod painted;
 mod panels;
 mod pictures;
 mod settings;
+mod switch;
 mod theme;
 mod tidy;
 mod workbench;
@@ -167,6 +168,11 @@ define_class!(
         #[unsafe(method(applicationDidFinishLaunching:))]
         fn did_finish_launching(&self, _n: &NSNotification) {
             self.build_window();
+            // Right-click on the Show As switch: the toolbar would take it.
+            match self.ivars().pictures.borrow().as_ref() {
+                Some(seg) => switch::install_monitor(seg),
+                None => eprintln!("Motif: the Show As switch is not in the toolbar"),
+            }
             let path = self.ivars().path.borrow_mut().take();
             match path {
                 Some(p) => self.open(p),
@@ -476,9 +482,44 @@ define_class!(
             self.add_blueprint(sender.tag().max(0) as usize);
         }
 
+        #[unsafe(method(newView:))]
+        fn new_view_action(&self, _sender: Option<&AnyObject>) {
+            self.new_view_dialog();
+        }
+
+        #[unsafe(method(addNativeChoice:))]
+        fn add_native_choice_action(&self, sender: &NSMenuItem) {
+            self.add_native(sender.tag());
+        }
+
+        #[unsafe(method(connectNative:))]
+        fn connect_native_action(&self, sender: &NSMenuItem) {
+            self.connect_native_tag(sender.tag());
+        }
+
+        #[unsafe(method(setNotation:))]
+        fn set_notation_action(&self, sender: &NSMenuItem) {
+            self.set_notation(sender.tag().max(0) as usize);
+        }
+
         #[unsafe(method(toggleC4:))]
         fn toggle_c4_action(&self, _sender: Option<&AnyObject>) {
             self.toggle_c4();
+        }
+
+        #[unsafe(method(probeSwitch:))]
+        fn probe_switch_action(&self, _sender: Option<&AnyObject>) {
+            let ivars = self.ivars();
+            let ui = ivars.ui.borrow();
+            let seg = ivars.pictures.borrow();
+            if let (Some(ui), Some(seg)) = (ui.as_ref(), seg.as_ref()) {
+                switch::probe(&switch::Probe {
+                    target: self,
+                    window: &ui.window,
+                    switch: seg,
+                    canvas: &ui.canvas,
+                });
+            }
         }
 
         #[unsafe(method(artPoll:))]
@@ -610,12 +651,17 @@ impl Delegate {
         } else if id == PICTURES_ID {
             // How the view on the canvas is drawn. Pictures change the
             // drawing only; every shape keeps its type.
-            let seg = NSSegmentedControl::new(mtm);
+            let seg: Retained<NSSegmentedControl> = switch::NotationSwitch::new(mtm).into_super();
             seg.setSegmentCount(2);
             for (i, label) in ["ArchiMate", "Pictures"].iter().enumerate() {
                 seg.setLabel_forSegment(&NSString::from_str(label), i as isize);
             }
-            seg.setToolTip_forSegment(Some(ns_string!("Draw this view in ArchiMate notation")), 0);
+            seg.setToolTip_forSegment(
+                Some(ns_string!(
+                    "Draw this view in its notation. Right-click for ArchiMate, C4, SysML v2, UML or OmniGraffle."
+                )),
+                0,
+            );
             seg.setToolTip_forSegment(
                 Some(ns_string!(
                     "Draw this view as pictures from image packs (⇧⌘P). Elements keep their types."
@@ -628,6 +674,13 @@ impl Delegate {
                 seg.setTarget(Some(self));
                 seg.setAction(Some(sel!(picturesChanged:)));
             }
+            // Right-click (or click and hold the first segment) picks the
+            // notation: ArchiMate, C4, SysML v2, UML or OmniGraffle.
+            let notations = c4::notation_menu(mtm, self);
+            unsafe { seg.setMenu(Some(&notations)) };
+            seg.setMenu_forSegment(Some(&c4::notation_menu(mtm, self)), 0);
+            // A small arrow says the segment has a menu (click and hold).
+            seg.setShowsMenuIndicator_forSegment(true, 0);
             item.setView(Some(&seg));
             item.setLabel(ns_string!("Show As"));
             self.ivars()
@@ -1264,6 +1317,7 @@ impl Delegate {
             self.scripted_blueprint();
         }
         self.scripted_c4();
+        self.scripted_notation();
         if let Ok(name) = std::env::var("MOTIF_SELECT") {
             let target = {
                 let model = ivars.doc.borrow();
@@ -1348,6 +1402,21 @@ impl Delegate {
         {
             self.export_as(tag);
         }
+        // MOTIF_PROBE_SWITCH=1 presses the Show As switch every way a
+        // person would, reports which ways open the notation menu, and quits.
+        if std::env::var_os("MOTIF_PROBE_SWITCH").is_some() {
+            let none: Option<&AnyObject> = None;
+            let delay: f64 = 1.5;
+            unsafe {
+                let _: () = msg_send![
+                    self,
+                    performSelector: sel!(probeSwitch:),
+                    withObject: none,
+                    afterDelay: delay
+                ];
+            }
+            return;
+        }
         if let Ok(out) = std::env::var("MOTIF_SNAPSHOT") {
             let settings = ivars.settings.borrow().as_ref().and_then(|c| c.window());
             let main = ivars.ui.borrow().as_ref().map(|ui| ui.window.clone());
@@ -1372,7 +1441,7 @@ impl Delegate {
         panel.setCanChooseDirectories(true);
         panel.setAllowsMultipleSelection(false);
         panel.setMessage(Some(ns_string!(
-            "Choose a Motif model folder or an Archi .archimate file"
+            "Choose a Motif model folder, an Archi .archimate file or an OmniGraffle drawing"
         )));
         if panel.runModal() == NSModalResponseOK {
             let urls: Retained<NSArray<NSURL>> = panel.URLs();
@@ -1383,11 +1452,52 @@ impl Delegate {
     }
 
     fn open(&self, path: PathBuf) {
+        if path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("graffle"))
+        {
+            self.open_graffle(path);
+            return;
+        }
         let registry = Arc::new(motif_archimate::registry());
         match Document::open(&path, registry, &actor()) {
             Ok(doc) => self.install(doc),
             Err(e) => {
                 if let Some(w) = self.ivars().ui.borrow().as_ref().map(|u| u.window.clone()) {
+                    w.setTitle(ns_string!("Motif"));
+                    w.setSubtitle(&NSString::from_str(&format!("Could not open: {e}")));
+                }
+                eprintln!("Motif: {}: {e}", path.display());
+            }
+        }
+    }
+
+    /// An OmniGraffle drawing, every shape and line typed in ArchiMate
+    /// through the baseline core. Saving asks for a Motif folder.
+    fn open_graffle(&self, path: PathBuf) {
+        let window = self.ivars().ui.borrow().as_ref().map(|u| u.window.clone());
+        match motif_graffle::import_path(&path, &motif_graffle::ImportOptions::default()) {
+            Ok(got) => {
+                eprintln!("Motif: {}\n{}", path.display(), got.report);
+                let review = got.report.to_review().count();
+                let left = got.report.left_out.values().map(Vec::len).sum::<usize>();
+                self.install(Document::from_model(
+                    got.model,
+                    motif_edit::Origin::Archi(path.clone()),
+                ));
+                if let Some(w) = window {
+                    let mut said = vec!["From OmniGraffle".to_string()];
+                    if review > 0 {
+                        said.push(format!("{review} typed from the drawing: check them"));
+                    }
+                    if left > 0 {
+                        said.push(format!("{left} left out"));
+                    }
+                    w.setSubtitle(&NSString::from_str(&said.join(" · ")));
+                }
+            }
+            Err(e) => {
+                if let Some(w) = window {
                     w.setTitle(ns_string!("Motif"));
                     w.setSubtitle(&NSString::from_str(&format!("Could not open: {e}")));
                 }
@@ -1595,6 +1705,10 @@ impl Delegate {
         let mut scene = motif_render::scene_as(model, &a, &id, &ivars.images.borrow(), chosen).ok();
         let pictures = chosen.unwrap_or(view.representation == Representation::Pictures);
         if let Some(seg) = ivars.pictures.borrow().as_ref() {
+            // The first segment names the notation the view is drawn in.
+            let drawn_in = motif_render::notation::Notation::of(view).label();
+            seg.setLabel_forSegment(&NSString::from_str(drawn_in), 0);
+            seg.sizeToFit();
             seg.setSelectedSegment(pictures as isize);
         }
         ivars.work.borrow_mut().pictures_on = pictures;
@@ -1613,7 +1727,7 @@ impl Delegate {
             .viewpoint
             .as_ref()
             .and_then(|vp| model.registry().viewpoint(view.ty.package(), vp))
-            .map(|vp| format!("{} viewpoint", vp.name))
+            .map(|vp| format!("{} view \u{00b7} {} viewpoint", notation(view), vp.name))
             .unwrap_or_else(|| format!("{} view", notation(view)));
         ivars.status.borrow_mut().left = format!(
             "{}   ·   {viewpoint}   ·   {elements} elements   ·   {relationships} relationships",
@@ -1688,11 +1802,23 @@ impl Delegate {
             };
             let a = actor();
             let selected = concept.as_ref().and_then(|id| model.get(&a, id).ok());
+            // On a view in another notation, what the element is there,
+            // beside the type the model keeps it as.
+            let notation = self.view_notation();
+            let native = selected.and_then(|c| {
+                motif_graffle::native::native_type(notation, model, &a, c)
+                    .filter(|t| t != &c.ty)
+                    .map(|t| format!("{} {}", notation.label(), motif_render::type_words(&t)))
+            });
             ivars.status.borrow_mut().selection = selected.map(|c| {
                 let kind = if c.endpoints.is_some() {
                     format!("{} relationship", theme::relation_label(c.ty.local_name()))
                 } else {
                     theme::type_label(c.ty.local_name())
+                };
+                let kind = match &native {
+                    Some(n) => format!("{n} \u{00b7} {kind} in the model"),
+                    None => kind,
                 };
                 if c.name.is_empty() {
                     kind
@@ -1703,6 +1829,49 @@ impl Delegate {
             match selected {
                 Some(c) => {
                     let mut b = concept_blocks(model, &a, c, self.proposed(&c.id).is_some());
+                    if let (Some(n), Some(Block::Header { subtitle, .. })) =
+                        (&native, b.first_mut())
+                    {
+                        *subtitle = format!("{n} \u{00b7} {subtitle} in the model");
+                    }
+                    // What the view's notation shows that the element does
+                    // not say yet, to fill in here.
+                    if matches!(
+                        notation,
+                        motif_render::notation::Notation::C4
+                            | motif_render::notation::Notation::SysML
+                            | motif_render::notation::Notation::Uml
+                    ) {
+                        let needs = motif_graffle::native::needs(notation, model, &a, c);
+                        b.push(Block::Section(format!("For {}", notation.label())));
+                        if needs.is_empty() {
+                            b.push(Block::Muted(format!(
+                                "Everything {} shows is filled in.",
+                                notation.label()
+                            )));
+                        }
+                        for n in needs {
+                            if n.options.is_empty() {
+                                b.push(Block::Button {
+                                    label: format!("Set {}\u{2026}", n.label),
+                                    key: format!("need:{}", n.key),
+                                    primary: false,
+                                });
+                            } else {
+                                b.push(Block::Muted(format!(
+                                    "{}: taken as {} until you pick one",
+                                    n.label, n.default
+                                )));
+                                for (value, makes) in n.options {
+                                    b.push(Block::Row {
+                                        label: value.clone(),
+                                        note: makes,
+                                        key: format!("hint:{}={value}", n.key),
+                                    });
+                                }
+                            }
+                        }
+                    }
                     if let Some(shape) = hit.as_ref() {
                         pictures::shape_section(
                             &mut b,
@@ -2399,6 +2568,16 @@ impl Delegate {
             self.leave_out(&ObjectId(id.to_string()));
             return;
         }
+        if let Some(need) = key.strip_prefix("need:") {
+            self.fill_need(need);
+            return;
+        }
+        if let Some(kv) = key.strip_prefix("hint:") {
+            if let Some((k, v)) = kv.split_once('=') {
+                self.set_property(k, v);
+            }
+            return;
+        }
         if let Some(id) = key.strip_prefix("lens:") {
             self.enter_lens(Some(ObjectId(id.to_string())));
             return;
@@ -2606,7 +2785,9 @@ fn notation(view: &View) -> &'static str {
     match view.ty.local_name() {
         "SketchModel" => "Sketch",
         "CanvasModel" => "Canvas",
-        _ => "ArchiMate",
+        // The notation it is drawn in: ArchiMate, C4, SysML v2, UML or
+        // OmniGraffle.
+        _ => motif_render::notation::Notation::of(view).label(),
     }
 }
 
@@ -3052,7 +3233,7 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         ns_string!("n"),
     ));
     let empty = mine(
-        ns_string!("New Empty Model"),
+        ns_string!("New Empty Model\u{2026}"),
         Some(sel!(newDocument:)),
         ns_string!("n"),
     );

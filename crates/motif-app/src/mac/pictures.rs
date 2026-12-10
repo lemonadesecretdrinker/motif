@@ -344,14 +344,15 @@ pub fn images_for(doc: &Document) -> motif_pack::Images {
 /// `pictures` is what the canvas shows now, which may be the session's
 /// choice rather than the view's saved one.
 pub fn view_section(b: &mut Vec<Block>, view: &View, images: &motif_pack::Images, pictures: bool) {
+    let drawn_in = motif_render::notation::Notation::of(view).label();
     b.push(Block::Section("Pictures".into()));
     b.push(Block::Field(
         "Showing".into(),
-        if pictures { "Pictures" } else { "ArchiMate" }.into(),
+        if pictures { "Pictures" } else { drawn_in }.into(),
     ));
     b.push(Block::Button {
         label: if pictures {
-            "Show as ArchiMate".into()
+            format!("Show as {drawn_in}")
         } else {
             "Show as Pictures".into()
         },

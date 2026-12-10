@@ -14,6 +14,7 @@ pub mod c4;
 pub mod fit;
 pub mod lens;
 pub mod matrix;
+pub mod notation;
 
 use motif_meta::{Registry, TypeRef};
 use motif_model::security::Actor;
@@ -111,6 +112,8 @@ pub enum Figure {
     },
     /// A C4 shape, on a view drawn in C4 notation.
     C4(c4::Shape),
+    /// A SysML, UML or OmniGraffle shape; `true` for a dashed outline.
+    Drawn(notation::Shape, bool),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -370,8 +373,19 @@ pub fn scene_as(
 /// lines, each element drawn as the C4 role it plays. Nothing in the model
 /// changes.
 pub fn scene_c4(model: &Model, actor: &Actor, view: &ObjectId) -> Result<Scene, RenderError> {
+    scene_in(model, actor, view, notation::Notation::C4)
+}
+
+/// The view in any notation, whatever it is saved as. Nothing in the model
+/// changes.
+pub fn scene_in(
+    model: &Model,
+    actor: &Actor,
+    view: &ObjectId,
+    notation: notation::Notation,
+) -> Result<Scene, RenderError> {
     let mut v = model.view(actor, view)?.clone();
-    v.set_notation(Some("c4"));
+    v.set_notation(notation.key());
     scene_of(model, actor, &v, &Images::default(), Some(false))
 }
 
@@ -418,10 +432,19 @@ pub fn scene_of(
             }
         }
     }
-    let texts = c4_texts(model, actor, v, &roles);
+    let mut texts = c4_texts(model, actor, v, &roles);
+    let shown_in = notation::Notation::of(v);
+    let translated = notation::translate(model, actor, shown_in);
+    let drawn = notation::shape_roles(model, actor, v, shown_in, translated.as_ref());
+    for (id, (_, t)) in &drawn {
+        texts.insert(id.clone(), t.clone());
+    }
     let mut b = Builder {
         c4: v.is_c4(),
         roles,
+        notation: shown_in,
+        translated,
+        drawn,
         images,
         view: v,
         verbs: v.connections().len() <= VERB_LINES,
@@ -556,6 +579,12 @@ struct Builder<'m> {
     c4: bool,
     /// C4 roles by concept, on a view drawn in C4 notation.
     roles: HashMap<ObjectId, c4::Role>,
+    /// The notation the view is drawn in.
+    notation: notation::Notation,
+    /// The model in the notation's language, for SysML and UML.
+    translated: Option<notation::Translated>,
+    /// Each shape's role and text in a SysML, UML or OmniGraffle view.
+    drawn: HashMap<ObjectId, (notation::Role, String)>,
     images: &'m Images,
     view: &'m View,
     verbs: bool,
@@ -601,6 +630,9 @@ impl Builder<'_> {
 
         if let Some(role) = concept.as_ref().and_then(|c| self.c4_role(c)) {
             return self.c4_shape(o, concept.as_ref().unwrap(), &role, rect);
+        }
+        if let Some((role, text)) = self.drawn.get(&o.id).cloned() {
+            return self.drawn_shape(o, concept.as_ref().unwrap(), &role, text, rect);
         }
         let local = o.ty.local_name();
         let (figure, default_fill, shows, text) = match &concept {
@@ -1018,6 +1050,13 @@ impl Builder<'_> {
         if self.c4 {
             return Some(self.c4_line(l, rel.as_ref(), points));
         }
+        if self.notation.drawn_here() {
+            let role =
+                notation::line_role(self.notation, self.translated.as_ref(), rel.as_ref(), l);
+            if let Some(role) = role {
+                return Some(self.drawn_line(l, rel.as_ref(), &role, points));
+            }
+        }
         let mut style =
             rel.as_ref()
                 .map(relationship_style)
@@ -1131,6 +1170,92 @@ impl Builder<'_> {
                 position: Align::Centre,
                 colour: Colour(0x44, 0x44, 0x44),
                 size: 11.0,
+            }),
+            label_at: None,
+        });
+        mid
+    }
+}
+
+impl Builder<'_> {
+    /// A shape in SysML, UML or OmniGraffle notation. Never a picture.
+    fn drawn_shape(
+        &mut self,
+        o: &ViewObject,
+        c: &Concept,
+        role: &notation::Role,
+        text: String,
+        rect: Rect,
+    ) {
+        let holds = o.children.iter().any(|ch| ch.concept.is_some());
+        let (align, position) = if holds {
+            (Align::Start, Align::Start)
+        } else if role.shape.name_below() {
+            (Align::Centre, Align::End)
+        } else {
+            (Align::Centre, Align::Centre)
+        };
+        let text = text.replace(&format!("{}\n\n\n", fit::TALLER), "");
+        self.pictorial.insert(o.id.clone(), false);
+        self.items.push(Item::Box {
+            id: o.id.clone(),
+            rect,
+            figure: Figure::Drawn(role.shape, role.dashed),
+            fill: Some(role.fill),
+            stroke: role.stroke,
+            shows: c.ty.clone(),
+            look: Look::Figure,
+            label: Some(Label {
+                text,
+                colour: if role.shape.name_below() {
+                    Colour::BLACK
+                } else {
+                    role.ink
+                },
+                size: 12.0,
+                align,
+                position,
+            }),
+        });
+        let inner = Point {
+            x: rect.x,
+            y: rect.y,
+        };
+        let level = level_rects(&o.children, inner, &self.fitted);
+        for ch in &o.children {
+            self.shape(ch, inner, &level);
+        }
+    }
+
+    /// A line in SysML, UML or OmniGraffle notation.
+    fn drawn_line(
+        &mut self,
+        l: &ViewConnection,
+        rel: Option<&Concept>,
+        role: &notation::LineRole,
+        points: Vec<Point>,
+    ) -> Point {
+        let name = if !l.name.is_empty() {
+            l.name.clone()
+        } else {
+            rel.map(|r| r.name.clone()).unwrap_or_default()
+        };
+        let text = notation::line_text(&name, role);
+        let mid = midpoint(&points);
+        self.items.push(Item::Line {
+            id: l.id.clone(),
+            points,
+            stroke: role.colour,
+            width: role.width,
+            dash: role.dash,
+            source_head: role.source_head,
+            target_head: role.target_head,
+            label: (!text.is_empty()).then(|| Label {
+                text,
+                align: Align::Centre,
+                position: Align::Centre,
+                colour: Colour::BLACK,
+                size: font_size(l.style.get("font")),
             }),
             label_at: None,
         });
@@ -1777,6 +1902,7 @@ fn draw_box(
             );
         }
         Figure::C4(shape) => c4_figure(s, r, shape, &fill, &st),
+        Figure::Drawn(shape, dashed) => drawn_figure(s, r, shape, dashed, &fill, &st),
         Figure::Junction { or } => {
             let c = r.centre();
             let f = if or {
@@ -1920,6 +2046,61 @@ fn c4_figure(s: &mut String, r: &Rect, shape: c4::Shape, fill: &str, st: &str) {
                 e = n(e)
             );
         }
+    }
+}
+
+/// A SysML, UML or OmniGraffle shape, in SVG.
+fn drawn_figure(
+    s: &mut String,
+    r: &Rect,
+    shape: notation::Shape,
+    dashed: bool,
+    fill: &str,
+    st: &str,
+) {
+    let parts = notation::outline(shape, r);
+    let count = parts.len();
+    let dash = if dashed {
+        r#" stroke-dasharray="6 4""#
+    } else {
+        ""
+    };
+    for (i, part) in parts.iter().enumerate() {
+        let mut d = String::new();
+        for step in &part.steps {
+            match step {
+                notation::Step::Move(p) => {
+                    let _ = write!(d, "M{} {}", n(p.x), n(p.y));
+                }
+                notation::Step::Line(p) => {
+                    let _ = write!(d, "L{} {}", n(p.x), n(p.y));
+                }
+                notation::Step::Curve(a, b, p) => {
+                    let _ = write!(
+                        d,
+                        "C{} {} {} {} {} {}",
+                        n(a.x),
+                        n(a.y),
+                        n(b.x),
+                        n(b.y),
+                        n(p.x),
+                        n(p.y)
+                    );
+                }
+                notation::Step::Close => d.push('Z'),
+            }
+        }
+        let f = match (part.filled, part.ink) {
+            (_, true) => st,
+            (true, false) => fill,
+            (false, false) => "none",
+        };
+        let stroke = if notation::unstroked(shape, i, count) {
+            "none"
+        } else {
+            st
+        };
+        let _ = write!(s, r#"<path d="{d}" fill="{f}" stroke="{stroke}"{dash}/>"#);
     }
 }
 

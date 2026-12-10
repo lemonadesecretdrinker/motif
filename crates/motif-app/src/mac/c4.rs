@@ -6,11 +6,12 @@
 //! selected when it fits, else one picked from a list. The view shows the
 //! model's own elements and relationships, drawn in C4 notation (people,
 //! systems, containers, boundaries, "Uses" lines), so the model keeps its
-//! types and nothing is copied. View > Draw in C4 switches any view
-//! between C4 and its own notation.
+//! types and nothing is copied. View > Draw This View In switches any view
+//! between ArchiMate, C4, SysML v2, UML and OmniGraffle notation.
 
 use super::{actor, Delegate, Document};
 use motif_model::{Command, ObjectId};
+use motif_render::notation::Notation;
 use objc2::{sel, DefinedClass, MainThreadOnly};
 use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSMenu, NSMenuItem, NSPopUpButton};
 use objc2_foundation::{ns_string, NSString};
@@ -41,27 +42,42 @@ pub(super) fn menu_items(
         unsafe { i.setTarget(Some(delegate)) };
         i
     };
-    let sub = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("New C4 View"));
-    for (tag, (_, title)) in DIAGRAMS.iter().enumerate() {
-        let i = item(
-            &NSString::from_str(title),
-            Some(sel!(newC4View:)),
-            ns_string!(""),
-        );
+    // One New View for every notation; C4's self-filling views are among
+    // its choices.
+    let new = item(
+        ns_string!("New View\u{2026}"),
+        Some(sel!(newView:)),
+        ns_string!(""),
+    );
+    // Any view in any notation: appearance only, the model keeps its types.
+    let notations = notation_menu(mtm, delegate);
+    let draw_in = NSMenuItem::new(mtm);
+    draw_in.setTitle(ns_string!("Draw This View In"));
+    draw_in.setSubmenu(Some(&notations));
+    vec![new, draw_in]
+}
+
+/// A menu of the notations a view can be drawn in, for the View menu and
+/// the toolbar's Show As switch.
+pub(super) fn notation_menu(
+    mtm: objc2::MainThreadMarker,
+    delegate: &Delegate,
+) -> objc2::rc::Retained<NSMenu> {
+    let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Draw This View In"));
+    for (tag, n) in Notation::ALL.iter().enumerate() {
+        let i = unsafe {
+            NSMenuItem::initWithTitle_action_keyEquivalent(
+                NSMenuItem::alloc(mtm),
+                &NSString::from_str(n.label()),
+                Some(sel!(setNotation:)),
+                ns_string!(""),
+            )
+        };
+        unsafe { i.setTarget(Some(delegate)) };
         i.setTag(tag as isize);
-        sub.addItem(&i);
+        menu.addItem(&i);
     }
-    let new = NSMenuItem::new(mtm);
-    new.setTitle(ns_string!("New C4 View"));
-    new.setSubmenu(Some(&sub));
-    vec![
-        new,
-        item(
-            ns_string!("Draw This View in C4"),
-            Some(sel!(toggleC4:)),
-            ns_string!(""),
-        ),
-    ]
+    menu
 }
 
 impl Delegate {
@@ -138,6 +154,70 @@ impl Delegate {
         true
     }
 
+    /// Ask which notation to start a view in, then make it. C4 can also
+    /// start from the model (a landscape, context, container, component or
+    /// deployment view that fills itself).
+    pub(super) fn new_view_dialog(&self) {
+        let mut entries: Vec<(String, Notation, Option<usize>)> = vec![];
+        for n in Notation::ALL {
+            entries.push((format!("{}: empty", n.label()), n, None));
+            if n == Notation::C4 {
+                for (tag, (_, title)) in DIAGRAMS.iter().enumerate() {
+                    entries.push((format!("C4: {title} (from the model)"), n, Some(tag)));
+                }
+            }
+        }
+        let picked = if std::env::var_os("MOTIF_SNAPSHOT").is_some() {
+            std::env::var("MOTIF_NEW_VIEW").ok().and_then(|want| {
+                entries
+                    .iter()
+                    .position(|(l, ..)| l.to_lowercase().starts_with(&want.to_lowercase()))
+            })
+        } else {
+            let mtm = self.mtm();
+            let alert = NSAlert::new(mtm);
+            alert.setMessageText(ns_string!("New view"));
+            alert.setInformativeText(ns_string!(
+                "Which notation does it start in? You can switch notation any time; the model keeps every element's type."
+            ));
+            let pop = NSPopUpButton::initWithFrame_pullsDown(
+                NSPopUpButton::alloc(mtm),
+                super::rect(0.0, 0.0, 320.0, 26.0),
+                false,
+            );
+            for (label, ..) in &entries {
+                pop.addItemWithTitle(&NSString::from_str(label));
+            }
+            alert.setAccessoryView(Some(&pop));
+            alert.addButtonWithTitle(ns_string!("Make View"));
+            alert.addButtonWithTitle(ns_string!("Cancel"));
+            if alert.runModal() != NSAlertFirstButtonReturn {
+                return;
+            }
+            Some(pop.indexOfSelectedItem().max(0) as usize)
+        };
+        let Some(&(_, n, diagram)) = picked.and_then(|i| entries.get(i)) else {
+            return;
+        };
+        if let Some(tag) = diagram {
+            return self.new_c4_view(tag);
+        }
+        let mut view = motif_model::view::View::new(
+            ObjectId::new(),
+            motif_archimate::t("ArchimateDiagramModel"),
+            format!("New {} View", n.label()),
+        );
+        view.set_notation(n.key());
+        let id = view.id.clone();
+        if !self.apply_edit(vec![Command::CreateView(Box::new(view))], None) {
+            return;
+        }
+        let index = self.ivars().views.borrow().iter().position(|v| *v == id);
+        if let Some(i) = index {
+            self.show_view(i);
+        }
+    }
+
     /// Ask which element the view is about.
     fn pick_focus(&self, title: &str, choices: &[(ObjectId, String)]) -> Option<ObjectId> {
         if std::env::var_os("MOTIF_SNAPSHOT").is_some() {
@@ -181,6 +261,53 @@ impl Delegate {
         let on = view.is_c4();
         view.set_notation(if on { None } else { Some("c4") });
         self.apply_edit(vec![Command::ReplaceView(Box::new(view))], None);
+    }
+
+    /// Draw the view on the canvas in `Notation::ALL[tag]`.
+    pub(super) fn set_notation(&self, tag: usize) {
+        let Some(&n) = Notation::ALL.get(tag) else {
+            return;
+        };
+        let Some(id) = self.current_view() else {
+            return;
+        };
+        // Picking a notation while pictures show draws it in that notation.
+        if self.ivars().work.borrow().pictures_on {
+            self.set_view_pictures(Some(false));
+        }
+        let view = {
+            let doc = self.ivars().doc.borrow();
+            doc.as_ref()
+                .and_then(|d: &Document| d.model().view(&actor(), &id).ok().cloned())
+        };
+        let Some(mut view) = view else { return };
+        if Notation::of(&view) == n {
+            return;
+        }
+        view.set_notation(n.key());
+        self.apply_edit(vec![Command::ReplaceView(Box::new(view))], None);
+    }
+
+    /// `MOTIF_NOTATION=uml` (or archimate, c4, sysml, graffle) draws the
+    /// open view in that notation, for snapshots.
+    pub(super) fn scripted_notation(&self) {
+        // MOTIF_NEW_VIEW="uml" (or "c4: container") makes a new view as
+        // View > New View does.
+        if std::env::var_os("MOTIF_NEW_VIEW").is_some() {
+            self.new_view_dialog();
+        }
+        let Ok(name) = std::env::var("MOTIF_NOTATION") else {
+            return;
+        };
+        let n = Notation::parse(&name);
+        if let Some(tag) = Notation::ALL.iter().position(|x| *x == n) {
+            self.set_notation(tag);
+        }
+        // MOTIF_ADD_NATIVE="Use Case;Cylinder" adds those elements from the
+        // notation's own palette, left to right along the top.
+        if let Ok(adds) = std::env::var("MOTIF_ADD_NATIVE") {
+            self.scripted_add(&adds);
+        }
     }
 
     /// `MOTIF_C4=<diagram>[:<element name>]` makes a C4 view for snapshots,

@@ -479,7 +479,7 @@ impl Delegate {
                 .collect();
             if lit.is_empty() {
                 note = Some(format!(
-                    "{lines} relationships hidden: select an element to see its lines"
+                    "{lines} lines faint until you select an element (Overlays: Lines only for the selection)"
                 ));
             }
             c.lit = Some(lit);

@@ -108,7 +108,9 @@ define_class!(
         #[unsafe(method_id(menuForEvent:))]
         fn menu_for_event(&self, event: &NSEvent) -> Option<Retained<NSMenu>> {
             let at = self.convertPoint_fromView(event.locationInWindow(), None);
-            self.ivars().menu.borrow().as_ref().and_then(|f| f(self, at))
+            let menu = self.ivars().menu.borrow().as_ref().and_then(|f| f(self, at));
+            super::switch::canvas_menu_shown(menu.as_ref());
+            menu
         }
     }
 );

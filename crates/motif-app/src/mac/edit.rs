@@ -14,6 +14,7 @@ use motif_edit::view::{self as edit_view, Point as ViewPoint};
 use motif_edit::{palette, Document, Origin};
 use motif_meta::TypeRef;
 use motif_model::{Command, ObjectId};
+use motif_render::notation::Notation;
 use motif_render::{Item, Point, Rect};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
@@ -48,6 +49,12 @@ pub struct EditState {
     pub legal: Vec<TypeRef>,
     /// The two shapes the connect menu is for.
     pub connect: Option<(ObjectId, ObjectId)>,
+    /// What the add menu offers on a view drawn in another notation.
+    pub choices: Vec<motif_graffle::native::Choice>,
+    /// The next click on the view places this notation's element.
+    pub placing_choice: Option<motif_graffle::native::Choice>,
+    /// The relationships the connect menu offers in another notation.
+    pub line_choices: Vec<motif_graffle::native::Choice>,
     /// Where the context menu was opened, in view coordinates.
     pub menu_at: Option<Point>,
     /// The element being renamed in place, and its field.
@@ -378,6 +385,12 @@ impl Delegate {
             ui.window.makeFirstResponder(Some(&ui.canvas));
         }
         let q = ivars.canvas.borrow().to_scene(at);
+        let choice = ivars.edit.borrow_mut().placing_choice.take();
+        if let Some(c) = choice {
+            ivars.status.borrow_mut().hint = None;
+            self.place_choice(&c, q);
+            return;
+        }
         let placing = ivars.edit.borrow_mut().placing.take();
         if let Some(ty) = placing {
             ivars.status.borrow_mut().hint = None;
@@ -653,6 +666,7 @@ impl Delegate {
             let mut e = ivars.edit.borrow_mut();
             e.gesture = None;
             e.placing = None;
+            e.placing_choice = None;
         }
         ivars.status.borrow_mut().hint = None;
         ivars.canvas.borrow_mut().feedback = Feedback::None;
@@ -664,6 +678,9 @@ impl Delegate {
 
     /// Pop up the relationship types ArchiMate allows between two shapes.
     fn offer_relationships(&self, view: &ObjectId, s: &ObjectId, t: &ObjectId, at: NSPoint) {
+        if self.view_notation() != Notation::Own {
+            return self.offer_native_relationships(s, t, at);
+        }
         let ivars = self.ivars();
         let a = actor();
         let (legal, names) = {
@@ -819,6 +836,262 @@ impl Delegate {
         }
     }
 
+    /// The notation the open view is drawn in.
+    pub(super) fn view_notation(&self) -> Notation {
+        let Some(id) = self.current_view() else {
+            return Notation::Own;
+        };
+        let doc = self.ivars().doc.borrow();
+        doc.as_ref()
+            .and_then(|d| d.model().view(&actor(), &id).ok())
+            .map_or(Notation::Own, Notation::of)
+    }
+
+    /// What a view drawn in C4, SysML, UML or OmniGraffle offers to add.
+    fn native_choices(&self) -> Option<Vec<motif_graffle::native::Group>> {
+        let n = self.view_notation();
+        let doc = self.ivars().doc.borrow();
+        motif_graffle::native::element_choices(n, doc.as_ref()?.model(), &actor())
+    }
+
+    /// Add the palette choices named in `names` (";"-separated), for
+    /// snapshots.
+    pub(super) fn scripted_add(&self, names: &str) {
+        let all: Vec<_> = self
+            .native_choices()
+            .unwrap_or_default()
+            .into_iter()
+            .flat_map(|g| g.choices)
+            .collect();
+        for (i, name) in names.split(';').map(str::trim).enumerate() {
+            match all
+                .iter()
+                .find(|c| short_label(&c.label).eq_ignore_ascii_case(name))
+            {
+                Some(c) => self.place_choice(
+                    c,
+                    Point {
+                        x: 100.0 + 160.0 * i as f64,
+                        y: -80.0,
+                    },
+                ),
+                None => eprintln!("Motif: MOTIF_ADD_NATIVE: the palette has no {name:?}"),
+            }
+        }
+        self.finish_rename(true);
+    }
+
+    /// The add menu's choice in another notation.
+    pub(super) fn add_native(&self, tag: isize) {
+        let ivars = self.ivars();
+        let (choice, at) = {
+            let mut e = ivars.edit.borrow_mut();
+            (e.choices.get(tag as usize).cloned(), e.menu_at.take())
+        };
+        let Some(choice) = choice else { return };
+        if self.current_view().is_none() || ivars.lens.borrow().is_some() {
+            return;
+        }
+        match at {
+            Some(q) => self.place_choice(&choice, q),
+            None => {
+                ivars.status.borrow_mut().hint = Some(format!(
+                    "Click on the view to place a {}. Esc cancels.",
+                    short_label(&choice.label)
+                ));
+                ivars.edit.borrow_mut().placing_choice = Some(choice);
+                if let Some(ui) = ivars.ui.borrow().as_ref() {
+                    ui.status.redraw();
+                    ui.window.makeFirstResponder(Some(&ui.canvas));
+                }
+            }
+        }
+    }
+
+    /// Place a new element chosen in another notation, centred on `q`. It
+    /// goes into the model in the model's language, keeping its native
+    /// type, and its shape keeps any look the notation gave it.
+    fn place_choice(&self, choice: &motif_graffle::native::Choice, q: Point) {
+        let Some(view) = self.current_view() else {
+            return;
+        };
+        let (w, h) = edit_view::DEFAULT_SIZE;
+        let at = ViewPoint {
+            x: snap(q.x - w as f64 / 2.0),
+            y: snap(q.y - h as f64 / 2.0),
+        };
+        let parent = self.container_at(q);
+        let mut element = choice.made.clone();
+        element.id = ObjectId::new();
+        element.name = short_label(&choice.label).to_string();
+        let made = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            doc.model()
+                .view(&actor(), &view)
+                .ok()
+                .cloned()
+                .map(|mut v| {
+                    edit_view::put_shape(&mut v, &element.id, at, (w, h), parent.as_ref()).map(
+                        |shape| {
+                            if let Some(o) = v.object_mut(&shape) {
+                                o.features.extend(choice.look.iter().cloned());
+                            }
+                            (v, shape)
+                        },
+                    )
+                })
+        };
+        match made {
+            Some(Ok((v, shape))) => {
+                let commands = vec![
+                    Command::Create(Box::new(element)),
+                    Command::ReplaceView(Box::new(v)),
+                ];
+                if self.apply_edit(commands, Some(shape.clone())) {
+                    if parent.is_some() {
+                        let pairs = self.unrelated_children(std::slice::from_ref(&shape));
+                        self.offer_nesting(pairs);
+                    }
+                    self.start_rename(&shape);
+                }
+            }
+            Some(Err(e)) => self.alert("That element could not be added", &e.to_string()),
+            None => {}
+        }
+    }
+
+    /// Pop up the relationships the view's notation offers between two
+    /// shapes, each one the model's language allows.
+    fn offer_native_relationships(&self, s: &ObjectId, t: &ObjectId, at: NSPoint) {
+        let ivars = self.ivars();
+        let n = self.view_notation();
+        let concept = |shape: &ObjectId| {
+            ivars
+                .canvas
+                .borrow()
+                .decor
+                .get(shape)
+                .and_then(|d| d.concept.clone())
+        };
+        let (Some(cs), Some(ct)) = (concept(s), concept(t)) else {
+            return;
+        };
+        let choices = {
+            let doc = ivars.doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            motif_graffle::native::relationship_choices(n, doc.model(), &actor(), &cs, &ct)
+                .unwrap_or_default()
+        };
+        if choices.is_empty() {
+            self.alert(
+                &format!("{} offers no relationship here", n.label()),
+                "Nothing these two can be joined by is allowed in the model.",
+            );
+            return;
+        }
+        {
+            let mut e = ivars.edit.borrow_mut();
+            e.line_choices = choices.clone();
+            e.connect = Some((s.clone(), t.clone()));
+        }
+        if let [only] = choices.as_slice() {
+            return self.connect_native(0, only.clone());
+        }
+        let mtm = self.mtm();
+        let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Relationship"));
+        for (i, c) in choices.iter().enumerate() {
+            let item = self.menu_item(&c.label, sel!(connectNative:));
+            item.setTag(i as isize);
+            menu.addItem(&item);
+        }
+        if let Some(ui) = ivars.ui.borrow().as_ref() {
+            menu.popUpMenuPositioningItem_atLocation_inView(None, at, Some(&ui.canvas));
+        }
+    }
+
+    /// The native connect menu's choice.
+    pub(super) fn connect_native_tag(&self, tag: isize) {
+        let c = self
+            .ivars()
+            .edit
+            .borrow()
+            .line_choices
+            .get(tag as usize)
+            .cloned();
+        if let Some(c) = c {
+            self.connect_native(tag, c);
+        }
+    }
+
+    fn connect_native(&self, _tag: isize, choice: motif_graffle::native::Choice) {
+        let ivars = self.ivars();
+        let pair = ivars.edit.borrow_mut().connect.take();
+        let (Some((s, t)), Some(view)) = (pair, self.current_view()) else {
+            return;
+        };
+        let source_concept = ivars
+            .canvas
+            .borrow()
+            .decor
+            .get(&s)
+            .and_then(|d| d.concept.clone());
+        let mut rel = choice.made.clone();
+        rel.id = ObjectId::new();
+        // Draw from the shape showing the relationship's source.
+        let forward = rel
+            .endpoints
+            .as_ref()
+            .is_some_and(|e| Some(&e.source) == source_concept.as_ref());
+        let (from, to) = if forward { (s, t) } else { (t, s) };
+        let made = {
+            let doc = ivars.doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            doc.model()
+                .view(&actor(), &view)
+                .ok()
+                .cloned()
+                .map(|mut v| {
+                    edit_view::put_line(&mut v, &from, &to, &rel.id).map(|line| {
+                        if let Some(o) = v.object_mut(&from) {
+                            if let Some(c) = o.connections.iter_mut().find(|c| c.id == line) {
+                                let mut look = choice.look.clone();
+                                if !forward {
+                                    // The look was for the line as drawn.
+                                    for p in &mut look {
+                                        p.key = match p.key.as_str() {
+                                            k if k == motif_render::notation::keys::HEAD => {
+                                                motif_render::notation::keys::TAIL.into()
+                                            }
+                                            k if k == motif_render::notation::keys::TAIL => {
+                                                motif_render::notation::keys::HEAD.into()
+                                            }
+                                            k => k.into(),
+                                        };
+                                    }
+                                }
+                                c.features.extend(look);
+                            }
+                        }
+                        (v, line)
+                    })
+                })
+        };
+        match made {
+            Some(Ok((v, line))) => {
+                self.apply_edit(
+                    vec![
+                        Command::Create(Box::new(rel)),
+                        Command::ReplaceView(Box::new(v)),
+                    ],
+                    Some(line),
+                );
+            }
+            Some(Err(e)) => self.alert("That relationship could not be drawn", &e.to_string()),
+            None => {}
+        }
+    }
+
     fn menu_item(&self, title: &str, action: objc2::runtime::Sel) -> Retained<NSMenuItem> {
         let item = unsafe {
             NSMenuItem::initWithTitle_action_keyEquivalent(
@@ -836,6 +1109,24 @@ impl Delegate {
     pub(super) fn types_menu(&self) -> Retained<NSMenu> {
         let mtm = self.mtm();
         let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Add Element"));
+        if let Some(native) = self.native_choices() {
+            let mut all = vec![];
+            for g in native {
+                let sub = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(&g.name));
+                for c in g.choices {
+                    let item = self.menu_item(&c.label, sel!(addNativeChoice:));
+                    item.setTag(all.len() as isize);
+                    sub.addItem(&item);
+                    all.push(c);
+                }
+                let holder = NSMenuItem::new(mtm);
+                holder.setTitle(&NSString::from_str(&g.name));
+                holder.setSubmenu(Some(&sub));
+                menu.addItem(&holder);
+            }
+            self.ivars().edit.borrow_mut().choices = all;
+            return menu;
+        }
         let groups = {
             let doc = self.ivars().doc.borrow();
             match doc.as_ref() {
@@ -964,6 +1255,12 @@ impl Delegate {
         add.setSubmenu(Some(&self.types_menu()));
         menu.addItem(&add);
         menu.addItem(&self.menu_item("Describe a Change\u{2026}", sel!(describeChange:)));
+        // The view's notation, from anywhere on it.
+        menu.addItem(&NSMenuItem::separatorItem(mtm));
+        let draw_in = NSMenuItem::new(mtm);
+        draw_in.setTitle(ns_string!("Draw This View In"));
+        draw_in.setSubmenu(Some(&super::c4::notation_menu(mtm, self)));
+        menu.addItem(&draw_in);
         ivars.edit.borrow_mut().menu_at = Some(q);
         Some(menu)
     }
@@ -1262,11 +1559,130 @@ impl Delegate {
         if !self.confirm_discard("start a new model") {
             return;
         }
+        // Which notation the model starts in: its first view is drawn in
+        // it, and the palette offers its types. Every element is still
+        // typed and linked to the core underneath.
+        let Some(start) = self.pick_start_notation() else {
+            return;
+        };
         let registry = std::sync::Arc::new(motif_archimate::registry());
-        match Document::new(registry, &actor(), "Untitled") {
+        let notation = start.key().map(|k| (k, start.label()));
+        match Document::new_in(registry, &actor(), "Untitled", notation) {
             Ok(doc) => self.install(doc),
             Err(e) => self.alert("A new model could not be made", &e.to_string()),
         }
+    }
+
+    /// Ask for something the view's notation needs (a technology, a
+    /// description) and set it on the selected element.
+    pub(super) fn fill_need(&self, key: &str) {
+        let Some(id) = self.selected_concept() else {
+            return;
+        };
+        let current = {
+            let doc = self.ivars().doc.borrow();
+            let Some(c) = doc.as_ref().and_then(|d| d.model().get(&actor(), &id).ok()) else {
+                return;
+            };
+            if key == "documentation" {
+                c.documentation.clone()
+            } else {
+                c.properties
+                    .iter()
+                    .find(|p| p.key.eq_ignore_ascii_case(key))
+                    .map(|p| p.value.clone())
+                    .unwrap_or_default()
+            }
+        };
+        let label = if key == "documentation" {
+            "Description"
+        } else {
+            key
+        };
+        let mtm = self.mtm();
+        let alert = NSAlert::new(mtm);
+        alert.setMessageText(&NSString::from_str(label));
+        alert.setInformativeText(ns_string!(
+            "Kept on the element in the model, so every notation that shows it has it."
+        ));
+        alert.addButtonWithTitle(ns_string!("Set"));
+        alert.addButtonWithTitle(ns_string!("Cancel"));
+        let field =
+            NSTextField::initWithFrame(NSTextField::alloc(mtm), rect(0.0, 0.0, 360.0, 48.0));
+        field.setStringValue(&NSString::from_str(&current));
+        alert.setAccessoryView(Some(&field));
+        alert.window().setInitialFirstResponder(Some(&field));
+        if alert.runModal() != NSAlertFirstButtonReturn {
+            return;
+        }
+        let text = field.stringValue().to_string().trim().to_string();
+        if key == "documentation" {
+            self.apply_edit(vec![Command::SetDocumentation { id, text }], None);
+        } else {
+            self.set_property(key, &text);
+        }
+    }
+
+    /// Set (or, with an empty value, clear) a property of the selected
+    /// element.
+    pub(super) fn set_property(&self, key: &str, value: &str) {
+        let Some(id) = self.selected_concept() else {
+            return;
+        };
+        let properties = {
+            let doc = self.ivars().doc.borrow();
+            let Some(c) = doc.as_ref().and_then(|d| d.model().get(&actor(), &id).ok()) else {
+                return;
+            };
+            let mut ps: Vec<motif_model::Property> = c
+                .properties
+                .iter()
+                .filter(|p| !p.key.eq_ignore_ascii_case(key))
+                .cloned()
+                .collect();
+            if !value.is_empty() {
+                ps.push(motif_model::Property {
+                    key: key.into(),
+                    value: value.into(),
+                });
+            }
+            ps
+        };
+        self.apply_edit(vec![Command::SetProperties { id, properties }], None);
+    }
+
+    /// Ask which notation a new model starts in.
+    fn pick_start_notation(&self) -> Option<Notation> {
+        if std::env::var_os("MOTIF_SNAPSHOT").is_some() {
+            return Some(
+                std::env::var("MOTIF_NEW_NOTATION")
+                    .map(|n| Notation::parse(&n))
+                    .unwrap_or(Notation::Own),
+            );
+        }
+        let mtm = self.mtm();
+        let alert = NSAlert::new(mtm);
+        alert.setMessageText(ns_string!("New model"));
+        alert.setInformativeText(ns_string!(
+            "Which notation do you want to start in? You can switch any view later; every element keeps its type and its link to the core."
+        ));
+        let pop = objc2_app_kit::NSPopUpButton::initWithFrame_pullsDown(
+            objc2_app_kit::NSPopUpButton::alloc(mtm),
+            rect(0.0, 0.0, 280.0, 26.0),
+            false,
+        );
+        for n in Notation::ALL {
+            pop.addItemWithTitle(&NSString::from_str(n.label()));
+        }
+        alert.setAccessoryView(Some(&pop));
+        alert.addButtonWithTitle(ns_string!("Create"));
+        alert.addButtonWithTitle(ns_string!("Cancel"));
+        if alert.runModal() != objc2_app_kit::NSAlertFirstButtonReturn {
+            return None;
+        }
+        Notation::ALL
+            .get(pop.indexOfSelectedItem().max(0) as usize)
+            .copied()
     }
 
     pub(super) fn alert(&self, title: &str, detail: &str) {
@@ -1660,4 +2076,10 @@ fn short(s: &str, n: usize) -> String {
         let cut: String = one_line.chars().take(n).collect();
         format!("{}\u{2026}", cut.trim_end())
     }
+}
+
+/// A choice's name without what it means: "Cylinder" from
+/// "Cylinder · Application Component".
+fn short_label(label: &str) -> &str {
+    label.split(" \u{00b7} ").next().unwrap_or(label)
 }

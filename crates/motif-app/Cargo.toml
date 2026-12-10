@@ -12,6 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 motif-export.workspace = true
+motif-graffle.workspace = true
 motif-meta.workspace = true
 motif-archimate.workspace = true
 motif-model.workspace = true
@@ -32,3 +33,4 @@ motif-layout.workspace = true
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"
+block2 = "0.6"
