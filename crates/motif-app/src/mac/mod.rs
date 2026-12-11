@@ -1567,6 +1567,7 @@ impl Delegate {
         );
         // In pictures, a view an ArchiSense scene kit fits is drawn as its
         // operational scene (OV-1). Each element on it can still be clicked.
+        let refit;
         let art = if pictures {
             scene_art(model, &a, view, &ivars.images.borrow(), &mut decor)
         } else {
@@ -1604,7 +1605,9 @@ impl Delegate {
         {
             let mut c = ivars.canvas.borrow_mut();
             c.scene = scene;
+            let had_art = c.art.is_some();
             c.art = art.map(|(a, ..)| a);
+            refit = had_art != c.art.is_some();
             c.decor = decor;
             c.anchored = true;
             c.line_ends = view
@@ -1615,6 +1618,10 @@ impl Delegate {
         }
         *ivars.lines.borrow_mut() = lines;
         self.refresh_marks();
+        // A scene in place of the diagram, or back: fit the new drawing.
+        if refit {
+            self.zoom(ZoomAction::FitWidth);
+        }
         true
     }
 

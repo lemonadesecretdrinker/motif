@@ -1018,13 +1018,13 @@ fn text(
     extra: &str,
 ) -> String {
     let mut sp = String::new();
+    // Each line at its own y: macOS draws SVG text ignoring `dy`.
     for (i, l) in lines.iter().enumerate() {
-        let dy = if i == 0 { 0.0 } else { size * lh };
         let _ = write!(
             sp,
-            r#"<tspan x="{}" dy="{}">{}</tspan>"#,
+            r#"<tspan x="{}" y="{}">{}</tspan>"#,
             r(x),
-            r(dy),
+            r(y + i as f64 * size * lh),
             esc(l)
         );
     }
