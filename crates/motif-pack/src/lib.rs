@@ -146,6 +146,8 @@ pub struct AssetSpec {
     pub file: String,
     pub width: Option<f64>,
     pub anchor: Option<String>,
+    /// What it shows, for kit authors (and the model drafting a kit).
+    pub description: Option<String>,
 }
 
 const IMAGE_TYPES: &[&str] = &["svg", "png", "jpg", "jpeg"];
@@ -158,27 +160,49 @@ impl Pack {
         let path = dir.join(MANIFEST);
         let manifest = std::fs::read(&path).map_err(|e| PackError::Io(path.clone(), e))?;
         let origin = path.display().to_string();
-        let read = |file: &str| {
-            let p = dir.join(file);
-            p.is_file()
-                .then(|| std::fs::read(&p).map_err(|e| PackError::Io(p, e)))
-                .transpose()
-        };
-        let kit = |file: &str| {
-            let p = dir.join(file);
-            (inside(file) && p.is_file())
-                .then(|| std::fs::read(&p).ok())
-                .flatten()
-        };
-        let mut pack = match archisense::manifest(&manifest, registry, &origin, kit)? {
-            Some((manifest, extra)) => Pack::checked(manifest, extra, read, registry)?,
-            None => Pack::from_bytes(&manifest, read, registry, &origin)?,
-        };
+        let mut svgs: Vec<String> = std::fs::read_dir(dir.join("assets"))
+            .map(|d| {
+                d.filter_map(|e| e.ok()?.file_name().into_string().ok())
+                    .map(|f| format!("assets/{f}"))
+                    .collect()
+            })
+            .unwrap_or_default();
+        svgs.sort();
+        let mut pack = Pack::open(
+            &manifest,
+            |file: &str| {
+                let p = dir.join(file);
+                (inside(file) && p.is_file())
+                    .then(|| std::fs::read(&p).map_err(|e| PackError::Io(p, e)))
+                    .transpose()
+            },
+            &svgs,
+            registry,
+            &origin,
+        )?;
         pack.dir = Some(dir.to_path_buf());
-        pack.scenes = archisense::scenes(&manifest, dir);
+        Ok(pack)
+    }
+
+    /// A pack from its manifest, a way to read its files and the files in
+    /// its `assets/` folder: Motif's own format or ArchiSense's, with any
+    /// scene kits and the drawings they place.
+    fn open(
+        manifest: &[u8],
+        mut read: impl FnMut(&str) -> Result<Option<Vec<u8>>, PackError>,
+        assets_folder: &[String],
+        registry: &Registry,
+        origin: &str,
+    ) -> Result<Pack, PackError> {
+        let mut pack =
+            match archisense::manifest(manifest, registry, origin, |f| read(f).ok().flatten())? {
+                Some((m, extra)) => Pack::checked(m, extra, &mut read, registry)?,
+                None => Pack::from_bytes(manifest, &mut read, registry, origin)?,
+            };
+        pack.scenes = archisense::scenes(manifest, assets_folder, |f| read(f).ok().flatten());
         for a in pack.scenes.assets.values() {
             if !pack.files.contains_key(&a.file) && inside(&a.file) {
-                if let Ok(bytes) = std::fs::read(dir.join(&a.file)) {
+                if let Ok(Some(bytes)) = read(&a.file) {
                     pack.files.insert(a.file.clone(), Arc::from(bytes));
                 }
             }
@@ -342,8 +366,13 @@ pub fn builtin(registry: &Registry) -> Vec<Pack> {
                     .map(|(.., b)| b.to_vec())
             };
             let manifest = file(MANIFEST)?;
+            let assets: Vec<String> = BUILTIN
+                .iter()
+                .filter(|(p, f, _)| *p == id && f.starts_with("assets/"))
+                .map(|(_, f, _)| f.to_string())
+                .collect();
             // Built-in packs are checked by the tests; a broken one is a bug.
-            Pack::from_bytes(&manifest, |f| Ok(file(f)), registry, id).ok()
+            Pack::open(&manifest, |f| Ok(file(f)), &assets, registry, id).ok()
         })
         .collect()
 }
@@ -388,6 +417,7 @@ pub fn own_packs_dir() -> Option<PathBuf> {
         home.map(|h| h.join("Library/Application Support/Motif/Packs"))
     } else {
         std::env::var_os("XDG_DATA_HOME")
+            .filter(|d| !d.is_empty())
             .map(|d| PathBuf::from(d).join("motif/packs"))
             .or_else(|| home.map(|h| h.join(".local/share/motif/packs")))
     }
@@ -428,7 +458,11 @@ mod archisense {
     /// scenes. Drawings in its `assets` folder that the manifest does not
     /// name are named after their file, as ArchiSense names them. Kits
     /// that cannot be read are left out.
-    pub fn scenes(manifest: &[u8], dir: &Path) -> Scenes {
+    pub fn scenes(
+        manifest: &[u8],
+        assets_folder: &[String],
+        mut read: impl FnMut(&str) -> Option<Vec<u8>>,
+    ) -> Scenes {
         let mut out = Scenes::default();
         let Ok(v) = serde_json::from_slice::<serde_json::Value>(manifest) else {
             return out;
@@ -446,9 +480,21 @@ mod archisense {
                     AssetSpec {
                         file: file.to_string(),
                         width: spec.get("width").and_then(|w| w.as_f64()),
-                        anchor: spec
-                            .get("anchor")
-                            .and_then(|a| a.as_str())
+                        // A named point, or [x, y] as fractions of the
+                        // picture, kept as "x,y".
+                        anchor: match spec.get("anchor") {
+                            Some(serde_json::Value::String(a)) => Some(a.clone()),
+                            Some(serde_json::Value::Array(xy)) => match xy.as_slice() {
+                                [x, y] => {
+                                    x.as_f64().zip(y.as_f64()).map(|(x, y)| format!("{x},{y}"))
+                                }
+                                _ => None,
+                            },
+                            _ => None,
+                        },
+                        description: spec
+                            .get("description")
+                            .and_then(|d| d.as_str())
                             .map(str::to_string),
                     },
                 );
@@ -456,29 +502,25 @@ mod archisense {
         }
         let named: std::collections::BTreeSet<String> =
             out.assets.values().map(|a| a.file.clone()).collect();
-        if let Ok(entries) = std::fs::read_dir(dir.join("assets")) {
-            let mut files: Vec<String> = entries
-                .filter_map(|e| e.ok()?.file_name().into_string().ok())
-                .filter(|f| f.to_ascii_lowercase().ends_with(".svg"))
-                .collect();
-            files.sort();
-            for f in files {
-                let file = format!("assets/{f}");
-                if named.contains(&file) {
-                    continue;
-                }
-                let stem = f[..f.len() - 4].to_ascii_lowercase();
-                let name: String = stem
-                    .split(|c: char| !c.is_ascii_alphanumeric())
-                    .filter(|p| !p.is_empty())
-                    .collect::<Vec<_>>()
-                    .join("_");
-                out.assets.entry(name).or_insert(AssetSpec {
-                    file,
-                    width: None,
-                    anchor: None,
-                });
+        for file in assets_folder {
+            let Some(f) = file.strip_prefix("assets/") else {
+                continue;
+            };
+            if !f.to_ascii_lowercase().ends_with(".svg") || named.contains(file) {
+                continue;
             }
+            let stem = f[..f.len() - 4].to_ascii_lowercase();
+            let name: String = stem
+                .split(|c: char| !c.is_ascii_alphanumeric())
+                .filter(|p| !p.is_empty())
+                .collect::<Vec<_>>()
+                .join("_");
+            out.assets.entry(name).or_insert(AssetSpec {
+                file: file.clone(),
+                width: None,
+                anchor: None,
+                description: None,
+            });
         }
         for k in v
             .get("kits")
@@ -489,7 +531,7 @@ mod archisense {
             let Some(path) = k.as_str().filter(|p| inside(p)) else {
                 continue;
             };
-            let Ok(bytes) = std::fs::read(dir.join(path)) else {
+            let Some(bytes) = read(path) else {
                 continue;
             };
             let Ok(kit) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
@@ -573,7 +615,9 @@ mod archisense {
                 .map_err(|e| PackError::Json(origin.into(), e))?,
             _ => BTreeMap::new(),
         };
-        if assets.is_empty() {
+        // A pack of scene kits alone draws with other packs' pictures (and
+        // Motif's own drawings); one with neither has nothing for Motif.
+        if assets.is_empty() && pack.kits.is_empty() {
             return Err(PackError::NoPictures(pack.id));
         }
         let mut provides = vec![];
@@ -865,6 +909,27 @@ impl Images {
                     .map(move |(n, k)| (p.id(), n.as_str(), &**k))
             })
             .collect()
+    }
+
+    /// Add a scene kit (a draft, say) to the last pack, for drawing with
+    /// it here; nothing is saved. Returns the pack's id, which names the
+    /// kit with `name`.
+    pub fn add_kit(&mut self, name: &str, kit: serde_json::Value) -> Option<String> {
+        let p = self.packs.last_mut()?;
+        p.scenes.kits.insert(name.to_string(), Arc::new(kit));
+        Some(p.id().to_string())
+    }
+
+    /// Every drawing kits can place by name, with the pack it comes from
+    /// (later packs win), in name order.
+    pub fn scene_assets(&self) -> Vec<(&str, &str, &AssetSpec)> {
+        let mut out: BTreeMap<&str, (&str, &AssetSpec)> = BTreeMap::new();
+        for p in &self.packs {
+            for (n, a) in &p.scenes.assets {
+                out.insert(n.as_str(), (p.id(), a));
+            }
+        }
+        out.into_iter().map(|(n, (p, a))| (n, p, a)).collect()
     }
 
     /// A drawing kits place by name, and its bytes. Later packs win, as in

@@ -68,6 +68,14 @@ impl Message {
             content: vec![Part::Text { text: text.into() }],
         }
     }
+
+    /// What the model said before, for a conversation sent again.
+    pub fn assistant_text(text: impl Into<String>) -> Self {
+        Message {
+            role: Role::Assistant,
+            content: vec![Part::Text { text: text.into() }],
+        }
+    }
 }
 
 /// A tool an agent offers the model (a model query, a change proposal...).

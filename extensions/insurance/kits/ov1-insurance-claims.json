@@ -1,0 +1,861 @@
+{
+ "kit": "ov1-insurance-claims",
+ "title": "OV-1 insurance: from loss to payment",
+ "description": "A customer's loss or request followed through advice, registration, checks, valuation and payment, with the insurer's offices, partners and records.",
+ "style": "ov1",
+ "focus": {
+  "civil": 1.0
+ },
+ "story": {
+  "follows": "a customer from a loss or a request to payment",
+  "subject": "insurance policies and claims",
+  "supporters": "brokers, contact centres, claims handlers, repairers, banks and shared records"
+ },
+ "detect": [
+  "insurance",
+  "insurer",
+  "insurant",
+  "insured",
+  "policy",
+  "policies",
+  "policyholder",
+  "claim",
+  "claims",
+  "premium",
+  "underwriting",
+  "underwriter",
+  "broker",
+  "intermediary",
+  "damage",
+  "loss adjuster",
+  "valuate",
+  "indemnity",
+  "cover",
+  "contract",
+  "archisurance",
+  "car insurance",
+  "home insurance",
+  "travel insurance",
+  "legal aid"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 450,
+  "top": 40,
+  "highlight_top": 60,
+  "sky": [
+   "#9EC3E6",
+   "#E8F1F8"
+  ]
+ },
+ "zones": [
+  {
+   "id": "home",
+   "label": "Customer and home",
+   "row": "surface",
+   "x1": 0,
+   "x2": 420,
+   "keywords": [
+    "customer",
+    "insurant",
+    "client",
+    "policyholder",
+    "home",
+    "household",
+    "private",
+    "person",
+    "car owner",
+    "claimant"
+   ]
+  },
+  {
+   "id": "sales",
+   "label": "Sales and advice",
+   "row": "surface",
+   "x1": 420,
+   "x2": 700,
+   "keywords": [
+    "intermediary",
+    "broker",
+    "agent",
+    "adviser",
+    "comparison",
+    "sales",
+    "distribution",
+    "partner"
+   ]
+  },
+  {
+   "id": "insurer",
+   "label": "Insurer",
+   "row": "surface",
+   "x1": 700,
+   "x2": 1080,
+   "keywords": [
+    "insurer",
+    "insurance company",
+    "front office",
+    "back office",
+    "underwriting",
+    "claims",
+    "customer service",
+    "contact centre",
+    "call centre"
+   ]
+  },
+  {
+   "id": "repair",
+   "label": "Repair and assessment",
+   "row": "surface",
+   "x1": 1080,
+   "x2": 1320,
+   "keywords": [
+    "garage",
+    "repair",
+    "repairer",
+    "contractor",
+    "supplier",
+    "adjuster",
+    "assessor",
+    "expert",
+    "surveyor"
+   ]
+  },
+  {
+   "id": "finance",
+   "label": "Payment",
+   "row": "surface",
+   "x1": 1320,
+   "x2": 1600,
+   "keywords": [
+    "bank",
+    "payment",
+    "finance",
+    "financial",
+    "accounting",
+    "ledger",
+    "treasury",
+    "collection"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Records, applications and hosting",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "record",
+    "data",
+    "database",
+    "application",
+    "system",
+    "crm",
+    "policy administration",
+    "platform",
+    "server",
+    "cloud",
+    "infrastructure",
+    "network"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Claim journey",
+   "colour": "#16385C",
+   "points": [
+    [
+     150,
+     400
+    ],
+    [
+     330,
+     250
+    ],
+    [
+     560,
+     300
+    ],
+    [
+     760,
+     420
+    ],
+    [
+     960,
+     250
+    ],
+    [
+     1150,
+     330
+    ],
+    [
+     1370,
+     330
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "home",
+   "label": "Damage occurs",
+   "at": [
+    150,
+    400
+   ],
+   "keywords": [
+    "damage",
+    "damage occurred",
+    "damage occured",
+    "incident",
+    "loss",
+    "accident",
+    "event",
+    "storm",
+    "flood",
+    "theft"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "home",
+   "label": "Report or request",
+   "at": [
+    330,
+    250
+   ],
+   "keywords": [
+    "report",
+    "notify",
+    "request",
+    "request for insurance",
+    "first notification",
+    "apply",
+    "quote",
+    "contact",
+    "call"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "sales",
+   "label": "Advise and sell",
+   "at": [
+    560,
+    300
+   ],
+   "keywords": [
+    "advise",
+    "sell",
+    "quote",
+    "compare",
+    "negotiate",
+    "negotiation",
+    "intermediary",
+    "offer",
+    "formalise",
+    "formalise request"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "insurer",
+   "label": "Register",
+   "at": [
+    760,
+    420
+   ],
+   "keywords": [
+    "register",
+    "log",
+    "record claim",
+    "intake",
+    "open claim"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "insurer",
+   "label": "Check and accept",
+   "at": [
+    960,
+    250
+   ],
+   "keywords": [
+    "accept",
+    "check",
+    "validate",
+    "verify",
+    "assess cover",
+    "underwrite",
+    "create contract",
+    "check and sign",
+    "sign"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s6",
+   "zone": "repair",
+   "label": "Valuate",
+   "at": [
+    1150,
+    330
+   ],
+   "keywords": [
+    "valuate",
+    "value",
+    "assess",
+    "appraise",
+    "inspect",
+    "adjust",
+    "estimate",
+    "survey"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s7",
+   "zone": "finance",
+   "label": "Pay",
+   "at": [
+    1370,
+    330
+   ],
+   "keywords": [
+    "pay",
+    "payment",
+    "settle",
+    "settlement",
+    "reimburse",
+    "close contract",
+    "close",
+    "premium",
+    "collect"
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "ins_home_call",
+   "x": 110,
+   "y": 451,
+   "s": 1.0,
+   "id": "home",
+   "zone": "home",
+   "keywords": [
+    "customer",
+    "customers",
+    "insurant",
+    "client",
+    "policyholder",
+    "claimant",
+    "customer's home",
+    "private customer"
+   ],
+   "label_at": [
+    110,
+    421
+   ]
+  },
+  {
+   "p": "ins_home_damage",
+   "x": 270,
+   "y": 451,
+   "s": 0.9,
+   "id": "damage",
+   "zone": "home",
+   "keywords": [
+    "damage",
+    "property damage",
+    "home insurance",
+    "household",
+    "storm",
+    "flood",
+    "fire",
+    "building"
+   ],
+   "label_at": [
+    270,
+    421
+   ]
+  },
+  {
+   "p": "ins_phone_app",
+   "x": 200,
+   "y": 590,
+   "s": 0.9,
+   "id": "app",
+   "zone": "home",
+   "keywords": [
+    "mobile app",
+    "app",
+    "mobile",
+    "phone",
+    "self-service app"
+   ],
+   "label_at": [
+    200,
+    560
+   ]
+  },
+  {
+   "p": "ins_web_portal",
+   "x": 340,
+   "y": 590,
+   "s": 1.0,
+   "id": "web",
+   "zone": "home",
+   "keywords": [
+    "web portal",
+    "portal",
+    "website",
+    "web site",
+    "online",
+    "customer portal",
+    "self-service",
+    "web"
+   ],
+   "label_at": [
+    340,
+    560
+   ]
+  },
+  {
+   "p": "ins_crash",
+   "x": 470,
+   "y": 590,
+   "s": 0.8,
+   "id": "crash",
+   "zone": "sales",
+   "keywords": [
+    "car",
+    "vehicle",
+    "motor",
+    "accident",
+    "collision",
+    "car insurance",
+    "travel"
+   ],
+   "label_at": [
+    470,
+    560
+   ]
+  },
+  {
+   "p": "ins_broker",
+   "x": 560,
+   "y": 451,
+   "s": 1.0,
+   "id": "broker",
+   "zone": "sales",
+   "keywords": [
+    "intermediary",
+    "broker",
+    "agent",
+    "adviser",
+    "advisor",
+    "comparison",
+    "sales",
+    "distribution"
+   ],
+   "label_at": [
+    560,
+    421
+   ]
+  },
+  {
+   "p": "ins_contact_centre",
+   "x": 420,
+   "y": 140,
+   "s": 1.0,
+   "id": "contact",
+   "zone": "insurer",
+   "keywords": [
+    "contact centre",
+    "call centre",
+    "customer service",
+    "customer contact",
+    "telephone",
+    "call",
+    "front office",
+    "customer relationship"
+   ],
+   "label_at": [
+    420,
+    110
+   ],
+   "inset": true,
+   "r": 52
+  },
+  {
+   "p": "ins_office",
+   "x": 880,
+   "y": 451,
+   "s": 1.0,
+   "id": "office",
+   "zone": "insurer",
+   "keywords": [
+    "insurer",
+    "archisurance",
+    "insurance company",
+    "head office",
+    "back office",
+    "underwriting",
+    "underwriter",
+    "company",
+    "insurance"
+   ],
+   "label_at": [
+    880,
+    421
+   ]
+  },
+  {
+   "p": "ins_claims_desk",
+   "x": 1000,
+   "y": 150,
+   "s": 1.0,
+   "id": "claims",
+   "zone": "insurer",
+   "keywords": [
+    "claims",
+    "claim",
+    "claim handling",
+    "claims handling",
+    "claims department",
+    "claims system",
+    "claim registration",
+    "case management",
+    "claims handler"
+   ],
+   "label_at": [
+    1000,
+    120
+   ],
+   "inset": true,
+   "r": 52
+  },
+  {
+   "p": "ins_garage",
+   "x": 1160,
+   "y": 451,
+   "s": 0.9,
+   "id": "garage",
+   "zone": "repair",
+   "keywords": [
+    "garage",
+    "repair",
+    "repairer",
+    "body shop",
+    "contractor",
+    "supplier",
+    "service provider"
+   ],
+   "label_at": [
+    1160,
+    421
+   ]
+  },
+  {
+   "p": "ins_adjuster",
+   "x": 1250,
+   "y": 590,
+   "s": 1.0,
+   "id": "adjuster",
+   "zone": "repair",
+   "keywords": [
+    "adjuster",
+    "loss adjuster",
+    "assessor",
+    "expert",
+    "inspector",
+    "surveyor",
+    "valuation"
+   ],
+   "label_at": [
+    1250,
+    560
+   ]
+  },
+  {
+   "p": "ins_bank",
+   "x": 1450,
+   "y": 451,
+   "s": 1.0,
+   "id": "bank",
+   "zone": "finance",
+   "keywords": [
+    "bank",
+    "payment",
+    "payments",
+    "financial",
+    "finance",
+    "accounting",
+    "general ledger",
+    "financial application",
+    "treasury"
+   ],
+   "label_at": [
+    1450,
+    421
+   ]
+  },
+  {
+   "p": "ins_policy_record",
+   "x": 1260,
+   "y": 160,
+   "s": 1.0,
+   "id": "record",
+   "zone": "core",
+   "keywords": [
+    "policy data",
+    "policy administration",
+    "customer data",
+    "customer file",
+    "crm",
+    "database",
+    "records",
+    "document management",
+    "data management",
+    "customer data access",
+    "policy"
+   ],
+   "label_at": [
+    1260,
+    130
+   ],
+   "inset": true,
+   "r": 52
+  },
+  {
+   "p": "ins_data_centre",
+   "x": 760,
+   "y": 590,
+   "s": 0.8,
+   "id": "dc",
+   "zone": "core",
+   "keywords": [
+    "data centre",
+    "datacenter",
+    "cloud",
+    "server",
+    "mainframe",
+    "infrastructure",
+    "network",
+    "hosting",
+    "platform",
+    "unix",
+    "blade",
+    "lan",
+    "wan"
+   ],
+   "label_at": [
+    760,
+    560
+   ]
+  },
+  {
+   "p": "tree",
+   "x": 40,
+   "y": 452,
+   "s": 0.9
+  },
+  {
+   "p": "tree",
+   "x": 640,
+   "y": 452,
+   "s": 0.9
+  },
+  {
+   "p": "tree",
+   "x": 720,
+   "y": 452,
+   "s": 0.9
+  },
+  {
+   "p": "tree",
+   "x": 1060,
+   "y": 452,
+   "s": 0.9
+  },
+  {
+   "p": "tree",
+   "x": 1320,
+   "y": 452,
+   "s": 0.9
+  },
+  {
+   "p": "tree",
+   "x": 1560,
+   "y": 452,
+   "s": 0.9
+  },
+  {
+   "p": "person",
+   "x": 980,
+   "y": 452,
+   "s": 1.0
+  },
+  {
+   "p": "person",
+   "x": 1015,
+   "y": 452,
+   "s": 0.95
+  },
+  {
+   "p": "person",
+   "x": 1370,
+   "y": 452,
+   "s": 1.0
+  },
+  {
+   "p": "needline",
+   "x1": 150,
+   "y1": 380,
+   "x2": 380,
+   "y2": 190,
+   "style": "dash",
+   "colour": "#1F6FB2",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "home",
+    "contact"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 340,
+   "y1": 560,
+   "x2": 540,
+   "y2": 430,
+   "style": "dash",
+   "colour": "#1F6FB2",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "web",
+    "broker"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 600,
+   "y1": 420,
+   "x2": 840,
+   "y2": 420,
+   "style": "dash",
+   "colour": "#1F6FB2",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "broker",
+    "office"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 930,
+   "y1": 400,
+   "x2": 1120,
+   "y2": 430,
+   "style": "dash",
+   "colour": "#2F855A",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "office",
+    "garage"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 940,
+   "y1": 430,
+   "x2": 1400,
+   "y2": 430,
+   "style": "dash",
+   "colour": "#2F855A",
+   "bend": 0.12,
+   "arrow": true,
+   "with": [
+    "office",
+    "bank"
+   ]
+  }
+ ],
+ "backdrops": [
+  {
+   "picture": "bg_ins_town_day",
+   "setting": "ins_town",
+   "time": "day",
+   "title": "Town, day",
+   "keywords": [
+    "town",
+    "home",
+    "household",
+    "motor",
+    "car",
+    "property",
+    "personal lines",
+    "retail",
+    "customer",
+    "insurance"
+   ]
+  },
+  {
+   "picture": "bg_ins_town_dusk",
+   "setting": "ins_town",
+   "time": "dusk",
+   "title": "Town, dusk",
+   "keywords": [
+    "town",
+    "home",
+    "household",
+    "motor",
+    "car",
+    "property",
+    "personal lines",
+    "retail",
+    "customer",
+    "insurance"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_ins_town_night",
+   "setting": "ins_town",
+   "time": "night",
+   "title": "Town, night",
+   "keywords": [
+    "town",
+    "home",
+    "household",
+    "motor",
+    "car",
+    "property",
+    "personal lines",
+    "retail",
+    "customer",
+    "insurance"
+   ],
+   "halo": "#FFFFFF"
+  }
+ ],
+ "backdrop": "bg_ins_town_day",
+ "mission_at": [
+  16,
+  52,
+  340
+ ]
+}

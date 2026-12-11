@@ -267,7 +267,13 @@ pub fn rank(
         .iter()
         .filter(|e| BEHAVIOUR.contains(&e.ty.as_str()))
         .count();
-    let kits = images.kits();
+    // Only kits Motif can draw in full: one needing a pack's Python
+    // drawings, or with mistakes, is left out (`motif kits` says why).
+    let kits: Vec<_> = images
+        .kits()
+        .into_iter()
+        .filter(|(_, _, k)| check(k, images).is_empty())
+        .collect();
     let mut df: HashMap<String, usize> = HashMap::new();
     for (_, _, k) in &kits {
         for w in words(k, "detect").into_iter().collect::<BTreeSet<_>>() {
@@ -727,6 +733,12 @@ fn asset_box(images: &Images, it: &Value) -> Option<(f64, f64, f64, f64, bool, R
 }
 
 fn anchor_of(a: &str) -> (f64, f64) {
+    // A point as fractions of the picture, "x,y" (ArchiSense's [x, y]).
+    if let Some((x, y)) = a.split_once(',') {
+        if let (Ok(x), Ok(y)) = (x.trim().parse(), y.trim().parse()) {
+            return (x, y);
+        }
+    }
     match a {
         "centre" | "center" => (0.5, 0.5),
         "top-left" => (0.0, 0.0),
@@ -1718,4 +1730,102 @@ pub fn for_view(model: &Model, actor: &Actor, view: &ObjectId, images: &Images) 
         images,
         kit.as_ref().map(|(p, k)| (p.as_str(), k.as_str())),
     )
+}
+
+/// Motif's own drawings a kit can place by name, beside the pictures in
+/// packs: ArchiSense's house primitives that need no Python.
+pub const DRAWINGS: &[&str] = &["needline", "beam", "label", "cloud", "tree", "person"];
+
+/// What is wrong with a scene kit, in words for its author; empty when it
+/// can be drawn. The same rules as ArchiSense's `validate`, except that
+/// each item's `p` must be a picture in a loaded pack or one of
+/// [`DRAWINGS`]: Motif never runs a pack's Python drawing code.
+pub fn check(kit: &Value, images: &Images) -> Vec<String> {
+    let mut p = vec![];
+    for key in [
+        "kit", "title", "canvas", "zones", "stations", "paths", "items",
+    ] {
+        if kit.get(key).is_none() {
+            p.push(format!("missing \"{key}\""));
+        }
+    }
+    if !p.is_empty() {
+        return p;
+    }
+    let canvas = &kit["canvas"];
+    let (w, h) = (
+        f(canvas, "width").unwrap_or(1600.0),
+        f(canvas, "height").unwrap_or(600.0),
+    );
+    let drawable = |name: &str| images.asset(name).is_some() || DRAWINGS.contains(&name);
+    let mut zones = HashSet::new();
+    for z in arr(kit, "zones") {
+        let id = s(z, "id");
+        if !zones.insert(id.to_string()) {
+            p.push(format!("duplicate zone id {id}"));
+        }
+        let row = s(z, "row");
+        if !["surface", "below", "core"].contains(&row) {
+            p.push(format!("zone {id}: row must be surface, below or core"));
+        }
+        if row != "core" {
+            let (x1, x2) = (f(z, "x1").unwrap_or(-1.0), f(z, "x2").unwrap_or(-1.0));
+            if !(0.0 <= x1 && x1 < x2 && x2 <= w) {
+                p.push(format!("zone {id}: x1 and x2 must lie within the canvas"));
+            }
+        }
+        if words(z, "keywords").is_empty() {
+            p.push(format!("zone {id}: needs keywords for mapping"));
+        }
+    }
+    let paths: HashSet<&str> = arr(kit, "paths").iter().map(|x| s(x, "id")).collect();
+    for x in arr(kit, "paths") {
+        if arr(x, "points").len() < 2 {
+            p.push(format!("path {}: needs at least two points", s(x, "id")));
+        }
+    }
+    for st in arr(kit, "stations") {
+        let id = s(st, "id");
+        if !zones.contains(s(st, "zone")) {
+            p.push(format!("station {id}: unknown zone {}", s(st, "zone")));
+        }
+        let path = s(st, "path");
+        if !paths.contains(path) && path != "aircraft" {
+            p.push(format!("station {id}: unknown path {path}"));
+        }
+        match pt(st, "at") {
+            Some((x, y)) if (0.0..=w).contains(&x) && (0.0..=h).contains(&y) => {}
+            _ => p.push(format!(
+                "station {id}: \"at\" must be a point on the canvas"
+            )),
+        }
+    }
+    for b in arr(kit, "backdrops") {
+        let pic = s(b, "picture");
+        if !drawable(pic) {
+            p.push(format!(
+                "backdrop {pic}: no picture with this name is installed"
+            ));
+        }
+        if s(b, "title").is_empty() {
+            p.push(format!("backdrop {pic}: needs a title"));
+        }
+    }
+    for (i, it) in arr(kit, "items").iter().enumerate() {
+        let name = s(it, "p");
+        if !drawable(name) {
+            p.push(format!("item {i}: unknown picture \"{name}\""));
+            continue;
+        }
+        let id = s(it, "id");
+        if !id.is_empty() {
+            if !zones.contains(s(it, "zone")) {
+                p.push(format!("item {id}: unknown zone {}", s(it, "zone")));
+            }
+            if words(it, "keywords").is_empty() {
+                p.push(format!("item {id}: bindable objects need keywords"));
+            }
+        }
+    }
+    p
 }

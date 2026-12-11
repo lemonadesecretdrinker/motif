@@ -84,3 +84,44 @@ fn a_view_no_kit_fits_keeps_plain_pictures() {
     let v = view(&m, &a, "Technical Infrastructure View");
     assert!(ov1::for_view(&m, &a, &v, &images).is_none());
 }
+
+#[test]
+fn the_insurance_extension_draws_archisurance_and_every_kit_checks() {
+    let (m, a) = archisurance();
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extensions/insurance");
+    let mut packs = motif_pack::builtin(m.registry());
+    packs.push(motif_pack::Pack::load(&dir, m.registry()).unwrap());
+    let images = motif_pack::Images::new(packs);
+    for (p, k, kit) in images.kits() {
+        assert_eq!(ov1::check(kit, &images), Vec::<String>::new(), "{p}/{k}");
+    }
+    let v = view(&m, &a, "Layered View");
+    let d = ov1::for_view(&m, &a, &v, &images).expect("the insurance kit fits");
+    assert_eq!(d.kit.1, "ov1-insurance-claims");
+    let spotted: Vec<String> = d.spots.iter().map(|(id, _)| name(&m, &a, id)).collect();
+    for want in ["Insurer", "Register", "Pay"] {
+        assert!(spotted.iter().any(|n| n == want), "{want} in {spotted:?}");
+    }
+}
+
+#[test]
+fn a_kit_that_needs_missing_pictures_is_reported_and_not_used() {
+    let (m, a) = archisurance();
+    let mut images = images(&m);
+    let mut broken = images
+        .kits()
+        .into_iter()
+        .find(|(p, ..)| *p == "claims")
+        .unwrap()
+        .2
+        .clone();
+    broken["items"][0]["p"] = "hangar".into();
+    broken["kit"] = "broken".into();
+    let problems = ov1::check(&broken, &images);
+    assert_eq!(problems, ["item 0: unknown picture \"hangar\""]);
+    // Only the drawable kit is ranked.
+    images.add_kit("broken", broken);
+    let v = view(&m, &a, "Business Process View");
+    let ranked = ov1::rank(&m, &a, &v, &images);
+    assert!(ranked.iter().all(|r| r.1 != "broken"), "{ranked:?}");
+}
