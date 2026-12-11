@@ -85,9 +85,12 @@ Each item draws one picture: `{"p": "ins_office", "x": 880, "y": 451, "s": 1.0}`
   similar in an element's name count most. Actors, roles, collaborations,
   application components, nodes, devices, system software, networks,
   equipment and facilities can bind to an object.
-- A bindable object is drawn only when an element binds to it, or the view's
-  text mentions its keywords. Items without an id are scenery and are always
-  drawn.
+- A bindable object is drawn when an element binds to it, or when the
+  view's text uses one of the words in its `when` list. An item without an
+  id is drawn only when its `when` words are used, unless it has
+  `"scenery": true` (always drawn, for trees, people and other decoration).
+  Ground, sea, roads, walls and similar drawings are always drawn. A picture drawn because
+  of `when` has no callout, because no element of the model stands there.
 - A `needline` item (`x1`, `y1`, `x2`, `y2`, `style: "dash"`, `colour`,
   `bend`, `arrow`, `with: [two ids]`) is drawn when both objects in `with`
   are drawn. Flow relationships in the model are drawn as labelled needlines

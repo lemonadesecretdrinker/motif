@@ -168,32 +168,32 @@
    "colour": "#16385C",
    "points": [
     [
-     150,
+     200,
      400
     ],
     [
      330,
-     250
+     230
     ],
     [
-     560,
-     300
+     620,
+     400
     ],
     [
-     760,
-     420
+     800,
+     400
     ],
     [
-     960,
-     250
+     1000,
+     270
     ],
     [
-     1150,
-     330
+     1240,
+     400
     ],
     [
-     1370,
-     330
+     1520,
+     400
     ]
    ]
   }
@@ -204,7 +204,7 @@
    "zone": "home",
    "label": "Damage occurs",
    "at": [
-    150,
+    200,
     400
    ],
    "keywords": [
@@ -227,7 +227,7 @@
    "label": "Report or request",
    "at": [
     330,
-    250
+    230
    ],
    "keywords": [
     "report",
@@ -247,8 +247,8 @@
    "zone": "sales",
    "label": "Advise and sell",
    "at": [
-    560,
-    300
+    620,
+    400
    ],
    "keywords": [
     "advise",
@@ -269,8 +269,8 @@
    "zone": "insurer",
    "label": "Register",
    "at": [
-    760,
-    420
+    800,
+    400
    ],
    "keywords": [
     "register",
@@ -286,8 +286,8 @@
    "zone": "insurer",
    "label": "Check and accept",
    "at": [
-    960,
-    250
+    1000,
+    270
    ],
    "keywords": [
     "accept",
@@ -307,8 +307,8 @@
    "zone": "repair",
    "label": "Valuate",
    "at": [
-    1150,
-    330
+    1240,
+    400
    ],
    "keywords": [
     "valuate",
@@ -327,8 +327,8 @@
    "zone": "finance",
    "label": "Pay",
    "at": [
-    1370,
-    330
+    1520,
+    400
    ],
    "keywords": [
     "pay",
@@ -387,6 +387,9 @@
    "label_at": [
     270,
     421
+   ],
+   "when": [
+    "damage"
    ]
   },
   {
@@ -495,7 +498,12 @@
     110
    ],
    "inset": true,
-   "r": 52
+   "r": 52,
+   "when": [
+    "request",
+    "call",
+    "contact"
+   ]
   },
   {
    "p": "ins_office",
@@ -536,14 +544,20 @@
     "claims system",
     "claim registration",
     "case management",
-    "claims handler"
+    "claims handler",
+    "register",
+    "handle claim"
    ],
    "label_at": [
     1000,
     120
    ],
    "inset": true,
-   "r": 52
+   "r": 52,
+   "when": [
+    "claim",
+    "claims"
+   ]
   },
   {
    "p": "ins_garage",
@@ -559,11 +573,17 @@
     "body shop",
     "contractor",
     "supplier",
-    "service provider"
+    "service provider",
+    "damage"
    ],
    "label_at": [
     1160,
     421
+   ],
+   "when": [
+    "valuate",
+    "repair",
+    "damage"
    ]
   },
   {
@@ -580,11 +600,17 @@
     "expert",
     "inspector",
     "surveyor",
-    "valuation"
+    "valuation",
+    "valuate"
    ],
    "label_at": [
     1250,
     560
+   ],
+   "when": [
+    "valuate",
+    "valuation",
+    "adjust"
    ]
   },
   {
@@ -603,11 +629,19 @@
     "accounting",
     "general ledger",
     "financial application",
-    "treasury"
+    "treasury",
+    "pay",
+    "premium payment",
+    "claims payment"
    ],
    "label_at": [
     1450,
     421
+   ],
+   "when": [
+    "pay",
+    "payment",
+    "premium"
    ]
   },
   {
@@ -668,55 +702,64 @@
    "p": "tree",
    "x": 40,
    "y": 452,
-   "s": 0.9
+   "s": 0.9,
+   "scenery": true
   },
   {
    "p": "tree",
    "x": 640,
    "y": 452,
-   "s": 0.9
+   "s": 0.9,
+   "scenery": true
   },
   {
    "p": "tree",
    "x": 720,
    "y": 452,
-   "s": 0.9
+   "s": 0.9,
+   "scenery": true
   },
   {
    "p": "tree",
    "x": 1060,
    "y": 452,
-   "s": 0.9
+   "s": 0.9,
+   "scenery": true
   },
   {
    "p": "tree",
    "x": 1320,
    "y": 452,
-   "s": 0.9
+   "s": 0.9,
+   "scenery": true
   },
   {
    "p": "tree",
    "x": 1560,
    "y": 452,
-   "s": 0.9
+   "s": 0.9,
+   "scenery": true
   },
   {
    "p": "person",
    "x": 980,
    "y": 452,
-   "s": 1.0
+   "s": 1.0,
+   "scenery": true
   },
   {
    "p": "person",
    "x": 1015,
    "y": 452,
-   "s": 0.95
+   "s": 0.95,
+   "scenery": true
   },
   {
    "p": "person",
    "x": 1370,
    "y": 452,
-   "s": 1.0
+   "s": 1.0,
+   "scenery": true
   },
   {
    "p": "needline",
@@ -735,17 +778,32 @@
   },
   {
    "p": "needline",
-   "x1": 340,
-   "y1": 560,
+   "x1": 130,
+   "y1": 430,
    "x2": 540,
    "y2": 430,
    "style": "dash",
    "colour": "#1F6FB2",
-   "bend": 0.1,
+   "bend": 0.15,
+   "arrow": true,
+   "with": [
+    "home",
+    "broker"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 360,
+   "y1": 560,
+   "x2": 840,
+   "y2": 440,
+   "style": "dash",
+   "colour": "#1F6FB2",
+   "bend": 0.12,
    "arrow": true,
    "with": [
     "web",
-    "broker"
+    "office"
    ]
   },
   {
@@ -765,6 +823,21 @@
   },
   {
    "p": "needline",
+   "x1": 470,
+   "y1": 180,
+   "x2": 950,
+   "y2": 170,
+   "style": "dash",
+   "colour": "#1F6FB2",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "contact",
+    "claims"
+   ]
+  },
+  {
+   "p": "needline",
    "x1": 930,
    "y1": 400,
    "x2": 1120,
@@ -780,6 +853,21 @@
   },
   {
    "p": "needline",
+   "x1": 1250,
+   "y1": 560,
+   "x2": 1000,
+   "y2": 210,
+   "style": "dash",
+   "colour": "#2F855A",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "adjuster",
+    "claims"
+   ]
+  },
+  {
+   "p": "needline",
    "x1": 940,
    "y1": 430,
    "x2": 1400,
@@ -791,6 +879,36 @@
    "with": [
     "office",
     "bank"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 1200,
+   "y1": 170,
+   "x2": 1040,
+   "y2": 170,
+   "style": "dash",
+   "colour": "#5B6778",
+   "bend": 0.05,
+   "arrow": true,
+   "with": [
+    "record",
+    "claims"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 800,
+   "y1": 560,
+   "x2": 1230,
+   "y2": 200,
+   "style": "dash",
+   "colour": "#5B6778",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "dc",
+    "record"
    ]
   }
  ],

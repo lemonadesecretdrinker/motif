@@ -1711,8 +1711,15 @@ impl Delegate {
                     match view {
                         Some(v) => {
                             let c = ivars.canvas.borrow();
-                            let elements =
-                                c.decor.values().filter(|d| d.kind == Kind::Element).count();
+                            let elements = c
+                                .decor
+                                .iter()
+                                // Not the scene's extra elements from the
+                                // model, whose key is the concept itself.
+                                .filter(|(k, d)| {
+                                    d.kind == Kind::Element && d.concept.as_ref() != Some(*k)
+                                })
+                                .count();
                             let relationships = ivars.lines.borrow().len();
                             let pictures = ivars
                                 .pictures_everywhere
