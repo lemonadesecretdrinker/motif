@@ -1511,9 +1511,19 @@ impl Delegate {
         ivars.current.set(Some(index));
         ivars.work.borrow_mut().current = Some(index);
         ivars.status.borrow_mut().selection = None;
-        self.zoom(ZoomAction::FitWidth);
+        self.zoom(self.opening_zoom());
         self.refresh_all();
         self.reveal_card(index);
+    }
+
+    /// How a view opens: a diagram fits its width (readable, scroll for
+    /// the rest); an operational scene is one picture, so all of it shows.
+    fn opening_zoom(&self) -> ZoomAction {
+        if self.ivars().canvas.borrow().art.is_some() {
+            ZoomAction::Fit
+        } else {
+            ZoomAction::FitWidth
+        }
     }
 
     /// Draw view `index` on the canvas, with its status line and inspector,
@@ -1620,7 +1630,7 @@ impl Delegate {
         self.refresh_marks();
         // A scene in place of the diagram, or back: fit the new drawing.
         if refit {
-            self.zoom(ZoomAction::FitWidth);
+            self.zoom(self.opening_zoom());
         }
         true
     }

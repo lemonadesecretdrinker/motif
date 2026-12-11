@@ -1017,22 +1017,18 @@ fn text(
     lh: f64,
     extra: &str,
 ) -> String {
-    let mut sp = String::new();
-    // Each line at its own y: macOS draws SVG text ignoring `dy`.
+    // One <text> per line: macOS (CoreSVG) ignores tspan positions.
+    let mut out = String::new();
     for (i, l) in lines.iter().enumerate() {
         let _ = write!(
-            sp,
-            r#"<tspan x="{}" y="{}">{}</tspan>"#,
+            out,
+            r#"<text x="{}" y="{}" font-size="{size}" font-weight="{weight}" fill="{fill}" text-anchor="{anchor}"{extra}>{}</text>"#,
             r(x),
             r(y + i as f64 * size * lh),
             esc(l)
         );
     }
-    format!(
-        r#"<text x="{}" y="{}" font-size="{size}" font-weight="{weight}" fill="{fill}" text-anchor="{anchor}"{extra}>{sp}</text>"#,
-        r(x),
-        r(y)
-    )
+    out
 }
 
 type Bb = (f64, f64, f64, f64);
