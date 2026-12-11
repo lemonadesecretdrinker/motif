@@ -12,6 +12,7 @@ motif-archimate.workspace = true
 motif-model.workspace = true
 motif-explore.workspace = true
 motif-pack.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

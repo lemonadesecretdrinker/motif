@@ -384,8 +384,11 @@ impl Delegate {
             self.place(&ty, q);
             return;
         }
+        // An operational scene is a drawing of the view: its elements can be
+        // picked, but shapes are moved and joined on the view itself.
+        let art = ivars.canvas.borrow().art.is_some();
         // The selection's handles.
-        if let Some(sel) = self.selected_item() {
+        if let Some(sel) = self.selected_item().filter(|_| !art) {
             let (r, element) = {
                 let c = ivars.canvas.borrow();
                 let element = c
@@ -463,6 +466,9 @@ impl Delegate {
         }
         self.after_selection();
         let Some(hit) = hit else { return };
+        if art {
+            return;
+        }
         let (is_box, renamable) = {
             let c = ivars.canvas.borrow();
             match c.decor.get(&hit) {

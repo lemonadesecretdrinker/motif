@@ -969,6 +969,7 @@ dependencies = [
  "motif-model",
  "motif-pack",
  "quick-xml",
+ "serde_json",
  "thiserror",
 ]
 

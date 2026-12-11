@@ -60,6 +60,21 @@ enum Command {
         #[arg(long)]
         notation: bool,
     },
+    /// Draw views as an OV-1 style scene (backdrop, pictures, numbered
+    /// activities, labelled flows) from ArchiSense scene kits in the packs.
+    Scene {
+        model: PathBuf,
+        out: PathBuf,
+        /// Only views with this name or id (repeatable).
+        #[arg(long = "view")]
+        views: Vec<String>,
+        /// More image packs (folders holding pack.json; repeatable).
+        #[arg(long = "pack")]
+        packs: Vec<PathBuf>,
+        /// Use this kit (pack/kit) instead of the best match.
+        #[arg(long)]
+        kit: Option<String>,
+    },
     /// Show views as pictures from image packs, or back as ArchiMate, and
     /// save the model folder. Elements keep their types either way.
     Pictures {
@@ -296,7 +311,12 @@ fn images_for(
         }
     }
     for p in extra {
-        packs.push(motif_pack::Pack::load(p, registry).map_err(|e| e.to_string())?);
+        match motif_pack::Pack::load(p, registry) {
+            Ok(p) => packs.push(p),
+            // ArchiSense packs of drawing code only: nothing to draw with here.
+            Err(e @ motif_pack::PackError::NoPictures(_)) => eprintln!("motif: skipped: {e}"),
+            Err(e) => return Err(e.to_string()),
+        }
     }
     Ok(motif_pack::Images::new(packs))
 }
@@ -385,6 +405,52 @@ fn run(cli: Cli) -> Result<()> {
             std::fs::write(&archimate, bytes)
                 .map_err(|e| format!("{}: {e}", archimate.display()))?;
             println!("exported {} to {}", summary(&m), archimate.display());
+        }
+        Command::Scene {
+            model,
+            out,
+            views,
+            packs,
+            kit,
+        } => {
+            let m = load(&model, false)?;
+            let a = actor();
+            let images = images_for(&model, &packs, m.registry())?;
+            let kit = kit.as_deref().map(|k| k.split_once('/').unwrap_or(("", k)));
+            std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
+            let mut written = 0;
+            for v in m.visible_views(&a) {
+                if !views.is_empty() && !views.iter().any(|s| *s == v.name || *s == v.id.0) {
+                    continue;
+                }
+                let Some(d) = motif_render::ov1::draw(&m, &a, &v.id, &images, kit) else {
+                    match motif_render::ov1::rank(&m, &a, &v.id, &images).first() {
+                        Some((p, k, sc, found)) => println!(
+                            "{}: no scene kit fits (nearest {p}/{k}, score {sc}, words: {})",
+                            v.name,
+                            found.join(", ")
+                        ),
+                        None => println!("{}: no scene kit fits", v.name),
+                    }
+                    continue;
+                };
+                let path = out.join(format!("{}.svg", file_name(&v.name, &v.id.0)));
+                std::fs::write(&path, &d.svg).map_err(|e| format!("{}: {e}", path.display()))?;
+                println!(
+                    "{}: {}/{} ({}), {} drawn, {} not drawn -> {}",
+                    v.name,
+                    d.kit.0,
+                    d.kit.1,
+                    d.why,
+                    d.spots.len(),
+                    d.left_out.len(),
+                    path.display()
+                );
+                written += 1;
+            }
+            if written == 0 && !views.is_empty() {
+                return Err(format!("no scene drawn for {}", views.join(", ")));
+            }
         }
         Command::Svg {
             model,

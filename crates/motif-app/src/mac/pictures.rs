@@ -46,17 +46,21 @@ pub fn image(href: &str) -> Option<Retained<NSImage>> {
     })
 }
 
-/// The image drawn once into a bitmap, at most `RASTER` pixels on its long
+/// The image drawn once into a bitmap, at most 640 pixels on its long
 /// side: sharp at the canvas's largest zoom on a Retina screen.
 fn raster(img: &NSImage) -> Option<Retained<NSImage>> {
-    const RASTER: f64 = 640.0;
+    raster_at(img, 640.0)
+}
+
+/// The image drawn once into a bitmap `long` pixels on its long side.
+fn raster_at(img: &NSImage, long: f64) -> Option<Retained<NSImage>> {
     let size = img.size();
     let (w, h) = if size.width > 0.0 && size.height > 0.0 {
         (size.width, size.height)
     } else {
         (1.0, 1.0)
     };
-    let k = RASTER / w.max(h);
+    let k = long / w.max(h);
     let (pw, ph) = ((w * k).round().max(1.0), (h * k).round().max(1.0));
     let rep = unsafe {
         NSBitmapImageRep::initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bytesPerRow_bitsPerPixel(
@@ -87,6 +91,14 @@ fn raster(img: &NSImage) -> Option<Retained<NSImage>> {
     let out = NSImage::initWithSize(NSImage::alloc(), NSSize::new(w * k / 4.0, h * k / 4.0));
     out.addRepresentation(&rep);
     Some(out)
+}
+
+/// A view's operational scene (an OV-1 drawing in SVG), made into a
+/// bitmap twice its size so it stays sharp on a Retina screen.
+pub fn scene_image(svg: &str, width: f64, height: f64) -> Option<Retained<NSImage>> {
+    let img = NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(svg.as_bytes()))?;
+    img.setSize(NSSize::new(width, height));
+    raster_at(&img, 2.0 * width.max(height))
 }
 
 /// Work out every element's picture, for boards, cards and chips. Called
@@ -343,12 +355,26 @@ pub fn images_for(doc: &Document) -> motif_pack::Images {
 /// which packs it draws from. Each pack row turns that pack on or off.
 /// `pictures` is what the canvas shows now, which may be the session's
 /// choice rather than the view's saved one.
-pub fn view_section(b: &mut Vec<Block>, view: &View, images: &motif_pack::Images, pictures: bool) {
+pub fn view_section(
+    b: &mut Vec<Block>,
+    view: &View,
+    images: &motif_pack::Images,
+    pictures: bool,
+    scene: Option<&str>,
+) {
     b.push(Block::Section("Pictures".into()));
     b.push(Block::Field(
         "Showing".into(),
-        if pictures { "Pictures" } else { "ArchiMate" }.into(),
+        match (pictures, scene) {
+            (true, Some(_)) => "Operational scene",
+            (true, None) => "Pictures",
+            _ => "ArchiMate",
+        }
+        .into(),
     ));
+    if let (true, Some(kit)) = (pictures, scene) {
+        b.push(Block::Field("Scene".into(), kit.to_string()));
+    }
     b.push(Block::Button {
         label: if pictures {
             "Show as ArchiMate".into()
@@ -358,6 +384,21 @@ pub fn view_section(b: &mut Vec<Block>, view: &View, images: &motif_pack::Images
         key: "pictures".into(),
         primary: false,
     });
+    if pictures {
+        // A scene kit fits, or the view has turned its scene off.
+        let off = motif_render::ov1::wanted(view).is_none();
+        if scene.is_some() || off {
+            b.push(Block::Button {
+                label: if off {
+                    "Show as Scene (OV-1)".into()
+                } else {
+                    "Show as Plain Pictures".into()
+                },
+                key: "scene".into(),
+                primary: false,
+            });
+        }
+    }
     // Packs with no rules (such as ArchiSense's drawings) choose nothing on
     // their own; their pictures are offered for one shape at a time.
     for p in images
@@ -469,6 +510,25 @@ impl Delegate {
         } else {
             Representation::Notation
         };
+        self.apply_edit(vec![Command::ReplaceView(Box::new(view))], None);
+    }
+
+    /// Turn the view's operational scene off (plain pictures) or back on.
+    /// Saved with the view as `motif:scene`.
+    pub(super) fn toggle_view_scene(&self) {
+        let Some(mut view) = self.current_view_clone() else {
+            return;
+        };
+        let key = motif_render::ov1::SCENE_KEY;
+        if motif_render::ov1::wanted(&view).is_some() {
+            view.properties.retain(|p| p.key != key);
+            view.properties.push(motif_model::Property {
+                key: key.into(),
+                value: "off".into(),
+            });
+        } else {
+            view.properties.retain(|p| p.key != key);
+        }
         self.apply_edit(vec![Command::ReplaceView(Box::new(view))], None);
     }
 
