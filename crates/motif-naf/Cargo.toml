@@ -1,0 +1,21 @@
+[package]
+name = "motif-naf"
+description = "NAF v4 on a Motif model: the viewpoint grid and its coverage, NAF views built from the model, taxonomies, the information model and the dictionary"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+motif-model.workspace = true
+motif-core.workspace = true
+motif-archimate.workspace = true
+motif-framework.workspace = true
+motif-onto.workspace = true
+motif-edit.workspace = true
+motif-layout.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+motif-ad.workspace = true

@@ -1737,7 +1737,7 @@ impl Delegate {
         let viewpoint = view
             .viewpoint
             .as_ref()
-            .and_then(|vp| model.registry().viewpoint(view.ty.package(), vp))
+            .and_then(|vp| model.registry().view_viewpoint(view.ty.package(), vp))
             .map(|vp| format!("{} view \u{00b7} {} viewpoint", notation(view), vp.name))
             .unwrap_or_else(|| format!("{} view", notation(view)));
         ivars.status.borrow_mut().left = format!(
@@ -3127,7 +3127,7 @@ fn view_blocks(
     let viewpoint = view
         .viewpoint
         .as_ref()
-        .and_then(|vp| model.registry().viewpoint(view.ty.package(), vp))
+        .and_then(|vp| model.registry().view_viewpoint(view.ty.package(), vp))
         .map(|vp| format!("{} viewpoint", vp.name))
         .unwrap_or_else(|| "No viewpoint".into());
     let mut b = vec![Block::Header {
