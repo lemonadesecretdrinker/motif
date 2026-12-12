@@ -274,6 +274,8 @@ pub(crate) fn write(model: &Model, actor: &Actor) -> (String, Report) {
         let vp = v
             .viewpoint
             .as_deref()
+            // A framework viewpoint (naf:L2) is not one of ArchiMate's.
+            .filter(|p| !p.contains(':'))
             .map(|p| format!(" viewpoint=\"{}\"", xml_escape(&viewpoint_name(p))))
             .unwrap_or_default();
         body.open(&format!(

@@ -1,6 +1,6 @@
 //! The baseline metamodel: the small core every modelling language hangs off.
 //!
-//! It has 40 concepts in eight areas, four foundation categories (things that
+//! It has 44 concepts in eight areas, four foundation categories (things that
 //! persist, things that happen, intentions, and situations), and 16 relation
 //! families. Languages such as ArchiMate and SysML v2 declare a
 //! [`MappingTable`](motif_meta::mapping::MappingTable) onto it, so any
@@ -109,7 +109,7 @@ const fn c(
     }
 }
 
-pub const CONCEPTS: [CoreConcept; 43] = [
+pub const CONCEPTS: [CoreConcept; 44] = [
     c(
         "Party",
         "Party",
@@ -392,6 +392,13 @@ pub const CONCEPTS: [CoreConcept; 43] = [
         "An arbitrary set of things",
     ),
     c(
+        "Term",
+        "Term",
+        "context",
+        ENDURANT,
+        "A word or idea defined in a vocabulary, taxonomy or ontology: its definition, other names and broader terms",
+    ),
+    c(
         "Decision",
         "Decision",
         "context",
@@ -668,7 +675,7 @@ mod tests {
 
     #[test]
     fn has_43_concepts_in_8_areas_and_16_families() {
-        assert_eq!(CONCEPTS.len(), 43);
+        assert_eq!(CONCEPTS.len(), 44);
         for c in &CONCEPTS {
             assert!(AREAS.iter().any(|(a, _)| *a == c.area), "{}", c.name);
         }

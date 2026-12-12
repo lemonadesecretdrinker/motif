@@ -446,6 +446,16 @@ impl Registry {
             .find(|v| v.id == id)
     }
 
+    /// The viewpoint a view of a type in `view_package` names. A plain id
+    /// (`layered`) is the view language's own; a qualified one (`naf:L2`)
+    /// is a framework's, so an ArchiMate view can follow a NAF viewpoint.
+    pub fn view_viewpoint(&self, view_package: &str, id: &str) -> Option<&Viewpoint> {
+        match id.split_once(':') {
+            Some((prefix, code)) => self.viewpoint(prefix, code),
+            None => self.viewpoint(view_package, id),
+        }
+    }
+
     /// Whether a viewpoint allows a concept type to appear in a view.
     pub fn viewpoint_allows(&self, viewpoint: &Viewpoint, ty: &TypeRef) -> bool {
         if viewpoint.always.iter().any(|a| self.is_a(ty, a)) {

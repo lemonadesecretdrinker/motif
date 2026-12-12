@@ -26,6 +26,9 @@ motif-draft.workspace = true
 motif-ingest.workspace = true
 motif-graffle.workspace = true
 motif-infra.workspace = true
+motif-naf.workspace = true
+motif-onto.workspace = true
+motif-framework.workspace = true
 serde_json.workspace = true
 clap = { version = "4", features = ["derive"] }
 

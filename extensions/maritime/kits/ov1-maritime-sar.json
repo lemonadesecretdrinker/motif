@@ -1,0 +1,539 @@
+{
+ "kit": "ov1-maritime-sar",
+ "title": "OV-1 maritime search and rescue: from distress to hand-over",
+ "description": "A vessel or person in distress at sea, the alert, the search by air and sea, recovery by lifeboat and hand-over to care ashore, with the coastal radar, the rescue coordination centre and the shared casualty record. Fits NAF L2-L3 Logical Concept views.",
+ "style": "ov1",
+ "focus": {
+  "civil": 0.6,
+  "military": 0.4
+ },
+ "story": {
+  "follows": "a casualty at sea from the distress alert to hand-over to care",
+  "subject": "maritime search and rescue",
+  "supporters": "the rescue coordination centre, search aircraft and drones, lifeboats, coastal radar and hospitals"
+ },
+ "detect": [
+  "search and rescue",
+  "sar",
+  "rescue",
+  "distress",
+  "casualty",
+  "lifeboat",
+  "maritime",
+  "at sea",
+  "vessel",
+  "coastguard",
+  "coastal",
+  "radar",
+  "search area",
+  "sighting",
+  "helicopter",
+  "aircraft",
+  "drone",
+  "mrcc",
+  "rescue coordination",
+  "person in the water",
+  "survivor",
+  "mayday",
+  "gmdss",
+  "iamsar"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 450,
+  "top": 40,
+  "highlight_top": 60,
+  "sky": [
+   "#9EC3E6",
+   "#E8F1F8"
+  ]
+ },
+ "zones": [
+  {
+   "id": "scene",
+   "label": "At sea: the casualty",
+   "row": "surface",
+   "x1": 0,
+   "x2": 560,
+   "keywords": [
+    "at sea",
+    "vessel in distress",
+    "vessel",
+    "casualty",
+    "distress",
+    "person in the water",
+    "survivor",
+    "on scene"
+   ]
+  },
+  {
+   "id": "units",
+   "label": "Search and rescue units",
+   "row": "surface",
+   "x1": 560,
+   "x2": 1080,
+   "keywords": [
+    "search aircraft",
+    "lifeboat",
+    "helicopter",
+    "drone",
+    "search unit",
+    "rescue unit",
+    "crew",
+    "search area"
+   ]
+  },
+  {
+   "id": "shore",
+   "label": "Ashore: coordination and care",
+   "row": "surface",
+   "x1": 1080,
+   "x2": 1600,
+   "keywords": [
+    "ashore",
+    "rescue coordination centre",
+    "coordination",
+    "coastguard",
+    "radar",
+    "coastal",
+    "hospital",
+    "care"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Shared maritime picture and records",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "record",
+    "report",
+    "system",
+    "picture",
+    "tracking",
+    "data",
+    "ais",
+    "network",
+    "vhf"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Rescue",
+   "colour": "#16385C",
+   "points": [
+    [
+     190,
+     330
+    ],
+    [
+     1390,
+     262
+    ],
+    [
+     760,
+     240
+    ],
+    [
+     600,
+     420
+    ],
+    [
+     1460,
+     300
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "scene",
+   "label": "Detect distress",
+   "at": [
+    190,
+    330
+   ],
+   "keywords": [
+    "detect",
+    "distress",
+    "alert",
+    "mayday",
+    "call received"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "shore",
+   "label": "Plan the search",
+   "at": [
+    1390,
+    262
+   ],
+   "keywords": [
+    "plan",
+    "search plan",
+    "task",
+    "tasking",
+    "coordinate"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "units",
+   "label": "Search the area",
+   "at": [
+    760,
+    240
+   ],
+   "keywords": [
+    "search",
+    "search the area",
+    "sighting",
+    "locate",
+    "find"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "units",
+   "label": "Recover the casualty",
+   "at": [
+    600,
+    420
+   ],
+   "keywords": [
+    "recover",
+    "recovery",
+    "rescue",
+    "lift",
+    "winch"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "shore",
+   "label": "Hand over to care",
+   "at": [
+    1460,
+    300
+   ],
+   "keywords": [
+    "hand over",
+    "handover",
+    "treat",
+    "care",
+    "hospital"
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "sar_fishing_vessel",
+   "x": 300,
+   "y": 470,
+   "s": 1.0,
+   "id": "vessel",
+   "zone": "scene",
+   "keywords": [
+    "vessel in distress",
+    "vessel",
+    "fishing vessel",
+    "ship",
+    "boat",
+    "casualty vessel"
+   ],
+   "label_at": [
+    300,
+    360
+   ]
+  },
+  {
+   "p": "sar_person_in_water",
+   "x": 440,
+   "y": 520,
+   "s": 1.0,
+   "id": "piw",
+   "zone": "scene",
+   "keywords": [
+    "person in the water",
+    "casualty",
+    "survivor",
+    "man overboard",
+    "piw"
+   ],
+   "label_at": [
+    440,
+    488
+   ]
+  },
+  {
+   "p": "sar_lifeboat",
+   "x": 640,
+   "y": 500,
+   "s": 1.0,
+   "id": "lifeboat",
+   "zone": "units",
+   "keywords": [
+    "lifeboat",
+    "all-weather lifeboat",
+    "rescue boat",
+    "lifeboat crew"
+   ],
+   "label_at": [
+    640,
+    440
+   ]
+  },
+  {
+   "p": "sar_helicopter",
+   "x": 700,
+   "y": 170,
+   "s": 0.9,
+   "id": "heli",
+   "zone": "units",
+   "keywords": [
+    "search aircraft",
+    "search helicopter",
+    "helicopter",
+    "rescue helicopter",
+    "aircraft",
+    "airborne"
+   ],
+   "label_at": [
+    700,
+    120
+   ]
+  },
+  {
+   "p": "sar_drone",
+   "x": 930,
+   "y": 120,
+   "s": 0.9,
+   "id": "drone",
+   "zone": "units",
+   "keywords": [
+    "drone",
+    "long-range search drone",
+    "uas",
+    "unmanned",
+    "search with drones"
+   ],
+   "label_at": [
+    930,
+    90
+   ]
+  },
+  {
+   "p": "sar_radar_station",
+   "x": 1160,
+   "y": 362,
+   "s": 1.0,
+   "id": "radar",
+   "zone": "shore",
+   "keywords": [
+    "coastal radar station",
+    "coastal radar",
+    "radar",
+    "surveillance",
+    "track data"
+   ],
+   "label_at": [
+    1160,
+    237
+   ]
+  },
+  {
+   "p": "sar_rescue_centre",
+   "x": 1310,
+   "y": 362,
+   "s": 1.0,
+   "id": "rcc",
+   "zone": "shore",
+   "keywords": [
+    "rescue coordination centre",
+    "coordination centre",
+    "mrcc",
+    "jrcc",
+    "rcc",
+    "coastguard",
+    "coastguard operations"
+   ],
+   "label_at": [
+    1310,
+    227
+   ]
+  },
+  {
+   "p": "sar_hospital",
+   "x": 1490,
+   "y": 362,
+   "s": 0.55,
+   "id": "hospital",
+   "zone": "shore",
+   "keywords": [
+    "hospital",
+    "medical care",
+    "care",
+    "casualty handover"
+   ],
+   "label_at": [
+    1490,
+    237
+   ]
+  },
+  {
+   "p": "sar_control_room",
+   "x": 1230,
+   "y": 560,
+   "s": 1.0,
+   "id": "room",
+   "zone": "core",
+   "keywords": [
+    "sar mission coordinator",
+    "coordinator",
+    "coordination system",
+    "saris",
+    "coordination portal",
+    "maritime picture",
+    "casualty tracking",
+    "track casualties"
+   ],
+   "label_at": [
+    1230,
+    494
+   ],
+   "inset": true,
+   "r": 54
+  },
+  {
+   "p": "sar_casualty_record",
+   "x": 1440,
+   "y": 560,
+   "s": 1.0,
+   "id": "record",
+   "zone": "core",
+   "keywords": [
+    "casualty record",
+    "casualty table",
+    "record",
+    "sighting report",
+    "distress alert",
+    "search plan"
+   ],
+   "label_at": [
+    1440,
+    498
+   ],
+   "inset": true,
+   "r": 50
+  },
+  {
+   "p": "needline",
+   "x1": 330,
+   "y1": 420,
+   "x2": 1270,
+   "y2": 300,
+   "style": "dash",
+   "colour": "#C4291C",
+   "bend": -0.12,
+   "arrow": true,
+   "with": [
+    "vessel",
+    "rcc"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 1280,
+   "y1": 270,
+   "x2": 740,
+   "y2": 180,
+   "style": "dash",
+   "colour": "#1F6FB2",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "rcc",
+    "heli"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 1280,
+   "y1": 300,
+   "x2": 680,
+   "y2": 470,
+   "style": "dash",
+   "colour": "#1F6FB2",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "rcc",
+    "lifeboat"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 1170,
+   "y1": 270,
+   "x2": 1260,
+   "y2": 270,
+   "style": "dash",
+   "colour": "#2F855A",
+   "bend": 0.3,
+   "arrow": true,
+   "with": [
+    "radar",
+    "rcc"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 680,
+   "y1": 480,
+   "x2": 1460,
+   "y2": 320,
+   "style": "dash",
+   "colour": "#2F855A",
+   "bend": 0.15,
+   "arrow": true,
+   "with": [
+    "lifeboat",
+    "hospital"
+   ]
+  }
+ ],
+ "backdrops": [
+  {
+   "picture": "bg_sar_sea_day",
+   "setting": "sar_sea",
+   "time": "day",
+   "title": "Sea and coast, day",
+   "keywords": [
+    "sea",
+    "at sea",
+    "coast",
+    "maritime",
+    "vessel",
+    "lifeboat",
+    "rescue"
+   ]
+  }
+ ],
+ "backdrop": "bg_sar_sea_day",
+ "mission_at": [
+  16,
+  52,
+  340
+ ]
+}

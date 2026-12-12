@@ -1,0 +1,24 @@
+{
+ "id": "claims",
+ "title": "Claims: a test scene kit",
+ "version": "1.0",
+ "description": "A small OV-1 kit for the Archisurance claim process, for tests.",
+ "kits": [
+  "kits/ov1-claims.json"
+ ],
+ "assets": {
+  "office": {
+   "file": "assets/office.svg",
+   "width": 120,
+   "description": "Insurer's office",
+   "group": "buildings"
+  },
+  "bg_claims_day": {
+   "file": "assets/bg_claims_day.svg",
+   "width": 1600,
+   "description": "Town, day background",
+   "group": "backdrop",
+   "anchor": "top-left"
+  }
+ }
+}

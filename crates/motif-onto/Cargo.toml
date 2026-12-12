@@ -1,0 +1,18 @@
+[package]
+name = "motif-onto"
+description = "Taxonomies, ontologies and dictionaries over a typed model: trees of kinds and parts, OWL and SKOS out and in, a checked dictionary"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+motif-model.workspace = true
+motif-core.workspace = true
+motif-archimate.workspace = true
+motif-framework.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+oxttl = "0.1.8"
+oxrdf = "0.2.4"

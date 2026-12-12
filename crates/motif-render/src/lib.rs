@@ -15,6 +15,7 @@ pub mod fit;
 pub mod lens;
 pub mod matrix;
 pub mod notation;
+pub mod ov1;
 
 use motif_meta::{Registry, TypeRef};
 use motif_model::security::Actor;
@@ -2435,7 +2436,7 @@ fn advance(c: char) -> u32 {
 
 /// Greedy word wrap at measured widths. Words are never split: a word
 /// wider than the line has a line of its own.
-fn wrap(text: &str, width: f64, size: f64) -> Vec<String> {
+pub(crate) fn wrap(text: &str, width: f64, size: f64) -> Vec<String> {
     let mut out = vec![];
     for para in text.lines() {
         let mut line = String::new();
