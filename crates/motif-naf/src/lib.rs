@@ -571,139 +571,6 @@ pub fn matrix(f: &Framework, model: &Model, actor: &Actor, code: &str) -> Result
     Ok(m)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::sync::Arc;
-
-    fn sample() -> (Model, Actor) {
-        let mut r = motif_archimate::registry();
-        let _ = r.register(motif_core::package());
-        let a = Actor::person("t");
-        (
-            motif_framework::sample::maritime(Arc::new(r), &a).unwrap(),
-            a,
-        )
-    }
-
-    #[test]
-    fn the_sample_fills_most_of_the_grid() {
-        let (m, a) = sample();
-        let f = framework();
-        let cells = coverage(&f, &m, &a);
-        let ready: Vec<&str> = cells
-            .iter()
-            .filter(|c| c.status >= Status::Ready)
-            .map(|c| c.code.as_str())
-            .collect();
-        for code in [
-            "C1", "C2", "C3", "C4", "Cr", "S1", "C1-S1", "L2", "L3", "L4", "L7", "L2-L3", "P2",
-            "A3", "A8",
-        ] {
-            assert!(ready.contains(&code), "{code} not ready: {ready:?}");
-        }
-    }
-
-    #[test]
-    fn every_viewpoint_with_content_makes_a_valid_view() {
-        let (mut m, a) = sample();
-        let f = framework();
-        let mut made = 0;
-        for vp in f.viewpoints.clone() {
-            match add_view(&f, &mut m, &a, &vp.code) {
-                Ok(id) => {
-                    made += 1;
-                    let v = m.view(&a, &id).unwrap();
-                    assert_eq!(
-                        v.viewpoint.as_deref(),
-                        Some(f.viewpoint_id(&vp.code).as_str())
-                    );
-                    let vpdef = m
-                        .registry()
-                        .view_viewpoint(v.ty.package(), v.viewpoint.as_ref().unwrap())
-                        .unwrap();
-                    for o in v.objects() {
-                        if let Some(c) = &o.concept {
-                            let c = m.get(&a, c).unwrap();
-                            assert!(
-                                m.registry().viewpoint_allows(vpdef, &c.ty),
-                                "{} on {}",
-                                c.ty,
-                                vp.code
-                            );
-                        }
-                    }
-                }
-                Err(NafError::Empty(_)) => {}
-                Err(e) => panic!("{}: {e}", vp.code),
-            }
-        }
-        assert!(made > 30, "{made}");
-        let drawn = coverage(&f, &m, &a)
-            .iter()
-            .filter(|c| c.status == Status::Drawn)
-            .count();
-        assert_eq!(drawn, made);
-    }
-
-    #[test]
-    fn composition_is_drawn_as_nesting() {
-        let (mut m, a) = sample();
-        let f = framework();
-        let id = add_view(&f, &mut m, &a, "C1").unwrap();
-        let v = m.view(&a, &id).unwrap();
-        let ms = v
-            .objects()
-            .into_iter()
-            .find(|o| {
-                o.concept
-                    .as_ref()
-                    .is_some_and(|c| m.get(&a, c).unwrap().name == "Maritime security")
-            })
-            .unwrap();
-        assert!(ms.children.len() >= 3, "{}", ms.children.len());
-    }
-
-    #[test]
-    fn stamping_saves_naf_meaning_where_the_type_differs() {
-        let (mut m, a) = sample();
-        let f = framework();
-        let cmds = stamp(&f, &m, &a);
-        m.apply(&a, cmds).unwrap();
-        let node = m.visible(&a).find(|c| c.name == "Search aircraft").unwrap();
-        assert!(node
-            .properties
-            .iter()
-            .any(|p| p.key == "motif:core" && p.value == "core:Role"));
-        let cap = m
-            .visible(&a)
-            .find(|c| c.name == "Search and rescue")
-            .unwrap();
-        assert!(!cap.properties.iter().any(|p| p.key == "motif:core"));
-        // Stamping twice changes nothing.
-        assert!(stamp(&f, &m, &a).is_empty());
-    }
-
-    #[test]
-    fn mapping_viewpoints_read_as_matrices() {
-        let (m, a) = sample();
-        let mx = matrix(&framework(), &m, &a, "C1-S1").unwrap();
-        assert!(!mx.rows.is_empty() && !mx.cols.is_empty());
-        assert!(mx.cells.len() >= 3, "{mx:?}");
-    }
-
-    #[test]
-    fn the_42010_description_names_the_same_viewpoints() {
-        let f = framework();
-        for (code, ..) in motif_ad::naf::VIEWPOINTS {
-            assert!(f.viewpoint(code).is_some(), "{code}");
-        }
-        for (code, ..) in motif_ad::naf::MAPPINGS {
-            assert!(f.viewpoint(code).is_some(), "{code}");
-        }
-    }
-}
-
 fn esc(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -880,5 +747,138 @@ pub fn check_definitions(d: &mut dictionary::Dictionary, strength: u8) {
             ),
             elements: vec![e.id.clone()],
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Arc;
+
+    fn sample() -> (Model, Actor) {
+        let mut r = motif_archimate::registry();
+        let _ = r.register(motif_core::package());
+        let a = Actor::person("t");
+        (
+            motif_framework::sample::maritime(Arc::new(r), &a).unwrap(),
+            a,
+        )
+    }
+
+    #[test]
+    fn the_sample_fills_most_of_the_grid() {
+        let (m, a) = sample();
+        let f = framework();
+        let cells = coverage(&f, &m, &a);
+        let ready: Vec<&str> = cells
+            .iter()
+            .filter(|c| c.status >= Status::Ready)
+            .map(|c| c.code.as_str())
+            .collect();
+        for code in [
+            "C1", "C2", "C3", "C4", "Cr", "S1", "C1-S1", "L2", "L3", "L4", "L7", "L2-L3", "P2",
+            "A3", "A8",
+        ] {
+            assert!(ready.contains(&code), "{code} not ready: {ready:?}");
+        }
+    }
+
+    #[test]
+    fn every_viewpoint_with_content_makes_a_valid_view() {
+        let (mut m, a) = sample();
+        let f = framework();
+        let mut made = 0;
+        for vp in f.viewpoints.clone() {
+            match add_view(&f, &mut m, &a, &vp.code) {
+                Ok(id) => {
+                    made += 1;
+                    let v = m.view(&a, &id).unwrap();
+                    assert_eq!(
+                        v.viewpoint.as_deref(),
+                        Some(f.viewpoint_id(&vp.code).as_str())
+                    );
+                    let vpdef = m
+                        .registry()
+                        .view_viewpoint(v.ty.package(), v.viewpoint.as_ref().unwrap())
+                        .unwrap();
+                    for o in v.objects() {
+                        if let Some(c) = &o.concept {
+                            let c = m.get(&a, c).unwrap();
+                            assert!(
+                                m.registry().viewpoint_allows(vpdef, &c.ty),
+                                "{} on {}",
+                                c.ty,
+                                vp.code
+                            );
+                        }
+                    }
+                }
+                Err(NafError::Empty(_)) => {}
+                Err(e) => panic!("{}: {e}", vp.code),
+            }
+        }
+        assert!(made > 30, "{made}");
+        let drawn = coverage(&f, &m, &a)
+            .iter()
+            .filter(|c| c.status == Status::Drawn)
+            .count();
+        assert_eq!(drawn, made);
+    }
+
+    #[test]
+    fn composition_is_drawn_as_nesting() {
+        let (mut m, a) = sample();
+        let f = framework();
+        let id = add_view(&f, &mut m, &a, "C1").unwrap();
+        let v = m.view(&a, &id).unwrap();
+        let ms = v
+            .objects()
+            .into_iter()
+            .find(|o| {
+                o.concept
+                    .as_ref()
+                    .is_some_and(|c| m.get(&a, c).unwrap().name == "Maritime security")
+            })
+            .unwrap();
+        assert!(ms.children.len() >= 3, "{}", ms.children.len());
+    }
+
+    #[test]
+    fn stamping_saves_naf_meaning_where_the_type_differs() {
+        let (mut m, a) = sample();
+        let f = framework();
+        let cmds = stamp(&f, &m, &a);
+        m.apply(&a, cmds).unwrap();
+        let node = m.visible(&a).find(|c| c.name == "Search aircraft").unwrap();
+        assert!(node
+            .properties
+            .iter()
+            .any(|p| p.key == "motif:core" && p.value == "core:Role"));
+        let cap = m
+            .visible(&a)
+            .find(|c| c.name == "Search and rescue")
+            .unwrap();
+        assert!(!cap.properties.iter().any(|p| p.key == "motif:core"));
+        // Stamping twice changes nothing.
+        assert!(stamp(&f, &m, &a).is_empty());
+    }
+
+    #[test]
+    fn mapping_viewpoints_read_as_matrices() {
+        let (m, a) = sample();
+        let mx = matrix(&framework(), &m, &a, "C1-S1").unwrap();
+        assert!(!mx.rows.is_empty() && !mx.cols.is_empty());
+        assert!(mx.cells.len() >= 3, "{mx:?}");
+    }
+
+    #[test]
+    fn the_42010_description_names_the_same_viewpoints() {
+        let f = framework();
+        for (code, ..) in motif_ad::naf::VIEWPOINTS {
+            assert!(f.viewpoint(code).is_some(), "{code}");
+        }
+        for (code, ..) in motif_ad::naf::MAPPINGS {
+            assert!(f.viewpoint(code).is_some(), "{code}");
+        }
     }
 }
