@@ -15,6 +15,7 @@ motif-framework.workspace = true
 motif-onto.workspace = true
 motif-edit.workspace = true
 motif-layout.workspace = true
+motif-guide.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

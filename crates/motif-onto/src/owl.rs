@@ -60,8 +60,10 @@ fn lit(s: &str) -> String {
 
 fn local_ok(s: &str) -> bool {
     let mut cs = s.chars();
-    cs.next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-        && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    cs.next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
 fn iri(prefix: &str, ns: &str, local: &str) -> String {
@@ -191,7 +193,10 @@ m:vocabulary a skos:ConceptScheme ; rdfs:label {} .",
                 } else {
                     "rdfs:subClassOf"
                 };
-                extra.entry(s.clone()).or_default().push(format!("{p} {}", m(t)));
+                extra
+                    .entry(s.clone())
+                    .or_default()
+                    .push(format!("{p} {}", m(t)));
             }
             f @ (Family::Composition | Family::Aggregation) if s_in && t_in => {
                 if both_terms {
@@ -273,7 +278,10 @@ m:vocabulary a skos:ConceptScheme ; rdfs:label {} .",
             st.push("a owl:Class".into());
             st.push(format!("rdfs:label {}", lit(&c.name)));
             if let Some(core) = &placing.core {
-                st.push(format!("rdfs:subClassOf {}", iri("core", CORE, core.local_name())));
+                st.push(format!(
+                    "rdfs:subClassOf {}",
+                    iri("core", CORE, core.local_name())
+                ));
             }
             for a in aliases(c) {
                 st.push(format!("skos:altLabel {}", lit(&a)));
@@ -359,7 +367,12 @@ fn local_of(iri: &str) -> &str {
 /// Read OWL classes and SKOS concepts from Turtle into commands that add
 /// them to `model` as typed elements. Elements already in the model with
 /// the same id are left alone, so reading the same file twice adds nothing.
-pub fn read(model: &Model, actor: &Actor, lexicon: &Lexicon, turtle: &str) -> Result<Imported, OwlError> {
+pub fn read(
+    model: &Model,
+    actor: &Actor,
+    lexicon: &Lexicon,
+    turtle: &str,
+) -> Result<Imported, OwlError> {
     let mut by: HashMap<String, Vec<(String, String)>> = HashMap::new();
     let mut order: Vec<String> = vec![];
     for t in oxttl::TurtleParser::new().for_slice(turtle.as_bytes()) {
@@ -370,11 +383,18 @@ pub fn read(model: &Model, actor: &Actor, lexicon: &Lexicon, turtle: &str) -> Re
         if !by.contains_key(&s) {
             order.push(s.clone());
         }
-        by.entry(s).or_default().push((t.predicate.as_str().to_string(), o));
+        by.entry(s)
+            .or_default()
+            .push((t.predicate.as_str().to_string(), o));
     }
     let get = |s: &str, p: &str| -> Vec<String> {
         by.get(s)
-            .map(|v| v.iter().filter(|(pp, _)| pp == p).map(|(_, o)| o.clone()).collect())
+            .map(|v| {
+                v.iter()
+                    .filter(|(pp, _)| pp == p)
+                    .map(|(_, o)| o.clone())
+                    .collect()
+            })
             .unwrap_or_default()
     };
     let one = |s: &str, p: &str| get(s, p).into_iter().next();
@@ -402,7 +422,11 @@ pub fn read(model: &Model, actor: &Actor, lexicon: &Lexicon, turtle: &str) -> Re
             .filter(|t| t.language == "archimate")
             .flat_map(|t| t.inbound(&core))
             .map(|m| m.language_type.clone())
-            .find(|t| registry.instantiable(t, motif_meta::ConceptKind::Element).is_ok())
+            .find(|t| {
+                registry
+                    .instantiable(t, motif_meta::ConceptKind::Element)
+                    .is_ok()
+            })
     };
     let mut iri_to_id: HashMap<String, ObjectId> = HashMap::new();
     let existing: HashSet<ObjectId> = model.visible(actor).map(|c| c.id.clone()).collect();
@@ -431,11 +455,16 @@ pub fn read(model: &Model, actor: &Actor, lexicon: &Lexicon, turtle: &str) -> Re
             .into_iter()
             .find_map(|p| p.strip_prefix(CORE).map(str::to_string));
         let spec = one(s, &format!("{MOTIF}specialisation"));
-        let (ty, spec) = match saved
-            .filter(|t| registry.instantiable(t, motif_meta::ConceptKind::Element).is_ok())
-        {
+        let (ty, spec) = match saved.filter(|t| {
+            registry
+                .instantiable(t, motif_meta::ConceptKind::Element)
+                .is_ok()
+        }) {
             Some(t) => (t, spec),
-            None if concept => (TypeRef::new("archimate", "Meaning"), Some("Term".to_string())),
+            None if concept => (
+                TypeRef::new("archimate", "Meaning"),
+                Some("Term".to_string()),
+            ),
             None => match core.as_deref().and_then(carrier) {
                 Some(t) => (t, None),
                 None => (
@@ -458,7 +487,10 @@ pub fn read(model: &Model, actor: &Actor, lexicon: &Lexicon, turtle: &str) -> Re
         }
         // A core concept the type does not carry is kept as a hint.
         let placed = lexicon.place(model, &c).core;
-        if let Some(core) = core.as_ref().filter(|k| placed.as_ref().map(|t| t.local_name()) != Some(k.as_str())) {
+        if let Some(core) = core
+            .as_ref()
+            .filter(|k| placed.as_ref().map(|t| t.local_name()) != Some(k.as_str()))
+        {
             c.properties.push(Property {
                 key: motif_core::CORE_KEY.into(),
                 value: format!("core:{core}"),
@@ -500,9 +532,13 @@ pub fn read(model: &Model, actor: &Actor, lexicon: &Lexicon, turtle: &str) -> Re
     let mut seen: HashSet<(ObjectId, String, ObjectId)> = model
         .visible(actor)
         .filter_map(|r| {
-            r.endpoints
-                .as_ref()
-                .map(|e| (e.source.clone(), r.ty.local_name().to_string(), e.target.clone()))
+            r.endpoints.as_ref().map(|e| {
+                (
+                    e.source.clone(),
+                    r.ty.local_name().to_string(),
+                    e.target.clone(),
+                )
+            })
         })
         .collect();
     let mut relate = |rel: &str, s: &ObjectId, t: &ObjectId, name: &str, out: &mut Imported| {
@@ -523,8 +559,12 @@ pub fn read(model: &Model, actor: &Actor, lexicon: &Lexicon, turtle: &str) -> Re
             ));
             return;
         }
-        let mut r = Concept::relationship(ty, s.clone(), t.clone())
-            .with_id(format!("{}--{}--{}", s.0, rel.to_lowercase(), t.0));
+        let mut r = Concept::relationship(ty, s.clone(), t.clone()).with_id(format!(
+            "{}--{}--{}",
+            s.0,
+            rel.to_lowercase(),
+            t.0
+        ));
         r.name = name.into();
         rels.push(r);
     };
@@ -540,7 +580,9 @@ pub fn read(model: &Model, actor: &Actor, lexicon: &Lexicon, turtle: &str) -> Re
                 let Some(part) = one(&p, &format!("{OWL}someValuesFrom")) else {
                     continue;
                 };
-                let Some(t) = iri_to_id.get(&part) else { continue };
+                let Some(t) = iri_to_id.get(&part) else {
+                    continue;
+                };
                 let rel = if on.ends_with("groups") {
                     "Aggregation"
                 } else {
@@ -645,7 +687,12 @@ mod tests {
         let lines = |s: &str| {
             let mut v: Vec<String> = s
                 .lines()
-                .filter(|l| !l.starts_with('@') && !l.starts_with('#') && !l.contains("owl:Ontology") && !l.contains("rdfs:label \"Maritime"))
+                .filter(|l| {
+                    !l.starts_with('@')
+                        && !l.starts_with('#')
+                        && !l.contains("owl:Ontology")
+                        && !l.contains("rdfs:label \"Maritime")
+                })
                 .map(str::to_string)
                 .collect();
             v.sort();

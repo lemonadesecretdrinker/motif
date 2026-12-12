@@ -29,6 +29,9 @@ motif-pack.workspace = true
 motif-guide.workspace = true
 motif-library.workspace = true
 motif-layout.workspace = true
+motif-naf.workspace = true
+motif-onto.workspace = true
+motif-framework.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

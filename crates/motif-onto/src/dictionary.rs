@@ -107,7 +107,10 @@ pub fn build(
                 .as_ref()
                 .map(|t| t.local_name().to_string())
                 .unwrap_or_else(|| "(none)".into()),
-            level: p.level.map(|l| l.as_str().replace('_', " ")).unwrap_or_default(),
+            level: p
+                .level
+                .map(|l| l.as_str().replace('_', " "))
+                .unwrap_or_default(),
             definition: c.documentation.trim().to_string(),
             aliases: aliases(c),
             views: on_views.remove(&c.id).unwrap_or_default(),
@@ -115,10 +118,13 @@ pub fn build(
             is_term: terms.contains(&c.id),
         });
     }
-    d.entries
-        .sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    d.entries.sort_by_key(|e| e.name.to_lowercase());
     // Checks.
-    let undefined: Vec<&Entry> = d.entries.iter().filter(|e| e.definition.is_empty()).collect();
+    let undefined: Vec<&Entry> = d
+        .entries
+        .iter()
+        .filter(|e| e.definition.is_empty())
+        .collect();
     for e in &undefined {
         d.findings.push(Finding {
             severity: if e.is_term {
@@ -301,12 +307,15 @@ mod tests {
         let (m, a) = sample();
         let d = build(&m, &a, &Lexicon::default(), |_| true);
         assert_eq!(d.entries.len(), 66);
-        assert!(d.entries.iter().all(|e| e.core != "(none)"), "{:?}", d
-            .entries
-            .iter()
-            .filter(|e| e.core == "(none)")
-            .map(|e| &e.name)
-            .collect::<Vec<_>>());
+        assert!(
+            d.entries.iter().all(|e| e.core != "(none)"),
+            "{:?}",
+            d.entries
+                .iter()
+                .filter(|e| e.core == "(none)")
+                .map(|e| &e.name)
+                .collect::<Vec<_>>()
+        );
         let casualty = d.entries.iter().find(|e| e.name == "Casualty").unwrap();
         assert_eq!(casualty.core, "Term");
         assert_eq!(casualty.kind, "Term");
@@ -314,7 +323,10 @@ mod tests {
         let m = d.markdown();
         // SAR has no definition and its other name is a capability's name.
         assert!(m.contains("SAR (Term) has no definition"), "{m}");
-        assert!(m.contains("\u{201c}Search and rescue\u{201d} is also the name"), "{m}");
+        assert!(
+            m.contains("\u{201c}Search and rescue\u{201d} is also the name"),
+            "{m}"
+        );
         // "Search area" is both an information element and (nowhere else) fine;
         // "Lifeboat" is a node only.
         assert!(d.html().contains("<table>"));

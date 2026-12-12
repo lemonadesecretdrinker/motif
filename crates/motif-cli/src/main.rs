@@ -4,6 +4,7 @@
 //! `.archimate` file; every command accepts both.
 
 mod ai;
+mod naf;
 
 use clap::{Parser, Subcommand};
 use motif_model::security::Actor;
@@ -27,6 +28,60 @@ enum Command {
     Ai {
         #[command(subcommand)]
         command: ai::AiCommand,
+    },
+    /// NATO Architecture Framework v4: the viewpoint grid and its
+    /// coverage, NAF views built from the model, matrices and a sample.
+    Naf {
+        #[command(subcommand)]
+        command: naf::NafCommand,
+    },
+    /// Show the model's kinds (specialisation) and parts (composition,
+    /// aggregation) as a tree, with checks.
+    Taxonomy {
+        model: PathBuf,
+        /// The taxonomy of a NAF viewpoint: C1, S1, L1, P1 or A8.
+        #[arg(long)]
+        viewpoint: Option<String>,
+        /// Only elements of this type, core concept or NAF concept.
+        #[arg(long = "type")]
+        ty: Option<String>,
+        /// Only part-of (composition and aggregation).
+        #[arg(long)]
+        parts: bool,
+        /// Only kind-of (specialisation).
+        #[arg(long)]
+        kinds: bool,
+    },
+    /// Write the model as an OWL 2 ontology with a SKOS vocabulary, every
+    /// class under its core concept; or read OWL or SKOS into the model as
+    /// typed elements (--import).
+    Ontology {
+        model: PathBuf,
+        /// Only a NAF viewpoint's elements: L7 information model, P7 data model.
+        #[arg(long)]
+        viewpoint: Option<String>,
+        /// The Turtle file to write (printed if not given).
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// A Turtle file of OWL classes or SKOS concepts to add to the model.
+        #[arg(long)]
+        import: Option<PathBuf>,
+        /// Where to save after --import (the model folder if not given).
+        #[arg(long)]
+        save: Option<PathBuf>,
+    },
+    /// The model's dictionary (NAF A1): every element with its definition,
+    /// other names, kind, core concept and views, with checks.
+    Dictionary {
+        model: PathBuf,
+        #[arg(long)]
+        html: Option<PathBuf>,
+        #[arg(long)]
+        markdown: Option<PathBuf>,
+        /// Check definitions as Simplified Technical English at this
+        /// strength (0 to 100; the model's own, or 80, if not given).
+        #[arg(long)]
+        ste: Option<u8>,
     },
     /// Check a model against its metamodels and report what it holds.
     Validate { model: PathBuf },
@@ -465,6 +520,27 @@ fn summary(m: &Model) -> String {
 fn run(cli: Cli) -> Result<()> {
     match cli.command {
         Command::Ai { command } => ai::run(command)?,
+        Command::Naf { command } => naf::run(command)?,
+        Command::Taxonomy {
+            model,
+            viewpoint,
+            ty,
+            parts,
+            kinds,
+        } => naf::taxonomy(model, viewpoint, ty, parts, kinds)?,
+        Command::Ontology {
+            model,
+            viewpoint,
+            out,
+            import,
+            save,
+        } => naf::ontology(model, viewpoint, out, import, save)?,
+        Command::Dictionary {
+            model,
+            html,
+            markdown,
+            ste,
+        } => naf::dictionary(model, html, markdown, ste)?,
         Command::Graffle { command } => graffle(command)?,
         Command::Validate { model } => {
             let m = load(&model, false)?;

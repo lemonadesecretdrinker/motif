@@ -16,6 +16,7 @@ mod guided_ui;
 mod import;
 mod infra;
 mod lens;
+mod naf;
 mod nesting;
 mod painted;
 mod panels;
@@ -476,6 +477,11 @@ define_class!(
         #[unsafe(method(newC4View:))]
         fn new_c4_view_action(&self, sender: &NSMenuItem) {
             self.new_c4_view(sender.tag().max(0) as usize);
+        }
+
+        #[unsafe(method(nafAction:))]
+        fn naf_action_action(&self, sender: &NSMenuItem) {
+            self.naf_action(sender.tag());
         }
 
         #[unsafe(method(addBlueprint:))]
@@ -1318,6 +1324,7 @@ impl Delegate {
             self.scripted_blueprint();
         }
         self.scripted_c4();
+        self.scripted_naf();
         self.scripted_notation();
         if let Ok(name) = std::env::var("MOTIF_SELECT") {
             let target = {
@@ -3206,6 +3213,25 @@ fn concept_blocks(model: &Model, actor: &Actor, c: &Concept, proposed: bool) -> 
     if let Some(class) = c.label.as_ref().and_then(|l| l.classification.clone()) {
         b.push(Block::Badge(class));
     }
+    if !is_relationship {
+        // What it means in the baseline core, and as a NAF concept when it
+        // is specialised as one.
+        let placing = motif_onto::Lexicon::default().place(model, c);
+        if let Some(core) = &placing.core {
+            b.push(Block::Section("Meaning".into()));
+            let level = placing
+                .level
+                .map(|l| format!(" ({})", l.as_str().replace('_', " ")))
+                .unwrap_or_default();
+            b.push(Block::Field(
+                "Core".into(),
+                format!("{}{level}", theme::type_label(core.local_name())),
+            ));
+            if let (Some(fc), Some(_)) = (&placing.framework, &c.specialisation) {
+                b.push(Block::Field("NAF".into(), fc.clone()));
+            }
+        }
+    }
     if proposed {
         b.push(Block::Button {
             label: "Leave Out of Import".into(),
@@ -3518,6 +3544,7 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
     for i in c4::menu_items(mtm, delegate) {
         view_menu.addItem(&i);
     }
+    view_menu.addItem(&naf::menu_item(mtm, delegate));
     view_item.setSubmenu(Some(&view_menu));
     bar.addItem(&view_item);
     bar

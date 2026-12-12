@@ -253,9 +253,7 @@ impl Framework {
     }
 
     pub fn viewpoint(&self, code: &str) -> Option<&FrameworkViewpoint> {
-        let code = code
-            .strip_prefix(&format!("{}:", self.id))
-            .unwrap_or(code);
+        let code = code.strip_prefix(&format!("{}:", self.id)).unwrap_or(code);
         self.viewpoints
             .iter()
             .find(|v| v.code.eq_ignore_ascii_case(code))
@@ -405,11 +403,7 @@ impl Framework {
                     stakeholders.push(r.stakeholders.clone());
                 }
                 let elements = self.viewpoint_types(vp);
-                let relationships = vp
-                    .relations
-                    .iter()
-                    .map(|r| self.relation_type(r))
-                    .collect();
+                let relationships = vp.relations.iter().map(|r| self.relation_type(r)).collect();
                 Viewpoint {
                     id: vp.code.clone(),
                     name: format!("{} {}", vp.code, vp.name),
@@ -498,10 +492,13 @@ impl Framework {
 /// Find the framework and viewpoint a qualified id names (`naf:L2`).
 pub fn find_viewpoint(id: &str) -> Option<(Framework, FrameworkViewpoint)> {
     let (prefix, code) = id.split_once(':')?;
-    builtin().into_iter().find(|f| f.id == prefix).and_then(|f| {
-        let vp = f.viewpoint(code)?.clone();
-        Some((f, vp))
-    })
+    builtin()
+        .into_iter()
+        .find(|f| f.id == prefix)
+        .and_then(|f| {
+            let vp = f.viewpoint(code)?.clone();
+            Some((f, vp))
+        })
 }
 
 #[cfg(test)]
@@ -522,10 +519,7 @@ mod tests {
         // 44 grid viewpoints (C6 is not used) and 3 mapping viewpoints.
         assert_eq!(f.viewpoints.len(), 47);
         assert_eq!(
-            f.viewpoints
-                .iter()
-                .filter(|v| v.column.is_none())
-                .count(),
+            f.viewpoints.iter().filter(|v| v.column.is_none()).count(),
             3
         );
     }

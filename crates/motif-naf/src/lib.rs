@@ -154,7 +154,7 @@ pub fn select(f: &Framework, vp: &FrameworkViewpoint, model: &Model, actor: &Act
         .filter(|c| c.endpoints.is_none())
         .filter(|c| {
             f.concept_of(model.meta(), c)
-                .is_some_and(|fc| vp.concepts.iter().any(|id| *id == fc.id))
+                .is_some_and(|fc| vp.concepts.contains(&fc.id))
         })
         .map(|c| c.id.clone())
         .collect();
@@ -247,6 +247,32 @@ pub fn view(f: &Framework, model: &Model, actor: &Actor, code: &str) -> Result<V
         value: vp.code.clone(),
     });
     let mut shape_of: HashMap<ObjectId, ObjectId> = HashMap::new();
+    if vp.form == Form::Taxonomy {
+        // A map, not a tree of arrows: each kind and part sits inside its
+        // parent, so the nesting carries the relationship and only other
+        // relationships are drawn as lines.
+        let keep: HashSet<ObjectId> = sel.elements.iter().cloned().collect();
+        let tax = taxonomy::build(
+            model,
+            actor,
+            &Lexicon::default(),
+            taxonomy::Hierarchy::Both,
+            |c| keep.contains(&c.id),
+        );
+        let tree: HashSet<&ObjectId> = tax.edges.iter().map(|e| &e.3).collect();
+        nested_map(&mut v, &tax.roots, &mut shape_of)?;
+        for r in &sel.relationships {
+            if tree.contains(r) {
+                continue;
+            }
+            let c = model.get(actor, r)?;
+            let Some(ends) = &c.endpoints else { continue };
+            if let (Some(s), Some(t)) = (shape_of.get(&ends.source), shape_of.get(&ends.target)) {
+                put_line(&mut v, s, t, r)?;
+            }
+        }
+        return Ok(v);
+    }
     for e in &sel.elements {
         let c = model.get(actor, e)?;
         let s = put_shape(&mut v, e, Point { x: 0.0, y: 0.0 }, size_for(&c.name), None)?;
@@ -280,6 +306,96 @@ pub fn view(f: &Framework, model: &Model, actor: &Actor, code: &str) -> Result<V
     Ok(v)
 }
 
+const PAD: f64 = 14.0;
+const HEADER: f64 = 34.0;
+const GAP: f64 = 14.0;
+
+/// Sizes for a nested map: a leaf fits its name; a parent holds its
+/// children in rows no wider than `max`.
+fn measure(n: &taxonomy::TreeNode, sizes: &mut HashMap<ObjectId, (f64, f64)>) -> (f64, f64) {
+    if n.children.is_empty() {
+        let (w, h) = size_for(&n.name);
+        let s = (w as f64, h as f64);
+        sizes.insert(n.id.clone(), s);
+        return s;
+    }
+    let kids: Vec<(f64, f64)> = n.children.iter().map(|c| measure(c, sizes)).collect();
+    let (w, h) = rows(&kids, 640.0);
+    let own = size_for(&n.name).0 as f64;
+    let s = ((w + 2.0 * PAD).max(own), h + HEADER + PAD);
+    sizes.insert(n.id.clone(), s);
+    s
+}
+
+/// The width and height of boxes laid in rows no wider than `max`.
+fn rows(boxes: &[(f64, f64)], max: f64) -> (f64, f64) {
+    let (mut x, mut y, mut row_h, mut width) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    for (w, h) in boxes {
+        if x > 0.0 && x + w > max {
+            y += row_h + GAP;
+            x = 0.0;
+            row_h = 0.0;
+        }
+        x += w + GAP;
+        row_h = row_h.max(*h);
+        width = width.max(x - GAP);
+    }
+    (width, y + row_h)
+}
+
+fn place(
+    v: &mut View,
+    nodes: &[taxonomy::TreeNode],
+    origin: (f64, f64),
+    max: f64,
+    parent: Option<&ObjectId>,
+    sizes: &HashMap<ObjectId, (f64, f64)>,
+    shape_of: &mut HashMap<ObjectId, ObjectId>,
+) -> Result<(), NafError> {
+    let (mut x, mut y, mut row_h) = (0.0f64, 0.0f64, 0.0f64);
+    for n in nodes {
+        let (w, h) = sizes[&n.id];
+        if x > 0.0 && x + w > max {
+            y += row_h + GAP;
+            x = 0.0;
+            row_h = 0.0;
+        }
+        let at = Point {
+            x: origin.0 + x,
+            y: origin.1 + y,
+        };
+        let s = put_shape(v, &n.id, at, (w.round() as i32, h.round() as i32), parent)?;
+        shape_of.insert(n.id.clone(), s.clone());
+        place(
+            v,
+            &n.children,
+            (at.x + PAD, at.y + HEADER),
+            w - 2.0 * PAD,
+            Some(&s),
+            sizes,
+            shape_of,
+        )?;
+        x += w + GAP;
+        row_h = row_h.max(h);
+    }
+    Ok(())
+}
+
+fn nested_map(
+    v: &mut View,
+    roots: &[taxonomy::TreeNode],
+    shape_of: &mut HashMap<ObjectId, ObjectId>,
+) -> Result<(), NafError> {
+    let mut sizes = HashMap::new();
+    for r in roots {
+        measure(r, &mut sizes);
+    }
+    // Big trees first, then the loose ends.
+    let mut order: Vec<taxonomy::TreeNode> = roots.to_vec();
+    order.sort_by_key(|r| std::cmp::Reverse(r.count()));
+    place(v, &order, (20.0, 20.0), 1300.0, None, &sizes, shape_of)
+}
+
 /// Commands that draw a view's composition and aggregation lines as
 /// nesting, once the view is in the model.
 pub fn nest(model: &Model, actor: &Actor, view: &ObjectId) -> Result<Vec<Command>, NafError> {
@@ -297,7 +413,12 @@ pub fn nest(model: &Model, actor: &Actor, view: &ObjectId) -> Result<Vec<Command
 
 /// Build the view for `code`, add it to the model and nest its parts.
 /// Returns the new view's id.
-pub fn add_view(f: &Framework, model: &mut Model, actor: &Actor, code: &str) -> Result<ObjectId, NafError> {
+pub fn add_view(
+    f: &Framework,
+    model: &mut Model,
+    actor: &Actor,
+    code: &str,
+) -> Result<ObjectId, NafError> {
     let mut cmds = vec![];
     let mut meta = model.meta().clone();
     if f.install(&mut meta) > 0 {
@@ -308,7 +429,7 @@ pub fn add_view(f: &Framework, model: &mut Model, actor: &Actor, code: &str) -> 
     let form = f.viewpoint(code).map(|vp| vp.form);
     cmds.push(Command::CreateView(Box::new(v)));
     model.apply(actor, cmds)?;
-    if !matches!(form, Some(Form::Scene | Form::Roadmap)) {
+    if !matches!(form, Some(Form::Scene | Form::Roadmap | Form::Taxonomy)) {
         let nesting = nest(model, actor, &id)?;
         if !nesting.is_empty() {
             model.apply(actor, nesting)?;
@@ -363,7 +484,12 @@ pub fn stamp(f: &Framework, model: &Model, actor: &Actor) -> Vec<Command> {
 
 /// The taxonomy for a taxonomy viewpoint (C1, S1, L1, P1, A8), or the
 /// kinds and parts of any viewpoint's elements.
-pub fn taxonomy(f: &Framework, model: &Model, actor: &Actor, code: &str) -> Result<taxonomy::Taxonomy, NafError> {
+pub fn taxonomy(
+    f: &Framework,
+    model: &Model,
+    actor: &Actor,
+    code: &str,
+) -> Result<taxonomy::Taxonomy, NafError> {
     let vp = f
         .viewpoint(code)
         .ok_or_else(|| NafError::NoViewpoint(code.into()))?;
@@ -379,7 +505,12 @@ pub fn taxonomy(f: &Framework, model: &Model, actor: &Actor, code: &str) -> Resu
 
 /// The OWL and SKOS for an information viewpoint (L7, P7, S7), or for any
 /// viewpoint's elements.
-pub fn ontology(f: &Framework, model: &Model, actor: &Actor, code: &str) -> Result<(String, owl::Written), NafError> {
+pub fn ontology(
+    f: &Framework,
+    model: &Model,
+    actor: &Actor,
+    code: &str,
+) -> Result<(String, owl::Written), NafError> {
     let vp = f
         .viewpoint(code)
         .ok_or_else(|| NafError::NoViewpoint(code.into()))?;
@@ -449,7 +580,10 @@ mod tests {
         let mut r = motif_archimate::registry();
         let _ = r.register(motif_core::package());
         let a = Actor::person("t");
-        (motif_framework::sample::maritime(Arc::new(r), &a).unwrap(), a)
+        (
+            motif_framework::sample::maritime(Arc::new(r), &a).unwrap(),
+            a,
+        )
     }
 
     #[test]
@@ -462,7 +596,10 @@ mod tests {
             .filter(|c| c.status >= Status::Ready)
             .map(|c| c.code.as_str())
             .collect();
-        for code in ["C1", "C2", "C3", "C4", "Cr", "S1", "C1-S1", "L2", "L3", "L4", "L7", "L2-L3", "P2", "A3", "A8"] {
+        for code in [
+            "C1", "C2", "C3", "C4", "Cr", "S1", "C1-S1", "L2", "L3", "L4", "L7", "L2-L3", "P2",
+            "A3", "A8",
+        ] {
             assert!(ready.contains(&code), "{code} not ready: {ready:?}");
         }
     }
@@ -477,12 +614,23 @@ mod tests {
                 Ok(id) => {
                     made += 1;
                     let v = m.view(&a, &id).unwrap();
-                    assert_eq!(v.viewpoint.as_deref(), Some(f.viewpoint_id(&vp.code).as_str()));
-                    let vpdef = m.registry().view_viewpoint(v.ty.package(), v.viewpoint.as_ref().unwrap()).unwrap();
+                    assert_eq!(
+                        v.viewpoint.as_deref(),
+                        Some(f.viewpoint_id(&vp.code).as_str())
+                    );
+                    let vpdef = m
+                        .registry()
+                        .view_viewpoint(v.ty.package(), v.viewpoint.as_ref().unwrap())
+                        .unwrap();
                     for o in v.objects() {
                         if let Some(c) = &o.concept {
                             let c = m.get(&a, c).unwrap();
-                            assert!(m.registry().viewpoint_allows(vpdef, &c.ty), "{} on {}", c.ty, vp.code);
+                            assert!(
+                                m.registry().viewpoint_allows(vpdef, &c.ty),
+                                "{} on {}",
+                                c.ty,
+                                vp.code
+                            );
                         }
                     }
                 }
@@ -491,7 +639,10 @@ mod tests {
             }
         }
         assert!(made > 30, "{made}");
-        let drawn = coverage(&f, &m, &a).iter().filter(|c| c.status == Status::Drawn).count();
+        let drawn = coverage(&f, &m, &a)
+            .iter()
+            .filter(|c| c.status == Status::Drawn)
+            .count();
         assert_eq!(drawn, made);
     }
 
@@ -510,7 +661,7 @@ mod tests {
                     .is_some_and(|c| m.get(&a, c).unwrap().name == "Maritime security")
             })
             .unwrap();
-        assert!(!ms.children.is_empty());
+        assert!(ms.children.len() >= 3, "{}", ms.children.len());
     }
 
     #[test]
@@ -524,7 +675,10 @@ mod tests {
             .properties
             .iter()
             .any(|p| p.key == "motif:core" && p.value == "core:Role"));
-        let cap = m.visible(&a).find(|c| c.name == "Search and rescue").unwrap();
+        let cap = m
+            .visible(&a)
+            .find(|c| c.name == "Search and rescue")
+            .unwrap();
         assert!(!cap.properties.iter().any(|p| p.key == "motif:core"));
         // Stamping twice changes nothing.
         assert!(stamp(&f, &m, &a).is_empty());
@@ -547,5 +701,184 @@ mod tests {
         for (code, ..) in motif_ad::naf::MAPPINGS {
             assert!(f.viewpoint(code).is_some(), "{code}");
         }
+    }
+}
+
+fn esc(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+/// The grid as text: one line per row, a mark per cell
+/// (`.` empty, `-` started, `o` ready, `#` drawn).
+pub fn grid_text(f: &Framework, cells: &[Cell]) -> String {
+    let mark = |s: Status| match s {
+        Status::Empty => '.',
+        Status::Started => '-',
+        Status::Ready => 'o',
+        Status::Drawn => '#',
+    };
+    let mut o = format!("{:<38}", "");
+    for c in &f.columns {
+        o.push_str(&format!("{:^5}", c.code));
+    }
+    o.push('\n');
+    for r in &f.rows {
+        o.push_str(&format!("{:<38}", format!("{} {}", r.code, r.name)));
+        for c in &f.columns {
+            let cell = cells
+                .iter()
+                .find(|x| x.row == r.code && x.column.as_deref() == Some(c.code.as_str()));
+            o.push_str(&format!(
+                "{:^5}",
+                cell.map(|x| mark(x.status)).unwrap_or(' ')
+            ));
+        }
+        o.push('\n');
+    }
+    for x in cells.iter().filter(|x| x.column.is_none()) {
+        o.push_str(&format!(
+            "{:<38}{}\n",
+            format!("{} {}", x.code, x.name),
+            mark(x.status)
+        ));
+    }
+    o.push_str("\n. empty   - started   o ready to draw   # drawn\n");
+    o
+}
+
+/// The grid as a page: rows by columns, each cell coloured by how far the
+/// model goes, with its counts and views.
+pub fn grid_html(f: &Framework, cells: &[Cell], model_name: &str) -> String {
+    let cell_html = |x: &Cell| {
+        let own = format!("{} {}", x.code, x.name);
+        let views = match x.views.len() {
+            0 => String::new(),
+            1 if x.views[0] == own => "<div class=v>\u{2713} view drawn</div>".to_string(),
+            _ => format!("<div class=v>\u{2713} {}</div>", esc(&x.views.join(", "))),
+        };
+        let form = if x.form == Form::Diagram {
+            String::new()
+        } else {
+            format!("<span class=form>{}</span>", x.form.label())
+        };
+        format!(
+            "<td class={}><div class=code>{}{form}</div><div class=n>{}</div><div class=c>{} elements \u{b7} {} links</div>{views}</td>",
+            x.status.label(),
+            esc(&x.code),
+            esc(&x.name),
+            x.elements,
+            x.relationships
+        )
+    };
+    let mut head = String::from("<tr><th></th>");
+    for c in &f.columns {
+        head.push_str(&format!(
+            "<th>{}<div class=q>{}</div></th>",
+            esc(&c.name),
+            esc(&c.concern)
+        ));
+    }
+    head.push_str("</tr>");
+    let mut body = String::new();
+    for r in &f.rows {
+        body.push_str(&format!(
+            "<tr><th class=row>{} {}<div class=q>{}</div></th>",
+            esc(&r.code),
+            esc(&r.name),
+            esc(&r.stakeholders)
+        ));
+        for c in &f.columns {
+            match cells
+                .iter()
+                .find(|x| x.row == r.code && x.column.as_deref() == Some(c.code.as_str()))
+            {
+                Some(x) => body.push_str(&cell_html(x)),
+                None => body.push_str("<td class=none>not used</td>"),
+            }
+        }
+        body.push_str("</tr>");
+    }
+    let mut maps = String::new();
+    for x in cells.iter().filter(|x| x.column.is_none()) {
+        maps.push_str(&format!(
+            "<table class=map><tr>{}</tr></table>",
+            cell_html(x)
+        ));
+    }
+    let count = |s: Status| cells.iter().filter(|c| c.status == s).count();
+    format!(
+        r#"<!DOCTYPE html><html><head><meta charset=utf-8><title>NAF v4 grid: {m}</title><style>
+body{{font:13px/1.35 -apple-system,"Helvetica Neue",Arial,sans-serif;margin:24px;color:#1d1d1f;background:#fbfbfd}}
+h1{{font-size:21px;margin:0}} .sub{{color:#6e6e73;margin:4px 0 16px}}
+table{{border-collapse:separate;border-spacing:4px}} th{{font-size:12px;text-align:left;vertical-align:bottom;color:#1d1d1f;padding:4px}}
+th.row{{vertical-align:middle;width:150px}} .q{{font-weight:400;color:#8e8e93;font-size:10.5px;margin-top:2px}}
+td{{width:118px;height:84px;vertical-align:top;border-radius:8px;padding:7px 8px;font-size:12px;border:1px solid #e5e5ea;background:#fff}}
+.code{{font-weight:700;font-size:13px}} .n{{font-weight:500}} .c{{color:#6e6e73;font-size:11px;margin-top:3px}} .v{{font-size:10.5px;color:#0b6b3a;margin-top:3px}}
+.form{{float:right;font-weight:500;font-size:10px;color:#6a3bb5;background:#f3ecff;border-radius:8px;padding:0 6px}}
+td.empty{{background:#f5f5f7;color:#aeaeb2}} td.empty .c{{color:#c7c7cc}} td.started{{background:#fff8e6;border-color:#f3d48b}}
+td.ready{{background:#e8f1ff;border-color:#9cc0f5}} td.drawn{{background:#e3f6ea;border-color:#8fd3a8}} td.none{{background:transparent;border:1px dashed #d1d1d6;color:#c7c7cc;text-align:center;vertical-align:middle}}
+.key span{{display:inline-block;border-radius:6px;padding:2px 9px;margin-right:6px;border:1px solid #e5e5ea}} .maps{{display:flex;gap:6px;margin-top:6px}} .maps h3{{margin:0}}
+</style></head><body><h1>NAF v4 grid: {m}</h1>
+<div class=sub>{fw} {ver}. Each cell is a viewpoint, filled from the model: {drawn} drawn, {ready} ready to draw, {started} started, {empty} empty.</div>
+<div class=key><span class=k style="background:#e3f6ea">drawn: a view follows it</span><span style="background:#e8f1ff">ready: elements and links to draw</span><span style="background:#fff8e6">started</span><span style="background:#f5f5f7">empty</span></div>
+<table>{head}{body}</table>
+<h3 style="margin:14px 0 0;font-size:13px">Mapping viewpoints</h3><div class=maps>{maps}</div></body></html>"#,
+        m = esc(model_name),
+        fw = esc(&f.name),
+        ver = esc(&f.version),
+        drawn = count(Status::Drawn),
+        ready = count(Status::Ready),
+        started = count(Status::Started),
+        empty = count(Status::Empty),
+    )
+}
+
+/// The writing standard strength saved with the model (`motif:ste`), 80%
+/// when none is saved.
+pub fn ste_strength(model: &Model) -> u8 {
+    model
+        .meta()
+        .properties
+        .iter()
+        .find(|p| p.key == motif_guide::design::STE)
+        .and_then(|p| p.value.trim().trim_end_matches('%').parse().ok())
+        .unwrap_or(80)
+}
+
+/// Check every definition in the dictionary against ASD-STE100 Simplified
+/// Technical English at `strength`, adding a note per definition that
+/// breaks a rule.
+pub fn check_definitions(d: &mut dictionary::Dictionary, strength: u8) {
+    let rules = motif_guide::ste::Rules::new(strength);
+    if !rules.is_on() {
+        return;
+    }
+    for e in &d.entries {
+        if e.definition.is_empty() {
+            continue;
+        }
+        let found = rules.check(&e.definition);
+        if found.is_empty() {
+            continue;
+        }
+        let what: Vec<String> = found
+            .iter()
+            .map(|f| match &f.instead {
+                Some(i) => format!("{} (use \u{201c}{i}\u{201d})", f.text),
+                None => format!("{}: {}", f.rule.label(), f.text),
+            })
+            .collect();
+        d.findings.push(motif_onto::Finding {
+            severity: motif_onto::Severity::Info,
+            message: format!(
+                "the definition of {} is not Simplified Technical English at {strength}%: {}",
+                e.name,
+                what.join("; ")
+            ),
+            elements: vec![e.id.clone()],
+        });
     }
 }

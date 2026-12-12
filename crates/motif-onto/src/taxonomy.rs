@@ -117,8 +117,7 @@ pub fn build(
     for r in model.visible(actor) {
         let Some(e) = &r.endpoints else { continue };
         let f = Family::of(&r.ty);
-        if !hierarchy.takes(f) || !index.contains_key(&e.source) || !index.contains_key(&e.target)
-        {
+        if !hierarchy.takes(f) || !index.contains_key(&e.source) || !index.contains_key(&e.target) {
             continue;
         }
         // Kind of runs child → parent; part of runs whole → part.
@@ -147,7 +146,11 @@ pub fn build(
                     "{} is part of {} wholes ({}); a part made by composition has one whole",
                     name(child),
                     wholes.len(),
-                    wholes.iter().map(|w| name(w)).collect::<Vec<_>>().join(", ")
+                    wholes
+                        .iter()
+                        .map(|w| name(w))
+                        .collect::<Vec<_>>()
+                        .join(", ")
                 ),
                 elements: std::iter::once(child.clone())
                     .chain(wholes.iter().map(|w| (*w).clone()))
@@ -255,7 +258,10 @@ pub fn build(
     // Names used twice, and terms with no definition.
     let mut by_name: BTreeMap<String, Vec<ObjectId>> = BTreeMap::new();
     for c in &elements {
-        by_name.entry(normal(&c.name)).or_default().push(c.id.clone());
+        by_name
+            .entry(normal(&c.name))
+            .or_default()
+            .push(c.id.clone());
     }
     for ids in by_name.values().filter(|v| v.len() > 1) {
         tax.findings.push(Finding {
@@ -303,7 +309,7 @@ pub fn by_concepts<'a>(
     move |c| {
         framework
             .concept_of(model.meta(), c)
-            .is_some_and(|fc| concepts.iter().any(|id| *id == fc.id))
+            .is_some_and(|fc| concepts.contains(&fc.id))
     }
 }
 
@@ -327,7 +333,12 @@ mod tests {
         let out = t.outline();
         assert!(out.contains("Maritime security"), "{out}");
         assert!(out.contains("  Search and rescue"), "{out}");
-        assert!(t.roots.iter().any(|r| r.name == "Maritime security" && r.count() >= 8), "{out}");
+        assert!(
+            t.roots
+                .iter()
+                .any(|r| r.name == "Maritime security" && r.count() >= 8),
+            "{out}"
+        );
         assert!(out.contains("      Airborne search"), "{out}");
         assert!(t
             .findings
@@ -338,13 +349,7 @@ mod tests {
     #[test]
     fn loops_and_two_wholes_are_errors() {
         let (mut m, a) = sample();
-        let id = |n: &str| {
-            m.visible(&a)
-                .find(|c| c.name == n)
-                .unwrap()
-                .id
-                .clone()
-        };
+        let id = |n: &str| m.visible(&a).find(|c| c.name == n).unwrap().id.clone();
         let (sar, ms, surv) = (
             id("Search and rescue"),
             id("Maritime security"),
@@ -374,7 +379,10 @@ mod tests {
             .iter()
             .filter(|f| f.severity == Severity::Error)
             .collect();
-        assert!(errors.iter().any(|f| f.message.contains("loop")), "{errors:?}");
+        assert!(
+            errors.iter().any(|f| f.message.contains("loop")),
+            "{errors:?}"
+        );
         assert!(
             errors.iter().any(|f| f.message.contains("wholes")),
             "{errors:?}"
