@@ -112,6 +112,17 @@ pub struct CanvasState {
     pub lit: Option<HashSet<ObjectId>>,
     /// Each line's ends on the view (shapes or other lines).
     pub line_ends: HashMap<ObjectId, (ObjectId, ObjectId)>,
+    /// In pictures, the view drawn as an operational scene (OV-1). The
+    /// scene's boxes are then the clickable spots on it, one per element.
+    pub art: Option<SceneArt>,
+}
+
+/// A view drawn as an operational scene, from an ArchiSense scene kit.
+pub struct SceneArt {
+    pub image: objc2::rc::Retained<objc2_app_kit::NSImage>,
+    pub size: (f64, f64),
+    /// The kit drawn with, as pack/kit.
+    pub kit: String,
 }
 
 /// Where a hop landed and why it is related, in words.
@@ -290,7 +301,7 @@ impl CanvasState {
     /// What the hop arrows sit under: the selected shape, and its name too
     /// where a picture puts the name below the shape. None in Lens.
     pub fn hop_base(&self) -> Option<Rect> {
-        if self.lens.is_some() {
+        if self.lens.is_some() || self.art.is_some() {
             return None;
         }
         self.outline_of(self.selected.as_ref()?)
@@ -671,6 +682,26 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
     }
     if let Some(hop) = state.hop.as_ref().filter(|h| h.t < 1.0) {
         paint_hop(state, scene, hop);
+        NSGraphicsContext::restoreGraphicsState_class();
+        return;
+    }
+    if let Some(art) = state.art.as_ref().filter(|_| state.lens.is_none()) {
+        unsafe {
+            art.image
+                .drawInRect_fromRect_operation_fraction_respectFlipped_hints(
+                    rect(0.0, 0.0, art.size.0, art.size.1),
+                    NSRect::ZERO,
+                    objc2_app_kit::NSCompositingOperation::SourceOver,
+                    1.0,
+                    true,
+                    None,
+                );
+        }
+        for id in state.selected.iter().chain(&state.also) {
+            if let Some(r) = state.rect_of(id) {
+                selection_ring(&r);
+            }
+        }
         NSGraphicsContext::restoreGraphicsState_class();
         return;
     }

@@ -1676,9 +1676,19 @@ impl Delegate {
         ivars.current.set(Some(index));
         ivars.work.borrow_mut().current = Some(index);
         ivars.status.borrow_mut().selection = None;
-        self.zoom(ZoomAction::FitWidth);
+        self.zoom(self.opening_zoom());
         self.refresh_all();
         self.reveal_card(index);
+    }
+
+    /// How a view opens: a diagram fits its width (readable, scroll for
+    /// the rest); an operational scene is one picture, so all of it shows.
+    fn opening_zoom(&self) -> ZoomAction {
+        if self.ivars().canvas.borrow().art.is_some() {
+            ZoomAction::Fit
+        } else {
+            ZoomAction::FitWidth
+        }
     }
 
     /// Draw view `index` on the canvas, with its status line and inspector,
@@ -1703,7 +1713,7 @@ impl Delegate {
             return false;
         };
         let chosen = ivars.pictures_everywhere.get();
-        let mut scene = motif_render::scene_as(model, &a, &id, &ivars.images.borrow(), chosen).ok();
+        let scene = motif_render::scene_as(model, &a, &id, &ivars.images.borrow(), chosen).ok();
         let pictures = chosen.unwrap_or(view.representation == Representation::Pictures);
         if let Some(seg) = ivars.pictures.borrow().as_ref() {
             // The first segment names the notation the view is drawn in.
@@ -1713,7 +1723,7 @@ impl Delegate {
             seg.setSelectedSegment(pictures as isize);
         }
         ivars.work.borrow_mut().pictures_on = pictures;
-        let (decor, lines) = decorate(model, &a, view);
+        let (mut decor, lines) = decorate(model, &a, view);
         let elements = decor.values().filter(|d| d.kind == Kind::Element).count();
         let relationships = scene
             .as_ref()
@@ -1734,6 +1744,24 @@ impl Delegate {
             "{}   ·   {viewpoint}   ·   {elements} elements   ·   {relationships} relationships",
             display_name(&view.name)
         );
+        // In pictures, a view an ArchiSense scene kit fits is drawn as its
+        // operational scene (OV-1). Each element on it can still be clicked.
+        let refit;
+        let art = if pictures {
+            scene_art(model, &a, view, &ivars.images.borrow(), &mut decor)
+        } else {
+            None
+        };
+        let mut scene = match &art {
+            Some((_, s, note)) => {
+                ivars.status.borrow_mut().left = format!(
+                    "{}   ·   operational scene ({note})   ·   {elements} elements",
+                    display_name(&view.name)
+                );
+                Some(s.clone())
+            }
+            None => scene,
+        };
         *ivars.inspector.borrow_mut() = view_blocks(
             model,
             view,
@@ -1742,12 +1770,13 @@ impl Delegate {
             &ivars.images.borrow(),
             pictures,
             &ivars.work.borrow().overlays.matrices,
+            art.as_ref().map(|(_, _, note)| note.as_str()),
         );
-        if let Some(sc) = scene.as_mut() {
+        if let Some(sc) = scene.as_mut().filter(|_| art.is_none()) {
             workspace::hide(sc, view, model, &ivars.work.borrow());
         }
         let verbs = ivars.work.borrow().overlays.verbs;
-        if let Some(sc) = scene.as_mut() {
+        if let Some(sc) = scene.as_mut().filter(|_| art.is_none()) {
             if verbs {
                 workbench::verbs(sc, model, &a, &lines);
             }
@@ -1755,6 +1784,9 @@ impl Delegate {
         {
             let mut c = ivars.canvas.borrow_mut();
             c.scene = scene;
+            let had_art = c.art.is_some();
+            c.art = art.map(|(a, ..)| a);
+            refit = had_art != c.art.is_some();
             c.decor = decor;
             c.anchored = true;
             c.line_ends = view
@@ -1765,6 +1797,10 @@ impl Delegate {
         }
         *ivars.lines.borrow_mut() = lines;
         self.refresh_marks();
+        // A scene in place of the diagram, or back: fit the new drawing.
+        if refit {
+            self.zoom(self.opening_zoom());
+        }
         true
     }
 
@@ -1900,8 +1936,15 @@ impl Delegate {
                     match view {
                         Some(v) => {
                             let c = ivars.canvas.borrow();
-                            let elements =
-                                c.decor.values().filter(|d| d.kind == Kind::Element).count();
+                            let elements = c
+                                .decor
+                                .iter()
+                                // Not the scene's extra elements from the
+                                // model, whose key is the concept itself.
+                                .filter(|(k, d)| {
+                                    d.kind == Kind::Element && d.concept.as_ref() != Some(*k)
+                                })
+                                .count();
                             let relationships = ivars.lines.borrow().len();
                             let pictures = ivars
                                 .pictures_everywhere
@@ -1915,6 +1958,7 @@ impl Delegate {
                                 &ivars.images.borrow(),
                                 pictures,
                                 &ivars.work.borrow().overlays.matrices,
+                                c.art.as_ref().map(|a| a.kit.as_str()),
                             )
                         }
                         None => vec![],
@@ -2542,6 +2586,10 @@ impl Delegate {
             self.set_view_pictures(None);
             return;
         }
+        if key == "scene" {
+            self.toggle_view_scene();
+            return;
+        }
         if let Some(id) = key.strip_prefix("pack:") {
             self.toggle_pack(id);
             return;
@@ -2890,6 +2938,81 @@ type Decorations = (
 );
 
 /// What the canvas needs to know about each shape and line in a view.
+/// A view drawn as its operational scene, when the view wants one and a
+/// scene kit fits: the picture, a scene of clickable spots (one box per
+/// element drawn, on the view's own shape where there is one) and a note
+/// of the kit. Elements the scene adds from the model get decor too, so
+/// clicking them shows them.
+fn scene_art(
+    model: &Model,
+    a: &Actor,
+    view: &View,
+    images: &motif_pack::Images,
+    decor: &mut HashMap<ObjectId, Decor>,
+) -> Option<(canvas::SceneArt, motif_render::Scene, String)> {
+    let d = motif_render::ov1::for_view(model, a, &view.id, images)?;
+    let image = pictures::scene_image(&d.svg, d.width, d.height)?;
+    let mut shape_of: HashMap<ObjectId, ObjectId> = HashMap::new();
+    for o in view.objects() {
+        if let Some(c) = &o.concept {
+            shape_of.entry(c.clone()).or_insert_with(|| o.id.clone());
+        }
+    }
+    let registry = model.registry();
+    let mut items = vec![];
+    for (concept, r) in &d.spots {
+        let Ok(c) = model.get(a, concept) else {
+            continue;
+        };
+        let id = match shape_of.get(concept) {
+            Some(shape) => shape.clone(),
+            None => {
+                let local = c.ty.local_name().to_string();
+                decor.entry(concept.clone()).or_insert_with(|| Decor {
+                    kind: Kind::Element,
+                    type_label: theme::type_label(&local),
+                    swatch: theme::swatch_for(registry, &c.ty, None),
+                    icon: local,
+                    concept: Some(concept.clone()),
+                    view_ref: None,
+                    has_children: false,
+                });
+                concept.clone()
+            }
+        };
+        items.push(Item::Box {
+            id,
+            rect: *r,
+            figure: motif_render::Figure::Rectangle,
+            fill: None,
+            stroke: motif_render::Colour(0, 0, 0),
+            shows: c.ty.clone(),
+            look: motif_render::Look::Figure,
+            label: None,
+        });
+    }
+    let scene = motif_render::Scene {
+        title: view.name.clone(),
+        bounds: motif_render::Rect {
+            x: 0.0,
+            y: 0.0,
+            w: d.width,
+            h: d.height,
+        },
+        items,
+    };
+    let note = format!("{}/{}", d.kit.0, d.kit.1);
+    Some((
+        canvas::SceneArt {
+            image,
+            size: (d.width, d.height),
+            kit: note.clone(),
+        },
+        scene,
+        note,
+    ))
+}
+
 fn decorate(model: &Model, actor: &Actor, view: &View) -> Decorations {
     fn connections(cs: &[ViewConnection], lines: &mut HashMap<ObjectId, Option<ObjectId>>) {
         for c in cs {
@@ -2990,6 +3113,7 @@ fn properties(blocks: &mut Vec<Block>, props: &[motif_model::Property]) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn view_blocks(
     model: &Model,
     view: &View,
@@ -2998,6 +3122,7 @@ fn view_blocks(
     images: &motif_pack::Images,
     pictures: bool,
     matrices: &std::collections::HashSet<(ObjectId, motif_meta::TypeRef)>,
+    scene: Option<&str>,
 ) -> Vec<Block> {
     let viewpoint = view
         .viewpoint
@@ -3025,7 +3150,7 @@ fn view_blocks(
         relationships.to_string(),
     ));
     properties(&mut b, &view.properties);
-    pictures::view_section(&mut b, view, images, pictures);
+    pictures::view_section(&mut b, view, images, pictures, scene);
     nesting::view_section(&mut b, model, &actor(), view);
     tidy::view_section(&mut b, model, &actor(), view, matrices);
     b.push(Block::Section("Tip".into()));

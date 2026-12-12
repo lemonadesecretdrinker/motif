@@ -60,6 +60,21 @@ enum Command {
         #[arg(long)]
         notation: bool,
     },
+    /// Draw views as an OV-1 style scene (backdrop, pictures, numbered
+    /// activities, labelled flows) from ArchiSense scene kits in the packs.
+    Scene {
+        model: PathBuf,
+        out: PathBuf,
+        /// Only views with this name or id (repeatable).
+        #[arg(long = "view")]
+        views: Vec<String>,
+        /// More image packs (folders holding pack.json; repeatable).
+        #[arg(long = "pack")]
+        packs: Vec<PathBuf>,
+        /// Use this kit (pack/kit) instead of the best match.
+        #[arg(long)]
+        kit: Option<String>,
+    },
     /// Show views as pictures from image packs, or back as ArchiMate, and
     /// save the model folder. Elements keep their types either way.
     Pictures {
@@ -81,6 +96,53 @@ enum Command {
         /// Also list every picture rule.
         #[arg(long)]
         all: bool,
+    },
+    /// List the scene kits (OV-1 and other scenes) in the packs, and check
+    /// each against the kit format. Exits with an error if any kit has
+    /// problems, so kit authors can use it in their own checks.
+    Kits {
+        /// A model folder, to include the packs in its `packs/` folder.
+        model: Option<PathBuf>,
+        /// More packs to include (folders holding pack.json; repeatable).
+        #[arg(long = "pack")]
+        packs: Vec<PathBuf>,
+    },
+    /// Install a pack of pictures and scene kits (a folder holding
+    /// pack.json, in ArchiSense's format or Motif's) into Motif's packs
+    /// folder, after checking it, so every model can use it.
+    PackInstall {
+        folder: PathBuf,
+        /// Replace an installed pack with the same id.
+        #[arg(long)]
+        replace: bool,
+    },
+    /// Draft a new scene kit for a domain with a language model, from the
+    /// pictures in the packs. Each draft is checked against the kit format
+    /// and sent back with its problems until it passes (three tries). With
+    /// --save, adds it to your own pack, where every model can use it.
+    KitDraft {
+        /// The domain or place, in your words ("a car insurance claim").
+        domain: String,
+        /// A model whose view the kit is first for: its element names guide
+        /// the kit's keywords, and the scene is drawn as a preview.
+        #[arg(long)]
+        model: Option<PathBuf>,
+        #[arg(long)]
+        view: Option<String>,
+        /// More packs to draw with (folders holding pack.json; repeatable).
+        #[arg(long = "pack")]
+        packs: Vec<PathBuf>,
+        /// The provider to use, by id; the default one otherwise.
+        #[arg(long)]
+        provider: Option<String>,
+        /// Where to write the draft kit.
+        #[arg(long, default_value = "kit.json")]
+        out: PathBuf,
+        /// Add the kit to your own pack (or to the pack folder given).
+        #[arg(long)]
+        save: bool,
+        #[arg(long = "into")]
+        into: Option<PathBuf>,
     },
     /// Draw a new picture with the default language model, in the house
     /// style, for an element type (and specialisation). Shows where the
@@ -371,7 +433,12 @@ fn images_for(
         }
     }
     for p in extra {
-        packs.push(motif_pack::Pack::load(p, registry).map_err(|e| e.to_string())?);
+        match motif_pack::Pack::load(p, registry) {
+            Ok(p) => packs.push(p),
+            // ArchiSense packs of drawing code only: nothing to draw with here.
+            Err(e @ motif_pack::PackError::NoPictures(_)) => eprintln!("motif: skipped: {e}"),
+            Err(e) => return Err(e.to_string()),
+        }
     }
     Ok(motif_pack::Images::new(packs))
 }
@@ -461,6 +528,52 @@ fn run(cli: Cli) -> Result<()> {
             std::fs::write(&archimate, bytes)
                 .map_err(|e| format!("{}: {e}", archimate.display()))?;
             println!("exported {} to {}", summary(&m), archimate.display());
+        }
+        Command::Scene {
+            model,
+            out,
+            views,
+            packs,
+            kit,
+        } => {
+            let m = load(&model, false)?;
+            let a = actor();
+            let images = images_for(&model, &packs, m.registry())?;
+            let kit = kit.as_deref().map(|k| k.split_once('/').unwrap_or(("", k)));
+            std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
+            let mut written = 0;
+            for v in m.visible_views(&a) {
+                if !views.is_empty() && !views.iter().any(|s| *s == v.name || *s == v.id.0) {
+                    continue;
+                }
+                let Some(d) = motif_render::ov1::draw(&m, &a, &v.id, &images, kit) else {
+                    match motif_render::ov1::rank(&m, &a, &v.id, &images).first() {
+                        Some((p, k, sc, found)) => println!(
+                            "{}: no scene kit fits (nearest {p}/{k}, score {sc}, words: {})",
+                            v.name,
+                            found.join(", ")
+                        ),
+                        None => println!("{}: no scene kit fits", v.name),
+                    }
+                    continue;
+                };
+                let path = out.join(format!("{}.svg", file_name(&v.name, &v.id.0)));
+                std::fs::write(&path, &d.svg).map_err(|e| format!("{}: {e}", path.display()))?;
+                println!(
+                    "{}: {}/{} ({}), {} drawn, {} not drawn -> {}",
+                    v.name,
+                    d.kit.0,
+                    d.kit.1,
+                    d.why,
+                    d.spots.len(),
+                    d.left_out.len(),
+                    path.display()
+                );
+                written += 1;
+            }
+            if written == 0 && !views.is_empty() {
+                return Err(format!("no scene drawn for {}", views.join(", ")));
+            }
         }
         Command::Svg {
             model,
@@ -579,6 +692,93 @@ fn run(cli: Cli) -> Result<()> {
                 println!("no views changed");
             } else {
                 println!("{} views now show {how}: {}", names.len(), names.join(", "));
+            }
+        }
+        Command::PackInstall { folder, replace } => {
+            let r = registry();
+            let pack = motif_pack::Pack::load(&folder, &r).map_err(|e| e.to_string())?;
+            let id = pack.id().to_string();
+            if id.is_empty()
+                || !id
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "-_".contains(c))
+            {
+                return Err(format!("pack id `{id}` must be letters, digits, - or _"));
+            }
+            let images = {
+                let mut packs = motif_pack::builtin(&r);
+                packs.extend(motif_pack::shared(&r).into_iter().flatten());
+                packs.push(pack);
+                motif_pack::Images::new(packs)
+            };
+            let mut bad = vec![];
+            for (p, kit, k) in images.kits() {
+                if p != id {
+                    continue;
+                }
+                for problem in motif_render::ov1::check(k, &images) {
+                    bad.push(format!("{kit}: {problem}"));
+                }
+            }
+            if !bad.is_empty() {
+                return Err(format!(
+                    "not installed; its kits have problems:\n  {}",
+                    bad.join("\n  ")
+                ));
+            }
+            let root = motif_pack::own_packs_dir().ok_or("cannot find Motif's packs folder")?;
+            let to = root.join(&id);
+            if to.exists() {
+                if !replace {
+                    return Err(format!(
+                        "{} is installed already; add --replace",
+                        to.display()
+                    ));
+                }
+                std::fs::remove_dir_all(&to).map_err(|e| format!("{}: {e}", to.display()))?;
+            }
+            copy_dir(&folder, &to)?;
+            println!("installed {id} into {}", to.display());
+        }
+        Command::KitDraft {
+            domain,
+            model,
+            view,
+            packs,
+            provider,
+            out,
+            save,
+            into,
+        } => kit_draft(
+            &domain,
+            model.as_deref(),
+            view.as_deref(),
+            &packs,
+            provider.as_deref(),
+            &out,
+            save.then(|| into.or_else(motif_pack::art::own_pack_dir)),
+        )?,
+        Command::Kits { model, packs } => {
+            let r = registry();
+            let images = images_for(model.as_deref().unwrap_or(Path::new("")), &packs, &r)?;
+            let mut bad = 0;
+            let kits = images.kits();
+            for (pack, kit, k) in &kits {
+                let problems = motif_render::ov1::check(k, &images);
+                let title = k.get("title").and_then(|t| t.as_str()).unwrap_or("");
+                let mark = if problems.is_empty() { "ok " } else { "BAD" };
+                println!("{mark} {pack}/{kit}  {title}");
+                for p in problems.iter().take(12) {
+                    println!("      {p}");
+                }
+                if problems.len() > 12 {
+                    println!("      … and {} more", problems.len() - 12);
+                }
+                bad += usize::from(!problems.is_empty());
+            }
+            println!("{} kits, {bad} with problems", kits.len());
+            if bad > 0 {
+                return Err(format!("{bad} kit(s) cannot be drawn"));
             }
         }
         Command::Packs { model, all } => {
@@ -987,6 +1187,163 @@ fn run(cli: Cli) -> Result<()> {
 
 /// Draw a picture with a language model, write a preview, and add it to a
 /// pack if asked.
+/// Copy a pack folder, files and subfolders, leaving out hidden files and
+/// Python caches.
+fn copy_dir(from: &Path, to: &Path) -> Result<()> {
+    std::fs::create_dir_all(to).map_err(|e| format!("{}: {e}", to.display()))?;
+    for e in std::fs::read_dir(from).map_err(|e| format!("{}: {e}", from.display()))? {
+        let e = e.map_err(|e| e.to_string())?;
+        let name = e.file_name();
+        let n = name.to_string_lossy();
+        if n.starts_with('.') || n == "__pycache__" {
+            continue;
+        }
+        let (src, dst) = (e.path(), to.join(&name));
+        if src.is_dir() {
+            copy_dir(&src, &dst)?;
+        } else if src.is_file() {
+            std::fs::copy(&src, &dst).map_err(|e| format!("{}: {e}", src.display()))?;
+        }
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn kit_draft(
+    domain: &str,
+    model: Option<&Path>,
+    view: Option<&str>,
+    packs: &[PathBuf],
+    provider: Option<&str>,
+    out: &Path,
+    save: Option<Option<PathBuf>>,
+) -> Result<()> {
+    let r = registry();
+    let loaded = match model {
+        Some(m) => Some(load(m, false)?),
+        None => None,
+    };
+    let images = images_for(model.unwrap_or(Path::new("")), packs, &r)?;
+    let a = actor();
+    // The view's element names, so the kit's words match them.
+    let target = match (&loaded, view) {
+        (Some(m), Some(name)) => Some(
+            m.visible_views(&a)
+                .find(|v| v.name == name || v.id.0 == name)
+                .ok_or(format!("no view named {name}"))?
+                .id
+                .clone(),
+        ),
+        _ => None,
+    };
+    let names: Vec<String> = match (&loaded, &target) {
+        (Some(m), Some(id)) => {
+            let v = m.view(&a, id).map_err(|e| e.to_string())?;
+            let mut seen = std::collections::BTreeSet::new();
+            v.objects()
+                .into_iter()
+                .filter_map(|o| o.concept.clone())
+                .filter_map(|c| m.get(&a, &c).ok())
+                .filter(|c| c.endpoints.is_none() && seen.insert(c.name.clone()))
+                .map(|c| format!("{} ({})", c.name, c.ty.local_name()))
+                .collect()
+        }
+        _ => vec![],
+    };
+    let mut pictures: Vec<String> = images
+        .scene_assets()
+        .into_iter()
+        .map(|(n, _, s)| {
+            format!(
+                "{n}: {} ({})",
+                s.description.as_deref().unwrap_or(n),
+                s.width.map(|w| w.to_string()).unwrap_or_else(|| "?".into())
+            )
+        })
+        .collect();
+    for d in motif_render::ov1::DRAWINGS {
+        pictures.push(format!("{d}: Motif's own drawing"));
+    }
+    // A kit that draws in full, to copy the shape of.
+    let example = images
+        .kits()
+        .into_iter()
+        .find(|(_, _, k)| motif_render::ov1::check(k, &images).is_empty())
+        .map(|(.., k)| k.clone())
+        .ok_or("no working kit to show the model; add a pack with one")?;
+    let (system, user) = motif_pack::art::kit_prompt(domain, &pictures, &example, &names);
+    let config = motif_ai::store::load().config;
+    let cfg = match provider {
+        Some(id) => config.provider(id).ok_or(format!("no provider `{id}`"))?,
+        None => config
+            .default_provider()
+            .ok_or("no default AI provider is configured")?,
+    };
+    let p = motif_ai::connect(cfg, &motif_ai::SystemSecrets).map_err(|e| e.to_string())?;
+    let mut messages = vec![motif_ai::Message::user(user)];
+    let mut kit = None;
+    for attempt in 1..=3 {
+        let reply = p
+            .send(&motif_ai::ChatRequest {
+                system: system.clone(),
+                messages: messages.clone(),
+                tools: vec![],
+                max_tokens: 16000,
+            })
+            .map_err(|e| e.to_string())?;
+        let text = reply.text();
+        let problems = match motif_pack::art::extract_kit(&text) {
+            Ok(k) => {
+                let problems = motif_render::ov1::check(&k, &images);
+                if problems.is_empty() {
+                    println!(
+                        "try {attempt}: the kit passes ({}, {})",
+                        cfg.id, reply.model
+                    );
+                    kit = Some(k);
+                    break;
+                }
+                problems
+            }
+            Err(e) => vec![e],
+        };
+        println!(
+            "try {attempt}: {} problem(s), such as {}",
+            problems.len(),
+            problems[0]
+        );
+        messages.push(motif_ai::Message::assistant_text(text));
+        messages.push(motif_ai::Message::user(format!(
+            "Fix these problems and reply with the whole kit again, JSON only:\n- {}",
+            problems
+                .into_iter()
+                .take(20)
+                .collect::<Vec<_>>()
+                .join("\n- ")
+        )));
+    }
+    let kit = kit.ok_or("no draft passed the kit checks in three tries")?;
+    let text = serde_json::to_string_pretty(&kit).map_err(|e| e.to_string())?;
+    std::fs::write(out, text + "\n").map_err(|e| format!("{}: {e}", out.display()))?;
+    println!("wrote {}", out.display());
+    if let (Some(m), Some(id)) = (&loaded, &target) {
+        let name = kit.get("kit").and_then(|k| k.as_str()).unwrap_or("draft");
+        let mut with = images.clone();
+        let pack = with.add_kit(name, kit.clone()).unwrap_or_default();
+        if let Some(d) = motif_render::ov1::draw(m, &a, id, &with, Some((&pack, name))) {
+            let svg = out.with_extension("svg");
+            std::fs::write(&svg, &d.svg).map_err(|e| format!("{}: {e}", svg.display()))?;
+            println!("preview of the view as this scene: {}", svg.display());
+        }
+    }
+    if let Some(dir) = save {
+        let dir = dir.ok_or("cannot find Motif's packs folder; give --into")?;
+        let file = motif_pack::art::add_kit(&dir, &kit).map_err(|e| e.to_string())?;
+        println!("added to {}: {file}", dir.display());
+    }
+    Ok(())
+}
+
 fn art(
     description: &str,
     ty: &str,

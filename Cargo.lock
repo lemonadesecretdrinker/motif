@@ -1087,6 +1087,7 @@ dependencies = [
  "motif-translate",
  "motif-uml",
  "quick-xml",
+ "serde_json",
  "thiserror",
 ]
 
