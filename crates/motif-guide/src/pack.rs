@@ -116,6 +116,11 @@ pub struct SectionDef {
     /// each control.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub context: Vec<String>,
+    /// Relationship types (`Realization`) the section's view shows as a
+    /// matrix rather than lines when it opens; its diagram is one switch
+    /// away. Kept on the view as `motif:matrix`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub matrix: Vec<String>,
 }
 
 /// One piece of information a section must contain, from the method.

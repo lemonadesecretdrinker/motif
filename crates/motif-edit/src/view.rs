@@ -306,19 +306,47 @@ pub fn put_line(
 }
 
 /// Two or more lines between the same two shapes bow apart, so their
-/// lines and labels do not lie on top of each other. A single line is
-/// left as drawn.
+/// lines and labels do not lie on top of each other. Lines between shapes
+/// nested inside those two count as well (a flow between two layers and a
+/// lineage line between tables inside them run the same way). A single
+/// line is left as drawn.
 pub fn spread_lines(v: &mut View, a: &ObjectId, b: &ObjectId) {
+    fn parents(objs: &[ViewObject], up: Option<&ObjectId>, out: &mut Vec<(ObjectId, ObjectId)>) {
+        for o in objs {
+            if let Some(p) = up {
+                out.push((o.id.clone(), p.clone()));
+            }
+            parents(&o.children, Some(&o.id), out);
+        }
+    }
+    let mut up = vec![];
+    parents(&v.children, None, &mut up);
+    let top = |s: &ObjectId| -> ObjectId {
+        let mut at = s.clone();
+        while let Some((_, p)) = up.iter().find(|(c, _)| *c == at) {
+            at = p.clone();
+        }
+        at
+    };
+    let (ta, tb) = (top(a), top(b));
     let centre =
         |v: &View, s: &ObjectId| shape_rect(v, s).map(|(p, w, h)| (p.x + w / 2.0, p.y + h / 2.0));
-    let (Some(pa), Some(pb)) = (centre(v, a), centre(v, b)) else {
+    let (Some(pa), Some(pb)) = (centre(v, &ta), centre(v, &tb)) else {
         return;
     };
-    let lines: Vec<ObjectId> = v
+    let same_pair = |s: &ObjectId, t: &ObjectId| {
+        if ta == tb {
+            (s == a && t == b) || (s == b && t == a)
+        } else {
+            let (x, y) = (top(s), top(t));
+            (x == ta && y == tb) || (x == tb && y == ta)
+        }
+    };
+    let lines: Vec<(ObjectId, ObjectId, ObjectId)> = v
         .connections()
         .into_iter()
-        .filter(|l| (&l.source == a && &l.target == b) || (&l.source == b && &l.target == a))
-        .map(|l| l.id.clone())
+        .filter(|l| same_pair(&l.source, &l.target))
+        .map(|l| (l.id.clone(), l.source.clone(), l.target.clone()))
         .collect();
     if lines.len() < 2 {
         return;
@@ -329,17 +357,19 @@ pub fn spread_lines(v: &mut View, a: &ObjectId, b: &ObjectId) {
     let (nx, ny) = (-dy / len, dx / len);
     let mid = ((pa.0 + pb.0) / 2.0, (pa.1 + pb.1) / 2.0);
     let n = lines.len() as f64;
-    for (k, id) in lines.iter().enumerate() {
+    for (k, (id, src, tgt)) in lines.iter().enumerate() {
         let off = (k as f64 - (n - 1.0) / 2.0) * APART;
         let at = (mid.0 + nx * off, mid.1 + ny * off);
-        for owner in [a, b] {
+        let (Some(s), Some(t)) = (centre(v, src), centre(v, tgt)) else {
+            continue;
+        };
+        for owner in [src, tgt] {
             let Some(o) = find_mut(&mut v.children, owner) else {
                 continue;
             };
             let Some(l) = o.connections.iter_mut().find(|l| &l.id == id) else {
                 continue;
             };
-            let (s, t) = if &l.source == a { (pa, pb) } else { (pb, pa) };
             l.bendpoints = if off.abs() < 1.0 {
                 vec![]
             } else {
@@ -351,6 +381,21 @@ pub fn spread_lines(v: &mut View, a: &ObjectId, b: &ObjectId) {
                 }]
             };
         }
+    }
+}
+
+/// Bow apart every group of lines that run between the same two shapes
+/// (or shapes nested in them), after a layout has moved the shapes.
+pub fn spread_all(v: &mut View) {
+    let mut pairs: Vec<(ObjectId, ObjectId)> = vec![];
+    for l in v.connections() {
+        let p = (l.source.clone(), l.target.clone());
+        if !pairs.contains(&p) && !pairs.contains(&(p.1.clone(), p.0.clone())) {
+            pairs.push(p);
+        }
+    }
+    for (a, b) in pairs {
+        spread_lines(v, &a, &b);
     }
 }
 

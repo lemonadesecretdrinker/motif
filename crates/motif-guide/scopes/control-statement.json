@@ -131,6 +131,10 @@
       "context": [
         "Realization",
         "Association"
+      ],
+      "matrix": [
+        "Realization",
+        "Association"
       ]
     },
     {

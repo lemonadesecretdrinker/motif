@@ -1768,6 +1768,26 @@ impl Delegate {
         let Ok(view) = model.view(&a, &id) else {
             return false;
         };
+        // A view that asks for matrices (control coverage) opens with them;
+        // its lines are one switch away.
+        {
+            let mut w = ivars.work.borrow_mut();
+            if w.overlays.seeded.insert(id.clone()) {
+                if let Some(p) = view
+                    .properties
+                    .iter()
+                    .find(|p| p.key == motif_guide::blueprints::MATRIX)
+                {
+                    for m in motif_render::matrix::many_to_many(model, &a, view) {
+                        if p.value.split(',').any(|n| {
+                            !n.trim().is_empty() && m.ty.local_name().starts_with(n.trim())
+                        }) {
+                            w.overlays.matrices.insert((id.clone(), m.ty.clone()));
+                        }
+                    }
+                }
+            }
+        }
         let chosen = ivars.pictures_everywhere.get();
         let scene = motif_render::scene_as(model, &a, &id, &ivars.images.borrow(), chosen).ok();
         let pictures = chosen.unwrap_or(view.representation == Representation::Pictures);

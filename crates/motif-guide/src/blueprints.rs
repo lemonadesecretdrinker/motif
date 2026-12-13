@@ -226,6 +226,10 @@ pub fn place_all(model: &Model, actor: &Actor) -> Vec<Command> {
     out
 }
 
+/// The view property naming relationship types the view shows as a
+/// matrix when it opens (`Realization,Association`).
+pub const MATRIX: &str = "motif:matrix";
+
 /// The relationships that put one element inside another, best first:
 /// "the source holds the target".
 const HOLDS: [&str; 3] = [
@@ -281,6 +285,13 @@ pub fn place_nested(model: &Model, actor: &Actor, s: &crate::design::Section<'_>
         placeable.extend(extra);
     }
     let mut v = view.clone();
+    let matrix = s.plan.def.matrix.join(",");
+    if !matrix.is_empty() && !v.properties.iter().any(|p| p.key == MATRIX) {
+        v.properties.push(motif_model::Property {
+            key: MATRIX.into(),
+            value: matrix,
+        });
+    }
     // Each element's one holder among those going on the view.
     let going: BTreeSet<&ObjectId> = placeable.iter().collect();
     let mut holder: HashMap<ObjectId, ObjectId> = HashMap::new();
@@ -381,6 +392,8 @@ pub fn place_nested(model: &Model, actor: &Actor, s: &crate::design::Section<'_>
     if let Ok(p) = motif_layout::Layered.layout(&motif_layout::graph_of(&v), &opts) {
         v = motif_layout::apply(&v, &p);
     }
+    // The layout moved the shapes: bow apart lines that share a path.
+    motif_edit::view::spread_all(&mut v);
     let _ = actor;
     vec![Command::ReplaceView(Box::new(v))]
 }

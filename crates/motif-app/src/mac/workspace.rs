@@ -111,6 +111,9 @@ pub struct Overlays {
     pub quiet_now: bool,
     /// (view, relationship type) shown as a matrix in place of its lines.
     pub matrices: HashSet<(ObjectId, motif_meta::TypeRef)>,
+    /// Views already opened, so a view's own matrix default
+    /// (`motif:matrix`) is applied once and the switch back to lines stays.
+    pub seeded: HashSet<ObjectId>,
     /// The matrix card's drawing now, if any.
     pub matrix_svg: Option<String>,
     /// What the changes are compared with, in words.
