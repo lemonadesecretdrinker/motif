@@ -173,6 +173,12 @@ pub struct View {
 /// e.g. `c4`. Appearance only: the model keeps its types.
 pub const NOTATION_KEY: &str = "motif:notation";
 
+/// Archi's attribute for how a view routes its lines
+/// (`IDiagramModel.CONNECTION_ROUTER_*`): 0 or absent is straight lines
+/// with the bends drawn, 2 is Manhattan.
+pub const ROUTER_KEY: &str = "connectionRouterType";
+pub const ROUTER_MANHATTAN: &str = "2";
+
 impl View {
     /// The notation the view is drawn in, when it is not its language's
     /// own: `Some("c4")` for C4.
@@ -198,6 +204,23 @@ impl View {
     /// Whether the view is drawn in C4 notation.
     pub fn is_c4(&self) -> bool {
         self.notation() == Some("c4")
+    }
+
+    /// Whether lines are drawn Manhattan style: only across and down, with
+    /// square bends, round the shapes they do not join. Stored as Archi
+    /// stores it (`connectionRouterType` 2), so Archi draws it the same.
+    pub fn is_manhattan(&self) -> bool {
+        self.style.get(ROUTER_KEY).map(String::as_str) == Some(ROUTER_MANHATTAN)
+    }
+
+    /// Draw lines Manhattan style, or straight with their own bends.
+    pub fn set_manhattan(&mut self, on: bool) {
+        if on {
+            self.style
+                .insert(ROUTER_KEY.into(), ROUTER_MANHATTAN.into());
+        } else {
+            self.style.remove(ROUTER_KEY);
+        }
     }
 
     pub fn new(id: impl Into<ObjectId>, ty: TypeRef, name: impl Into<String>) -> Self {

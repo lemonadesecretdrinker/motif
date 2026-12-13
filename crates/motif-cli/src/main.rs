@@ -114,6 +114,17 @@ enum Command {
         /// Draw every view in ArchiMate notation, whatever it is saved as.
         #[arg(long)]
         notation: bool,
+        /// Draw every view's lines Manhattan style (across and down, round
+        /// the shapes), whatever it is saved as.
+        #[arg(long, conflicts_with = "straight")]
+        manhattan: bool,
+        /// Draw every view's lines straight, with their saved bends.
+        #[arg(long)]
+        straight: bool,
+        /// Print how tidy each view's lines are: crossings, lines through
+        /// shapes, bends.
+        #[arg(long)]
+        tidiness: bool,
     },
     /// Draw views as an OV-1 style scene (backdrop, pictures, numbered
     /// activities, labelled flows) from ArchiSense scene kits in the packs.
@@ -658,24 +669,27 @@ fn run(cli: Cli) -> Result<()> {
             packs,
             pictures,
             notation,
+            manhattan,
+            straight,
+            tidiness,
         } => {
             let mut m = load(&model, false)?;
             let a = actor();
             let images = images_for(&model, &packs, m.registry())?;
-            if pictures || notation {
-                let show = if pictures {
-                    Representation::Pictures
-                } else {
-                    Representation::Notation
-                };
+            if pictures || notation || manhattan || straight {
                 // Drawn that way only: the model is not saved.
                 let commands = m
                     .visible_views(&a)
                     .map(|v| {
                         let mut v = v.clone();
-                        v.representation = show;
-                        if notation {
+                        if pictures {
+                            v.representation = Representation::Pictures;
+                        } else if notation {
+                            v.representation = Representation::Notation;
                             clear_picture_choices(&mut v.children);
+                        }
+                        if manhattan || straight {
+                            v.set_manhattan(manhattan);
                         }
                         motif_model::Command::ReplaceView(Box::new(v))
                     })
@@ -690,6 +704,13 @@ fn run(cli: Cli) -> Result<()> {
                 }
                 let scene =
                     motif_render::scene_with(&m, &a, &v.id, &images).map_err(|e| e.to_string())?;
+                if tidiness {
+                    let q = motif_render::route::view_quality(&scene, v);
+                    println!(
+                        "{}: {} crossings, {} through shapes, {} bends",
+                        v.name, q.crossings, q.through_shapes, q.bends
+                    );
+                }
                 let path = out.join(format!("{}.svg", file_name(&v.name, &v.id.0)));
                 std::fs::write(&path, motif_render::svg(&scene))
                     .map_err(|e| format!("{}: {e}", path.display()))?;

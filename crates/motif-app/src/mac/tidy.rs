@@ -66,6 +66,22 @@ pub fn view_section(
         key: "arrange".into(),
         primary: false,
     });
+    if lines > 0 {
+        b.push(Block::Muted(if v.is_manhattan() {
+            "Lines run across and down, round the shapes they do not join.".into()
+        } else {
+            "Manhattan lines run across and down, round the shapes they do not join.".into()
+        }));
+        b.push(Block::Button {
+            label: if v.is_manhattan() {
+                "Use Straight Lines".into()
+            } else {
+                "Use Manhattan Lines".into()
+            },
+            key: "manhattan".into(),
+            primary: false,
+        });
+    }
 }
 
 impl Delegate {
@@ -166,6 +182,25 @@ impl Delegate {
             }
             Err(e) => self.alert("The view could not be arranged", &e),
         }
+    }
+
+    /// Draw the view's lines Manhattan style, or straight again. One undo
+    /// step; Archi keeps the choice too.
+    pub(super) fn toggle_manhattan(&self) {
+        let Some(view) = self.current_view() else {
+            return;
+        };
+        let change = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let Ok(v) = doc.model().view(&actor(), &view) else {
+                return;
+            };
+            let mut new = v.clone();
+            new.set_manhattan(!v.is_manhattan());
+            vec![Command::ReplaceView(Box::new(new))]
+        };
+        self.apply_edit(change, None);
     }
 
     /// Show one relationship type's lines on this view as a matrix, or
