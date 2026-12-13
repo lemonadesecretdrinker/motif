@@ -381,9 +381,7 @@ pub fn filed() -> &'static [Filed] {
                 // belong to. A logo naming no kind is a company.
                 let (archimate, domain, shelf_label) = match kind_for(&set.id, icon) {
                     Some((d, k)) => (k.archimate.clone(), d.id.as_str(), shelf(&d.id)),
-                    None if set.id == "brands" => {
-                        (icon.archimate.clone(), "", "Logos".to_string())
-                    }
+                    None if set.id == "brands" => (icon.archimate.clone(), "", "Logos".to_string()),
                     // Not known to be any domain's kind (a person, a page, a
                     // generic client): the vendor's general symbols, on no
                     // domain's shelf.
