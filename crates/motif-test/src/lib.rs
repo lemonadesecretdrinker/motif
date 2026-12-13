@@ -16,10 +16,16 @@
 //!   design's sections and items, and good-practice traceability.
 //! - **Fit**: numbers, such as cluster sizing against demand.
 //!
+//! Views drawn in BPMN also get BPMN's own rules in the first four layers
+//! (see `bpmn.rs`): flows into start events, flows across pools, steps no
+//! start reaches, dead ends, gateways that do not split, and decisions
+//! whose ways out do not say when.
+//!
 //! Rules are data where they can be: a [`RulePack`] is JSON, so domains,
 //! outputs and frameworks carry their own rules and they can be reviewed
 //! and changed by merge request like any other pack.
 
+mod bpmn;
 mod builtin;
 mod report;
 pub mod rules;
@@ -229,6 +235,7 @@ pub fn run(model: &Model, actor: &Actor, options: &Options) -> Report {
     };
     builtin::legal(&mut run);
     builtin::consistency(&mut run);
+    bpmn::rules(&mut run);
     let mut packs = if options.no_builtin_packs {
         vec![]
     } else {

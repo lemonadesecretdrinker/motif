@@ -158,7 +158,7 @@ fn bpmn(actor: &Actor, r: &Arc<Registry>) -> Model {
             el("DataObject", "claim", "Claim"),
             el("DataStore", "ledger", "Payments ledger"),
             rel("Executes", "x1", "insurer", "proc"),
-            rel("Contains", "c1", "insurer", "handler"),
+            rel("LaneSet", "c1", "insurer", "handler"),
             rel("Contains", "c2", "proc", "assess"),
             rel("Contains", "c3", "proc", "pay"),
             rel("LaneMembership", "l1", "handler", "assess"),

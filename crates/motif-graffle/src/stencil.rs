@@ -135,6 +135,7 @@ pub fn drawing(language: &str) -> Option<Drawing> {
             motif_render::Head::FilledDiamond => "FilledDiamond",
             motif_render::Head::HollowDiamond => "Diamond",
             motif_render::Head::Dot => "FilledBall",
+            motif_render::Head::Circle => "Ball",
         };
         let c4 = t.package() == motif_c4::PREFIX;
         sheet.lines.push(Line {

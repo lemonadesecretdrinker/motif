@@ -16,7 +16,7 @@ fn model() -> Model {
 #[test]
 fn catalogue_has_every_scope_and_the_hld_works() {
     let c = catalogue();
-    assert_eq!(c.scopes.len(), 38);
+    assert_eq!(c.scopes.len(), 39);
     assert_eq!(c.families.len(), 3);
     for s in &c.scopes {
         assert!(c.families.iter().any(|f| f.id == s.family), "{}", s.id);

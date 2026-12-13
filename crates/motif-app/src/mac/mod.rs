@@ -1487,7 +1487,7 @@ impl Delegate {
         panel.setCanChooseDirectories(true);
         panel.setAllowsMultipleSelection(false);
         panel.setMessage(Some(ns_string!(
-            "Choose a Motif model folder, an Archi .archimate file or an OmniGraffle drawing"
+            "Choose a Motif model folder, an Archi .archimate file, an OmniGraffle drawing or a BPMN file"
         )));
         if panel.runModal() == NSModalResponseOK {
             let urls: Retained<NSArray<NSURL>> = panel.URLs();
@@ -1505,11 +1505,60 @@ impl Delegate {
             self.open_graffle(path);
             return;
         }
+        if path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("bpmn"))
+        {
+            self.open_bpmn(path);
+            return;
+        }
         let registry = Arc::new(motif_archimate::registry());
         match Document::open(&path, registry, &actor()) {
             Ok(doc) => self.install(doc),
             Err(e) => {
                 if let Some(w) = self.ivars().ui.borrow().as_ref().map(|u| u.window.clone()) {
+                    w.setTitle(ns_string!("Motif"));
+                    w.setSubtitle(&NSString::from_str(&format!("Could not open: {e}")));
+                }
+                eprintln!("Motif: {}: {e}", path.display());
+            }
+        }
+    }
+
+    /// A BPMN 2.0 file: every pool, lane, task, event, gateway and flow
+    /// typed in ArchiMate through the baseline core, and its diagram as a
+    /// view drawn in BPMN. Saving asks for a Motif folder or Archi file.
+    fn open_bpmn(&self, path: PathBuf) {
+        let window = self.ivars().ui.borrow().as_ref().map(|u| u.window.clone());
+        let read = std::fs::read_to_string(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|xml| {
+                let name = path.file_stem().unwrap_or_default().to_string_lossy();
+                motif_graffle::bpmn::import(&xml, &name)
+            });
+        match read {
+            Ok((model, report)) => {
+                self.install(Document::from_model(
+                    model,
+                    motif_edit::Origin::Archi(path.clone()),
+                ));
+                if let Some(w) = window {
+                    let mut said = vec![format!(
+                        "From BPMN: {} elements, {} relationships",
+                        report.elements, report.relationships
+                    )];
+                    let _ = &report.view; // the only view: install opens it
+                    if !report.skipped.is_empty() {
+                        said.push(format!("{} not read", report.skipped.len()));
+                    }
+                    w.setSubtitle(&NSString::from_str(&said.join(" · ")));
+                }
+                for s in report.skipped.iter().chain(&report.stand_ins) {
+                    eprintln!("Motif: {}: {s}", path.display());
+                }
+            }
+            Err(e) => {
+                if let Some(w) = window {
                     w.setTitle(ns_string!("Motif"));
                     w.setSubtitle(&NSString::from_str(&format!("Could not open: {e}")));
                 }
@@ -1963,6 +2012,7 @@ impl Delegate {
                         motif_render::notation::Notation::C4
                             | motif_render::notation::Notation::SysML
                             | motif_render::notation::Notation::Uml
+                            | motif_render::notation::Notation::Bpmn
                     ) {
                         let needs = motif_graffle::native::needs(notation, model, &a, c);
                         b.push(Block::Section(format!("For {}", notation.label())));

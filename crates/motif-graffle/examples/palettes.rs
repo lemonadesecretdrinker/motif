@@ -22,6 +22,7 @@ fn main() {
         Notation::C4,
         Notation::SysML,
         Notation::Uml,
+        Notation::Bpmn,
         Notation::Graffle,
     ] {
         println!("== {}", n.label());

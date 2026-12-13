@@ -1,8 +1,9 @@
 //! BPMN 2.0 as a Motif language package: processes, activities, events,
 //! gateways, data, pools and lanes, and the flows between them.
 //!
-//! Nesting (a task inside a process, a lane inside a pool) is held as a
-//! `Contains` relationship, and lane membership as `LaneMembership`.
+//! Nesting is held as a relationship: a task inside a process is
+//! `Contains`, a lane inside a pool `LaneSet`, and work in a lane
+//! `LaneMembership`.
 
 use indexmap::IndexMap;
 use motif_meta::{
@@ -12,6 +13,7 @@ use motif_meta::{
 use std::sync::Arc;
 
 mod mapping;
+pub mod xml;
 pub use mapping::mapping;
 
 pub const PREFIX: &str = "bpmn";
@@ -39,6 +41,193 @@ pub const GATEWAY_TYPES: &[&str] = &[
     "complex",
 ];
 
+pub const TRIGGERS: &[&str] = &[
+    "none",
+    "message",
+    "timer",
+    "signal",
+    "error",
+    "escalation",
+    "conditional",
+    "terminate",
+];
+
+/// The palette, as a BPMN modeller lays it out: (group, label, type,
+/// attribute set on it, its value). Each kind of task, event and gateway is
+/// its own choice; the kind is an attribute of the one type.
+pub const PALETTE: &[(&str, &str, &str, &str, &str)] = &[
+    ("Activities", "Task", "Task", "", ""),
+    ("Activities", "User Task", "Task", "taskType", "user"),
+    ("Activities", "Service Task", "Task", "taskType", "service"),
+    ("Activities", "Send Task", "Task", "taskType", "send"),
+    ("Activities", "Receive Task", "Task", "taskType", "receive"),
+    ("Activities", "Manual Task", "Task", "taskType", "manual"),
+    ("Activities", "Script Task", "Task", "taskType", "script"),
+    (
+        "Activities",
+        "Business Rule Task",
+        "Task",
+        "taskType",
+        "businessRule",
+    ),
+    ("Activities", "Sub-Process", "SubProcess", "", ""),
+    ("Activities", "Call Activity", "CallActivity", "", ""),
+    ("Events", "Start Event", "StartEvent", "", ""),
+    (
+        "Events",
+        "Message Start Event",
+        "StartEvent",
+        "trigger",
+        "message",
+    ),
+    (
+        "Events",
+        "Timer Start Event",
+        "StartEvent",
+        "trigger",
+        "timer",
+    ),
+    (
+        "Events",
+        "Signal Start Event",
+        "StartEvent",
+        "trigger",
+        "signal",
+    ),
+    ("Events", "Intermediate Event", "IntermediateEvent", "", ""),
+    (
+        "Events",
+        "Message Event",
+        "IntermediateEvent",
+        "trigger",
+        "message",
+    ),
+    (
+        "Events",
+        "Timer Event",
+        "IntermediateEvent",
+        "trigger",
+        "timer",
+    ),
+    (
+        "Events",
+        "Signal Event",
+        "IntermediateEvent",
+        "trigger",
+        "signal",
+    ),
+    (
+        "Events",
+        "Error Event",
+        "IntermediateEvent",
+        "trigger",
+        "error",
+    ),
+    ("Events", "End Event", "EndEvent", "", ""),
+    (
+        "Events",
+        "Message End Event",
+        "EndEvent",
+        "trigger",
+        "message",
+    ),
+    ("Events", "Error End Event", "EndEvent", "trigger", "error"),
+    (
+        "Events",
+        "Escalation End Event",
+        "EndEvent",
+        "trigger",
+        "escalation",
+    ),
+    (
+        "Events",
+        "Terminate End Event",
+        "EndEvent",
+        "trigger",
+        "terminate",
+    ),
+    (
+        "Gateways",
+        "Exclusive Gateway",
+        "Gateway",
+        "gatewayType",
+        "exclusive",
+    ),
+    (
+        "Gateways",
+        "Parallel Gateway",
+        "Gateway",
+        "gatewayType",
+        "parallel",
+    ),
+    (
+        "Gateways",
+        "Inclusive Gateway",
+        "Gateway",
+        "gatewayType",
+        "inclusive",
+    ),
+    (
+        "Gateways",
+        "Event-Based Gateway",
+        "Gateway",
+        "gatewayType",
+        "eventBased",
+    ),
+    (
+        "Gateways",
+        "Complex Gateway",
+        "Gateway",
+        "gatewayType",
+        "complex",
+    ),
+    ("Data", "Data Object", "DataObject", "", ""),
+    ("Data", "Data Store", "DataStore", "", ""),
+    ("Data", "Message", "Message", "", ""),
+    ("Pools and Lanes", "Pool", "Participant", "", ""),
+    ("Pools and Lanes", "Lane", "Lane", "", ""),
+    ("Pools and Lanes", "Process", "Process", "", ""),
+];
+
+/// A relationship type's name as BPMN modellers say it.
+pub fn line_label(name: &str) -> &str {
+    match name {
+        "SequenceFlow" => "Sequence Flow",
+        "MessageFlow" => "Message Flow",
+        "DataInputAssociation" => "Data Input",
+        "DataOutputAssociation" => "Data Output",
+        "LaneMembership" => "In Lane",
+        "LaneSet" => "Has Lane",
+        "Executes" => "Pool Runs Process",
+        "Contains" => "Contains",
+        _ => "Association",
+    }
+}
+
+/// Why BPMN refuses a join its type table would allow, if it does:
+/// nothing flows into a start event or out of an end event, and data is
+/// read or written by activities only.
+pub fn refused(relation: &str, source: &str, target: &str) -> Option<&'static str> {
+    match relation {
+        "SequenceFlow" | "MessageFlow" if target == "StartEvent" && relation == "SequenceFlow" => {
+            Some("a start event begins the flow: nothing flows into it")
+        }
+        "SequenceFlow" if source == "EndEvent" => {
+            Some("an end event ends the flow: nothing flows out of it")
+        }
+        "MessageFlow" if source == "EndEvent" && target == "EndEvent" => {
+            Some("two end events cannot exchange messages")
+        }
+        "MessageFlow" if source == "StartEvent" => {
+            Some("a start event receives messages; it does not send them")
+        }
+        "MessageFlow" if target == "EndEvent" => {
+            Some("an end event sends messages; it does not receive them")
+        }
+        _ => None,
+    }
+}
+
 /// (concrete type, family)
 pub const ELEMENTS: &[(&str, &str)] = &[
     ("Process", "Container"),
@@ -62,6 +251,7 @@ pub const RELATIONSHIPS: &[&str] = &[
     "DataInputAssociation",
     "DataOutputAssociation",
     "LaneMembership",
+    "LaneSet",
     "Executes",
     "Contains",
     "Association",
@@ -82,7 +272,7 @@ const RULES: &[(&str, &str, &str)] = &[
     ("Contains", "Process", "FlowNode"),
     ("Contains", "Process", "ItemAware"),
     ("Contains", "SubProcess", "FlowNode"),
-    ("Contains", "Participant", "Lane"),
+    ("LaneSet", "Participant", "Lane"),
     ("Contains", "Lane", "Lane"),
     ("Association", "BaseElement", "BaseElement"),
 ];
@@ -123,11 +313,9 @@ pub fn package() -> Arc<MetamodelPackage> {
         let props = match name {
             "Task" => vec![enumeration("taskType", TASK_TYPES)],
             "Gateway" => vec![enumeration("gatewayType", GATEWAY_TYPES)],
-            "StartEvent" | "IntermediateEvent" | "EndEvent" => vec![PropertyDef {
-                name: "trigger".into(),
-                value_type: ValueType::String,
-                default: None,
-            }],
+            "StartEvent" | "IntermediateEvent" | "EndEvent" => {
+                vec![enumeration("trigger", TRIGGERS)]
+            }
             _ => vec![],
         };
         let sup = if name == "SubProcess" {

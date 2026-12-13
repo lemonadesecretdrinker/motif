@@ -3,9 +3,14 @@
 //! BPMN fixes behaviour precisely and structure loosely: a pool can be an
 //! organisation or a system, a lane a role or a department. Gateways are core
 //! junctions, and their type carries across as the junction's kind.
+//!
+//! BPMN draws how a business works, so its elements sit at the conceptual
+//! level unless the model says otherwise: a task becomes a business process
+//! in ArchiMate, an event a business event. An element translated from a
+//! logical or physical one keeps its own level.
 
 use crate::{t, PREFIX};
-use motif_meta::mapping::{Grade, MappingTable, RelationMapping, TypeMapping, ValueMapping};
+use motif_meta::mapping::{Grade, Level, MappingTable, RelationMapping, TypeMapping, ValueMapping};
 use motif_meta::TypeRef;
 
 use Grade::*;
@@ -16,7 +21,17 @@ fn core(n: &str) -> TypeRef {
 
 /// (BPMN type, core concept, grade, inbound only, note)
 const ELEMENTS: &[(&str, &str, Grade, bool, &str)] = &[
-    ("Process", "Process", Exact, false, ""),
+    // A core process drawn in BPMN is a task unless it says otherwise: a
+    // task is what sequence flows join. A whole BPMN process (what a pool
+    // runs) is kept by its saved type.
+    ("Task", "Process", Exact, false, "An atomic unit of work"),
+    (
+        "Process",
+        "Process",
+        Close,
+        false,
+        "The whole flow a pool carries out",
+    ),
     (
         "Process",
         "ValueStream",
@@ -38,7 +53,6 @@ const ELEMENTS: &[(&str, &str, Grade, bool, &str)] = &[
         false,
         "A call to a reusable process",
     ),
-    ("Task", "Process", Narrower, false, "An atomic unit of work"),
     ("Task", "Function", Close, true, "BPMN has no functions"),
     ("Task", "Interaction", Close, true, ""),
     (
@@ -113,6 +127,14 @@ const RELATIONS: &[(&str, &str, Grade, bool, bool, &str)] = &[
     ),
     ("LaneMembership", "Assignment", Exact, false, false, ""),
     (
+        "LaneSet",
+        "Assignment",
+        Close,
+        false,
+        false,
+        "The pool's party fills the lane's role",
+    ),
+    (
         "Executes",
         "Assignment",
         Close,
@@ -131,7 +153,8 @@ pub fn mapping() -> MappingTable {
         m.elements.push(TypeMapping {
             language_type: t(ty),
             core: core(c),
-            level: None,
+            // Gateways are junctions, which have no level.
+            level: (c != "Junction").then_some(Level::Conceptual),
             mode: None,
             grain: None,
             grade,

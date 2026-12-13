@@ -1,6 +1,6 @@
 //! Modelling in a view's own notation.
 //!
-//! A view drawn in C4, SysML v2, UML or OmniGraffle offers that notation's
+//! A view drawn in C4, SysML v2, UML, BPMN or OmniGraffle offers that notation's
 //! own element and relationship types to add, not the model's. Each choice
 //! is made into the model's language (ArchiMate for an Archi model) by
 //! translating it through the core, so it is typed and linked to the core
@@ -116,6 +116,18 @@ pub fn element_choices(notation: Notation, model: &Model, actor: &Actor) -> Opti
             }
             g
         }
+        Notation::Bpmn => {
+            let mut g: Vec<(String, Vec<_>)> = vec![];
+            for (group, label, n, k, v) in motif_bpmn::PALETTE {
+                let look = if k.is_empty() {
+                    vec![]
+                } else {
+                    vec![prop(&format!("{BPMN_ATTR}{k}"), v)]
+                };
+                push(&mut g, group, (label.to_string(), motif_bpmn::t(n), look));
+            }
+            g
+        }
         Notation::SysML => {
             let mut g: Vec<(String, Vec<_>)> = vec![];
             for (n, keyword, family, _) in motif_sysml::ELEMENTS {
@@ -179,15 +191,27 @@ pub fn element_choices(notation: Notation, model: &Model, actor: &Actor) -> Opti
     let mut out = vec![];
     for (name, items) in groups {
         let mut choices = vec![];
-        for (label, native, look) in items {
+        for (label, native, mut look) in items {
             let id = new_id();
-            let c = Concept::element(native.clone(), "").with_id(id.clone());
+            let mut c = Concept::element(native.clone(), "").with_id(id.clone());
+            // A BPMN kind (a user task, a timer event) is an attribute of
+            // the native type, not a look.
+            look.retain(|p| match p.key.strip_prefix(BPMN_ATTR) {
+                Some(k) => {
+                    c.attributes
+                        .insert(k.into(), motif_meta::Value::String(p.value.clone()));
+                    false
+                }
+                None => true,
+            });
             let Some(mut made) = into_model(model, actor, vec![c], &id) else {
                 continue;
             };
             made.name.clear();
             let label = if notation == Notation::Graffle {
                 format!("{label} \u{00b7} {}", words(&made.ty))
+            } else if notation == Notation::Bpmn {
+                label
             } else {
                 words(&native)
             };
@@ -204,6 +228,9 @@ pub fn element_choices(notation: Notation, model: &Model, actor: &Actor) -> Opti
     }
     Some(out)
 }
+
+/// Marks a palette item's BPMN attribute until it is set on the element.
+const BPMN_ATTR: &str = "\u{0}bpmn-attr:";
 
 /// A choice before it is made: label, native type, look.
 type Item = (String, TypeRef, Vec<Property>);
@@ -237,6 +264,7 @@ pub fn relationship_choices(
         Notation::C4 => motif_c4::PREFIX,
         Notation::Uml => motif_uml::PREFIX,
         Notation::SysML => motif_sysml::PREFIX,
+        Notation::Bpmn => motif_bpmn::PREFIX,
         Notation::Graffle => motif_core::PREFIX,
     };
     let s = model.get(actor, source).ok()?.clone();
@@ -276,6 +304,12 @@ pub fn relationship_choices(
             .allowed_relations(&a.ty, &b.ty)
             .contains(&made.ty)
         {
+            return;
+        }
+        // A stand-in is not what was asked for: a flow that the model's
+        // language can only hold as an association is not offered as one.
+        let assoc = |t: &TypeRef| t.local_name().starts_with("Association");
+        if assoc(&made.ty) && !assoc(&native) {
             return;
         }
         made.id = new_id();
@@ -343,9 +377,20 @@ pub fn relationship_choices(
             if ty.package() != lang {
                 continue;
             }
+            if lang == motif_bpmn::PREFIX
+                && motif_bpmn::refused(ty.local_name(), ns.ty.local_name(), nt.ty.local_name())
+                    .is_some()
+            {
+                continue;
+            }
             let rel =
                 Concept::relationship(ty.clone(), source.clone(), target.clone()).with_id(new_id());
-            offer(words(&ty), ty, rel, vec![]);
+            let label = if lang == motif_bpmn::PREFIX {
+                motif_bpmn::line_label(ty.local_name()).to_string()
+            } else {
+                words(&ty)
+            };
+            offer(label, ty, rel, vec![]);
         }
     }
     Some(out)
@@ -364,6 +409,7 @@ pub fn native_type(
         Notation::C4 => motif_c4::PREFIX,
         Notation::Uml => motif_uml::PREFIX,
         Notation::SysML => motif_sysml::PREFIX,
+        Notation::Bpmn => motif_bpmn::PREFIX,
         _ => return None,
     };
     if c.ty.package() == lang {
@@ -417,6 +463,7 @@ pub fn needs(notation: Notation, model: &Model, actor: &Actor, c: &Concept) -> V
         Notation::C4 => motif_c4::PREFIX,
         Notation::Uml => motif_uml::PREFIX,
         Notation::SysML => motif_sysml::PREFIX,
+        Notation::Bpmn => motif_bpmn::PREFIX,
         _ => return vec![],
     };
     let mut out = vec![];
@@ -602,6 +649,7 @@ mod tests {
             Notation::C4,
             Notation::SysML,
             Notation::Uml,
+            Notation::Bpmn,
             Notation::Graffle,
         ] {
             let g = element_choices(n, &m, &a).unwrap();
@@ -636,5 +684,65 @@ mod tests {
                     .contains(&c.made.ty));
             }
         }
+    }
+
+    #[test]
+    fn bpmn_palette_is_archimate_that_reads_back_as_bpmn() {
+        let (mut m, a) = model();
+        let groups = element_choices(Notation::Bpmn, &m, &a).unwrap();
+        let all: Vec<&Choice> = groups.iter().flat_map(|g| &g.choices).collect();
+        assert_eq!(all.len(), motif_bpmn::PALETTE.len());
+        let mut made = vec![];
+        for c in &all {
+            assert_eq!(c.made.ty.package(), "archimate", "{}", c.label);
+            let mut x = c.made.clone();
+            x.name = c.label.clone();
+            made.push(x);
+        }
+        let ids: Vec<(String, ObjectId)> = made
+            .iter()
+            .map(|c| (c.name.clone(), c.id.clone()))
+            .collect();
+        m.apply(
+            &a,
+            made.into_iter()
+                .map(|c| Command::Create(Box::new(c)))
+                .collect(),
+        )
+        .unwrap();
+        // Every choice is drawn as what was chosen: type and kind.
+        let reg = crate::registry_with(m.registry());
+        let back = crate::translator(reg).translate(&m, &a, "bpmn");
+        for (label, ty, n, k, v) in motif_bpmn::PALETTE
+            .iter()
+            .map(|p| (p.1, p.2, p.2, p.3, p.4))
+        {
+            let id = &ids.iter().find(|x| x.0 == label).unwrap().1;
+            let c = back.concepts.iter().find(|c| &c.id == id).unwrap();
+            assert_eq!(c.ty, motif_bpmn::t(ty), "{label} ({n})");
+            if !k.is_empty() {
+                assert_eq!(
+                    c.attributes.get(k),
+                    Some(&motif_meta::Value::String(v.into())),
+                    "{label}"
+                );
+            }
+        }
+        let id = |n: &str| ids.iter().find(|x| x.0 == n).unwrap().1.clone();
+        let offers = |s: &str, t: &str| {
+            relationship_choices(Notation::Bpmn, &m, &a, &id(s), &id(t))
+                .unwrap()
+                .into_iter()
+                .map(|c| c.label)
+                .collect::<Vec<_>>()
+        };
+        assert!(offers("Start Event", "User Task").contains(&"Sequence Flow".to_string()));
+        // Nothing flows into a start event or out of an end event.
+        assert!(!offers("User Task", "Start Event").contains(&"Sequence Flow".to_string()));
+        assert!(!offers("End Event", "User Task").contains(&"Sequence Flow".to_string()));
+        assert!(offers("Pool", "Lane").contains(&"Has Lane".to_string()));
+        assert!(offers("Lane", "Service Task").contains(&"In Lane".to_string()));
+        assert!(offers("User Task", "Data Object").contains(&"Data Output".to_string()));
+        assert!(offers("Data Store", "User Task").contains(&"Data Input".to_string()));
     }
 }

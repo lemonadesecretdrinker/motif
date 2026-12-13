@@ -139,6 +139,8 @@ pub enum Head {
     FilledDiamond,
     HollowDiamond,
     Dot,
+    /// A small open circle (where a BPMN message flow leaves).
+    Circle,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1241,7 +1243,11 @@ impl Builder<'_> {
         let soft = is_pictorial(&l.source) && is_pictorial(&l.target);
         if soft {
             let arrow = |h: Head| match h {
-                Head::None | Head::Dot | Head::FilledDiamond | Head::HollowDiamond => Head::None,
+                Head::None
+                | Head::Dot
+                | Head::Circle
+                | Head::FilledDiamond
+                | Head::HollowDiamond => Head::None,
                 _ => Head::OpenArrow,
             };
             style = (Dash::Solid, arrow(style.1), arrow(style.2));
@@ -1362,6 +1368,14 @@ impl Builder<'_> {
         rect: Rect,
     ) {
         let holds = o.children.iter().any(|ch| ch.concept.is_some());
+        // Lines join a small BPMN figure, not the room left for its name.
+        if !holds {
+            if let Some(f) = notation::figure_box(role.shape, &rect) {
+                self.rects.insert(o.id.clone(), f);
+            }
+        }
+        // A pool or lane names itself in its band, whatever it holds.
+        let holds = holds || role.shape == notation::Shape::Pool;
         let (align, position) = if holds {
             (Align::Start, Align::Start)
         } else if role.shape.name_below() {
@@ -2516,6 +2530,15 @@ pub fn head_shape(from: Point, tip: Point, h: Head) -> Option<HeadShape> {
         Head::Dot => HeadShape::Dot {
             centre: at(3.0, 0.0),
             radius: 3.0,
+        },
+        Head::Circle => HeadShape::Closed {
+            points: (0..12)
+                .map(|i| {
+                    let a = i as f64 / 12.0 * std::f64::consts::TAU;
+                    at(4.0 + 4.0 * a.cos(), 4.0 * a.sin())
+                })
+                .collect(),
+            filled: false,
         },
     })
 }

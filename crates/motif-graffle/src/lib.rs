@@ -24,6 +24,7 @@
 //!   every element type drawn and already typed, so people drawing in
 //!   OmniGraffle make typed shapes from the start.
 
+pub mod bpmn;
 pub mod drawing;
 pub mod export;
 pub mod file;
