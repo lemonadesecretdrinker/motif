@@ -19,5 +19,6 @@ motif-guide.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+motif-render.workspace = true
 motif-ad.workspace = true
 motif-format.workspace = true

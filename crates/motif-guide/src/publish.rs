@@ -508,11 +508,47 @@ pub fn document(
             )
         })
         .collect();
-    let title = if model.meta().name.is_empty() {
-        pack.name.clone()
-    } else {
-        format!("{}: {}", model.meta().name, pack.name)
+    let output = design.output_for(&pack.id);
+    let part = output
+        .part
+        .as_ref()
+        .and_then(|p| model.get(actor, p).ok())
+        .map(|c| c.name.clone());
+    let name = match &part {
+        Some(p) => format!("{} for {p}", pack.name),
+        None => pack.name.clone(),
     };
+    let title = if model.meta().name.is_empty() {
+        name
+    } else {
+        format!("{}: {name}", model.meta().name)
+    };
+    // Where this document sits in the design set, when there is more
+    // than one output: the others, and those left out with the reason.
+    let others: Vec<String> = design
+        .live_outputs()
+        .filter(|o| o.key != output.key)
+        .map(|o| {
+            let n = crate::pack::scope_pack(&o.pack)
+                .map(|p| p.name.clone())
+                .unwrap_or_else(|| o.pack.to_uppercase());
+            match o.part.as_ref().and_then(|p| model.get(actor, p).ok()) {
+                Some(c) => format!("{n} for {}", c.name),
+                None => n,
+            }
+        })
+        .collect();
+    if !others.is_empty() {
+        let mut t = format!("Read with: {}.", others.join("; "));
+        let left: Vec<String> = crate::set::tailoring(&crate::set::plan(model, actor, design))
+            .into_iter()
+            .filter(|l| !l.contains(": owed,"))
+            .collect();
+        if !left.is_empty() {
+            t.push_str(&format!(" Tailoring: {}.", left.join("; ")));
+        }
+        control.insert(2.min(control.len()), ("Design set".to_string(), t));
+    }
     Doc {
         title,
         control,

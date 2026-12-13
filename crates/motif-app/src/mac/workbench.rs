@@ -273,6 +273,8 @@ impl Delegate {
             ));
             top -= super::lens::BAR_H;
         }
+        ui.canvas_area
+            .set(rect(left, bottom, w - left - right, top - bottom));
         ui.scroll
             .setFrame(rect(left, bottom, w - left - right, top - bottom));
         let bw = ui.draft_bar.frame().size.width;
@@ -458,6 +460,7 @@ impl Delegate {
             .flat_map(|m| m.lines.iter().cloned())
             .collect();
         let drawn: HashSet<ObjectId> = drawn.difference(&in_matrix).cloned().collect();
+        c.hidden = in_matrix.clone();
         let svg = (!as_matrix.is_empty()).then(|| motif_render::matrix::stacked(&as_matrix));
         let matrix_changed = work.overlays.matrix_svg != svg;
         work.overlays.matrix_svg = svg;
@@ -1292,64 +1295,42 @@ pub(super) fn show_matrix(ui: &super::Ui, svg: Option<&str>) {
     ui.matrix.setImage(img.as_deref());
 }
 
-/// The matrix card goes in whichever corner of the canvas covers the
-/// fewest shapes as they sit on screen, lower right when it is a tie, at
-/// its own size when that fits and smaller when the canvas is.
-fn place_matrix(ui: &super::Ui, st: &super::canvas::CanvasState) {
-    if ui.matrix.isHidden() {
+/// The matrix takes its own column at the right of the canvas, so it
+/// never covers shapes: as wide as it needs (up to half the room, and
+/// drawn up to half again its own size to be readable), top aligned.
+/// The canvas has the rest. With no matrix the canvas has all the room.
+fn place_matrix(ui: &super::Ui, _st: &super::canvas::CanvasState) {
+    let area = ui.canvas_area.get();
+    if area.size.width <= 0.0 {
         return;
     }
-    let Some(img) = ui.matrix.image() else { return };
-    let s = img.size();
-    if s.width <= 0.0 || s.height <= 0.0 {
+    let size = (!ui.matrix.isHidden())
+        .then(|| ui.matrix.image())
+        .flatten()
+        .map(|img| img.size())
+        .filter(|s| s.width > 0.0 && s.height > 0.0);
+    let Some(s) = size else {
+        if ui.scroll.frame() != area {
+            ui.scroll.setFrame(area);
+        }
         return;
-    }
-    let f = ui.scroll.frame();
-    let k = (f.size.width * 0.4 / s.width)
-        .min(f.size.height * 0.55 / s.height)
-        .min(1.0);
-    let (w, h) = (s.width * k, s.height * k);
-    const M: f64 = 18.0;
-    let (l, r) = (f.origin.x + M, f.origin.x + f.size.width - w - M);
-    let (b, t) = (f.origin.y + M, f.origin.y + f.size.height - h - M);
-    // Shapes with nothing inside, in window coordinates.
-    let shapes: Vec<NSRect> = st
-        .scene
-        .as_ref()
-        .map(|sc| {
-            sc.items
-                .iter()
-                .filter_map(|i| match i {
-                    Item::Box { id, rect: q, .. }
-                        if st.decor.get(id).is_some_and(|d| !d.has_children) =>
-                    {
-                        let a = st.to_view(motif_render::Point { x: q.x, y: q.y });
-                        let local = rect(a.x, a.y, q.w, q.h);
-                        Some(ui.canvas.convertRect_toView(local, None))
-                    }
-                    _ => None,
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    let covered = |x: f64, y: f64| -> f64 {
-        shapes
-            .iter()
-            .map(|q| {
-                let ox = (x + w).min(q.origin.x + q.size.width) - x.max(q.origin.x);
-                let oy = (y + h).min(q.origin.y + q.size.height) - y.max(q.origin.y);
-                ox.max(0.0) * oy.max(0.0)
-            })
-            .sum()
     };
-    let (x, y) = [(r, b), (l, b), (r, t), (l, t)]
-        .into_iter()
-        .map(|(x, y)| (covered(x, y), x, y))
-        .fold(None::<(f64, f64, f64)>, |best, c| match best {
-            Some(bst) if bst.0 <= c.0 => Some(bst),
-            _ => Some(c),
-        })
-        .map(|(_, x, y)| (x, y))
-        .unwrap_or((r, b));
+    const M: f64 = 14.0;
+    let room_w = area.size.width * 0.5 - 2.0 * M;
+    let room_h = area.size.height - 2.0 * M;
+    let k = (room_w / s.width).min(room_h / s.height).clamp(0.1, 1.5);
+    let (w, h) = (s.width * k, s.height * k);
+    let col = w + 2.0 * M;
+    let canvas = rect(
+        area.origin.x,
+        area.origin.y,
+        area.size.width - col,
+        area.size.height,
+    );
+    if ui.scroll.frame() != canvas {
+        ui.scroll.setFrame(canvas);
+    }
+    let x = area.origin.x + area.size.width - col + M;
+    let y = area.origin.y + area.size.height - h - M;
     ui.matrix.setFrame(rect(x, y, w, h));
 }

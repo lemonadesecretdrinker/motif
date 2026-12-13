@@ -1,0 +1,397 @@
+{
+  "id": "k8s-lld",
+  "name": "Kubernetes platform low-level design",
+  "short": "Kubernetes LLD",
+  "method": "Motif container platform method on the TARS level ladder: clusters, tenancy, workloads, networking, storage, access and decisions",
+  "levels": "L2 to L3",
+  "summary": "Clusters and their nodes; namespaces and who owns them; workloads and the images they run; services, ingress and network policy; storage; access; and every design decision. Elements are Kubernetes domain kinds on ArchiMate, drawn as ArchiMate, Kubernetes or Red Hat symbols.",
+  "domains": [
+    "kube",
+    "platform"
+  ],
+  "triggers": [
+    {
+      "id": "new-platform",
+      "text": "A new Kubernetes or OpenShift platform",
+      "depth": 3
+    },
+    {
+      "id": "new-cluster",
+      "text": "A new cluster on an existing platform",
+      "depth": 2
+    },
+    {
+      "id": "onboard",
+      "text": "Onboard an application or team",
+      "depth": 1
+    },
+    {
+      "id": "multi-cluster",
+      "text": "More than one cluster, site or cloud",
+      "depth": 3
+    },
+    {
+      "id": "stateful",
+      "text": "Stateful workloads (databases, queues)",
+      "depth": 2
+    }
+  ],
+  "depths": [
+    {
+      "depth": 1,
+      "name": "K1 Onboarding note",
+      "effort": "About a day"
+    },
+    {
+      "depth": 2,
+      "name": "K2 Standard design",
+      "effort": "About a week"
+    },
+    {
+      "depth": 3,
+      "name": "K3 Full design",
+      "effort": "About three weeks"
+    }
+  ],
+  "sections": [
+    {
+      "id": "scope",
+      "number": 1,
+      "title": "Scope and requirements",
+      "level": "L0 to L1",
+      "surface": "prose",
+      "ask": {
+        "guided": "What will run on these clusters, and what limits the design?",
+        "pro": "Applications and teams in and out of scope, requirements with MoSCoW priority, availability and recovery targets, constraints and assumptions."
+      },
+      "types": [
+        "Requirement",
+        "Constraint",
+        "Assessment",
+        "Location"
+      ],
+      "feed": [
+        "Requirement",
+        "Constraint"
+      ],
+      "items": [
+        {
+          "ref": "1.1",
+          "title": "Scope",
+          "purpose": "Which applications, teams and environments are in and out.",
+          "ask": [
+            "Which applications move to the clusters first?"
+          ],
+          "good": "Every environment and application group in scope is named; what is out is said."
+        },
+        {
+          "ref": "1.2",
+          "title": "Requirements",
+          "purpose": "What the platform must do, with priority and design quality.",
+          "ask": [
+            "What must keep running when a node or a zone fails?"
+          ],
+          "good": "Every requirement has a priority and a quality: availability, manageability, performance, recoverability or security."
+        }
+      ]
+    },
+    {
+      "id": "clusters",
+      "number": 2,
+      "title": "Clusters and nodes",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "kube:cluster",
+      "ask": {
+        "guided": "How many clusters are there, and what runs each?",
+        "pro": "Clusters by purpose and environment, control plane and worker nodes with size, the machines under them, operators and mesh."
+      },
+      "types": [
+        "Node",
+        "SystemSoftware",
+        "Grouping"
+      ],
+      "feed": [
+        "Node",
+        "SystemSoftware"
+      ],
+      "items": [
+        {
+          "ref": "2.1",
+          "title": "Clusters",
+          "purpose": "Each cluster, what it is for and where it runs.",
+          "ask": [
+            "Do production and test share a cluster?"
+          ],
+          "good": "Every cluster has a control plane and at least three nodes.",
+          "surface": "diagram",
+          "types": [
+            "Node",
+            "SystemSoftware",
+            "Grouping"
+          ]
+        },
+        {
+          "ref": "2.2",
+          "title": "Nodes",
+          "purpose": "Node pools, their size and the machines under them.",
+          "ask": [
+            "What runs under each node: virtual machines or servers?"
+          ],
+          "good": "Every node says what it runs on.",
+          "fields": [
+            {
+              "key": "k8s:nodes",
+              "label": "nodes"
+            }
+          ],
+          "surface": "diagram",
+          "types": [
+            "Device"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tenancy",
+      "number": 3,
+      "title": "Namespaces and tenancy",
+      "level": "L2",
+      "surface": "diagram",
+      "view": "kube:access",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "An onboarding note uses an existing namespace.",
+      "ask": {
+        "guided": "How is each cluster shared between teams and applications?",
+        "pro": "Namespaces or projects per team and environment, quotas, service accounts and role bindings."
+      },
+      "types": [
+        "Grouping",
+        "BusinessRole",
+        "Constraint"
+      ],
+      "feed": [
+        "Grouping"
+      ]
+    },
+    {
+      "id": "workloads",
+      "number": 4,
+      "title": "Workloads",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "kube:workloads",
+      "ask": {
+        "guided": "What runs, from which images, with which settings?",
+        "pro": "Deployments, stateful sets, daemon sets and jobs; replicas; images and registries; Helm charts; config maps and secrets; autoscaling."
+      },
+      "types": [
+        "SystemSoftware",
+        "Node",
+        "Artifact",
+        "TechnologyProcess",
+        "TechnologyFunction"
+      ],
+      "feed": [
+        "SystemSoftware",
+        "Artifact",
+        "TechnologyProcess"
+      ],
+      "items": [
+        {
+          "ref": "4.1",
+          "title": "Workloads",
+          "purpose": "Each workload, its kind and its replicas.",
+          "ask": [
+            "How many replicas does each workload need to survive a node failure?"
+          ],
+          "good": "Every workload is in a namespace, states its replicas and runs a known image.",
+          "fields": [
+            {
+              "key": "Replicas",
+              "label": "replicas"
+            }
+          ],
+          "surface": "diagram",
+          "types": [
+            "SystemSoftware",
+            "TechnologyProcess"
+          ]
+        },
+        {
+          "ref": "4.2",
+          "title": "Images and settings",
+          "purpose": "The images, charts, settings and secrets each workload uses.",
+          "ask": [
+            "Where are images built and scanned?"
+          ],
+          "good": "Every container runs a known image; secrets are not in config maps.",
+          "types": [
+            "Artifact",
+            "Node",
+            "TechnologyFunction",
+            "TechnologyInterface",
+            "Grouping"
+          ],
+          "surface": "diagram"
+        }
+      ]
+    },
+    {
+      "id": "network",
+      "number": 5,
+      "title": "Networking and ingress",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "kube:network",
+      "ask": {
+        "guided": "How does traffic reach each application, and what may talk to what?",
+        "pro": "Services, ingress or routes, network policies, service mesh, egress."
+      },
+      "types": [
+        "TechnologyInterface",
+        "Constraint",
+        "SystemSoftware"
+      ],
+      "feed": [
+        "TechnologyInterface",
+        "Constraint"
+      ]
+    },
+    {
+      "id": "storage",
+      "number": 6,
+      "title": "Storage",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "kube:storage",
+      "owed": {
+        "trigger": "stateful"
+      },
+      "not_owed": "No stateful workloads.",
+      "ask": {
+        "guided": "Which workloads keep data, and where does it live?",
+        "pro": "Storage classes, volume claims and volumes, backup and recovery of persistent data."
+      },
+      "types": [
+        "Artifact",
+        "Node",
+        "TechnologyService"
+      ],
+      "feed": [
+        "TechnologyService"
+      ]
+    },
+    {
+      "id": "security",
+      "number": 7,
+      "title": "Security and access",
+      "level": "L3",
+      "surface": "prose",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "An onboarding note follows the platform's security baseline.",
+      "ask": {
+        "guided": "Who may do what, and how are images and secrets kept safe?",
+        "pro": "RBAC, single sign-on, pod security standards, image signing and scanning, secret management."
+      },
+      "types": [
+        "BusinessRole",
+        "Constraint",
+        "Artifact"
+      ]
+    },
+    {
+      "id": "automation",
+      "title": "Automation",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "platform:delivery",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A change note uses the existing pipelines and code.",
+      "ask": {
+        "guided": "How is this built and changed from code?",
+        "pro": "Repositories, pipelines, infrastructure code and what it provisions, policy checks, images and secrets."
+      },
+      "types": [
+        "Artifact",
+        "TechnologyProcess",
+        "SystemSoftware",
+        "Constraint"
+      ],
+      "feed": [
+        "Artifact",
+        "TechnologyProcess"
+      ],
+      "number": 8
+    },
+    {
+      "id": "decisions",
+      "number": 9,
+      "title": "Design decisions",
+      "level": "L1 to L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "What did we choose, why, and what else did we look at?",
+        "pro": "Decision register: decision, justification, implication, alternatives and the requirements it meets."
+      },
+      "types": [
+        "Assessment",
+        "Principle"
+      ],
+      "items": [
+        {
+          "ref": "8.1",
+          "title": "Decision register",
+          "purpose": "Every choice that shapes the clusters, traceable to requirements.",
+          "ask": [
+            "Which requirement does this decision meet?"
+          ],
+          "good": "Every decision meets a requirement and names an alternative.",
+          "types": [
+            "Assessment",
+            "Principle"
+          ],
+          "fields": [
+            {
+              "key": "justification",
+              "label": "justification"
+            },
+            {
+              "key": "implication",
+              "label": "implication"
+            }
+          ],
+          "surface": "decisions"
+        }
+      ]
+    },
+    {
+      "id": "operations",
+      "number": 10,
+      "title": "Lifecycle and operations",
+      "level": "L3",
+      "surface": "prose",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "An onboarding note follows the platform's runbooks.",
+      "ask": {
+        "guided": "How will the clusters be watched, upgraded and recovered?",
+        "pro": "Upgrades, GitOps or pipelines, monitoring, logging, backup of cluster state, disaster recovery."
+      },
+      "types": [
+        "TechnologyService",
+        "TechnologyProcess"
+      ],
+      "feed": [
+        "TechnologyProcess"
+      ]
+    }
+  ]
+}

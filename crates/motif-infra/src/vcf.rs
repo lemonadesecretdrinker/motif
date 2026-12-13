@@ -410,6 +410,8 @@ impl Builder {
             self.contains(&wd, &t1);
             self.rel(crate::t("Hosts"), &edge, &t0);
             self.rel(crate::t("Hosts"), &edge, &t1);
+            // The Tier-1 reaches the physical network through the Tier-0.
+            self.rel(crate::t("ConnectsTo"), &t1, &t0);
             let seg = self.vcf(
                 "NsxSegment",
                 &format!("{name} workload {} app segment", w + 1),

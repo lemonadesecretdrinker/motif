@@ -667,3 +667,33 @@ fn lines_that_mean_inside_become_nesting() {
     assert_eq!(vw.connections().len(), 3);
     assert!(contain::candidates(doc.model(), &a, vw).is_empty());
 }
+
+#[test]
+fn lines_between_the_same_shapes_bow_apart() {
+    use motif_model::view::View;
+    use motif_model::Concept;
+    let (cmd, _) = view::new_view("v", None);
+    let motif_model::Command::CreateView(mut v) = cmd else {
+        panic!()
+    };
+    let v: &mut View = &mut v;
+    let (a, b) = (ObjectId::new(), ObjectId::new());
+    let sa = view::put_shape(v, &a, at(0.0, 0.0), (120, 55), None).unwrap();
+    let sb = view::put_shape(v, &b, at(400.0, 0.0), (120, 55), None).unwrap();
+    let r1 = Concept::relationship(t("AssociationRelationship"), a.clone(), b.clone());
+    let r2 = Concept::relationship(t("AssociationRelationship"), a.clone(), b.clone());
+    let l1 = view::put_line(v, &sa, &sb, &r1.id).unwrap();
+    // One line stays straight.
+    assert!(v.connections().iter().all(|l| l.bendpoints.is_empty()));
+    let l2 = view::put_line(v, &sa, &sb, &r2.id).unwrap();
+    let bend = |id: &ObjectId| {
+        v.connections()
+            .into_iter()
+            .find(|l| &l.id == id)
+            .and_then(|l| l.bendpoints.first().cloned())
+            .unwrap()
+    };
+    // Two lines bow to opposite sides of the straight path.
+    let (b1, b2) = (bend(&l1), bend(&l2));
+    assert!(b1.start_y.unwrap() * b2.start_y.unwrap() < 0);
+}

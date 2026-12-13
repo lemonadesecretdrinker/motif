@@ -52,7 +52,7 @@ pub(super) fn menu_items(
     // Any view in any notation: appearance only, the model keeps its types.
     let notations = notation_menu(mtm, delegate);
     let draw_in = NSMenuItem::new(mtm);
-    draw_in.setTitle(ns_string!("Draw This View In"));
+    draw_in.setTitle(ns_string!("Show As"));
     draw_in.setSubmenu(Some(&notations));
     vec![new, draw_in]
 }
@@ -63,7 +63,7 @@ pub(super) fn notation_menu(
     mtm: objc2::MainThreadMarker,
     delegate: &Delegate,
 ) -> objc2::rc::Retained<NSMenu> {
-    let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Draw This View In"));
+    let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Show As"));
     for (tag, n) in Notation::ALL.iter().enumerate() {
         let i = unsafe {
             NSMenuItem::initWithTitle_action_keyEquivalent(
@@ -77,6 +77,19 @@ pub(super) fn notation_menu(
         i.setTag(tag as isize);
         menu.addItem(&i);
     }
+    // Pictures are the other half of how a view looks: one Show As holds
+    // both, in the menu bar, the toolbar and the canvas menu.
+    menu.addItem(&NSMenuItem::separatorItem(mtm));
+    let pictures = unsafe {
+        NSMenuItem::initWithTitle_action_keyEquivalent(
+            NSMenuItem::alloc(mtm),
+            ns_string!("Pictures On or Off"),
+            Some(sel!(togglePictures:)),
+            ns_string!("P"),
+        )
+    };
+    unsafe { pictures.setTarget(Some(delegate)) };
+    menu.addItem(&pictures);
     menu
 }
 

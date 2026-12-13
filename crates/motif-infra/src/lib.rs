@@ -294,6 +294,7 @@ const RULES: &[(&str, &str, &str)] = &[
     ("Hosts", "Datastore", "VirtualMachine"),
     ("ConnectsTo", "Element", "Segment"),
     ("ConnectsTo", "Segment", "Gateway"),
+    ("ConnectsTo", "Gateway", "Gateway"),
     ("Member", "Zone", "Element"),
     ("Member", "FaultDomain", "Element"),
     ("Member", "ManagementScope", "Element"),

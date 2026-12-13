@@ -1,0 +1,835 @@
+{
+  "id": "net",
+  "name": "Network",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "Sites, racks, network devices, links, VLANs, subnets and security zones, as typed ArchiMate technology elements. Motif's own reading of common network design practice, not a vendor's or The Open Group's.",
+  "kinds": [
+    {
+      "id": "Site",
+      "name": "Site",
+      "group": "Places",
+      "archimate": "Facility",
+      "specialisation": "Site",
+      "core": "core:Facility",
+      "meaning": "A building or data centre that holds network equipment.",
+      "words": [
+        "branch office",
+        "building",
+        "generic building",
+        "government building",
+        "university",
+        "small business",
+        "end office",
+        "telecommuter house",
+        "office"
+      ]
+    },
+    {
+      "id": "Rack",
+      "name": "Rack",
+      "group": "Places",
+      "archimate": "Equipment",
+      "specialisation": "Rack",
+      "core": "core:Equipment",
+      "meaning": "A frame in a site that holds devices."
+    },
+    {
+      "id": "Device",
+      "name": "Network device",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Network Device",
+      "core": "core:Equipment",
+      "meaning": "Any device on the network.",
+      "abstract": true
+    },
+    {
+      "id": "Router",
+      "name": "Router",
+      "parent": "Device",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Router",
+      "core": "core:Equipment",
+      "meaning": "Moves traffic between networks and to other sites.",
+      "words": [
+        "router",
+        "routers",
+        "isr",
+        "asr",
+        "carrier routing system",
+        "netflow router",
+        "route switch processor"
+      ]
+    },
+    {
+      "id": "Switch",
+      "name": "Switch",
+      "parent": "Device",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Switch",
+      "core": "core:Equipment",
+      "meaning": "Joins devices in one network.",
+      "words": [
+        "switch",
+        "etherswitch",
+        "hub",
+        "small hub",
+        "cisco hub",
+        "bridge",
+        "repeater",
+        "mau",
+        "intelliswitch stack",
+        "nexus 1000",
+        "nexus 2000",
+        "nexus 5000",
+        "nexus 7000",
+        "nexus",
+        "catalyst"
+      ]
+    },
+    {
+      "id": "CoreSwitch",
+      "name": "Core switch",
+      "parent": "Switch",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Core Switch",
+      "core": "core:Equipment",
+      "meaning": "The centre of a site's network: joins the distribution or access switches and the edge.",
+      "words": [
+        "core switch",
+        "layer 3 switch",
+        "multilayer switch",
+        "multilayer remote switch",
+        "simulitlayer switch"
+      ]
+    },
+    {
+      "id": "DistributionSwitch",
+      "name": "Distribution switch",
+      "parent": "Switch",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Distribution Switch",
+      "core": "core:Equipment",
+      "meaning": "Joins a group of access switches to the core.",
+      "words": [
+        "distribution switch"
+      ]
+    },
+    {
+      "id": "AccessSwitch",
+      "name": "Access switch",
+      "parent": "Switch",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Access Switch",
+      "core": "core:Equipment",
+      "meaning": "Gives ports to users, phones and access points.",
+      "words": [
+        "access switch",
+        "workgroup switch",
+        "layer 2 remote switch"
+      ]
+    },
+    {
+      "id": "Firewall",
+      "name": "Firewall",
+      "parent": "Device",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Firewall",
+      "core": "core:Equipment",
+      "meaning": "Lets only allowed traffic between zones.",
+      "words": [
+        "firewall",
+        "asa",
+        "cisco asa 5500",
+        "pix firewall",
+        "ios firewall",
+        "firewall service module",
+        "guard",
+        "bbfw",
+        "centri firewall",
+        "ciscosecurity",
+        "nac appliance"
+      ]
+    },
+    {
+      "id": "LoadBalancer",
+      "name": "Load balancer",
+      "parent": "Device",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Load Balancer",
+      "core": "core:Equipment",
+      "meaning": "Shares traffic across a group of servers.",
+      "words": [
+        "load balancer",
+        "content switch",
+        "content switch module",
+        "content service switch",
+        "localdirector",
+        "distributed director",
+        "ios slb",
+        "ace",
+        "csm s"
+      ]
+    },
+    {
+      "id": "WirelessController",
+      "name": "Wireless controller",
+      "parent": "Device",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Wireless Controller",
+      "core": "core:Equipment",
+      "meaning": "Manages the access points of a site.",
+      "words": [
+        "wireless lan controller",
+        "wlc",
+        "wlan controller",
+        "wireless controller",
+        "wism",
+        "mse",
+        "wireless location appliance"
+      ]
+    },
+    {
+      "id": "AccessPoint",
+      "name": "Access point",
+      "parent": "Device",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Access Point",
+      "core": "core:Equipment",
+      "meaning": "Gives Wi-Fi access.",
+      "words": [
+        "access point",
+        "accesspoint",
+        "ap",
+        "wireless",
+        "wifi",
+        "wi fi",
+        "wireless bridge",
+        "wireless router"
+      ]
+    },
+    {
+      "id": "Server",
+      "name": "Server",
+      "parent": "Device",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Server",
+      "core": "core:Equipment",
+      "meaning": "A computer on the network that runs services.",
+      "words": [
+        "server",
+        "servers",
+        "fileserver",
+        "file server",
+        "host",
+        "standard host",
+        "www server",
+        "web cluster",
+        "ibm mainframe",
+        "ibm mini as400",
+        "ibm tower",
+        "mini vax",
+        "supercomputer",
+        "callmanager",
+        "meetingplace",
+        "unity server",
+        "network management",
+        "ciscoworks",
+        "communications server",
+        "directory server",
+        "moh server",
+        "iptv server",
+        "storage server",
+        "microwebserver",
+        "sun workstation"
+      ]
+    },
+    {
+      "id": "Gateway",
+      "name": "Gateway",
+      "parent": "Device",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Gateway",
+      "core": "core:Equipment",
+      "meaning": "Joins two kinds of network, such as VPN, voice or IoT, and translates between them.",
+      "words": [
+        "gateway",
+        "access gateway",
+        "generic gateway",
+        "universal gateway",
+        "vpn concentrator",
+        "vpn gateway",
+        "voice router",
+        "mas gateway",
+        "cube",
+        "gatekeeper",
+        "h.323",
+        "sip proxy werver",
+        "ssl terminator",
+        "protocol translator"
+      ]
+    },
+    {
+      "id": "Modem",
+      "name": "Modem or line device",
+      "parent": "Device",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Modem",
+      "core": "core:Equipment",
+      "meaning": "Terminates a carrier line at a site: modem, DSL, cable, CSU/DSU or multiplexer.",
+      "words": [
+        "modem",
+        "cable modem",
+        "rf modem",
+        "dslam",
+        "csu dsu",
+        "mux",
+        "ratemux",
+        "ip dsl",
+        "longreach cpe",
+        "ubr910",
+        "pad",
+        "breakout box"
+      ]
+    },
+    {
+      "id": "Storage",
+      "name": "Storage",
+      "parent": "Device",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Storage",
+      "core": "core:Equipment",
+      "meaning": "Disk or tape that holds data on the network.",
+      "words": [
+        "storage",
+        "jbod",
+        "tape array",
+        "fibre channel disk subsystem",
+        "fc storage",
+        "storage router",
+        "iscsi router",
+        "fibre channel fabric switch",
+        "director class fibre channel director"
+      ]
+    },
+    {
+      "id": "Endpoint",
+      "name": "Endpoint",
+      "parent": "Device",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Endpoint",
+      "core": "core:Equipment",
+      "meaning": "Something at the edge of the network that is not a person's own device: a terminal, camera, screen or set-top box. People's devices are end-user computing (euc).",
+      "words": [
+        "terminal",
+        "video camera",
+        "tv",
+        "set top box",
+        "stb",
+        "turret",
+        "scanner",
+        "iot device",
+        "sensor"
+      ]
+    },
+    {
+      "id": "WanCircuit",
+      "name": "WAN circuit",
+      "group": "Networks",
+      "archimate": "Path",
+      "specialisation": "WAN Circuit",
+      "core": "core:Network",
+      "meaning": "A carrier link between sites, such as MPLS, internet or a leased line.",
+      "words": [
+        "cloud",
+        "mpls",
+        "internet",
+        "sattelite",
+        "sattelite dish",
+        "radio tower",
+        "optical transport",
+        "dwdm filter",
+        "wireless transport"
+      ]
+    },
+    {
+      "id": "Vlan",
+      "name": "VLAN",
+      "group": "Networks",
+      "archimate": "CommunicationNetwork",
+      "specialisation": "VLAN",
+      "core": "core:Network",
+      "meaning": "A separate network on shared switches, with its own number."
+    },
+    {
+      "id": "Subnet",
+      "name": "Subnet",
+      "group": "Networks",
+      "archimate": "CommunicationNetwork",
+      "specialisation": "Subnet",
+      "core": "core:Network",
+      "meaning": "An IP address range, such as 10.20.0.0/24."
+    },
+    {
+      "id": "Zone",
+      "name": "Security zone",
+      "group": "Networks",
+      "archimate": "Grouping",
+      "specialisation": "Security Zone",
+      "core": "core:Grouping",
+      "meaning": "Things that share one level of trust; firewalls sit between zones."
+    },
+    {
+      "id": "NetworkService",
+      "name": "Network service",
+      "group": "Services",
+      "archimate": "TechnologyService",
+      "specialisation": "Network Service",
+      "core": "core:Service",
+      "meaning": "A service the network gives, such as DNS, DHCP or NTP."
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "Site"
+      ],
+      "to": [
+        "Rack"
+      ],
+      "verb": "holds",
+      "relationship": "Composition",
+      "why": "A rack is part of its site."
+    },
+    {
+      "from": [
+        "Site",
+        "Rack"
+      ],
+      "to": [
+        "Device"
+      ],
+      "verb": "holds",
+      "relationship": "Aggregation",
+      "why": "Says where a device is, without making it part of the building."
+    },
+    {
+      "from": [
+        "Device"
+      ],
+      "to": [
+        "Device"
+      ],
+      "verb": "connects to over a link",
+      "relationship": "Association",
+      "kind": "Link",
+      "why": "A cable or connection between two devices."
+    },
+    {
+      "from": [
+        "AccessSwitch",
+        "DistributionSwitch"
+      ],
+      "to": [
+        "DistributionSwitch",
+        "CoreSwitch"
+      ],
+      "verb": "uplinks to",
+      "relationship": "Association",
+      "kind": "Uplink",
+      "why": "The link that carries this switch's traffic up the network; rules count them."
+    },
+    {
+      "from": [
+        "Switch"
+      ],
+      "to": [
+        "Switch"
+      ],
+      "verb": "stacks with",
+      "relationship": "Aggregation",
+      "kind": "Stack",
+      "why": "Switches that work as one."
+    },
+    {
+      "from": [
+        "Device"
+      ],
+      "to": [
+        "Vlan",
+        "Subnet"
+      ],
+      "verb": "is on",
+      "relationship": "Association",
+      "why": "The device has an interface in this network."
+    },
+    {
+      "from": [
+        "Vlan"
+      ],
+      "to": [
+        "Subnet"
+      ],
+      "verb": "carries",
+      "relationship": "Aggregation",
+      "why": "The address range used on the VLAN."
+    },
+    {
+      "from": [
+        "Router",
+        "CoreSwitch",
+        "Firewall"
+      ],
+      "to": [
+        "Subnet"
+      ],
+      "verb": "is the gateway for",
+      "relationship": "Serving",
+      "kind": "Gateway",
+      "why": "Traffic leaving the subnet goes through this device."
+    },
+    {
+      "from": [
+        "WanCircuit"
+      ],
+      "to": [
+        "Router",
+        "Firewall",
+        "Site"
+      ],
+      "verb": "connects",
+      "relationship": "Association",
+      "why": "Where the carrier circuit ends."
+    },
+    {
+      "from": [
+        "Zone"
+      ],
+      "to": [
+        "Device",
+        "Vlan",
+        "Subnet",
+        "archimate:Node",
+        "archimate:SystemSoftware",
+        "archimate:ApplicationComponent"
+      ],
+      "verb": "contains",
+      "relationship": "Aggregation",
+      "why": "What sits at this zone's level of trust."
+    },
+    {
+      "from": [
+        "Firewall"
+      ],
+      "to": [
+        "Zone"
+      ],
+      "verb": "guards",
+      "relationship": "Serving",
+      "kind": "Guards",
+      "why": "The firewall controls traffic into the zone."
+    },
+    {
+      "from": [
+        "Device"
+      ],
+      "to": [
+        "NetworkService"
+      ],
+      "verb": "provides",
+      "relationship": "Realization",
+      "why": "The device gives this service."
+    },
+    {
+      "from": [
+        "NetworkService"
+      ],
+      "to": [
+        "Device",
+        "archimate:Node",
+        "archimate:ApplicationComponent"
+      ],
+      "verb": "serves",
+      "relationship": "Serving",
+      "why": "Who uses the service."
+    }
+  ],
+  "refuse": [
+    {
+      "from": [
+        "AccessPoint"
+      ],
+      "to": [
+        "Router",
+        "Firewall",
+        "CoreSwitch"
+      ],
+      "why": "An access point does not join the core of the network directly.",
+      "instead": "Connect it to an access switch, which uplinks to the core."
+    },
+    {
+      "from": [
+        "Endpoint"
+      ],
+      "to": [
+        "Router",
+        "Firewall",
+        "CoreSwitch",
+        "DistributionSwitch"
+      ],
+      "why": "People's devices do not join the core of the network directly.",
+      "instead": "Connect it to an access switch or access point."
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "physical",
+      "name": "Physical network",
+      "concern": "Where each device is and how they are cabled.",
+      "kinds": [
+        "Site",
+        "Rack",
+        "Router",
+        "CoreSwitch",
+        "DistributionSwitch",
+        "AccessSwitch",
+        "Switch",
+        "Firewall",
+        "LoadBalancer",
+        "WirelessController",
+        "AccessPoint",
+        "Server",
+        "Gateway",
+        "Modem",
+        "Storage",
+        "Endpoint",
+        "WanCircuit"
+      ]
+    },
+    {
+      "id": "logical",
+      "name": "Logical network",
+      "concern": "Which networks exist, how they are addressed and routed, and what trusts what.",
+      "kinds": [
+        "Router",
+        "CoreSwitch",
+        "Firewall",
+        "LoadBalancer",
+        "Vlan",
+        "Subnet",
+        "Zone",
+        "NetworkService",
+        "WanCircuit"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "net",
+    "name": "Network",
+    "version": "0.1",
+    "description": "Network design rules: Motif's own reading of common practice.",
+    "rules": [
+      {
+        "id": "net.access-uplinks",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Access switches have two uplinks",
+        "title": "The access switch \"{name}\" has fewer than two uplinks",
+        "for": {
+          "kind": [
+            "net:AccessSwitch"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "net:DistributionSwitch",
+              "net:CoreSwitch"
+            ]
+          },
+          "min": 2
+        },
+        "why": "With one uplink, one cable or port failure cuts off everyone on the switch.",
+        "fix": "Add a second uplink to a distribution or core switch."
+      },
+      {
+        "id": "net.device-placed",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every device is in a site or rack",
+        "title": "The device \"{name}\" is in no site or rack",
+        "for": {
+          "kind": [
+            "net:Device"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Aggregation",
+            "Composition"
+          ],
+          "direction": "in",
+          "to": {
+            "kind": [
+              "net:Site",
+              "net:Rack"
+            ]
+          }
+        },
+        "why": "A physical design says where each device is, so it can be installed, powered and cabled.",
+        "fix": "Put it in its site or rack."
+      },
+      {
+        "id": "net.device-linked",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every device is connected",
+        "title": "The device \"{name}\" connects to nothing",
+        "for": {
+          "kind": [
+            "net:Device"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Association"
+          ],
+          "to": {
+            "kind": [
+              "net:Device",
+              "net:WanCircuit"
+            ]
+          }
+        },
+        "why": "A device with no link carries no traffic.",
+        "fix": "Connect it to the switch or router it plugs into."
+      },
+      {
+        "id": "net.vlan-subnet",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every VLAN carries a subnet",
+        "title": "The VLAN \"{name}\" has no subnet",
+        "for": {
+          "kind": [
+            "net:Vlan"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Aggregation"
+          ],
+          "direction": "out",
+          "to": {
+            "kind": [
+              "net:Subnet"
+            ]
+          }
+        },
+        "why": "Devices on a VLAN need addresses; the subnet says which.",
+        "fix": "Add the subnet the VLAN carries."
+      },
+      {
+        "id": "net.subnet-gateway",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Every subnet has a gateway",
+        "title": "The subnet \"{name}\" has no gateway",
+        "for": {
+          "kind": [
+            "net:Subnet"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Serving"
+          ],
+          "direction": "in",
+          "to": {
+            "kind": [
+              "net:Router",
+              "net:CoreSwitch",
+              "net:Firewall"
+            ]
+          }
+        },
+        "why": "Without a gateway the subnet reaches nothing outside itself. That can be on purpose; say so if it is.",
+        "fix": "Say which router, core switch or firewall is its gateway."
+      },
+      {
+        "id": "net.subnet-range",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every subnet states its address range",
+        "title": "The subnet \"{name}\" states no address range",
+        "for": {
+          "kind": [
+            "net:Subnet"
+          ]
+        },
+        "properties": [
+          "Address range"
+        ],
+        "why": "The low-level design must give each subnet's range so addresses do not clash.",
+        "fix": "Set its Address range, such as 10.20.0.0/24."
+      },
+      {
+        "id": "net.vlan-id",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every VLAN states its number",
+        "title": "The VLAN \"{name}\" states no VLAN ID",
+        "for": {
+          "kind": [
+            "net:Vlan"
+          ]
+        },
+        "properties": [
+          "VLAN ID"
+        ],
+        "why": "Switches are set up by VLAN number.",
+        "fix": "Set its VLAN ID (1 to 4094)."
+      },
+      {
+        "id": "net.firewall-zones",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Every firewall guards a zone",
+        "title": "The firewall \"{name}\" guards no security zone",
+        "for": {
+          "kind": [
+            "net:Firewall"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Serving"
+          ],
+          "direction": "out",
+          "to": {
+            "kind": [
+              "net:Zone"
+            ]
+          }
+        },
+        "why": "A firewall's rules only make sense against the zones it separates.",
+        "fix": "Add the zones it guards."
+      }
+    ]
+  }
+}

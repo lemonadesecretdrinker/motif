@@ -1,0 +1,78 @@
+{
+ "id": "cyber-essentials",
+ "name": "Cyber Essentials",
+ "version": "Requirements for IT infrastructure v3.2 (2025)",
+ "source": "https://www.ncsc.gov.uk/cyberessentials/overview",
+ "licence": "NCSC material is Crown copyright under the Open Government Licence v3.0; the wording here is Motif's own summary.",
+ "description": "The UK's five technical controls against common internet attacks.",
+ "controls": [
+  {
+   "id": "CE.1",
+   "name": "Firewalls",
+   "family": "Firewalls",
+   "meaning": "Every device and service sits behind a firewall that blocks what is not needed.",
+   "covered_by": [
+    "netsec:Firewall",
+    "net:Firewall",
+    "cloud:Firewall",
+    "netsec:SecurityGroup",
+    "netsec:FirewallPolicy",
+    "kube:NetworkPolicy"
+   ]
+  },
+  {
+   "id": "CE.2",
+   "name": "Secure configuration",
+   "family": "Secure configuration",
+   "meaning": "Systems are set up to reduce weaknesses: defaults changed, unused software and accounts removed.",
+   "covered_by": [
+    "platform:IacModule",
+    "platform:PolicyAsCode",
+    "devsec:PolicyEngine",
+    "platform:MachineImage",
+    "devsec:IacScan"
+   ]
+  },
+  {
+   "id": "CE.3",
+   "name": "Security update management",
+   "family": "Security updates",
+   "meaning": "Supported software only, with high and critical updates applied within 14 days.",
+   "covered_by": [
+    "devsec:ImageScan",
+    "devsec:Sca",
+    "platform:ImageBuilder",
+    "platform:MachineImage"
+   ]
+  },
+  {
+   "id": "CE.4",
+   "name": "User access control",
+   "family": "User access control",
+   "meaning": "Accounts only for those who need them, least privilege, admin accounts kept apart, multi-factor sign-in for cloud services.",
+   "covered_by": [
+    "sec:IdentityProvider",
+    "sec:Authentication",
+    "cloud:Identity",
+    "sec:Mfa",
+    "sec:AccessRole",
+    "sec:AccessPolicy",
+    "kube:RbacRole",
+    "sec:PolicyDecisionPoint",
+    "sec:PrivilegedAccess",
+    "netsec:Bastion",
+    "platform:AccessBroker"
+   ]
+  },
+  {
+   "id": "CE.5",
+   "name": "Malware protection",
+   "family": "Malware protection",
+   "meaning": "Malware is stopped from running, by anti-malware or allow-listing.",
+   "covered_by": [
+    "sec:SecurityMonitoring",
+    "devsec:ImageScan"
+   ]
+  }
+ ]
+}

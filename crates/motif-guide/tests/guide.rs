@@ -16,7 +16,7 @@ fn model() -> Model {
 #[test]
 fn catalogue_has_every_scope_and_the_hld_works() {
     let c = catalogue();
-    assert_eq!(c.scopes.len(), 26);
+    assert_eq!(c.scopes.len(), 39);
     assert_eq!(c.families.len(), 3);
     for s in &c.scopes {
         assert!(c.families.iter().any(|f| f.id == s.family), "{}", s.id);
@@ -949,6 +949,28 @@ fn a_vcf_blueprint_builds_typed_archimate_that_feeds_the_infrastructure_design()
             .any(|s| s.types.iter().any(|t| t == c.ty.local_name()));
         assert!(fed, "no section takes {} ({})", c.name, c.ty);
     }
+    // Hosts, clusters and vCenters are also VMware domain kinds, typed with
+    // the domain's specialisations.
+    for kind in [
+        "VsphereCluster",
+        "VCenter",
+        "ManagementDomain",
+        "VsanDatastore",
+    ] {
+        let c = m
+            .visible(&a)
+            .find(|c| {
+                c.properties
+                    .iter()
+                    .any(|p| p.key == "vmw:type" && p.value == kind)
+            })
+            .unwrap_or_else(|| panic!("no {kind}"));
+        let spec = c.specialisation.as_ref().expect("a specialisation");
+        assert!(
+            m.meta().specialisations.iter().any(|s| &s.id == spec),
+            "{kind}"
+        );
+    }
     // Twice is fine: fresh ids.
     let again = motif_guide::blueprints::add(&m, &a, patterns[2].id).unwrap();
     m.apply(&a, again).unwrap();
@@ -986,4 +1008,281 @@ fn a_blueprint_raises_a_change_note_and_lands_on_the_section_diagrams() {
             .collect();
         assert!(left.is_empty(), "{id}: all of its diagram placed");
     }
+}
+
+#[test]
+fn a_network_lld_turns_on_the_network_domain_and_draws_its_views_for_it() {
+    let a = actor();
+    let mut m = Model::new(std::sync::Arc::new(motif_archimate::registry()));
+    let lld = scope_pack("net-lld").unwrap();
+    let t = vec!["new-site".to_string(), "wireless".to_string()];
+    let start = design::start(&m, &a, &lld, "Site A network", "A new office", &t);
+    m.apply(&a, start).unwrap();
+    let frame = motif_domain::frame::Frame::read(&m);
+    assert_eq!(frame.domains, ["net"]);
+    let physical = design::section_view(&m, &a, "physical").unwrap();
+    let (d, vp) = motif_domain::palette::domain_view(physical).unwrap();
+    assert_eq!((d.id.as_str(), vp.id.as_str()), ("net", "physical"));
+    let logical = design::section_view(&m, &a, "logical").unwrap();
+    assert_eq!(
+        motif_domain::palette::domain_view(logical).unwrap().1.id,
+        "logical"
+    );
+    // The palette on the physical view offers its kinds, nothing logical.
+    let labels: Vec<String> = motif_domain::palette::palette(Some(physical), &frame)
+        .unwrap()
+        .into_iter()
+        .flat_map(|g| g.choices)
+        .map(|c| c.label)
+        .collect();
+    assert!(labels.contains(&"Access switch".to_string()), "{labels:?}");
+    assert!(!labels.contains(&"VLAN".to_string()));
+    // Wi-Fi was ticked, so the wireless section is owed; a single site
+    // owes no WAN section.
+    assert!(design::section_view(&m, &a, "wireless").is_some());
+    assert!(design::section_view(&m, &a, "wan").is_none());
+}
+
+#[test]
+fn a_vcf_lld_turns_on_the_vmware_domain_and_blueprints_land_as_its_kinds() {
+    let a = actor();
+    let mut m = Model::new(std::sync::Arc::new(motif_archimate::registry()));
+    let lld = scope_pack("vcf-lld").unwrap();
+    let t = vec!["new-platform".to_string()];
+    let start = design::start(&m, &a, &lld, "Platform", "A new VCF instance", &t);
+    m.apply(&a, start).unwrap();
+    let frame = motif_domain::frame::Frame::read(&m);
+    assert_eq!(frame.domains, ["vmw", "platform"]);
+    for (section, vp) in [
+        ("physical", "physical"),
+        ("platform", "logical"),
+        ("network", "network"),
+    ] {
+        let v = design::section_view(&m, &a, section).unwrap_or_else(|| panic!("{section}"));
+        assert_eq!(motif_domain::palette::domain_view(v).unwrap().1.id, vp);
+    }
+    let p = motif_guide::blueprints::patterns()[0].id;
+    m.apply(
+        &a,
+        motif_guide::blueprints::add_to_design(&m, &a, p).unwrap(),
+    )
+    .unwrap();
+    // The blueprint's clusters are VMware kinds.
+    assert!(m.visible(&a).any(|c| c
+        .properties
+        .iter()
+        .any(|p| p.key == "vmw:type" && p.value == "VsphereCluster")));
+    // Its lines read in the VMware domain's words.
+    let verbs: std::collections::BTreeSet<String> = m
+        .visible(&a)
+        .filter(|c| c.endpoints.is_some() && !c.name.is_empty())
+        .map(|c| c.name.clone())
+        .collect();
+    assert!(verbs.contains("has"), "{verbs:?}");
+}
+
+#[test]
+fn a_kubernetes_lld_draws_its_views_for_the_kubernetes_domain() {
+    let a = actor();
+    let mut m = Model::new(std::sync::Arc::new(motif_archimate::registry()));
+    let lld = scope_pack("k8s-lld").unwrap();
+    let t = vec!["new-platform".to_string(), "stateful".to_string()];
+    m.apply(&a, design::start(&m, &a, &lld, "Platform", "", &t))
+        .unwrap();
+    assert_eq!(
+        motif_domain::frame::Frame::read(&m).domains,
+        ["kube", "platform"]
+    );
+    for (section, vp) in [
+        ("clusters", "cluster"),
+        ("workloads", "workloads"),
+        ("network", "network"),
+        ("storage", "storage"),
+    ] {
+        let v = design::section_view(&m, &a, section).unwrap_or_else(|| panic!("{section}"));
+        assert_eq!(motif_domain::palette::domain_view(v).unwrap().1.id, vp);
+    }
+}
+
+#[test]
+fn a_cloud_lld_draws_its_views_for_the_cloud_domain() {
+    let a = actor();
+    let mut m = Model::new(std::sync::Arc::new(motif_archimate::registry()));
+    let lld = scope_pack("cloud-lld").unwrap();
+    let t = vec!["landing-zone".to_string()];
+    m.apply(&a, design::start(&m, &a, &lld, "Cloud", "", &t))
+        .unwrap();
+    assert_eq!(
+        motif_domain::frame::Frame::read(&m).domains,
+        ["cloud", "platform"]
+    );
+    for (section, vp) in [
+        ("landing-zone", "landing-zone"),
+        ("network", "network"),
+        ("application", "application"),
+        ("data", "data"),
+        ("automation", "delivery"),
+    ] {
+        let v = design::section_view(&m, &a, section).unwrap_or_else(|| panic!("{section}"));
+        assert_eq!(motif_domain::palette::domain_view(v).unwrap().1.id, vp);
+    }
+}
+
+#[test]
+fn an_ai_design_draws_its_views_for_the_agentic_domain() {
+    let a = actor();
+    let mut m = Model::new(std::sync::Arc::new(motif_archimate::registry()));
+    let pack = scope_pack("ai-design").unwrap();
+    let t = vec!["acts".to_string(), "rag".to_string()];
+    m.apply(&a, design::start(&m, &a, &pack, "Claims assistant", "", &t))
+        .unwrap();
+    assert_eq!(motif_domain::frame::Frame::read(&m).domains, ["agent"]);
+    for (section, vp) in [
+        ("agents", "agents"),
+        ("models", "models"),
+        ("knowledge", "knowledge"),
+        ("governance", "governance"),
+    ] {
+        let v = design::section_view(&m, &a, section).unwrap_or_else(|| panic!("{section}"));
+        assert_eq!(motif_domain::palette::domain_view(v).unwrap().1.id, vp);
+    }
+}
+
+#[test]
+fn domain_outputs_draw_each_section_for_its_domain_viewpoint() {
+    let a = actor();
+    for id in [
+        "sec-design",
+        "data-design",
+        "ml-design",
+        "hpc-design",
+        "app-design",
+        "devsecops-design",
+        "ops-design",
+        "control-statement",
+    ] {
+        let pack = scope_pack(id).unwrap();
+        let mut m = Model::new(std::sync::Arc::new(motif_archimate::registry()));
+        let t: Vec<String> = pack.triggers.iter().map(|t| t.id.clone()).collect();
+        m.apply(&a, design::start(&m, &a, &pack, "Sample", "", &t))
+            .unwrap();
+        let frame = motif_domain::frame::Frame::read(&m);
+        assert_eq!(frame.domains, pack.domains, "{id}");
+        let mut drawn = 0;
+        for s in pack.sections.iter().filter(|s| s.view.is_some()) {
+            let want = s.view.as_deref().unwrap();
+            let v = design::section_view(&m, &a, &s.id)
+                .unwrap_or_else(|| panic!("{id}: {} has no view", s.id));
+            let (d, vp) = motif_domain::palette::domain_view(v).unwrap();
+            assert_eq!(format!("{}:{}", d.id, vp.id), want, "{id}: {}", s.id);
+            // Each viewpoint's kinds are drawable in the section's types.
+            for k in &vp.kinds {
+                let kind = d.kind(k).unwrap();
+                assert!(
+                    s.types.contains(&kind.archimate),
+                    "{id}: {} cannot hold {k}",
+                    s.id
+                );
+            }
+            drawn += 1;
+        }
+        assert!(drawn >= 2, "{id}");
+    }
+}
+
+#[test]
+fn a_model_made_without_a_design_is_fitted_to_one_later() {
+    use motif_guide::fit;
+    let a = actor();
+    let mut m = Model::new(Arc::new(motif_archimate::registry()));
+    // Model first: a free view, no design.
+    let (cmd, free) = motif_edit::view::new_view("Sketch", None);
+    m.apply(&a, vec![cmd]).unwrap();
+    let mut ids = vec![];
+    for (i, (ty, name)) in [
+        ("ApplicationComponent", "Billing"),
+        ("ApplicationService", "Invoicing"),
+        ("Goal", "Bill on time"),
+        ("Principle", "Buy before build"),
+        ("Node", "Billing server"),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let p = motif_edit::view::add_element(
+            &m,
+            &a,
+            &free,
+            &motif_archimate::t(ty),
+            name,
+            motif_edit::view::Point {
+                x: 40.0 + 160.0 * i as f64,
+                y: 40.0,
+            },
+            None,
+        )
+        .unwrap();
+        m.apply(&a, p.commands).unwrap();
+        ids.push(p.element);
+    }
+    assert!(Design::read(&m).is_none());
+    // Later: fit it to a high-level design.
+    let pack = scope_pack("hld").unwrap();
+    m.apply(&a, design::start(&m, &a, &pack, "Billing", "", &[]))
+        .unwrap();
+    let d = Design::read(&m).unwrap();
+    let advice = fit::advise(&m, &a, &pack, &d);
+    let placed = |name: &str| advice.places.iter().find(|p| p.name == name).cloned();
+    let billing = placed("Billing").expect("Billing is placed");
+    assert_eq!(billing.section, "logical");
+    assert_eq!(billing.from, vec!["Sketch".to_string()]);
+    // A goal is answered in the context section's writing, not drawn.
+    let listed = advice.listed.iter().find(|p| p.name == "Bill on time");
+    assert_eq!(listed.unwrap().section, "context");
+    // The server is technology: no section of an HLD at this depth takes it.
+    assert!(advice.unhomed.iter().any(|u| u.name == "Billing server"));
+    assert!(!advice.is_fitted());
+    let text = advice.lines().join("\n");
+    assert!(text.contains("Place in"), "{text}");
+    // Applying puts each element on its section's view; types are kept.
+    m.apply(&a, fit::apply(&m, &a, &advice)).unwrap();
+    let logical = design::section_view(&m, &a, "logical").unwrap();
+    let on: Vec<String> = design::elements_on(&m, &a, logical)
+        .iter()
+        .map(|c| c.name.clone())
+        .collect();
+    assert!(on.contains(&"Billing".to_string()), "{on:?}");
+    let again = fit::advise(&m, &a, &pack, &Design::read(&m).unwrap());
+    assert!(again.is_fitted(), "{:?}", again.lines());
+    // The free view is left as it was.
+    assert_eq!(
+        design::elements_on(&m, &a, m.view(&a, &free).unwrap()).len(),
+        5
+    );
+
+    // An element on a section view its viewpoint does not take is moved.
+    let concept = design::section_view(&m, &a, "concept").unwrap().id.clone();
+    let p = motif_edit::view::add_element(
+        &m,
+        &a,
+        &concept,
+        &motif_archimate::t("ApplicationComponent"),
+        "Ledger",
+        motif_edit::view::Point { x: 400.0, y: 300.0 },
+        None,
+    )
+    .unwrap();
+    m.apply(&a, p.commands).unwrap();
+    let advice = fit::advise(&m, &a, &pack, &Design::read(&m).unwrap());
+    let mv = advice.moves.iter().find(|x| x.name == "Ledger").unwrap();
+    assert_eq!(mv.to.as_ref().map(|t| t.0.as_str()), Some("logical"));
+    m.apply(&a, fit::apply(&m, &a, &advice)).unwrap();
+    let names = |key: &str| -> Vec<String> {
+        design::elements_on(&m, &a, design::section_view(&m, &a, key).unwrap())
+            .iter()
+            .map(|c| c.name.clone())
+            .collect()
+    };
+    assert!(names("logical").contains(&"Ledger".to_string()));
+    assert!(!names("concept").contains(&"Ledger".to_string()));
 }

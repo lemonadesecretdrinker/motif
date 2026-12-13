@@ -1,0 +1,642 @@
+{
+  "id": "data",
+  "name": "Data engineering",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "Sources, ingestion and streaming, pipelines and orchestration, processing engines, lakes, lakehouses and warehouses, tables and their formats, as typed ArchiMate elements. Motif's own reading of common practice.",
+  "kinds": [
+    {
+      "id": "SourceSystem",
+      "name": "Source system",
+      "group": "Sources",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Source System",
+      "core": "core:Component",
+      "meaning": "An operational system whose data is taken for analysis.",
+      "words": [
+        "source system",
+        "operational system",
+        "system of record"
+      ]
+    },
+    {
+      "id": "Ingestion",
+      "name": "Ingestion",
+      "group": "Ingestion",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Ingestion",
+      "core": "core:Component",
+      "meaning": "Copies data from sources into the platform, in batches or as changes happen (CDC).",
+      "words": [
+        "ingestion",
+        "fivetran",
+        "airbyte",
+        "debezium",
+        "change data capture",
+        "cdc",
+        "data factory",
+        "glue"
+      ]
+    },
+    {
+      "id": "StreamingPlatform",
+      "name": "Streaming platform",
+      "group": "Ingestion",
+      "archimate": "SystemSoftware",
+      "specialisation": "Streaming Platform",
+      "core": "core:Component",
+      "meaning": "Carries streams of events between producers and consumers.",
+      "words": [
+        "kafka",
+        "apache kafka",
+        "confluent",
+        "event hubs",
+        "kinesis",
+        "pulsar",
+        "redpanda",
+        "streaming platform",
+        "msk"
+      ]
+    },
+    {
+      "id": "Topic",
+      "name": "Topic",
+      "group": "Ingestion",
+      "archimate": "DataObject",
+      "specialisation": "Topic",
+      "core": "core:Information",
+      "meaning": "A named stream of events.",
+      "words": [
+        "topic",
+        "event stream",
+        "data stream"
+      ]
+    },
+    {
+      "id": "Pipeline",
+      "name": "Data pipeline",
+      "group": "Processing",
+      "archimate": "ApplicationProcess",
+      "specialisation": "Data Pipeline",
+      "core": "core:Process",
+      "meaning": "Steps that move and shape data, in batch or streaming.",
+      "words": [
+        "data pipeline",
+        "etl",
+        "elt",
+        "dag"
+      ]
+    },
+    {
+      "id": "Transformation",
+      "name": "Transformation",
+      "group": "Processing",
+      "archimate": "ApplicationFunction",
+      "specialisation": "Transformation",
+      "core": "core:Function",
+      "meaning": "Cleans, joins and models data (for example dbt models).",
+      "words": [
+        "transformation",
+        "dbt",
+        "data build tool"
+      ]
+    },
+    {
+      "id": "WorkflowOrchestrator",
+      "name": "Workflow orchestrator",
+      "group": "Processing",
+      "archimate": "SystemSoftware",
+      "specialisation": "Workflow Orchestrator",
+      "core": "core:Component",
+      "meaning": "Schedules pipelines and runs their steps in order.",
+      "words": [
+        "airflow",
+        "apache airflow",
+        "dagster",
+        "prefect",
+        "workflow orchestrator",
+        "step functions",
+        "mwaa"
+      ]
+    },
+    {
+      "id": "ProcessingEngine",
+      "name": "Processing engine",
+      "group": "Processing",
+      "archimate": "SystemSoftware",
+      "specialisation": "Processing Engine",
+      "core": "core:Component",
+      "meaning": "Runs the work of pipelines and queries at scale.",
+      "words": [
+        "spark",
+        "apache spark",
+        "flink",
+        "apache flink",
+        "trino",
+        "presto",
+        "emr",
+        "dataproc",
+        "hadoop",
+        "athena",
+        "amazon athena"
+      ]
+    },
+    {
+      "id": "DataStore",
+      "name": "Data store",
+      "group": "Storage",
+      "archimate": "SystemSoftware",
+      "specialisation": "Data Store",
+      "core": "core:Component",
+      "meaning": "Where analytical data is kept.",
+      "abstract": true
+    },
+    {
+      "id": "DataLake",
+      "name": "Data lake",
+      "parent": "DataStore",
+      "group": "Storage",
+      "archimate": "SystemSoftware",
+      "specialisation": "Data Lake",
+      "core": "core:Component",
+      "meaning": "Raw and curated files on object storage.",
+      "words": [
+        "data lake",
+        "lake formation",
+        "data lake storage",
+        "adls"
+      ]
+    },
+    {
+      "id": "Lakehouse",
+      "name": "Lakehouse",
+      "parent": "DataStore",
+      "group": "Storage",
+      "archimate": "SystemSoftware",
+      "specialisation": "Lakehouse",
+      "core": "core:Component",
+      "meaning": "A lake with tables, transactions and SQL (open table formats).",
+      "words": [
+        "lakehouse",
+        "databricks",
+        "onelake",
+        "microsoft fabric"
+      ]
+    },
+    {
+      "id": "Warehouse",
+      "name": "Data warehouse",
+      "parent": "DataStore",
+      "group": "Storage",
+      "archimate": "SystemSoftware",
+      "specialisation": "Data Warehouse",
+      "core": "core:Component",
+      "meaning": "Modelled tables for reporting and analysis.",
+      "words": [
+        "data warehouse",
+        "warehouse",
+        "snowflake",
+        "bigquery",
+        "redshift",
+        "synapse"
+      ]
+    },
+    {
+      "id": "DataLayer",
+      "name": "Data layer",
+      "group": "Storage",
+      "archimate": "Grouping",
+      "specialisation": "Data Layer",
+      "core": "core:Grouping",
+      "meaning": "A stage of refinement such as raw, cleaned and curated (bronze, silver, gold).",
+      "words": [
+        "bronze",
+        "silver",
+        "gold",
+        "raw zone",
+        "curated zone",
+        "data layer"
+      ]
+    },
+    {
+      "id": "Table",
+      "name": "Table",
+      "group": "Storage",
+      "archimate": "DataObject",
+      "specialisation": "Table",
+      "core": "core:Information",
+      "meaning": "A table of data; state its format (Iceberg, Delta, Hudi, Parquet).",
+      "words": [
+        "data table",
+        "iceberg",
+        "apache iceberg",
+        "delta lake",
+        "delta table",
+        "hudi",
+        "parquet"
+      ]
+    },
+    {
+      "id": "Schema",
+      "name": "Schema",
+      "group": "Storage",
+      "archimate": "DataObject",
+      "specialisation": "Schema",
+      "core": "core:Information",
+      "meaning": "The structure data must follow (Avro, JSON Schema, Protobuf, table schema).",
+      "words": [
+        "schema",
+        "schema registry",
+        "avro"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "SourceSystem"
+      ],
+      "to": [
+        "Ingestion",
+        "SourceSystem"
+      ],
+      "verb": "flows to",
+      "relationship": "Flow",
+      "why": "Data leaving the source."
+    },
+    {
+      "from": [
+        "SourceSystem"
+      ],
+      "to": [
+        "Topic"
+      ],
+      "verb": "publishes",
+      "relationship": "Access",
+      "why": "Events the source sends."
+    },
+    {
+      "from": [
+        "Ingestion"
+      ],
+      "to": [
+        "Table",
+        "Topic"
+      ],
+      "verb": "writes",
+      "relationship": "Access",
+      "why": "Where ingested data lands."
+    },
+    {
+      "from": [
+        "StreamingPlatform"
+      ],
+      "to": [
+        "Ingestion",
+        "Pipeline",
+        "SourceSystem",
+        "archimate:ApplicationComponent"
+      ],
+      "verb": "carries streams for",
+      "relationship": "Serving",
+      "why": "Who reads and writes its topics."
+    },
+    {
+      "from": [
+        "StreamingPlatform"
+      ],
+      "to": [
+        "Topic"
+      ],
+      "verb": "holds",
+      "relationship": "Association",
+      "kind": "Holds",
+      "why": "Topics on the platform."
+    },
+    {
+      "from": [
+        "WorkflowOrchestrator"
+      ],
+      "to": [
+        "Pipeline"
+      ],
+      "verb": "schedules",
+      "relationship": "Serving",
+      "why": "The pipelines it runs."
+    },
+    {
+      "from": [
+        "ProcessingEngine"
+      ],
+      "to": [
+        "Pipeline",
+        "Transformation"
+      ],
+      "verb": "runs",
+      "relationship": "Serving",
+      "why": "Where the work happens."
+    },
+    {
+      "from": [
+        "Pipeline"
+      ],
+      "to": [
+        "Transformation"
+      ],
+      "verb": "includes",
+      "relationship": "Composition",
+      "why": "The steps in the pipeline."
+    },
+    {
+      "from": [
+        "Pipeline",
+        "Transformation"
+      ],
+      "to": [
+        "Table",
+        "Topic",
+        "archimate:DataObject"
+      ],
+      "verb": "reads and writes",
+      "relationship": "Access",
+      "why": "The data a step reads or builds."
+    },
+    {
+      "from": [
+        "DataLake",
+        "Lakehouse",
+        "Warehouse"
+      ],
+      "to": [
+        "Table"
+      ],
+      "verb": "stores",
+      "relationship": "Association",
+      "kind": "Stores",
+      "why": "Where the table lives."
+    },
+    {
+      "from": [
+        "DataLake",
+        "Lakehouse",
+        "Warehouse"
+      ],
+      "to": [
+        "cloud:ObjectStorage",
+        "cloud:Storage",
+        "archimate:Node"
+      ],
+      "verb": "is built on",
+      "relationship": "Association",
+      "kind": "BuiltOn",
+      "why": "The storage underneath."
+    },
+    {
+      "from": [
+        "DataLake",
+        "Lakehouse",
+        "Warehouse",
+        "ProcessingEngine"
+      ],
+      "to": [
+        "Pipeline",
+        "Transformation",
+        "archimate:ApplicationComponent"
+      ],
+      "verb": "serves",
+      "relationship": "Serving",
+      "why": "Who queries it."
+    },
+    {
+      "from": [
+        "DataLayer"
+      ],
+      "to": [
+        "Table"
+      ],
+      "verb": "holds",
+      "relationship": "Aggregation",
+      "why": "The tables at this stage of refinement."
+    },
+    {
+      "from": [
+        "DataLayer"
+      ],
+      "to": [
+        "DataLayer"
+      ],
+      "verb": "feeds",
+      "relationship": "Flow",
+      "why": "The next stage of refinement."
+    },
+    {
+      "from": [
+        "Schema"
+      ],
+      "to": [
+        "Table",
+        "Topic"
+      ],
+      "verb": "describes",
+      "relationship": "Association",
+      "kind": "Describes",
+      "why": "The data that must follow it."
+    }
+  ],
+  "refuse": [
+    {
+      "from": [
+        "SourceSystem"
+      ],
+      "to": [
+        "Transformation"
+      ],
+      "why": "Data is shaped after it lands, not inside the source.",
+      "instead": "Ingest it, then transform it in a pipeline."
+    },
+    {
+      "from": [
+        "WorkflowOrchestrator"
+      ],
+      "to": [
+        "Table",
+        "Topic"
+      ],
+      "why": "An orchestrator schedules pipelines; it does not hold data.",
+      "instead": "Join the orchestrator to the pipeline, and the pipeline to the data."
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "flow",
+      "name": "Data flow",
+      "concern": "Where data comes from, how it moves and where it lands.",
+      "kinds": [
+        "SourceSystem",
+        "Ingestion",
+        "StreamingPlatform",
+        "Topic",
+        "Pipeline",
+        "Transformation",
+        "WorkflowOrchestrator",
+        "Table",
+        "DataLayer"
+      ]
+    },
+    {
+      "id": "platform",
+      "name": "Data platform",
+      "concern": "The engines and stores the data runs on.",
+      "kinds": [
+        "StreamingPlatform",
+        "WorkflowOrchestrator",
+        "ProcessingEngine",
+        "DataLake",
+        "Lakehouse",
+        "Warehouse",
+        "DataLayer",
+        "Table"
+      ]
+    },
+    {
+      "id": "model",
+      "name": "Data model",
+      "concern": "The tables and topics, their schemas and formats.",
+      "kinds": [
+        "Table",
+        "Topic",
+        "Schema",
+        "DataLayer"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "data",
+    "name": "Data engineering",
+    "version": "0.1",
+    "description": "Data engineering design rules: Motif's own reading of common practice.",
+    "rules": [
+      {
+        "id": "data.source-ingested",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Sources say how their data is taken",
+        "title": "Nothing takes data from the source \"{name}\"",
+        "for": {
+          "kind": [
+            "data:SourceSystem"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Flow",
+            "Access"
+          ],
+          "direction": "out"
+        },
+        "why": "A source no pipeline reads is not part of the platform.",
+        "fix": "Relate the ingestion it flows to, or the topics it publishes."
+      },
+      {
+        "id": "data.pipeline-io",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Pipelines say what they read and write",
+        "title": "The pipeline \"{name}\" reads and writes nothing",
+        "for": {
+          "kind": [
+            "data:Pipeline"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Access"
+          ]
+        },
+        "why": "A pipeline's inputs and outputs are its lineage.",
+        "fix": "Relate the tables or topics it reads and writes."
+      },
+      {
+        "id": "data.pipeline-scheduled",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Pipelines are scheduled",
+        "title": "Nothing schedules the pipeline \"{name}\"",
+        "for": {
+          "kind": [
+            "data:Pipeline"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "data:WorkflowOrchestrator"
+            ]
+          }
+        },
+        "why": "An unscheduled pipeline runs only when someone remembers.",
+        "fix": "Relate the orchestrator that runs it."
+      },
+      {
+        "id": "data.table-stored",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Tables say where they live",
+        "title": "The table \"{name}\" is stored nowhere",
+        "for": {
+          "kind": [
+            "data:Table"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "data:DataStore",
+              "data:DataLayer"
+            ]
+          }
+        },
+        "why": "Where data lives decides cost, speed and who can reach it.",
+        "fix": "Relate the lake, lakehouse or warehouse, or the layer it is in."
+      },
+      {
+        "id": "data.table-format",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Tables state their format",
+        "title": "The table \"{name}\" does not state its format",
+        "for": {
+          "kind": [
+            "data:Table"
+          ]
+        },
+        "properties": [
+          "data:format"
+        ],
+        "why": "The format (Iceberg, Delta, Hudi, Parquet) decides which engines can read it.",
+        "fix": "State data:format."
+      },
+      {
+        "id": "data.topic-schema",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Topics have a schema",
+        "title": "The topic \"{name}\" has no schema",
+        "for": {
+          "kind": [
+            "data:Topic"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "data:Schema"
+            ]
+          }
+        },
+        "why": "Consumers break when producers change data without a contract.",
+        "fix": "Relate its schema."
+      }
+    ]
+  }
+}

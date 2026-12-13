@@ -1,0 +1,615 @@
+{
+  "id": "integ",
+  "name": "Application and integration",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "Software systems, services (C4 containers) and code components, APIs and their contracts, API gateways, event brokers, channels and events, and integration flows, as typed ArchiMate elements. Services link down to their code repositories. Motif's own reading of C4 and common practice.",
+  "kinds": [
+    {
+      "id": "SoftwareSystem",
+      "name": "Software system",
+      "group": "Systems",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Software System",
+      "core": "core:Component",
+      "meaning": "A system that delivers value to its users (a C4 software system).",
+      "words": [
+        "software system"
+      ]
+    },
+    {
+      "id": "ExternalSystem",
+      "name": "External system",
+      "group": "Systems",
+      "archimate": "ApplicationComponent",
+      "specialisation": "External System",
+      "core": "core:Component",
+      "meaning": "A system outside the design: a partner, a SaaS product, another team's system.",
+      "words": [
+        "external system",
+        "third party",
+        "saas",
+        "partner system"
+      ]
+    },
+    {
+      "id": "Service",
+      "name": "Service",
+      "group": "Services",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Service",
+      "core": "core:Component",
+      "meaning": "A separately deployed part of a system (a C4 container: microservice, web app, function).",
+      "words": [
+        "microservice",
+        "web app"
+      ]
+    },
+    {
+      "id": "CodeComponent",
+      "name": "Code component",
+      "group": "Services",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Code Component",
+      "core": "core:Component",
+      "meaning": "A part of a service's code with a clear job (a C4 component).",
+      "words": [
+        "code component"
+      ]
+    },
+    {
+      "id": "DataStore",
+      "name": "Service data store",
+      "group": "Services",
+      "archimate": "SystemSoftware",
+      "specialisation": "Service Data Store",
+      "core": "core:Component",
+      "meaning": "A database owned by one service.",
+      "words": [
+        "service database"
+      ]
+    },
+    {
+      "id": "Api",
+      "name": "API",
+      "group": "APIs",
+      "archimate": "ApplicationInterface",
+      "specialisation": "API",
+      "core": "core:Interface",
+      "meaning": "A way other software calls a service (REST, GraphQL, gRPC).",
+      "words": [
+        "api",
+        "rest api",
+        "graphql",
+        "grpc",
+        "web api"
+      ]
+    },
+    {
+      "id": "ApiSpec",
+      "name": "API specification",
+      "group": "APIs",
+      "archimate": "DataObject",
+      "specialisation": "API Specification",
+      "core": "core:Information",
+      "meaning": "The contract of an API or event channel (OpenAPI, AsyncAPI, protobuf).",
+      "words": [
+        "openapi",
+        "asyncapi",
+        "swagger",
+        "api specification",
+        "api spec"
+      ]
+    },
+    {
+      "id": "ApiGateway",
+      "name": "API gateway",
+      "group": "APIs",
+      "archimate": "ApplicationComponent",
+      "specialisation": "API Gateway",
+      "core": "core:Component",
+      "meaning": "Fronts APIs: routing, sign-in, limits and keys (API management).",
+      "words": [
+        "api gateway",
+        "api management",
+        "apigee",
+        "kong",
+        "apim",
+        "mulesoft gateway"
+      ]
+    },
+    {
+      "id": "EventBroker",
+      "name": "Event broker",
+      "group": "Events",
+      "archimate": "SystemSoftware",
+      "specialisation": "Event Broker",
+      "core": "core:Component",
+      "meaning": "Passes messages and events between services (broker, bus, queue service).",
+      "words": [
+        "event broker",
+        "message broker",
+        "rabbitmq",
+        "service bus",
+        "sqs",
+        "sns",
+        "pub sub",
+        "eventbridge",
+        "event bridge",
+        "event grid",
+        "activemq",
+        "nats",
+        "simple queue service",
+        "simple notification service"
+      ]
+    },
+    {
+      "id": "Channel",
+      "name": "Channel",
+      "group": "Events",
+      "archimate": "TechnologyInterface",
+      "specialisation": "Channel",
+      "core": "core:Interface",
+      "meaning": "A named topic or queue on a broker.",
+      "words": [
+        "queue",
+        "channel",
+        "topic",
+        "subscription"
+      ]
+    },
+    {
+      "id": "Event",
+      "name": "Event",
+      "group": "Events",
+      "archimate": "ApplicationEvent",
+      "specialisation": "Event",
+      "core": "core:Event",
+      "meaning": "Something that happened that others may react to (domain event).",
+      "words": [
+        "domain event",
+        "business event"
+      ]
+    },
+    {
+      "id": "IntegrationFlow",
+      "name": "Integration flow",
+      "group": "Events",
+      "archimate": "ApplicationProcess",
+      "specialisation": "Integration Flow",
+      "core": "core:Process",
+      "meaning": "Moves and maps messages between systems (iPaaS flow, logic app).",
+      "words": [
+        "integration flow",
+        "ipaas",
+        "logic app",
+        "logic apps",
+        "mulesoft",
+        "boomi"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "SoftwareSystem"
+      ],
+      "to": [
+        "Service"
+      ],
+      "verb": "is made of",
+      "relationship": "Composition",
+      "why": "The services the system is built from (C4 containers)."
+    },
+    {
+      "from": [
+        "Service"
+      ],
+      "to": [
+        "CodeComponent"
+      ],
+      "verb": "is made of",
+      "relationship": "Composition",
+      "why": "The parts of the service's code (C4 components)."
+    },
+    {
+      "from": [
+        "platform:Repository",
+        "archimate:Artifact"
+      ],
+      "to": [
+        "Service",
+        "CodeComponent"
+      ],
+      "verb": "builds",
+      "relationship": "Realization",
+      "why": "The code the service is built from."
+    },
+    {
+      "from": [
+        "Service",
+        "SoftwareSystem",
+        "ExternalSystem"
+      ],
+      "to": [
+        "Api"
+      ],
+      "verb": "exposes",
+      "relationship": "Composition",
+      "why": "The APIs it offers."
+    },
+    {
+      "from": [
+        "Api"
+      ],
+      "to": [
+        "SoftwareSystem",
+        "Service",
+        "ExternalSystem",
+        "archimate:ApplicationComponent",
+        "IntegrationFlow",
+        "archimate:ApplicationProcess"
+      ],
+      "verb": "serves",
+      "relationship": "Serving",
+      "why": "Who calls the API."
+    },
+    {
+      "from": [
+        "ApiSpec"
+      ],
+      "to": [
+        "Api",
+        "Channel"
+      ],
+      "verb": "describes",
+      "relationship": "Association",
+      "kind": "Describes",
+      "why": "The contract it writes down."
+    },
+    {
+      "from": [
+        "ApiGateway"
+      ],
+      "to": [
+        "Api"
+      ],
+      "verb": "fronts",
+      "relationship": "Association",
+      "kind": "Fronts",
+      "why": "The APIs it publishes."
+    },
+    {
+      "from": [
+        "Service",
+        "SoftwareSystem",
+        "ExternalSystem",
+        "IntegrationFlow"
+      ],
+      "to": [
+        "SoftwareSystem",
+        "Service",
+        "ExternalSystem",
+        "archimate:ApplicationComponent"
+      ],
+      "verb": "calls",
+      "relationship": "Flow",
+      "why": "Data passed in a call (C4 uses)."
+    },
+    {
+      "from": [
+        "DataStore"
+      ],
+      "to": [
+        "Service"
+      ],
+      "verb": "stores data for",
+      "relationship": "Serving",
+      "why": "The service that owns the data."
+    },
+    {
+      "from": [
+        "EventBroker"
+      ],
+      "to": [
+        "Channel"
+      ],
+      "verb": "has",
+      "relationship": "Composition",
+      "why": "The topics and queues on the broker."
+    },
+    {
+      "from": [
+        "SoftwareSystem",
+        "Service",
+        "ExternalSystem",
+        "archimate:ApplicationComponent",
+        "IntegrationFlow"
+      ],
+      "to": [
+        "Channel"
+      ],
+      "verb": "publishes to",
+      "relationship": "Association",
+      "kind": "Publishes",
+      "why": "Where it sends events."
+    },
+    {
+      "from": [
+        "Channel"
+      ],
+      "to": [
+        "SoftwareSystem",
+        "Service",
+        "ExternalSystem",
+        "archimate:ApplicationComponent",
+        "IntegrationFlow"
+      ],
+      "verb": "delivers to",
+      "relationship": "Serving",
+      "why": "Who consumes from the channel."
+    },
+    {
+      "from": [
+        "Event"
+      ],
+      "to": [
+        "Channel"
+      ],
+      "verb": "travels on",
+      "relationship": "Association",
+      "kind": "TravelsOn",
+      "why": "The channel that carries it."
+    },
+    {
+      "from": [
+        "Event"
+      ],
+      "to": [
+        "IntegrationFlow",
+        "archimate:ApplicationProcess"
+      ],
+      "verb": "triggers",
+      "relationship": "Triggering",
+      "why": "What happens next."
+    }
+  ],
+  "refuse": [
+    {
+      "from": [
+        "CodeComponent"
+      ],
+      "to": [
+        "archimate:Node",
+        "archimate:Device"
+      ],
+      "why": "Code runs inside a deployed service, not straight on a machine.",
+      "instead": "Join the service (C4 container) to where it is deployed."
+    },
+    {
+      "from": [
+        "Event"
+      ],
+      "to": [
+        "archimate:Node"
+      ],
+      "why": "Events travel on a broker's channel.",
+      "instead": "Join the event to its channel, and the broker to where it runs."
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "context",
+      "name": "System context",
+      "concern": "The system, the people and systems around it, and how they interact (C4 level 1).",
+      "kinds": [
+        "SoftwareSystem",
+        "ExternalSystem",
+        "Api",
+        "ApiGateway"
+      ]
+    },
+    {
+      "id": "containers",
+      "name": "Services",
+      "concern": "The services a system is built from and how they talk (C4 level 2).",
+      "kinds": [
+        "SoftwareSystem",
+        "Service",
+        "DataStore",
+        "Api",
+        "ApiGateway",
+        "EventBroker",
+        "Channel",
+        "ExternalSystem"
+      ]
+    },
+    {
+      "id": "components",
+      "name": "Components",
+      "concern": "The parts inside one service, down to its code (C4 level 3).",
+      "kinds": [
+        "Service",
+        "CodeComponent",
+        "Api",
+        "DataStore"
+      ]
+    },
+    {
+      "id": "events",
+      "name": "Events and messaging",
+      "concern": "Which events flow where, on which channels, in which contract.",
+      "kinds": [
+        "Event",
+        "Channel",
+        "EventBroker",
+        "ApiSpec",
+        "IntegrationFlow",
+        "Service",
+        "ExternalSystem"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "integ",
+    "name": "Application and integration",
+    "version": "0.1",
+    "description": "Application and integration design rules: Motif's own reading of C4 and common practice.",
+    "rules": [
+      {
+        "id": "integ.api-spec",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "APIs have a written contract",
+        "title": "The API \"{name}\" has no specification",
+        "for": {
+          "kind": [
+            "integ:Api"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "integ:ApiSpec"
+            ]
+          }
+        },
+        "why": "Callers break when an unwritten contract changes.",
+        "fix": "Relate its OpenAPI, AsyncAPI or protobuf specification."
+      },
+      {
+        "id": "integ.api-owner",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "APIs say which service offers them",
+        "title": "No service exposes the API \"{name}\"",
+        "for": {
+          "kind": [
+            "integ:Api"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Composition"
+          ],
+          "direction": "in"
+        },
+        "why": "An API with no owning service has nobody to fix it.",
+        "fix": "Relate the service that exposes it."
+      },
+      {
+        "id": "integ.channel-broker",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Channels are on a broker",
+        "title": "The channel \"{name}\" is on no broker",
+        "for": {
+          "kind": [
+            "integ:Channel"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "integ:EventBroker"
+            ]
+          }
+        },
+        "why": "The broker decides delivery, ordering and limits.",
+        "fix": "Relate the event broker that holds it."
+      },
+      {
+        "id": "integ.channel-contract",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Channels have a contract",
+        "title": "The channel \"{name}\" has no specification",
+        "for": {
+          "kind": [
+            "integ:Channel"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "integ:ApiSpec",
+              "data:Schema"
+            ]
+          }
+        },
+        "why": "Consumers need to know what the messages look like.",
+        "fix": "Relate its AsyncAPI specification or schema."
+      },
+      {
+        "id": "integ.event-channel",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Events say how they travel",
+        "title": "The event \"{name}\" travels on no channel",
+        "for": {
+          "kind": [
+            "integ:Event"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "integ:Channel"
+            ]
+          }
+        },
+        "why": "An event that travels nowhere reaches nobody.",
+        "fix": "Relate the channel that carries it."
+      },
+      {
+        "id": "integ.service-code",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Services trace down to code",
+        "title": "The service \"{name}\" is built from nothing in the model",
+        "for": {
+          "kind": [
+            "integ:Service"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "platform:Repository",
+              "integ:CodeComponent"
+            ]
+          }
+        },
+        "why": "Linking a service to its code is what lets changes and generated code be traced.",
+        "fix": "Relate the repository or code components it is built from."
+      },
+      {
+        "id": "integ.store-owned",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Data stores belong to one service",
+        "title": "The data store \"{name}\" serves more than one service",
+        "for": {
+          "kind": [
+            "integ:DataStore"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Serving"
+          ],
+          "direction": "out",
+          "to": {
+            "kind": [
+              "integ:Service"
+            ]
+          },
+          "min": 0,
+          "max": 1
+        },
+        "why": "Services that share a database cannot change apart.",
+        "fix": "Give each service its own store, or share through an API."
+      }
+    ]
+  }
+}

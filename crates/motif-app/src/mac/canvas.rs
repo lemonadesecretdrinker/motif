@@ -110,6 +110,8 @@ pub struct CanvasState {
     /// Lines on demand: when set, only these lines are drawn (and can be
     /// clicked); the rest stay in the model and come back with a selection.
     pub lit: Option<HashSet<ObjectId>>,
+    /// Lines shown as a matrix: not drawn at all, and not clickable.
+    pub hidden: HashSet<ObjectId>,
     /// Each line's ends on the view (shapes or other lines).
     pub line_ends: HashMap<ObjectId, (ObjectId, ObjectId)>,
     /// In pictures, the view drawn as an operational scene (OV-1). The
@@ -364,7 +366,7 @@ impl CanvasState {
 
     /// Whether a line is drawn now (lines on demand hide the rest).
     pub fn shows_line(&self, id: &ObjectId) -> bool {
-        self.lit.as_ref().map_or(true, |l| l.contains(id))
+        !self.hidden.contains(id) && self.lit.as_ref().map_or(true, |l| l.contains(id))
     }
 
     /// The lines to draw when lines show on demand: those at the selected
@@ -445,6 +447,7 @@ fn pt(q: Point) -> NSPoint {
 // Painting
 
 /// Draw a scene's shapes and lines. Returns where the selected shape is.
+#[allow(clippy::too_many_arguments)]
 fn paint_items(
     scene: &Scene,
     decor: &HashMap<ObjectId, Decor>,
@@ -453,6 +456,7 @@ fn paint_items(
     marks: &HashMap<ObjectId, Mark>,
     dim: bool,
     lit: Option<&HashSet<ObjectId>>,
+    hidden: &HashSet<ObjectId>,
 ) -> Option<Rect> {
     let mut faded: Vec<Rect> = vec![];
     // Group titles go on top of everything, so lines never cross them.
@@ -565,6 +569,7 @@ fn paint_items(
                     selection = Some(*r);
                 }
             }
+            Item::Line { id, .. } if hidden.contains(id) => {}
             // Lines on demand: lines away from the selection stay, faint
             // and unlabelled, so the view never looks unconnected.
             Item::Line {
@@ -660,6 +665,7 @@ pub fn paint_plain(scene: &Scene, decor: &HashMap<ObjectId, Decor>, scale: f64, 
         &HashMap::new(),
         false,
         None,
+        &HashSet::new(),
     );
     NSGraphicsContext::restoreGraphicsState_class();
 }
@@ -713,6 +719,7 @@ pub fn paint(state: &CanvasState, bounds: NSRect, dirty: NSRect) {
         &state.marks,
         state.dim_unmarked,
         state.lit.as_ref(),
+        &state.hidden,
     );
     if let Some(lens) = &state.lens {
         lens_over(lens);
@@ -831,6 +838,7 @@ fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
             &HashMap::new(),
             false,
             None,
+            &HashSet::new(),
         );
         NSGraphicsContext::restoreGraphicsState_class();
     });
@@ -871,6 +879,7 @@ fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
             &HashMap::new(),
             false,
             None,
+            &HashSet::new(),
         );
         NSGraphicsContext::restoreGraphicsState_class();
     });
@@ -894,6 +903,7 @@ fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
         &HashMap::new(),
         false,
         None,
+        &HashSet::new(),
     );
     if !inner.items.is_empty() {
         let (rc, tc) = (centre(&r), c);
@@ -910,6 +920,7 @@ fn paint_hop(state: &CanvasState, scene: &Scene, hop: &Hop) {
                 &HashMap::new(),
                 false,
                 None,
+                &HashSet::new(),
             );
             NSGraphicsContext::restoreGraphicsState_class();
         });

@@ -1,0 +1,322 @@
+{
+  "id": "app-design",
+  "name": "Application and integration design",
+  "short": "Application",
+  "method": "Motif application design method on the TARS level ladder, read as C4: context, services, components and events",
+  "levels": "L1 to L3",
+  "summary": "The system and the systems and people around it; the services it is built from and how they talk; the components inside each service, linked to their code; the APIs and their contracts; and the events and channels between them. Elements are Application and integration domain kinds on ArchiMate, read as C4 levels 1 to 3.",
+  "domains": [
+    "integ",
+    "platform"
+  ],
+  "triggers": [
+    {
+      "id": "new-system",
+      "text": "A new system",
+      "depth": 3
+    },
+    {
+      "id": "new-service",
+      "text": "New services or APIs",
+      "depth": 2
+    },
+    {
+      "id": "events",
+      "text": "Event-driven integration",
+      "depth": 2
+    },
+    {
+      "id": "change",
+      "text": "Change an existing service or API",
+      "depth": 1
+    }
+  ],
+  "depths": [
+    {
+      "depth": 1,
+      "name": "A1 Change note",
+      "effort": "About a day"
+    },
+    {
+      "depth": 2,
+      "name": "A2 Standard design",
+      "effort": "About a week"
+    },
+    {
+      "depth": 3,
+      "name": "A3 Full design",
+      "effort": "About three weeks"
+    }
+  ],
+  "sections": [
+    {
+      "id": "scope",
+      "number": 1,
+      "title": "Scope and requirements",
+      "level": "L0 to L1",
+      "surface": "prose",
+      "ask": {
+        "guided": "What must the system do, and for whom?",
+        "pro": "Users and external systems, functional requirements, quality targets, integration constraints and assumptions."
+      },
+      "types": [
+        "Requirement",
+        "Constraint",
+        "Assessment",
+        "Location"
+      ],
+      "feed": [
+        "Requirement",
+        "Constraint"
+      ],
+      "items": [
+        {
+          "ref": "1.1",
+          "title": "Scope",
+          "purpose": "What is in and out of scope.",
+          "ask": [
+            "Who uses the system, and which other systems does it talk to?"
+          ],
+          "good": "Every site and workload group in scope is named; what is out is said."
+        },
+        {
+          "ref": "1.2",
+          "title": "Requirements",
+          "purpose": "What the platform must do, with priority and design quality.",
+          "ask": [
+            "What must it do faster, safer or more reliably than today?"
+          ],
+          "good": "Every requirement has a priority and a quality: availability, manageability, performance, recoverability or security."
+        }
+      ]
+    },
+    {
+      "id": "context",
+      "title": "System context",
+      "level": "L1",
+      "surface": "diagram",
+      "view": "integ:context",
+      "ask": {
+        "guided": "What is the system, and what is around it?",
+        "pro": "The software system, external systems and how they interact (C4 level 1)."
+      },
+      "types": [
+        "ApplicationComponent",
+        "ApplicationInterface"
+      ],
+      "feed": [
+        "ApplicationComponent",
+        "ApplicationInterface"
+      ],
+      "items": [
+        {
+          "title": "Context",
+          "purpose": "The system and its neighbours.",
+          "ask": [
+            "Which external systems does it depend on?"
+          ],
+          "good": "Every external system names what it exchanges.",
+          "surface": "diagram",
+          "types": [
+            "ApplicationComponent"
+          ],
+          "ref": "2.1"
+        }
+      ],
+      "number": 2
+    },
+    {
+      "id": "services",
+      "title": "Services",
+      "level": "L2",
+      "surface": "diagram",
+      "view": "integ:containers",
+      "ask": {
+        "guided": "Which services is the system built from, and how do they talk?",
+        "pro": "Services (C4 containers), data stores, APIs and gateways, brokers."
+      },
+      "types": [
+        "ApplicationComponent",
+        "SystemSoftware",
+        "ApplicationInterface",
+        "TechnologyInterface"
+      ],
+      "feed": [
+        "ApplicationComponent",
+        "SystemSoftware",
+        "ApplicationInterface",
+        "TechnologyInterface"
+      ],
+      "items": [
+        {
+          "title": "Services",
+          "purpose": "Each service, its store and its APIs.",
+          "ask": [
+            "Which services share data, and how?"
+          ],
+          "good": "Every service owns its store; every API has an owning service.",
+          "surface": "diagram",
+          "types": [
+            "ApplicationComponent",
+            "SystemSoftware",
+            "ApplicationInterface"
+          ],
+          "ref": "3.1"
+        }
+      ],
+      "number": 3
+    },
+    {
+      "id": "components",
+      "title": "Components and code",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "integ:components",
+      "owed": {
+        "depth": 3
+      },
+      "not_owed": "Components are left to the development team.",
+      "ask": {
+        "guided": "What is inside each service, and where is its code?",
+        "pro": "Components (C4 level 3) and the repositories they are built from."
+      },
+      "types": [
+        "ApplicationComponent",
+        "SystemSoftware",
+        "ApplicationInterface"
+      ],
+      "feed": [
+        "ApplicationComponent",
+        "SystemSoftware",
+        "ApplicationInterface"
+      ],
+      "items": [
+        {
+          "title": "Components",
+          "purpose": "The parts of each service.",
+          "ask": [
+            "Which component changes most often?"
+          ],
+          "good": "Every service traces to its repository or components.",
+          "surface": "diagram",
+          "types": [
+            "ApplicationComponent"
+          ],
+          "ref": "4.1"
+        }
+      ],
+      "number": 4
+    },
+    {
+      "id": "events",
+      "title": "Events and messaging",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "integ:events",
+      "owed": {
+        "trigger": "events"
+      },
+      "not_owed": "No events are exchanged.",
+      "ask": {
+        "guided": "Which events flow where, and in what contract?",
+        "pro": "Events, channels and brokers, AsyncAPI contracts, integration flows."
+      },
+      "types": [
+        "ApplicationComponent",
+        "DataObject",
+        "SystemSoftware",
+        "TechnologyInterface",
+        "ApplicationEvent",
+        "ApplicationProcess"
+      ],
+      "feed": [
+        "ApplicationComponent",
+        "DataObject",
+        "SystemSoftware",
+        "TechnologyInterface",
+        "ApplicationEvent",
+        "ApplicationProcess"
+      ],
+      "items": [
+        {
+          "title": "Events",
+          "purpose": "Each event and the channel that carries it.",
+          "ask": [
+            "What happens if a consumer is down?"
+          ],
+          "good": "Every event travels on a channel on a broker, with a contract.",
+          "surface": "diagram",
+          "types": [
+            "DataObject",
+            "SystemSoftware",
+            "TechnologyInterface",
+            "ApplicationEvent",
+            "ApplicationProcess"
+          ],
+          "ref": "5.1"
+        }
+      ],
+      "number": 5
+    },
+    {
+      "id": "decisions",
+      "number": 6,
+      "title": "Design decisions",
+      "level": "L1 to L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "What did we choose, why, and what else did we look at?",
+        "pro": "Decision register: decision, justification, implication, alternatives and the requirements it meets."
+      },
+      "types": [
+        "Assessment",
+        "Principle"
+      ],
+      "items": [
+        {
+          "ref": "6.1",
+          "title": "Decision register",
+          "purpose": "Every design choice, traceable to a requirement.",
+          "ask": [
+            "Which requirement does this decision meet?"
+          ],
+          "good": "Every decision meets a requirement and names an alternative.",
+          "types": [
+            "Assessment",
+            "Principle"
+          ],
+          "fields": [
+            {
+              "key": "justification",
+              "label": "justification"
+            },
+            {
+              "key": "implication",
+              "label": "implication"
+            }
+          ],
+          "surface": "decisions"
+        }
+      ]
+    },
+    {
+      "id": "delivery",
+      "title": "Build and release",
+      "level": "L3",
+      "surface": "prose",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A change note uses the existing pipelines.",
+      "ask": {
+        "guided": "How is the system built, tested and released?",
+        "pro": "Repositories, pipelines, environments, release strategy."
+      },
+      "types": [
+        "Artifact",
+        "TechnologyProcess"
+      ],
+      "number": 7
+    }
+  ]
+}

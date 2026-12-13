@@ -1,0 +1,23 @@
+[package]
+name = "motif-test"
+description = "Model tests: legality, domain rules, consistency, completeness and fit, with one report for the app, the command line and CI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+motif-model.workspace = true
+motif-edit.workspace = true
+motif-guide.workspace = true
+motif-infra.workspace = true
+motif-core.workspace = true
+motif-domain.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+motif-archi.workspace = true
+motif-archimate.workspace = true

@@ -1,0 +1,448 @@
+{
+  "id": "euc",
+  "name": "End-user computing",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "People's own work devices, their operating systems and apps, how they are managed (MDM/UEM) and virtual desktops. Classes of device, not an asset register. Motif's own reading of common practice.",
+  "kinds": [
+    {
+      "id": "UserDevice",
+      "name": "User device",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "User Device",
+      "core": "core:Equipment",
+      "meaning": "Any device a person uses for work. Abstract: pick the kind.",
+      "words": [],
+      "abstract": true
+    },
+    {
+      "id": "Desktop",
+      "name": "Desktop",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Desktop",
+      "core": "core:Equipment",
+      "meaning": "A fixed computer at a desk.",
+      "words": [
+        "desktop",
+        "desktop pc",
+        "workstation",
+        "personal computer",
+        "3174 desktop"
+      ],
+      "parent": "UserDevice"
+    },
+    {
+      "id": "Laptop",
+      "name": "Laptop",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Laptop",
+      "core": "core:Equipment",
+      "meaning": "A portable computer.",
+      "words": [
+        "laptop",
+        "notebook",
+        "macbook"
+      ],
+      "parent": "UserDevice"
+    },
+    {
+      "id": "ThinClient",
+      "name": "Thin client",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Thin Client",
+      "core": "core:Equipment",
+      "meaning": "A small device that shows a remote or virtual desktop.",
+      "words": [
+        "thin client",
+        "zero client"
+      ],
+      "parent": "UserDevice"
+    },
+    {
+      "id": "Smartphone",
+      "name": "Smartphone",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Smartphone",
+      "core": "core:Equipment",
+      "meaning": "A mobile phone that runs apps.",
+      "words": [
+        "smartphone",
+        "cellular phone",
+        "mobile phone",
+        "mobile",
+        "iphone",
+        "handheld",
+        "pda"
+      ],
+      "parent": "UserDevice"
+    },
+    {
+      "id": "Tablet",
+      "name": "Tablet",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Tablet",
+      "core": "core:Equipment",
+      "meaning": "A touch-screen portable device.",
+      "words": [
+        "tablet",
+        "ipad"
+      ],
+      "parent": "UserDevice"
+    },
+    {
+      "id": "DeskPhone",
+      "name": "Desk phone",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Desk Phone",
+      "core": "core:Equipment",
+      "meaning": "A phone on a desk, often IP.",
+      "words": [
+        "ip phone",
+        "desk phone",
+        "phone",
+        "hootphone",
+        "phone fax"
+      ],
+      "parent": "UserDevice"
+    },
+    {
+      "id": "Printer",
+      "name": "Printer",
+      "group": "Devices",
+      "archimate": "Device",
+      "specialisation": "Printer",
+      "core": "core:Equipment",
+      "meaning": "A printer or multifunction device people print and scan with.",
+      "words": [
+        "printer",
+        "multifunction printer",
+        "mfd",
+        "copier",
+        "industrial printer"
+      ],
+      "parent": "UserDevice"
+    },
+    {
+      "id": "Peripheral",
+      "name": "Peripheral",
+      "group": "Devices",
+      "archimate": "Equipment",
+      "specialisation": "Peripheral",
+      "core": "core:Equipment",
+      "meaning": "A keyboard, mouse, headset, webcam, dock or screen.",
+      "words": [
+        "keyboard",
+        "mouse",
+        "headset",
+        "webcam",
+        "dock",
+        "monitor",
+        "display",
+        "microphone"
+      ]
+    },
+    {
+      "id": "EndpointOs",
+      "name": "Endpoint operating system",
+      "group": "Software",
+      "archimate": "SystemSoftware",
+      "specialisation": "Endpoint OS",
+      "core": "core:Component",
+      "meaning": "The operating system on user devices: Windows, macOS, iOS, Android, ChromeOS, desktop Linux.",
+      "words": [
+        "windows 11",
+        "windows 10",
+        "macos",
+        "ios",
+        "ipados",
+        "android",
+        "chromeos",
+        "chrome os",
+        "desktop linux"
+      ]
+    },
+    {
+      "id": "EndpointApp",
+      "name": "Endpoint app",
+      "group": "Software",
+      "archimate": "SystemSoftware",
+      "specialisation": "Endpoint App",
+      "core": "core:Component",
+      "meaning": "Software installed on user devices, such as a softphone, VPN client or browser.",
+      "words": [
+        "softphone",
+        "vpn client",
+        "client app",
+        "client apps",
+        "ip communicator",
+        "browser",
+        "teams client"
+      ]
+    },
+    {
+      "id": "DeviceManagement",
+      "name": "Device management",
+      "group": "Management",
+      "archimate": "SystemSoftware",
+      "specialisation": "Device Management",
+      "core": "core:Component",
+      "meaning": "Enrols, configures, patches and wipes user devices (MDM, UEM): Intune, Jamf, Workspace ONE.",
+      "words": [
+        "mdm",
+        "uem",
+        "mobile device management",
+        "unified endpoint management",
+        "intune",
+        "jamf",
+        "workspace one",
+        "device management",
+        "endpoint manager"
+      ]
+    },
+    {
+      "id": "VirtualDesktop",
+      "name": "Virtual desktop",
+      "group": "Delivery",
+      "archimate": "Node",
+      "specialisation": "Virtual Desktop",
+      "core": "core:Component",
+      "meaning": "A desktop run in the data centre or cloud and shown on a device (VDI, DaaS): Horizon, Citrix, Azure Virtual Desktop, Windows 365.",
+      "words": [
+        "virtual desktop",
+        "vdi",
+        "daas",
+        "horizon",
+        "citrix",
+        "windows virtual desktop",
+        "azure virtual desktop",
+        "windows 365",
+        "managed desktop",
+        "workspaces"
+      ]
+    },
+    {
+      "id": "DeviceFleet",
+      "name": "Device fleet",
+      "group": "Management",
+      "archimate": "Grouping",
+      "specialisation": "Device Fleet",
+      "core": "core:Grouping",
+      "meaning": "A set of like devices managed the same way, such as all staff laptops.",
+      "words": [
+        "device fleet",
+        "fleet",
+        "device estate"
+      ]
+    },
+    {
+      "id": "DevicePolicy",
+      "name": "Device policy",
+      "group": "Management",
+      "archimate": "Constraint",
+      "specialisation": "Device Policy",
+      "core": "core:Constraint",
+      "meaning": "What a device must meet to be used: encryption, patch level, screen lock, OS version.",
+      "words": [
+        "device policy",
+        "compliance policy",
+        "device compliance",
+        "configuration profile"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "Desktop",
+        "Laptop",
+        "ThinClient",
+        "Smartphone",
+        "Tablet"
+      ],
+      "to": [
+        "EndpointOs"
+      ],
+      "verb": "runs",
+      "relationship": "Assignment",
+      "why": "The operating system the device runs."
+    },
+    {
+      "from": [
+        "EndpointOs"
+      ],
+      "to": [
+        "EndpointApp"
+      ],
+      "verb": "hosts",
+      "relationship": "Assignment",
+      "why": "Apps run on the operating system."
+    },
+    {
+      "from": [
+        "DeviceManagement"
+      ],
+      "to": [
+        "Desktop",
+        "Laptop",
+        "ThinClient",
+        "Smartphone",
+        "Tablet",
+        "DeskPhone",
+        "Printer",
+        "EndpointOs"
+      ],
+      "verb": "manages",
+      "relationship": "Serving",
+      "why": "Which devices it enrols, configures and patches."
+    },
+    {
+      "from": [
+        "VirtualDesktop"
+      ],
+      "to": [
+        "Desktop",
+        "Laptop",
+        "ThinClient",
+        "Smartphone",
+        "Tablet"
+      ],
+      "verb": "is shown on",
+      "relationship": "Serving",
+      "why": "The devices people reach the virtual desktop from."
+    },
+    {
+      "from": [
+        "DeviceFleet"
+      ],
+      "to": [
+        "Desktop",
+        "Laptop",
+        "ThinClient",
+        "Smartphone",
+        "Tablet",
+        "DeskPhone",
+        "Printer"
+      ],
+      "verb": "includes",
+      "relationship": "Aggregation",
+      "why": "The devices managed as one fleet."
+    },
+    {
+      "from": [
+        "Desktop",
+        "Laptop",
+        "ThinClient",
+        "Smartphone",
+        "Tablet",
+        "DeviceFleet"
+      ],
+      "to": [
+        "DevicePolicy"
+      ],
+      "verb": "meets",
+      "relationship": "Realization",
+      "why": "The policy the device must meet."
+    },
+    {
+      "from": [
+        "Peripheral"
+      ],
+      "to": [
+        "Desktop",
+        "Laptop",
+        "ThinClient"
+      ],
+      "verb": "plugs into",
+      "relationship": "Association",
+      "why": "What it is used with."
+    }
+  ],
+  "refuse": [],
+  "viewpoints": [
+    {
+      "id": "estate",
+      "name": "End-user estate",
+      "concern": "Which devices people use, what they run, how they are managed and the policy they meet.",
+      "kinds": [
+        "Desktop",
+        "Laptop",
+        "ThinClient",
+        "Smartphone",
+        "Tablet",
+        "DeskPhone",
+        "Printer",
+        "Peripheral",
+        "EndpointOs",
+        "EndpointApp",
+        "DeviceManagement",
+        "VirtualDesktop",
+        "DeviceFleet",
+        "DevicePolicy"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "euc",
+    "name": "End-user computing",
+    "version": "0.1",
+    "description": "End-user computing design rules: Motif's own reading of common practice.",
+    "rules": [
+      {
+        "id": "euc.managed",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "User devices are managed",
+        "title": "Nothing manages \"{name}\"",
+        "for": {
+          "kind": [
+            "euc:Desktop",
+            "euc:Laptop",
+            "euc:Smartphone",
+            "euc:Tablet",
+            "euc:ThinClient"
+          ]
+        },
+        "need": {
+          "from": {
+            "kind": [
+              "euc:DeviceManagement",
+              "euc:DeviceFleet"
+            ],
+            "type": []
+          }
+        },
+        "why": "An unmanaged device cannot be patched, checked or wiped.",
+        "fix": "Relate the device management that enrols it, or the fleet it belongs to."
+      },
+      {
+        "id": "euc.policy",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Device fleets meet a policy",
+        "title": "The fleet \"{name}\" meets no device policy",
+        "for": {
+          "kind": [
+            "euc:DeviceFleet"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "euc:DevicePolicy"
+            ],
+            "type": []
+          }
+        },
+        "why": "Zero trust decides access by device posture; that needs a stated policy.",
+        "fix": "Relate the device policy the fleet must meet."
+      }
+    ]
+  }
+}

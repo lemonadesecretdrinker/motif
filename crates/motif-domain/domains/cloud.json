@@ -1,0 +1,1265 @@
+{
+  "id": "cloud",
+  "name": "Cloud",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "Public cloud landing zones and workloads, provider-neutral: accounts, regions and zones, virtual networks, compute, data, security and monitoring, as typed ArchiMate elements. AWS and Azure symbols draw the same kinds. Motif's own reading of the providers' well-architected practice.",
+  "kinds": [
+    {
+      "id": "Account",
+      "name": "Account",
+      "group": "Landing zone",
+      "archimate": "Grouping",
+      "specialisation": "Cloud Account",
+      "core": "core:Grouping",
+      "meaning": "An AWS account or Azure subscription: the boundary for billing and access.",
+      "words": [
+        "aws account",
+        "organizations account",
+        "organizations management account",
+        "organizational unit",
+        "organizations",
+        "subscriptions",
+        "user subscriptions",
+        "management groups",
+        "management group"
+      ]
+    },
+    {
+      "id": "ResourceGroup",
+      "name": "Resource group",
+      "group": "Landing zone",
+      "archimate": "Grouping",
+      "specialisation": "Resource Group",
+      "core": "core:Grouping",
+      "meaning": "Resources managed and removed together.",
+      "words": [
+        "resource group",
+        "resource groups"
+      ]
+    },
+    {
+      "id": "Region",
+      "name": "Region",
+      "group": "Landing zone",
+      "archimate": "Location",
+      "specialisation": "Cloud Region",
+      "core": "core:Location",
+      "meaning": "A cloud region.",
+      "is": [
+        "infra:Region"
+      ],
+      "words": [
+        "region"
+      ]
+    },
+    {
+      "id": "AvailabilityZone",
+      "name": "Availability zone",
+      "group": "Landing zone",
+      "archimate": "Location",
+      "specialisation": "Availability Zone",
+      "core": "core:Location",
+      "meaning": "A part of a region with its own power and network.",
+      "is": [
+        "infra:AvailabilityZone"
+      ],
+      "words": [
+        "availability zone",
+        "availability zones"
+      ]
+    },
+    {
+      "id": "VirtualNetwork",
+      "name": "Virtual network",
+      "group": "Network",
+      "archimate": "CommunicationNetwork",
+      "specialisation": "Virtual Network",
+      "core": "core:Network",
+      "meaning": "A private network in the cloud: an AWS VPC or Azure VNet.",
+      "words": [
+        "virtual network",
+        "virtual networks",
+        "virtual networks classic",
+        "virtual private cloud",
+        "virtualprivatecloud vpc"
+      ]
+    },
+    {
+      "id": "Subnet",
+      "name": "Subnet",
+      "group": "Network",
+      "archimate": "CommunicationNetwork",
+      "specialisation": "Cloud Subnet",
+      "core": "core:Network",
+      "meaning": "A range of a virtual network's addresses, public or private.",
+      "is": [
+        "infra:Segment"
+      ],
+      "words": [
+        "subnet",
+        "private subnet",
+        "public subnet",
+        "privatesubnet",
+        "publicsubnet"
+      ]
+    },
+    {
+      "id": "Gateway",
+      "name": "Gateway",
+      "group": "Network",
+      "archimate": "Node",
+      "specialisation": "Cloud Gateway",
+      "core": "core:Node",
+      "meaning": "A way in or out of a virtual network.",
+      "is": [
+        "infra:Gateway"
+      ],
+      "abstract": true
+    },
+    {
+      "id": "InternetGateway",
+      "name": "Internet gateway",
+      "parent": "Gateway",
+      "group": "Network",
+      "archimate": "Node",
+      "specialisation": "Internet Gateway",
+      "core": "core:Node",
+      "meaning": "Joins a virtual network to the internet.",
+      "words": [
+        "internet gateway"
+      ]
+    },
+    {
+      "id": "NatGateway",
+      "name": "NAT gateway",
+      "parent": "Gateway",
+      "group": "Network",
+      "archimate": "Node",
+      "specialisation": "NAT Gateway",
+      "core": "core:Node",
+      "meaning": "Lets private resources reach out without being reachable.",
+      "words": [
+        "nat gateway",
+        "natgateway",
+        "nat"
+      ]
+    },
+    {
+      "id": "VpnGateway",
+      "name": "VPN or private link",
+      "parent": "Gateway",
+      "group": "Network",
+      "archimate": "Node",
+      "specialisation": "Private Connection",
+      "core": "core:Node",
+      "meaning": "A VPN, Direct Connect or ExpressRoute link to another network.",
+      "words": [
+        "vpn gateway",
+        "virtual network gateway",
+        "virtual network gateways",
+        "direct connect",
+        "expressroute",
+        "expressroute circuits",
+        "site to site vpn",
+        "client vpn",
+        "vpn",
+        "transit gateway"
+      ]
+    },
+    {
+      "id": "LoadBalancer",
+      "name": "Load balancer",
+      "group": "Network",
+      "archimate": "Node",
+      "specialisation": "Cloud Load Balancer",
+      "core": "core:Node",
+      "meaning": "Spreads traffic over healthy targets.",
+      "is": [
+        "infra:LoadBalancer"
+      ],
+      "words": [
+        "load balancer",
+        "load balancers",
+        "elastic load balancing",
+        "application load balancer",
+        "network load balancer",
+        "application gateway",
+        "application gateways",
+        "traffic manager profiles"
+      ]
+    },
+    {
+      "id": "Firewall",
+      "name": "Firewall",
+      "group": "Network",
+      "archimate": "Node",
+      "specialisation": "Cloud Firewall",
+      "core": "core:Node",
+      "meaning": "Filters traffic in and out of networks.",
+      "is": [
+        "infra:Firewall"
+      ],
+      "words": [
+        "firewall",
+        "firewalls",
+        "network firewall",
+        "waf",
+        "web application firewall",
+        "web application firewall policies waf",
+        "network security groups",
+        "shield"
+      ]
+    },
+    {
+      "id": "Dns",
+      "name": "DNS",
+      "group": "Network",
+      "archimate": "TechnologyService",
+      "specialisation": "DNS",
+      "core": "core:Service",
+      "meaning": "Names for the platform's endpoints.",
+      "words": [
+        "dns",
+        "dns zones",
+        "route 53",
+        "private dns"
+      ]
+    },
+    {
+      "id": "Cdn",
+      "name": "CDN",
+      "group": "Network",
+      "archimate": "TechnologyService",
+      "specialisation": "CDN",
+      "core": "core:Service",
+      "meaning": "Caches and serves content near users.",
+      "words": [
+        "cdn",
+        "cdn profiles",
+        "cloudfront",
+        "front door",
+        "front doors"
+      ]
+    },
+    {
+      "id": "ApiGateway",
+      "name": "API gateway",
+      "group": "Network",
+      "archimate": "TechnologyInterface",
+      "specialisation": "API Gateway",
+      "core": "core:Interface",
+      "meaning": "One front door for an application's APIs.",
+      "words": [
+        "api gateway",
+        "api management",
+        "api management services"
+      ]
+    },
+    {
+      "id": "Compute",
+      "name": "Compute",
+      "group": "Compute",
+      "archimate": "Node",
+      "specialisation": "Compute",
+      "core": "core:Node",
+      "meaning": "Something that runs application code.",
+      "abstract": true
+    },
+    {
+      "id": "VirtualMachine",
+      "name": "Virtual machine",
+      "parent": "Compute",
+      "group": "Compute",
+      "archimate": "Node",
+      "specialisation": "Cloud Virtual Machine",
+      "core": "core:Node",
+      "meaning": "A virtual server the provider runs for you.",
+      "is": [
+        "infra:VirtualMachine"
+      ],
+      "words": [
+        "virtual machine",
+        "virtual machines",
+        "virtual machines classic",
+        "ec2",
+        "ec2 instance",
+        "ec2 instances",
+        "spot instance"
+      ]
+    },
+    {
+      "id": "ScaleSet",
+      "name": "Scale set",
+      "parent": "Compute",
+      "group": "Compute",
+      "archimate": "Node",
+      "specialisation": "Scale Set",
+      "core": "core:Node",
+      "meaning": "Identical virtual machines that grow and shrink with load.",
+      "words": [
+        "scale set",
+        "scale sets",
+        "vm scale sets",
+        "auto scaling",
+        "ec2 auto scaling"
+      ]
+    },
+    {
+      "id": "ManagedKubernetes",
+      "name": "Managed Kubernetes",
+      "parent": "Compute",
+      "group": "Compute",
+      "archimate": "Node",
+      "specialisation": "Managed Kubernetes",
+      "core": "core:Node",
+      "meaning": "A Kubernetes cluster the provider runs: EKS or AKS.",
+      "is": [
+        "k8s:Cluster"
+      ],
+      "words": [
+        "kubernetes services",
+        "elastic kubernetes service",
+        "eks",
+        "aks"
+      ]
+    },
+    {
+      "id": "ContainerService",
+      "name": "Container service",
+      "parent": "Compute",
+      "group": "Compute",
+      "archimate": "Node",
+      "specialisation": "Container Service",
+      "core": "core:Node",
+      "meaning": "Runs containers without a cluster to manage: ECS, Fargate, Container Apps.",
+      "words": [
+        "elastic container service",
+        "ecs",
+        "fargate",
+        "container instances",
+        "container apps",
+        "container apps environments",
+        "app runner"
+      ]
+    },
+    {
+      "id": "AppService",
+      "name": "App service",
+      "parent": "Compute",
+      "group": "Compute",
+      "archimate": "Node",
+      "specialisation": "App Service",
+      "core": "core:Node",
+      "meaning": "A managed host for web applications.",
+      "words": [
+        "app service",
+        "app services",
+        "app service plans",
+        "elastic beanstalk",
+        "web app",
+        "static apps",
+        "static web apps"
+      ]
+    },
+    {
+      "id": "Function",
+      "name": "Function",
+      "parent": "Compute",
+      "group": "Compute",
+      "archimate": "Node",
+      "specialisation": "Serverless Function",
+      "core": "core:Node",
+      "meaning": "Code run on demand, paid by the call.",
+      "words": [
+        "lambda",
+        "lambda function",
+        "function apps",
+        "function app"
+      ]
+    },
+    {
+      "id": "Storage",
+      "name": "Storage",
+      "group": "Data",
+      "archimate": "Node",
+      "specialisation": "Cloud Storage",
+      "core": "core:Node",
+      "meaning": "Storage the provider runs.",
+      "abstract": true
+    },
+    {
+      "id": "ObjectStorage",
+      "name": "Object storage",
+      "parent": "Storage",
+      "group": "Data",
+      "archimate": "Node",
+      "specialisation": "Object Storage",
+      "core": "core:Node",
+      "meaning": "Files kept as objects in buckets or containers.",
+      "words": [
+        "simple storage service",
+        "s3",
+        "blob storage",
+        "storage accounts",
+        "storage account",
+        "glacier",
+        "bucket"
+      ]
+    },
+    {
+      "id": "BlockStorage",
+      "name": "Block storage",
+      "parent": "Storage",
+      "group": "Data",
+      "archimate": "Node",
+      "specialisation": "Block Storage",
+      "core": "core:Node",
+      "meaning": "Disks attached to virtual machines.",
+      "words": [
+        "elastic block store",
+        "ebs",
+        "disks",
+        "managed disks",
+        "disk"
+      ]
+    },
+    {
+      "id": "FileStorage",
+      "name": "File storage",
+      "parent": "Storage",
+      "group": "Data",
+      "archimate": "Node",
+      "specialisation": "File Storage",
+      "core": "core:Node",
+      "meaning": "Shared file systems.",
+      "words": [
+        "elastic file system",
+        "efs",
+        "fsx",
+        "azure files",
+        "files",
+        "netapp files"
+      ]
+    },
+    {
+      "id": "Database",
+      "name": "Managed database",
+      "group": "Data",
+      "archimate": "SystemSoftware",
+      "specialisation": "Managed Database",
+      "core": "core:Component",
+      "meaning": "A database the provider runs and patches.",
+      "words": [
+        "database",
+        "databases",
+        "rds",
+        "aurora",
+        "dynamodb",
+        "sql database",
+        "sql databases",
+        "sql managed instance",
+        "cosmos db",
+        "azure cosmos db",
+        "documentdb",
+        "neptune",
+        "redshift",
+        "database for postgresql servers",
+        "database for mysql servers",
+        "sql server"
+      ]
+    },
+    {
+      "id": "Cache",
+      "name": "Cache",
+      "group": "Data",
+      "archimate": "SystemSoftware",
+      "specialisation": "Cache",
+      "core": "core:Component",
+      "meaning": "Keeps hot data in memory.",
+      "words": [
+        "elasticache",
+        "cache redis",
+        "cache for redis",
+        "redis",
+        "memorydb"
+      ]
+    },
+    {
+      "id": "Messaging",
+      "name": "Messaging",
+      "group": "Data",
+      "archimate": "SystemSoftware",
+      "specialisation": "Messaging",
+      "core": "core:Component",
+      "meaning": "Queues, topics and event streams between parts of an application.",
+      "words": [
+        "simple queue service",
+        "sqs",
+        "simple notification service",
+        "sns",
+        "service bus",
+        "event hubs",
+        "event grid",
+        "event grid topics",
+        "event grid subscriptions",
+        "kinesis",
+        "eventbridge",
+        "mq",
+        "queue",
+        "queues"
+      ]
+    },
+    {
+      "id": "Identity",
+      "name": "Identity",
+      "group": "Security",
+      "archimate": "SystemSoftware",
+      "specialisation": "Cloud Identity",
+      "core": "core:Component",
+      "meaning": "Who and what may sign in, and with which permissions.",
+      "words": [
+        "identity and access management",
+        "iam",
+        "iam identity center",
+        "entra id",
+        "azure active directory",
+        "active directory",
+        "cognito",
+        "managed identities",
+        "entra managed identities"
+      ]
+    },
+    {
+      "id": "KeyVault",
+      "name": "Key vault",
+      "group": "Security",
+      "archimate": "SystemSoftware",
+      "specialisation": "Key Vault",
+      "core": "core:Component",
+      "meaning": "Keeps keys, secrets and certificates.",
+      "words": [
+        "key vault",
+        "key vaults",
+        "key management service",
+        "kms",
+        "secrets manager",
+        "certificate manager"
+      ]
+    },
+    {
+      "id": "Monitoring",
+      "name": "Monitoring",
+      "group": "Operations",
+      "archimate": "SystemSoftware",
+      "specialisation": "Cloud Monitoring",
+      "core": "core:Component",
+      "meaning": "Metrics, logs and alerts.",
+      "words": [
+        "cloudwatch",
+        "monitor",
+        "log analytics workspaces",
+        "application insights",
+        "cloudtrail",
+        "x ray"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "Account"
+      ],
+      "to": [
+        "ResourceGroup",
+        "Compute",
+        "Storage",
+        "Database",
+        "Cache",
+        "Messaging",
+        "LoadBalancer",
+        "Gateway",
+        "Firewall",
+        "ApiGateway",
+        "KeyVault",
+        "Monitoring",
+        "Identity",
+        "VirtualNetwork",
+        "Dns",
+        "Cdn"
+      ],
+      "verb": "contains",
+      "relationship": "Aggregation",
+      "why": "What the account or subscription holds and pays for."
+    },
+    {
+      "from": [
+        "ResourceGroup"
+      ],
+      "to": [
+        "Compute",
+        "Storage",
+        "Database",
+        "Cache",
+        "Messaging",
+        "LoadBalancer",
+        "Gateway",
+        "Firewall",
+        "ApiGateway",
+        "KeyVault",
+        "Monitoring",
+        "Identity",
+        "VirtualNetwork",
+        "Dns",
+        "Cdn"
+      ],
+      "verb": "contains",
+      "relationship": "Aggregation",
+      "why": "Resources managed together."
+    },
+    {
+      "from": [
+        "Region"
+      ],
+      "to": [
+        "AvailabilityZone"
+      ],
+      "verb": "holds",
+      "relationship": "Composition",
+      "why": "A zone is part of its region."
+    },
+    {
+      "from": [
+        "Region"
+      ],
+      "to": [
+        "VirtualNetwork",
+        "Compute",
+        "Storage",
+        "Database",
+        "Cache",
+        "Messaging",
+        "LoadBalancer",
+        "Gateway",
+        "Firewall",
+        "ApiGateway",
+        "KeyVault",
+        "Monitoring",
+        "Identity",
+        "VirtualNetwork",
+        "Dns",
+        "Cdn"
+      ],
+      "verb": "holds",
+      "relationship": "Aggregation",
+      "why": "Where the resource runs."
+    },
+    {
+      "from": [
+        "AvailabilityZone"
+      ],
+      "to": [
+        "Subnet",
+        "Compute",
+        "Database",
+        "Cache",
+        "Storage",
+        "Gateway",
+        "LoadBalancer"
+      ],
+      "verb": "holds",
+      "relationship": "Aggregation",
+      "why": "Which zone it runs in."
+    },
+    {
+      "from": [
+        "VirtualNetwork"
+      ],
+      "to": [
+        "Subnet"
+      ],
+      "verb": "has",
+      "relationship": "Composition",
+      "why": "A subnet is part of its network."
+    },
+    {
+      "from": [
+        "VirtualMachine",
+        "ScaleSet",
+        "ManagedKubernetes",
+        "ContainerService",
+        "Database",
+        "Cache",
+        "LoadBalancer",
+        "Firewall",
+        "Gateway"
+      ],
+      "to": [
+        "Subnet"
+      ],
+      "verb": "is in",
+      "relationship": "Association",
+      "kind": "Placement",
+      "why": "The subnet it gets its address from."
+    },
+    {
+      "from": [
+        "Gateway"
+      ],
+      "to": [
+        "VirtualNetwork"
+      ],
+      "verb": "attaches to",
+      "relationship": "Association",
+      "kind": "Attachment",
+      "why": "Where the gateway joins the network."
+    },
+    {
+      "from": [
+        "Subnet"
+      ],
+      "to": [
+        "NatGateway",
+        "InternetGateway",
+        "Firewall"
+      ],
+      "verb": "routes out through",
+      "relationship": "Association",
+      "kind": "Route",
+      "why": "The way out of the subnet."
+    },
+    {
+      "from": [
+        "VirtualNetwork"
+      ],
+      "to": [
+        "VirtualNetwork"
+      ],
+      "verb": "peers with",
+      "relationship": "Association",
+      "kind": "Peering",
+      "why": "Two networks joined privately."
+    },
+    {
+      "from": [
+        "VpnGateway"
+      ],
+      "to": [
+        "net:Router",
+        "net:Firewall",
+        "net:Site",
+        "archimate:Facility",
+        "archimate:Location"
+      ],
+      "verb": "connects to",
+      "relationship": "Association",
+      "kind": "Connection",
+      "why": "The network at the other end."
+    },
+    {
+      "from": [
+        "LoadBalancer"
+      ],
+      "to": [
+        "Compute"
+      ],
+      "verb": "sends traffic to",
+      "relationship": "Association",
+      "kind": "Targets",
+      "why": "The targets behind it."
+    },
+    {
+      "from": [
+        "ApiGateway"
+      ],
+      "to": [
+        "Compute",
+        "LoadBalancer"
+      ],
+      "verb": "routes to",
+      "relationship": "Association",
+      "kind": "Routes",
+      "why": "What each API calls."
+    },
+    {
+      "from": [
+        "Firewall"
+      ],
+      "to": [
+        "VirtualNetwork",
+        "Subnet",
+        "LoadBalancer",
+        "AppService"
+      ],
+      "verb": "guards",
+      "relationship": "Association",
+      "kind": "Guards",
+      "why": "What it filters traffic for."
+    },
+    {
+      "from": [
+        "Dns"
+      ],
+      "to": [
+        "LoadBalancer",
+        "ApiGateway",
+        "Cdn",
+        "Compute"
+      ],
+      "verb": "points to",
+      "relationship": "Association",
+      "kind": "Resolves",
+      "why": "The name that leads there."
+    },
+    {
+      "from": [
+        "Cdn"
+      ],
+      "to": [
+        "ObjectStorage",
+        "LoadBalancer",
+        "AppService"
+      ],
+      "verb": "serves content from",
+      "relationship": "Association",
+      "kind": "Origin",
+      "why": "The origin behind the CDN."
+    },
+    {
+      "from": [
+        "Compute"
+      ],
+      "to": [
+        "Database",
+        "Cache",
+        "Messaging",
+        "ObjectStorage",
+        "FileStorage"
+      ],
+      "verb": "uses",
+      "relationship": "Association",
+      "kind": "Uses",
+      "why": "Data it reads and writes."
+    },
+    {
+      "from": [
+        "VirtualMachine",
+        "ScaleSet"
+      ],
+      "to": [
+        "BlockStorage"
+      ],
+      "verb": "attaches",
+      "relationship": "Association",
+      "kind": "Disk",
+      "why": "The disks it boots from and keeps data on."
+    },
+    {
+      "from": [
+        "Messaging"
+      ],
+      "to": [
+        "Function",
+        "ContainerService"
+      ],
+      "verb": "triggers",
+      "relationship": "Association",
+      "kind": "Triggers",
+      "why": "Messages that start the work."
+    },
+    {
+      "from": [
+        "KeyVault"
+      ],
+      "to": [
+        "Compute",
+        "Database"
+      ],
+      "verb": "holds secrets for",
+      "relationship": "Serving",
+      "why": "Secrets kept out of code and settings."
+    },
+    {
+      "from": [
+        "Identity"
+      ],
+      "to": [
+        "Compute",
+        "ApiGateway",
+        "AppService"
+      ],
+      "verb": "signs in",
+      "relationship": "Serving",
+      "why": "Who and what may call it."
+    },
+    {
+      "from": [
+        "Monitoring"
+      ],
+      "to": [
+        "Compute",
+        "Storage",
+        "Database",
+        "Cache",
+        "Messaging",
+        "LoadBalancer",
+        "Gateway",
+        "Firewall",
+        "ApiGateway",
+        "KeyVault",
+        "Monitoring",
+        "Identity",
+        "VirtualNetwork",
+        "Dns",
+        "Cdn"
+      ],
+      "verb": "watches",
+      "relationship": "Association",
+      "kind": "Monitors",
+      "why": "Metrics, logs and alerts for it."
+    },
+    {
+      "from": [
+        "Compute"
+      ],
+      "to": [
+        "archimate:ApplicationComponent",
+        "archimate:ApplicationService"
+      ],
+      "verb": "serves",
+      "relationship": "Serving",
+      "why": "The application it runs."
+    },
+    {
+      "from": [
+        "ManagedKubernetes"
+      ],
+      "to": [
+        "kube:Cluster"
+      ],
+      "verb": "is",
+      "relationship": "Association",
+      "kind": "Same",
+      "why": "The Kubernetes domain's view of the same cluster."
+    }
+  ],
+  "refuse": [
+    {
+      "from": [
+        "Database",
+        "Cache"
+      ],
+      "to": [
+        "InternetGateway"
+      ],
+      "why": "A database should not face the internet.",
+      "instead": "Keep it in a private subnet and reach it from the application tier."
+    },
+    {
+      "from": [
+        "VirtualMachine",
+        "ScaleSet",
+        "Database",
+        "Cache",
+        "ContainerService",
+        "ManagedKubernetes"
+      ],
+      "to": [
+        "VirtualNetwork"
+      ],
+      "why": "A resource sits in a subnet, not straight in the virtual network.",
+      "instead": "Put it in one of the network's subnets."
+    },
+    {
+      "from": [
+        "Function"
+      ],
+      "to": [
+        "BlockStorage"
+      ],
+      "why": "A function keeps no disk between calls.",
+      "instead": "Use object storage or a database."
+    },
+    {
+      "from": [
+        "Subnet"
+      ],
+      "to": [
+        "Region"
+      ],
+      "why": "A subnet belongs to its virtual network.",
+      "instead": "Put the subnet in a virtual network in that region."
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "landing-zone",
+      "name": "Landing zone",
+      "concern": "Accounts, regions and shared networks, and the guard rails around them.",
+      "kinds": [
+        "Account",
+        "ResourceGroup",
+        "Region",
+        "AvailabilityZone",
+        "VirtualNetwork",
+        "Subnet",
+        "InternetGateway",
+        "NatGateway",
+        "VpnGateway",
+        "Firewall",
+        "Identity",
+        "KeyVault",
+        "Monitoring",
+        "Dns"
+      ]
+    },
+    {
+      "id": "network",
+      "name": "Cloud network",
+      "concern": "How traffic gets in, between and out.",
+      "kinds": [
+        "Region",
+        "AvailabilityZone",
+        "VirtualNetwork",
+        "Subnet",
+        "InternetGateway",
+        "NatGateway",
+        "VpnGateway",
+        "LoadBalancer",
+        "Firewall",
+        "Dns",
+        "Cdn",
+        "ApiGateway"
+      ]
+    },
+    {
+      "id": "application",
+      "name": "Application on the cloud",
+      "concern": "What runs the application, and what it uses.",
+      "kinds": [
+        "AvailabilityZone",
+        "Subnet",
+        "LoadBalancer",
+        "ApiGateway",
+        "Cdn",
+        "VirtualMachine",
+        "ScaleSet",
+        "ManagedKubernetes",
+        "ContainerService",
+        "AppService",
+        "Function",
+        "Database",
+        "Cache",
+        "Messaging",
+        "ObjectStorage",
+        "FileStorage",
+        "BlockStorage",
+        "KeyVault",
+        "Identity",
+        "Monitoring"
+      ]
+    },
+    {
+      "id": "data",
+      "name": "Cloud data",
+      "concern": "Where data lives and how it is reached.",
+      "kinds": [
+        "Database",
+        "Cache",
+        "Messaging",
+        "ObjectStorage",
+        "BlockStorage",
+        "FileStorage",
+        "KeyVault",
+        "Subnet",
+        "AvailabilityZone"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "cloud",
+    "name": "Cloud",
+    "version": "0.1",
+    "description": "Cloud design rules: Motif's own reading of the AWS and Azure well-architected practice.",
+    "rules": [
+      {
+        "id": "cloud.resource-subnet",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Network resources are in a subnet",
+        "title": "\"{name}\" is in no subnet",
+        "for": {
+          "kind": [
+            "cloud:VirtualMachine",
+            "cloud:ScaleSet",
+            "cloud:ManagedKubernetes",
+            "cloud:Database",
+            "cloud:Cache"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "cloud:Subnet"
+            ]
+          }
+        },
+        "why": "The subnet sets who can reach the resource and how it gets out.",
+        "fix": "Put it in its subnet."
+      },
+      {
+        "id": "cloud.subnet-network",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every subnet is in a virtual network",
+        "title": "The subnet \"{name}\" is in no virtual network",
+        "for": {
+          "kind": [
+            "cloud:Subnet"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "cloud:VirtualNetwork"
+            ]
+          }
+        },
+        "why": "A subnet is a range of one virtual network.",
+        "fix": "Add it to its virtual network."
+      },
+      {
+        "id": "cloud.network-owner",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every virtual network has an account",
+        "title": "The virtual network \"{name}\" is in no account or resource group",
+        "for": {
+          "kind": [
+            "cloud:VirtualNetwork"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "cloud:Account",
+              "cloud:ResourceGroup"
+            ]
+          }
+        },
+        "why": "The account decides who pays for it and who may change it.",
+        "fix": "Put it in its account or resource group."
+      },
+      {
+        "id": "cloud.network-firewall",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Virtual networks are guarded",
+        "title": "The virtual network \"{name}\" has no firewall",
+        "for": {
+          "kind": [
+            "cloud:VirtualNetwork"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "cloud:Firewall"
+            ]
+          }
+        },
+        "why": "Without a firewall or security groups, the design says nothing about what may reach it.",
+        "fix": "Relate the firewall or security groups that guard it."
+      },
+      {
+        "id": "cloud.lb-targets",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Load balancers have targets",
+        "title": "The load balancer \"{name}\" sends traffic nowhere",
+        "for": {
+          "kind": [
+            "cloud:LoadBalancer"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "cloud:Compute"
+            ]
+          }
+        },
+        "why": "A load balancer with no targets serves nothing.",
+        "fix": "Relate its targets."
+      },
+      {
+        "id": "cloud.database-zones",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Databases span two zones",
+        "title": "The database \"{name}\" is in fewer than two zones",
+        "for": {
+          "kind": [
+            "cloud:Database"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "cloud:AvailabilityZone"
+            ]
+          },
+          "min": 2,
+          "count": "Zones"
+        },
+        "why": "One zone failure takes a single-zone database down.",
+        "fix": "Spread it over two zones, or record why one is enough."
+      },
+      {
+        "id": "cloud.secrets-vault",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Applications read secrets from a vault",
+        "title": "\"{name}\" reads no secrets from a vault",
+        "for": {
+          "kind": [
+            "cloud:Function",
+            "cloud:ContainerService",
+            "cloud:AppService"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "cloud:KeyVault"
+            ]
+          }
+        },
+        "why": "Secrets in settings or code leak and cannot be rotated.",
+        "fix": "Relate the key vault it reads from."
+      },
+      {
+        "id": "cloud.monitored",
+        "layer": "domain",
+        "severity": "note",
+        "summary": "Resources are monitored",
+        "title": "Nothing watches \"{name}\"",
+        "for": {
+          "kind": [
+            "cloud:Compute",
+            "cloud:Database"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "cloud:Monitoring"
+            ]
+          }
+        },
+        "why": "Without monitoring, failures are found by users.",
+        "fix": "Relate the monitoring that watches it."
+      }
+    ]
+  }
+}

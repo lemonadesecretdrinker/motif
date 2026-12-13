@@ -1,0 +1,303 @@
+{
+  "id": "ai-design",
+  "name": "Agentic AI solution design",
+  "short": "AI design",
+  "method": "Motif agentic AI design method on the TARS level ladder: agents and tools, models, knowledge, governance and decisions",
+  "levels": "L2 to L3",
+  "summary": "The agents and what they do; the tools and MCP servers they may use; the models and where they run; the knowledge they draw on; the guardrails, evaluation, human review and observability around them; and every design decision. Elements are Agentic AI domain kinds on ArchiMate.",
+  "domains": [
+    "agent"
+  ],
+  "triggers": [
+    {
+      "id": "new-agent",
+      "text": "A new agent or assistant",
+      "depth": 2
+    },
+    {
+      "id": "acts",
+      "text": "Agents that change systems or data, not only answer",
+      "depth": 3
+    },
+    {
+      "id": "rag",
+      "text": "Agents that draw on the organisation's documents",
+      "depth": 2
+    },
+    {
+      "id": "self-hosted",
+      "text": "Models run on our own hardware or private cloud",
+      "depth": 3
+    },
+    {
+      "id": "change",
+      "text": "Change an existing agent",
+      "depth": 1
+    }
+  ],
+  "depths": [
+    {
+      "depth": 1,
+      "name": "A1 Change note",
+      "effort": "About a day"
+    },
+    {
+      "depth": 2,
+      "name": "A2 Standard design",
+      "effort": "About a week"
+    },
+    {
+      "depth": 3,
+      "name": "A3 Full design",
+      "effort": "About three weeks"
+    }
+  ],
+  "sections": [
+    {
+      "id": "scope",
+      "number": 1,
+      "title": "Scope and requirements",
+      "level": "L0 to L1",
+      "surface": "prose",
+      "ask": {
+        "guided": "What should the agents do, for whom, and what must they never do?",
+        "pro": "Use cases and users in and out of scope, requirements with MoSCoW priority, risk level, data limits, constraints and assumptions."
+      },
+      "types": [
+        "Requirement",
+        "Constraint",
+        "Assessment",
+        "Location"
+      ],
+      "feed": [
+        "Requirement",
+        "Constraint"
+      ],
+      "items": [
+        {
+          "ref": "1.1",
+          "title": "Scope",
+          "purpose": "Which workloads, sites and teams are in and out.",
+          "ask": [
+            "Which tasks will agents take on first, and who do they help?"
+          ],
+          "good": "Every site and workload group in scope is named; what is out is said."
+        },
+        {
+          "ref": "1.2",
+          "title": "Requirements",
+          "purpose": "What the platform must do, with priority and design quality.",
+          "ask": [
+            "Which actions must a person approve?"
+          ],
+          "good": "Every requirement has a priority and a quality: availability, manageability, performance, recoverability or security."
+        }
+      ]
+    },
+    {
+      "id": "agents",
+      "title": "Agents and tools",
+      "level": "L2 to L3",
+      "surface": "diagram",
+      "view": "agent:agents",
+      "ask": {
+        "guided": "Which agents are there, what does each do, and what may it use?",
+        "pro": "Agents and orchestrators, workflows, planning, tools and MCP servers, prompts and memory."
+      },
+      "types": [
+        "ApplicationComponent",
+        "ApplicationService",
+        "ApplicationProcess",
+        "ApplicationFunction",
+        "DataObject"
+      ],
+      "feed": [
+        "ApplicationComponent",
+        "ApplicationService",
+        "ApplicationProcess"
+      ],
+      "items": [
+        {
+          "ref": "2.1",
+          "title": "Agents",
+          "purpose": "Each agent, its goal and the people it helps.",
+          "ask": [
+            "What may each agent change without asking?"
+          ],
+          "good": "Every agent calls a known model and has a guardrail.",
+          "surface": "diagram",
+          "types": [
+            "ApplicationComponent",
+            "ApplicationProcess",
+            "ApplicationFunction",
+            "DataObject",
+            "Constraint",
+            "BusinessRole"
+          ]
+        },
+        {
+          "ref": "2.2",
+          "title": "Tools",
+          "purpose": "Each tool, who provides it and what it acts on.",
+          "ask": [
+            "Which tools change data, and which only read?"
+          ],
+          "good": "Every tool has a provider and says what it acts on.",
+          "surface": "diagram",
+          "types": [
+            "ApplicationService"
+          ]
+        }
+      ],
+      "number": 2
+    },
+    {
+      "id": "models",
+      "title": "Models and hosting",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "agent:models",
+      "ask": {
+        "guided": "Which models are used, and where do they run?",
+        "pro": "Models and versions, endpoints and gateways, hardware, training and tuning data."
+      },
+      "types": [
+        "SystemSoftware",
+        "ApplicationInterface",
+        "Node",
+        "Device",
+        "Artifact"
+      ],
+      "feed": [
+        "SystemSoftware",
+        "ApplicationInterface"
+      ],
+      "number": 3
+    },
+    {
+      "id": "knowledge",
+      "title": "Knowledge",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "agent:knowledge",
+      "owed": {
+        "trigger": "rag"
+      },
+      "not_owed": "The agents use no organisational documents.",
+      "ask": {
+        "guided": "What do the agents know, and how do they find it?",
+        "pro": "Knowledge bases, embeddings and vector stores, retrieval, freshness and access control."
+      },
+      "types": [
+        "DataObject",
+        "SystemSoftware",
+        "ApplicationFunction"
+      ],
+      "feed": [
+        "DataObject"
+      ],
+      "number": 4
+    },
+    {
+      "id": "governance",
+      "title": "Guardrails and oversight",
+      "level": "L2",
+      "surface": "diagram",
+      "view": "agent:governance",
+      "ask": {
+        "guided": "What limits the agents, who checks them, and how do we know they work?",
+        "pro": "Guardrails, human review points, evaluation, observability, incident handling."
+      },
+      "types": [
+        "Constraint",
+        "Assessment",
+        "BusinessRole",
+        "ApplicationFunction"
+      ],
+      "feed": [
+        "Constraint",
+        "Assessment"
+      ],
+      "number": 5
+    },
+    {
+      "id": "security",
+      "title": "Security and data",
+      "level": "L3",
+      "surface": "prose",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A change note follows the existing AI policy.",
+      "ask": {
+        "guided": "Where does data go, and how is misuse stopped?",
+        "pro": "Data flows to models, retention, prompt injection, identity of agents, least privilege for tools."
+      },
+      "types": [
+        "Constraint",
+        "Requirement"
+      ],
+      "number": 6
+    },
+    {
+      "id": "decisions",
+      "number": 7,
+      "title": "Design decisions",
+      "level": "L1 to L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "What did we choose, why, and what else did we look at?",
+        "pro": "Decision register: decision, justification, implication, alternatives and the requirements it meets."
+      },
+      "types": [
+        "Assessment",
+        "Principle"
+      ],
+      "items": [
+        {
+          "ref": "8.1",
+          "title": "Decision register",
+          "purpose": "Every choice that shapes the agents, traceable to requirements.",
+          "ask": [
+            "Which requirement does this decision meet?"
+          ],
+          "good": "Every decision meets a requirement and names an alternative.",
+          "types": [
+            "Assessment",
+            "Principle"
+          ],
+          "fields": [
+            {
+              "key": "justification",
+              "label": "justification"
+            },
+            {
+              "key": "implication",
+              "label": "implication"
+            }
+          ],
+          "surface": "decisions"
+        }
+      ]
+    },
+    {
+      "id": "operations",
+      "title": "Running the agents",
+      "level": "L3",
+      "surface": "prose",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A change note follows the existing runbooks.",
+      "ask": {
+        "guided": "How will the agents be released, watched and improved?",
+        "pro": "Release and rollback, evaluation in pipelines, cost limits, monitoring, feedback."
+      },
+      "types": [
+        "TechnologyProcess",
+        "ApplicationProcess"
+      ],
+      "number": 8
+    }
+  ]
+}

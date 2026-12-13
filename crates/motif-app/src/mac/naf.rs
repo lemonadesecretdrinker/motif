@@ -75,7 +75,7 @@ pub(super) fn menu_item(
 }
 
 /// Write a page to a temporary file and open it in the default browser.
-fn show_page(name: &str, html: &str) -> std::io::Result<std::path::PathBuf> {
+pub(super) fn show_page(name: &str, html: &str) -> std::io::Result<std::path::PathBuf> {
     let dir = std::env::temp_dir().join("motif-naf");
     std::fs::create_dir_all(&dir)?;
     let path = dir.join(name);

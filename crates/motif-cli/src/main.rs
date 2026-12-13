@@ -87,6 +87,57 @@ enum Command {
     },
     /// Check a model against its metamodels and report what it holds.
     Validate { model: PathBuf },
+    /// Test a model: legality, domain rules, consistency, completeness and
+    /// fit. Exits with failure when a finding is as bad as --fail-on.
+    Test {
+        model: PathBuf,
+        /// text, json, junit or html.
+        #[arg(long, default_value = "text")]
+        format: String,
+        /// The least bad finding that fails the run: error, gap, warning
+        /// or note.
+        #[arg(long, default_value = "error")]
+        fail_on: String,
+        /// Only these layers (legal, domain, consistency, completeness,
+        /// fit); repeat for more.
+        #[arg(long = "layer")]
+        layers: Vec<String>,
+        /// Extra rule packs (JSON); repeat for more.
+        #[arg(long = "rules")]
+        rules: Vec<PathBuf>,
+        /// Leave out the built-in rule packs.
+        #[arg(long)]
+        no_builtin_rules: bool,
+        /// Write the report here instead of standard output.
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Control catalogues (NIST SP 800-53, ISO/IEC 27001, CIS Controls,
+    /// Cyber Essentials): list them, show a model's coverage, or map one
+    /// into a model so the model tests check every control.
+    Controls {
+        /// list, coverage or map.
+        action: String,
+        /// The model (coverage, map).
+        model: Option<PathBuf>,
+        /// The catalogue id (map; coverage defaults to the frame's).
+        catalogue: Option<String>,
+        /// map: also hold the design to it in the design frame.
+        #[arg(long)]
+        hold: bool,
+    },
+    /// Fit a model made without a design to one: say where each element
+    /// belongs among the output's section views, and (--apply) put it
+    /// there. With no scope, the model's own design is used.
+    Fit {
+        model: PathBuf,
+        /// The output (scope pack id, such as hld or sec-design) to fit to.
+        scope: Option<String>,
+        /// Start the design (if the model has none) and place and move
+        /// the shapes; the file is written back.
+        #[arg(long)]
+        apply: bool,
+    },
     /// Read an Archi .archimate file into a Motif folder.
     Import {
         archimate: PathBuf,
@@ -116,6 +167,17 @@ enum Command {
         /// Draw every view in ArchiMate notation, whatever it is saved as.
         #[arg(long)]
         notation: bool,
+        /// Draw every view's lines Manhattan style (across and down, round
+        /// the shapes), whatever it is saved as.
+        #[arg(long, conflicts_with = "straight")]
+        manhattan: bool,
+        /// Draw every view's lines straight, with their saved bends.
+        #[arg(long)]
+        straight: bool,
+        /// Print how tidy each view's lines are: crossings, lines through
+        /// shapes, bends.
+        #[arg(long)]
+        tidiness: bool,
     },
     /// Draw views as an OV-1 style scene (backdrop, pictures, numbered
     /// activities, labelled flows) from ArchiSense scene kits in the packs.
@@ -458,6 +520,216 @@ fn is_graffle(path: &Path) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case("graffle") || e.eq_ignore_ascii_case("gstencil"))
 }
 
+/// `motif controls`.
+fn controls(action: &str, model: Option<&Path>, catalogue: Option<&str>, hold: bool) -> Result<()> {
+    use motif_domain::controls::{self, Status};
+    let pick = |id: &str| {
+        controls::catalogue(id).ok_or_else(|| {
+            let ids: Vec<&str> = controls::catalogues()
+                .iter()
+                .map(|c| c.id.as_str())
+                .collect();
+            format!("no control catalogue `{id}` (there are {})", ids.join(", "))
+        })
+    };
+    if action == "list" {
+        match catalogue.or(model.and_then(|m| m.to_str())) {
+            Some(id) => {
+                let cat = pick(id)?;
+                println!("{} ({})\n{}\n", cat.name, cat.version, cat.licence);
+                for c in &cat.controls {
+                    println!("{:8} {:45} {}", c.id, c.name, c.covered_by.join(" "));
+                }
+            }
+            None => {
+                for c in controls::catalogues() {
+                    println!(
+                        "{:18} {:4} controls  {} ({})",
+                        c.id,
+                        c.controls.len(),
+                        c.name,
+                        c.version
+                    );
+                }
+            }
+        }
+        return Ok(());
+    }
+    let path = model.ok_or("give the model")?;
+    let mut m = load(path, false)?;
+    let a = actor();
+    let frame = motif_domain::frame::Frame::read(&m);
+    let cats: Vec<&controls::Catalogue> = match catalogue {
+        Some(id) => vec![pick(id)?],
+        None => frame.catalogues(),
+    };
+    if cats.is_empty() {
+        return Err("the design frame names no control catalogue: give one".into());
+    }
+    match action {
+        "coverage" => {
+            for cat in cats {
+                let cov = controls::coverage(&m, &a, cat);
+                let done = cov
+                    .iter()
+                    .filter(|c| matches!(c.status, Status::Implemented(_) | Status::Waived(_)))
+                    .count();
+                println!("{}: {done} of {} controls met", cat.name, cov.len());
+                for c in cov {
+                    let says = match &c.status {
+                        Status::Implemented(by) => format!("met by {} element(s)", by.len()),
+                        Status::Waived(_) => "waived".into(),
+                        Status::Unimplemented(_) => "mapped, nothing implements it".into(),
+                        Status::Candidates(by) => {
+                            format!("not mapped; {} element(s) could", by.len())
+                        }
+                        Status::Uncovered => "nothing covers it".into(),
+                    };
+                    println!("  {:8} {:45} {says}", c.control.id, c.control.name);
+                }
+            }
+        }
+        "map" => {
+            for cat in cats {
+                let cmds = controls::map(&m, &a, cat);
+                let n = cmds.len();
+                m.apply(&a, cmds).map_err(|e| e.to_string())?;
+                println!("{}: {n} change(s)", cat.name);
+                if hold {
+                    let mut f = motif_domain::frame::Frame::read(&m);
+                    if !f.has_controls(&cat.id) {
+                        f.toggle_controls(&cat.id);
+                        let meta = f.write(m.meta());
+                        m.apply(&a, vec![motif_model::Command::SetMeta(Box::new(meta))])
+                            .map_err(|e| e.to_string())?;
+                    }
+                }
+            }
+            if path.is_dir() {
+                motif_format::Store::default()
+                    .save(&m, &a, path)
+                    .map_err(|e| format!("{}: {e}", path.display()))?;
+            } else {
+                let bytes = motif_archi::export(&m, &a).map_err(|e| e.to_string())?;
+                std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+            }
+        }
+        other => return Err(format!("`{other}`: say list, coverage or map")),
+    }
+    Ok(())
+}
+
+/// `motif fit`: where a model's elements belong in a design's output.
+fn fit(path: &Path, scope: Option<&str>, apply: bool) -> Result<()> {
+    use motif_guide::{design, fit, Design};
+    let mut m = load(path, false)?;
+    let a = actor();
+    let id = match (scope, Design::read(&m)) {
+        (Some(s), _) => s.to_string(),
+        (None, Some(d)) => d.scope.clone(),
+        (None, None) => {
+            println!("The model has no design yet. Outputs that take most of it:");
+            for (id, name, n) in fit::rank(&m, &a).into_iter().take(6) {
+                println!("  {id:18} {name} (takes {n} element(s))");
+            }
+            return Ok(());
+        }
+    };
+    let pack = motif_guide::scope_pack(&id).ok_or_else(|| format!("no output `{id}`"))?;
+    let started = Design::read(&m).is_some_and(|d| d.scopes().contains(&pack.id));
+    if !started {
+        if !apply {
+            println!(
+                "(the model is not fitted to {} yet: --apply starts it)",
+                pack.name
+            );
+        }
+        let t: Vec<String> = vec![];
+        let cmds = design::start(&m, &a, &pack, "", "", &t);
+        m.apply(&a, cmds).map_err(|e| e.to_string())?;
+    }
+    let d = Design::read(&m).ok_or("no design")?;
+    let advice = fit::advise(&m, &a, &pack, &d);
+    for l in advice.lines() {
+        println!("{l}");
+    }
+    if !apply {
+        return Ok(());
+    }
+    let cmds = fit::apply(&m, &a, &advice);
+    m.apply(&a, cmds).map_err(|e| e.to_string())?;
+    println!("Placed or moved {} element(s)", advice.actions());
+    if path.is_dir() {
+        motif_format::Store::default()
+            .save(&m, &a, path)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+    } else {
+        let bytes = motif_archi::export(&m, &a).map_err(|e| e.to_string())?;
+        std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+    }
+    Ok(())
+}
+
+/// `motif test`: run the model tests and report.
+fn test(
+    model: &Path,
+    format: &str,
+    fail_on: &str,
+    layers: &[String],
+    rules: &[PathBuf],
+    no_builtin_rules: bool,
+    out: Option<&Path>,
+) -> Result<()> {
+    let m = load(model, false)?;
+    let fail = motif_test::Severity::parse(fail_on)
+        .ok_or_else(|| format!("--fail-on: `{fail_on}` is not error, gap, warning or note"))?;
+    let mut options = motif_test::Options {
+        no_builtin_packs: no_builtin_rules,
+        ..Default::default()
+    };
+    for l in layers {
+        options.layers.push(
+            motif_test::Layer::parse(l).ok_or_else(|| format!("--layer: `{l}` is not a layer"))?,
+        );
+    }
+    for p in rules {
+        let text = std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
+        options.packs.push(
+            motif_test::RulePack::from_json(&text).map_err(|e| format!("{}: {e}", p.display()))?,
+        );
+    }
+    let a = actor();
+    let report = motif_test::run(&m, &a, &options);
+    let name = if m.meta().name.is_empty() {
+        model.display().to_string()
+    } else {
+        m.meta().name.clone()
+    };
+    let body = match format {
+        "text" => motif_test::text(&report),
+        "json" => serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?,
+        "junit" => motif_test::junit(&report, &name, fail),
+        "html" => motif_test::html(&report, &name),
+        other => {
+            return Err(format!(
+                "--format: `{other}` is not text, json, junit or html"
+            ))
+        }
+    };
+    match out {
+        Some(p) => std::fs::write(p, body).map_err(|e| format!("{}: {e}", p.display()))?,
+        None => print!("{body}"),
+    }
+    if report.passes(fail) {
+        Ok(())
+    } else {
+        Err(format!(
+            "the model fails: findings at or above {}",
+            fail.label().to_lowercase()
+        ))
+    }
+}
+
 fn load(path: &Path, repair: bool) -> Result<Model> {
     let at = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
     if path.is_dir() && !is_graffle(path) {
@@ -554,6 +826,23 @@ fn run(cli: Cli) -> Result<()> {
             ste,
         } => naf::dictionary(model, html, markdown, ste)?,
         Command::Graffle { command } => graffle(command)?,
+        Command::Test {
+            model,
+            format,
+            fail_on,
+            layers,
+            rules,
+            no_builtin_rules,
+            out,
+        } => test(
+            &model,
+            &format,
+            &fail_on,
+            &layers,
+            &rules,
+            no_builtin_rules,
+            out.as_deref(),
+        )?,
         Command::Validate { model } => {
             let m = load(&model, false)?;
             println!("{}: valid; {}", model.display(), summary(&m));
@@ -670,24 +959,27 @@ fn run(cli: Cli) -> Result<()> {
             packs,
             pictures,
             notation,
+            manhattan,
+            straight,
+            tidiness,
         } => {
             let mut m = load(&model, false)?;
             let a = actor();
             let images = images_for(&model, &packs, m.registry())?;
-            if pictures || notation {
-                let show = if pictures {
-                    Representation::Pictures
-                } else {
-                    Representation::Notation
-                };
+            if pictures || notation || manhattan || straight {
                 // Drawn that way only: the model is not saved.
                 let commands = m
                     .visible_views(&a)
                     .map(|v| {
                         let mut v = v.clone();
-                        v.representation = show;
-                        if notation {
+                        if pictures {
+                            v.representation = Representation::Pictures;
+                        } else if notation {
+                            v.representation = Representation::Notation;
                             clear_picture_choices(&mut v.children);
+                        }
+                        if manhattan || straight {
+                            v.set_manhattan(manhattan);
                         }
                         motif_model::Command::ReplaceView(Box::new(v))
                     })
@@ -702,6 +994,13 @@ fn run(cli: Cli) -> Result<()> {
                 }
                 let scene =
                     motif_render::scene_with(&m, &a, &v.id, &images).map_err(|e| e.to_string())?;
+                if tidiness {
+                    let q = motif_render::route::view_quality(&scene, v);
+                    println!(
+                        "{}: {} crossings, {} through shapes, {} bends",
+                        v.name, q.crossings, q.through_shapes, q.bends
+                    );
+                }
                 let path = out.join(format!("{}.svg", file_name(&v.name, &v.id.0)));
                 std::fs::write(&path, motif_render::svg(&scene))
                     .map_err(|e| format!("{}: {e}", path.display()))?;
@@ -1019,6 +1318,17 @@ fn run(cli: Cli) -> Result<()> {
                 );
             }
         }
+        Command::Controls {
+            action,
+            model,
+            catalogue,
+            hold,
+        } => controls(&action, model.as_deref(), catalogue.as_deref(), hold)?,
+        Command::Fit {
+            model,
+            scope,
+            apply,
+        } => fit(&model, scope.as_deref(), apply)?,
         Command::Contain { folder, views } => {
             if !folder.is_dir() {
                 return Err(format!(

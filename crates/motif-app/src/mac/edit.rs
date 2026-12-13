@@ -60,6 +60,12 @@ pub struct EditState {
     pub symbol_sets: Vec<String>,
     /// The next click on the view places this vendor symbol.
     pub placing_symbol: Option<(String, String)>,
+    /// Domain kinds behind the add menu's items, by tag.
+    pub domain_choices: Vec<motif_domain::palette::Choice>,
+    /// The next click on the view places this domain kind.
+    pub placing_domain: Option<motif_domain::palette::Choice>,
+    /// The joins the connect menu offers between two domain elements.
+    pub domain_offers: Vec<motif_domain::connect::Offer>,
     /// The relationships the connect menu offers in another notation.
     pub line_choices: Vec<motif_graffle::native::Choice>,
     /// Where the context menu was opened, in view coordinates.
@@ -221,7 +227,7 @@ pub fn bar_hit(state: &BarState, at: NSPoint) -> Option<BarKey> {
 /// `ANTHROPIC_API_KEY`.
 pub use motif_ai::SystemSecrets as KeychainSecrets;
 
-fn snap(v: f64) -> f64 {
+pub(super) fn snap(v: f64) -> f64 {
     (v / SNAP).round() * SNAP
 }
 
@@ -244,6 +250,9 @@ fn resized(r: &Rect, to: Point) -> Rect {
         ..*r
     }
 }
+
+/// A vendor's symbols for one type past this many go by its own groups.
+const LONG_LIST: usize = 30;
 
 impl Delegate {
     pub(super) fn current_view(&self) -> Option<ObjectId> {
@@ -298,7 +307,7 @@ impl Delegate {
     }
 
     /// A shape under a point to put a new element in.
-    fn container_at(&self, q: Point) -> Option<ObjectId> {
+    pub(super) fn container_at(&self, q: Point) -> Option<ObjectId> {
         self.holder_at(q, &HashSet::new())
     }
 
@@ -346,6 +355,8 @@ impl Delegate {
         };
         match result {
             Ok(()) => {
+                // Test results are for the model as it was.
+                self.show_test_result(None);
                 self.after_edit(select);
                 true
             }
@@ -402,6 +413,12 @@ impl Delegate {
         if let Some((set, file)) = symbol {
             ivars.status.borrow_mut().hint = None;
             self.place_symbol(&set, &file, q);
+            return;
+        }
+        let domain = ivars.edit.borrow_mut().placing_domain.take();
+        if let Some(c) = domain {
+            ivars.status.borrow_mut().hint = None;
+            self.place_domain(&c, q);
             return;
         }
         let placing = ivars.edit.borrow_mut().placing.take();
@@ -687,6 +704,7 @@ impl Delegate {
             e.placing = None;
             e.placing_choice = None;
             e.placing_symbol = None;
+            e.placing_domain = None;
         }
         ivars.status.borrow_mut().hint = None;
         ivars.canvas.borrow_mut().feedback = Feedback::None;
@@ -700,6 +718,9 @@ impl Delegate {
     fn offer_relationships(&self, view: &ObjectId, s: &ObjectId, t: &ObjectId, at: NSPoint) {
         if self.view_notation() != Notation::Own {
             return self.offer_native_relationships(s, t, at);
+        }
+        if self.offer_domain_joins(s, t, at) {
+            return;
         }
         let ivars = self.ivars();
         let a = actor();
@@ -1112,7 +1133,11 @@ impl Delegate {
         }
     }
 
-    fn menu_item(&self, title: &str, action: objc2::runtime::Sel) -> Retained<NSMenuItem> {
+    pub(super) fn menu_item(
+        &self,
+        title: &str,
+        action: objc2::runtime::Sel,
+    ) -> Retained<NSMenuItem> {
         let item = unsafe {
             NSMenuItem::initWithTitle_action_keyEquivalent(
                 NSMenuItem::alloc(self.mtm()),
@@ -1147,6 +1172,10 @@ impl Delegate {
             self.ivars().edit.borrow_mut().choices = all;
             return menu;
         }
+        // One structure everywhere: layer, then ArchiMate type, then the
+        // plain type, then a shelf per technology domain holding its
+        // vendorless kinds and then each vendor's symbols.
+        let types_into = menu.clone();
         let groups = {
             let doc = self.ivars().doc.borrow();
             match doc.as_ref() {
@@ -1155,126 +1184,223 @@ impl Delegate {
             }
         };
         let mut types = vec![];
+        let mut symbols: Vec<(String, String)> = vec![];
+        let mut choices: Vec<motif_domain::palette::Choice> = vec![];
+        let pro = self.pro();
         // In pictures, each type shows the picture it will be drawn with:
         // picking one still creates an element of that type.
         let pictures = self.view_shows_pictures();
-        for g in groups {
-            let sub = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(g.name));
-            for ty in g.types {
-                let item =
-                    self.menu_item(&theme::type_label(ty.local_name()), sel!(addElementType:));
-                if pictures {
-                    if let Some(img) = self
-                        .type_picture(&ty)
-                        .and_then(|h| super::pictures::menu_image(&h))
-                    {
-                        item.setImage(Some(&img));
-                    }
-                }
-                item.setTag(types.len() as isize);
-                sub.addItem(&item);
-                types.push(ty);
-            }
-            let holder = NSMenuItem::new(mtm);
-            holder.setTitle(&NSString::from_str(g.name));
-            holder.setSubmenu(Some(&sub));
-            menu.addItem(&holder);
-        }
-        self.ivars().edit.borrow_mut().types = types;
-        menu.addItem(&NSMenuItem::separatorItem(mtm));
-        menu.addItem(&self.symbols_menu());
-        menu
-    }
-
-    /// The vendors' symbols (Cisco, VMware, Azure, AWS, Kubernetes, Red Hat,
-    /// HashiCorp, logos, agentic AI), set by set and group by group. Sets the
-    /// view uses show their icons; the others offer to be turned on for the
-    /// view. Each symbol places a typed element drawn with that icon.
-    fn symbols_menu(&self) -> Retained<NSMenuItem> {
-        let mtm = self.mtm();
-        let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Symbols"));
-        let view_packs = self
-            .current_view_clone()
-            .map(|v| v.packs)
-            .unwrap_or_default();
-        let mut symbols = vec![];
-        let mut sets = vec![];
-        let mut off = vec![];
-        {
-            let images = self.ivars().images.borrow();
-            let on: Vec<String> = images
-                .chosen(&view_packs)
+        let images = self.ivars().images.borrow();
+        // Vendor symbols the app has pictures for, filed by type.
+        let filed: Vec<&motif_domain::symbols::Filed> = motif_domain::symbols::filed()
+            .iter()
+            .filter(|f| images.pack(&f.set).is_some())
+            .collect();
+        // Shelves in the core metamodel's order of technology domains.
+        let shelf_rank = |d: &str| {
+            motif_core::DOMAINS
                 .iter()
-                .map(|p| p.id().to_string())
+                .position(|x| x.id == d)
+                .unwrap_or(usize::MAX)
+        };
+        for g in groups {
+            // The view's viewpoint cuts the palette to the types it shows.
+            let allowed: Vec<_> = g
+                .types
+                .into_iter()
+                .filter(|t| self.palette_allows(t))
                 .collect();
-            for set in motif_infra::icons::Icons::sets() {
-                if images.pack(&set.id).is_none() {
-                    continue;
-                }
-                if !on.contains(&set.id) {
-                    off.push(set);
-                    continue;
-                }
-                let sub = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(&set.name));
-                let groups = set.groups();
-                let nested = groups.len() > 1;
-                for (group, icons) in groups {
-                    let target = if nested && !group.is_empty() {
-                        let g =
-                            NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(group));
-                        let holder = NSMenuItem::new(mtm);
-                        holder.setTitle(&NSString::from_str(group));
-                        holder.setSubmenu(Some(&g));
-                        sub.addItem(&holder);
-                        g
-                    } else {
-                        sub.clone()
-                    };
-                    for i in icons {
-                        let item = self.menu_item(&i.caption, sel!(addSymbol:));
-                        let file = format!("images/{}.svg", i.file);
-                        if let Some(img) = images
-                            .data_uri(&set.id, &file)
+            if allowed.is_empty() {
+                continue;
+            }
+            let sub = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(g.name));
+            for ty in allowed {
+                let label = theme::type_label(ty.local_name());
+                let plain = |title: &str| {
+                    let item = self.menu_item(title, sel!(addElementType:));
+                    if pictures {
+                        if let Some(img) = self
+                            .type_picture(&ty)
                             .and_then(|h| super::pictures::menu_image(&h))
                         {
                             item.setImage(Some(&img));
                         }
-                        item.setToolTip(Some(&NSString::from_str(&format!(
-                            "{}: {}",
-                            i.archimate, i.specialisation
-                        ))));
-                        item.setTag(symbols.len() as isize);
-                        target.addItem(&item);
-                        symbols.push((set.id.clone(), i.file.clone()));
+                    }
+                    item.setTag(types.len() as isize);
+                    item
+                };
+                // Every symbol sits under the ArchiMate type it makes:
+                // the plain type first, then a shelf per domain
+                // (Networking, Virtualisation...), then each vendor.
+                let mut mine: Vec<&motif_domain::symbols::Filed> = filed
+                    .iter()
+                    .copied()
+                    .filter(|f| f.archimate == ty.local_name())
+                    .collect();
+                // The domain kinds this type makes, vendorless.
+                let kinds: Vec<(&motif_domain::Domain, &motif_domain::Kind)> =
+                    motif_domain::builtin()
+                        .iter()
+                        .flat_map(|d| d.kinds.iter().map(move |k| (d, k)))
+                        .filter(|(_, k)| !k.is_abstract && k.archimate == ty.local_name())
+                        .collect();
+                if mine.is_empty() && kinds.is_empty() {
+                    sub.addItem(&plain(&label));
+                    types.push(ty);
+                    continue;
+                }
+                mine.sort_by(|a, b| {
+                    (shelf_rank(a.domain), &a.shelf, &a.vendor, &a.caption).cmp(&(
+                        shelf_rank(b.domain),
+                        &b.shelf,
+                        &b.vendor,
+                        &b.caption,
+                    ))
+                });
+                // Shelves: every domain with a kind or a symbol here, in the
+                // core's order, then General and Logos.
+                let mut shelves: Vec<(usize, String, &str)> = vec![];
+                for (d, _) in &kinds {
+                    let sh = motif_domain::symbols::shelf(&d.id);
+                    if !shelves.iter().any(|x| x.1 == sh) {
+                        shelves.push((shelf_rank(&d.id), sh, d.id.as_str()));
                     }
                 }
+                for f in &mine {
+                    if !shelves.iter().any(|x| x.1 == f.shelf) {
+                        shelves.push((shelf_rank(f.domain), f.shelf.clone(), f.domain));
+                    }
+                }
+                shelves.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+                let typed = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(&label));
+                typed.addItem(&plain(&format!("{label} (ArchiMate)")));
+                types.push(ty);
+                typed.addItem(&NSMenuItem::separatorItem(mtm));
+                for (_, shelf, dom) in &shelves {
+                    let shelf_menu =
+                        NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(shelf));
+                    // Vendorless first: the domain's own kinds.
+                    let own: Vec<_> = kinds
+                        .iter()
+                        .filter(|(d, _)| !dom.is_empty() && d.id == *dom)
+                        .collect();
+                    for (d, k) in &own {
+                        let c = motif_domain::palette::Choice::of(d, k);
+                        let title = if pro {
+                            format!("{}  \u{2014}  {}", c.label, c.pro_label())
+                        } else {
+                            c.label.clone()
+                        };
+                        let item = self.menu_item(&title, sel!(addDomainChoice:));
+                        item.setToolTip(Some(&NSString::from_str(&c.meaning)));
+                        item.setTag(choices.len() as isize);
+                        shelf_menu.addItem(&item);
+                        choices.push(c);
+                    }
+                    let vendors: Vec<&motif_domain::symbols::Filed> =
+                        mine.iter().copied().filter(|f| &f.shelf == shelf).collect();
+                    if !own.is_empty() && !vendors.is_empty() {
+                        shelf_menu.addItem(&NSMenuItem::separatorItem(mtm));
+                    }
+                    let mut i = 0;
+                    while i < vendors.len() {
+                        let vendor = &vendors[i].vendor;
+                        let from = i;
+                        while i < vendors.len() && &vendors[i].vendor == vendor {
+                            i += 1;
+                        }
+                        let one = &vendors[from..i];
+                        let mut symbol_item = |f: &motif_domain::symbols::Filed, title: &str| {
+                            let item = self.menu_item(title, sel!(addSymbol:));
+                            let file = format!("images/{}.svg", f.file);
+                            if let Some(img) = images
+                                .data_uri(&f.set, &file)
+                                .and_then(|h| super::pictures::menu_image(&h))
+                            {
+                                item.setImage(Some(&img));
+                            }
+                            item.setTag(symbols.len() as isize);
+                            symbols.push((f.set.clone(), f.file.clone()));
+                            item
+                        };
+                        // A logo is its own vendor: placed straight from here.
+                        if one.len() == 1 && one[0].caption == one[0].vendor {
+                            shelf_menu.addItem(&symbol_item(one[0], vendor));
+                            continue;
+                        }
+                        let vendor_menu =
+                            NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(vendor));
+                        // A long list goes by the vendor's own groups, or
+                        // by kind (Router, Switch) when the vendor has none.
+                        let by_group = {
+                            let mut g: Vec<&str> = one.iter().map(|f| f.group.as_str()).collect();
+                            g.sort();
+                            g.dedup();
+                            g.len() > 1
+                        };
+                        let key = |f: &motif_domain::symbols::Filed| -> String {
+                            if by_group {
+                                f.group.clone()
+                            } else {
+                                f.kind.clone()
+                            }
+                        };
+                        let mut groups: Vec<String> = one.iter().map(|f| key(f)).collect();
+                        groups.sort();
+                        groups.dedup();
+                        // "Other" last.
+                        if let Some(i) = groups.iter().position(String::is_empty) {
+                            let e = groups.remove(i);
+                            groups.push(e);
+                        }
+                        if one.len() > LONG_LIST && groups.len() > 1 {
+                            for g in groups {
+                                let title = if g.is_empty() { "Other" } else { g.as_str() };
+                                let gm = NSMenu::initWithTitle(
+                                    NSMenu::alloc(mtm),
+                                    &NSString::from_str(title),
+                                );
+                                for f in one.iter().filter(|f| key(f) == g) {
+                                    gm.addItem(&symbol_item(f, &f.caption));
+                                }
+                                let holder = NSMenuItem::new(mtm);
+                                holder.setTitle(&NSString::from_str(title));
+                                holder.setSubmenu(Some(&gm));
+                                vendor_menu.addItem(&holder);
+                            }
+                        } else {
+                            for f in one {
+                                vendor_menu.addItem(&symbol_item(f, &f.caption));
+                            }
+                        }
+                        let holder = NSMenuItem::new(mtm);
+                        holder.setTitle(&NSString::from_str(vendor));
+                        holder.setSubmenu(Some(&vendor_menu));
+                        shelf_menu.addItem(&holder);
+                    }
+                    let holder = NSMenuItem::new(mtm);
+                    holder.setTitle(&NSString::from_str(shelf));
+                    holder.setSubmenu(Some(&shelf_menu));
+                    typed.addItem(&holder);
+                }
                 let holder = NSMenuItem::new(mtm);
-                holder.setTitle(&NSString::from_str(&set.name));
-                holder.setSubmenu(Some(&sub));
-                menu.addItem(&holder);
+                holder.setTitle(&NSString::from_str(&label));
+                holder.setSubmenu(Some(&typed));
+                sub.addItem(&holder);
             }
+            let holder = NSMenuItem::new(mtm);
+            holder.setTitle(&NSString::from_str(g.name));
+            holder.setSubmenu(Some(&sub));
+            types_into.addItem(&holder);
         }
-        if !off.is_empty() {
-            menu.addItem(&NSMenuItem::separatorItem(mtm));
-            for set in off {
-                let item = self.menu_item(
-                    &format!("Use {} in This View", set.name),
-                    sel!(turnOnSymbols:),
-                );
-                item.setTag(sets.len() as isize);
-                menu.addItem(&item);
-                sets.push(set.id);
-            }
-        }
+        drop(images);
         {
             let mut e = self.ivars().edit.borrow_mut();
+            e.types = types;
             e.symbols = symbols;
-            e.symbol_sets = sets;
+            e.domain_choices = choices;
         }
-        let holder = NSMenuItem::new(mtm);
-        holder.setTitle(ns_string!("Symbols"));
-        holder.setSubmenu(Some(&menu));
-        holder
+        menu
     }
 
     /// Turn a symbol set on for the open view.
@@ -1302,6 +1428,22 @@ impl Delegate {
         let Some((set, file)) = symbol else { return };
         if self.current_view().is_none() || ivars.lens.borrow().is_some() {
             return;
+        }
+        // The view draws the vendor's symbols from now on.
+        let on = {
+            let packs = self
+                .current_view_clone()
+                .map(|v| v.packs)
+                .unwrap_or_default();
+            ivars
+                .images
+                .borrow()
+                .chosen(&packs)
+                .iter()
+                .any(|p| p.id() == set)
+        };
+        if !on {
+            self.toggle_pack(&set);
         }
         match at {
             Some(q) => self.place_symbol(&set, &file, q),
@@ -1341,7 +1483,10 @@ impl Delegate {
         let made = {
             let doc = self.ivars().doc.borrow();
             let Some(doc) = doc.as_ref() else { return };
-            let symbol = icons.symbol(doc.model().meta(), icon);
+            let mut symbol = icons.symbol(doc.model().meta(), icon);
+            // A vendor symbol of a domain kind (a Cisco router) is that
+            // kind, with the product kept beside it.
+            motif_domain::symbols::type_symbol(doc.model().meta(), set, icon, &mut symbol);
             doc.model()
                 .view(&actor(), &view)
                 .ok()
@@ -1380,6 +1525,29 @@ impl Delegate {
     /// `MOTIF_SYMBOLS=<set>/<file>[;...]` turns the sets on for the open
     /// view and places those symbols in a row, for snapshots.
     pub(super) fn scripted_symbols(&self) {
+        // MOTIF_ADD_MENU=<file>: write the add menu's tree, for checks.
+        if let Ok(path) = std::env::var("MOTIF_ADD_MENU") {
+            fn walk(m: &NSMenu, depth: usize, out: &mut String) {
+                for i in 0..m.numberOfItems() {
+                    let Some(item) = m.itemAtIndex(i) else {
+                        continue;
+                    };
+                    if item.isSeparatorItem() {
+                        out.push_str(&format!("{}---\n", "  ".repeat(depth)));
+                        continue;
+                    }
+                    out.push_str(&format!("{}{}\n", "  ".repeat(depth), item.title()));
+                    if let Some(sub) = item.submenu() {
+                        walk(&sub, depth + 1, out);
+                    }
+                }
+            }
+            let mut out = String::new();
+            walk(&self.types_menu(), 0, &mut out);
+            if let Err(e) = std::fs::write(&path, out) {
+                eprintln!("Motif: MOTIF_ADD_MENU: {e}");
+            }
+        }
         let Ok(spec) = std::env::var("MOTIF_SYMBOLS") else {
             return;
         };
@@ -1509,7 +1677,7 @@ impl Delegate {
         // The view's notation, from anywhere on it.
         menu.addItem(&NSMenuItem::separatorItem(mtm));
         let draw_in = NSMenuItem::new(mtm);
-        draw_in.setTitle(ns_string!("Draw This View In"));
+        draw_in.setTitle(ns_string!("Show As"));
         draw_in.setSubmenu(Some(&super::c4::notation_menu(mtm, self)));
         menu.addItem(&draw_in);
         ivars.edit.borrow_mut().menu_at = Some(q);
@@ -1621,7 +1789,7 @@ impl Delegate {
         }
     }
 
-    fn start_rename(&self, shape: &ObjectId) {
+    pub(super) fn start_rename(&self, shape: &ObjectId) {
         let ivars = self.ivars();
         self.finish_rename(true);
         let (r, origin, concept) = {
@@ -1819,6 +1987,17 @@ impl Delegate {
         let registry = std::sync::Arc::new(motif_archimate::registry());
         let notation = start.key().map(|k| (k, start.label()));
         match Document::new_in(registry, &actor(), "Untitled", notation) {
+            Ok(doc) => self.install(doc),
+            Err(e) => self.alert("A new model could not be made", &e.to_string()),
+        }
+    }
+
+    /// A blank model to draw in at once, as the app opens: no design and
+    /// no questions. Its elements are typed from the first; Design > Fit
+    /// Model to Design fits it to an output later.
+    pub(super) fn start_blank(&self) {
+        let registry = std::sync::Arc::new(motif_archimate::registry());
+        match Document::new_in(registry, &actor(), "Untitled", None) {
             Ok(doc) => self.install(doc),
             Err(e) => self.alert("A new model could not be made", &e.to_string()),
         }

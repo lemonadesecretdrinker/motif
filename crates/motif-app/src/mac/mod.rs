@@ -5,6 +5,7 @@
 mod art;
 mod c4;
 mod canvas;
+mod domain;
 mod draw;
 mod edit;
 mod files;
@@ -95,8 +96,10 @@ struct Ui {
     optbar: Retained<Painted>,
     /// What a hop between views moved to, over the top of the canvas.
     hop_card: Retained<Painted>,
-    /// Many-to-many lines as a matrix, in the canvas's corner.
+    /// Many-to-many lines as a matrix, in its own column beside the canvas.
     matrix: Retained<objc2_app_kit::NSImageView>,
+    /// Room for the canvas and the matrix column, in window coordinates.
+    canvas_area: std::cell::Cell<NSRect>,
 }
 
 pub struct DelegateIvars {
@@ -181,8 +184,10 @@ define_class!(
                 // A scripted import needs no model to start from.
                 None if std::env::var_os("MOTIF_SAMPLE").is_some() => self.open_sample(),
                 None if std::env::var_os("MOTIF_IMPORT").is_some() => self.new_document(),
-                // Guided design is the front door.
-                None => self.open_gallery(),
+                // The gallery first only when asked (MOTIF_GALLERY=1).
+                None if std::env::var_os("MOTIF_GALLERY").is_some() => self.open_gallery(),
+                // Model at once: a blank model, fitted to a design later.
+                None => self.start_blank(),
             }
             let app = NSApplication::sharedApplication(self.mtm());
             #[allow(deprecated)]
@@ -447,6 +452,21 @@ define_class!(
         #[unsafe(method(addElementType:))]
         fn add_element_type(&self, sender: &NSMenuItem) {
             self.add_type(sender.tag());
+        }
+
+        #[unsafe(method(designAction:))]
+        fn design_action_menu(&self, sender: &NSMenuItem) {
+            self.design_action(sender.tag());
+        }
+
+        #[unsafe(method(addDomainChoice:))]
+        fn add_domain_choice(&self, sender: &NSMenuItem) {
+            self.add_domain(sender.tag());
+        }
+
+        #[unsafe(method(connectDomain:))]
+        fn connect_domain_action(&self, sender: &NSMenuItem) {
+            self.connect_domain(sender.tag());
         }
 
         #[unsafe(method(connectWith:))]
@@ -835,8 +855,14 @@ impl Delegate {
             item.setView(Some(&button));
         } else if id == VALID_ID {
             let button = unsafe {
-                NSButton::buttonWithTitle_target_action(ns_string!("Valid"), None, None, mtm)
+                NSButton::buttonWithTitle_target_action(
+                    ns_string!("Valid"),
+                    Some(self),
+                    Some(sel!(designAction:)),
+                    mtm,
+                )
             };
+            button.setTag(domain::TEST);
             button.setBordered(false);
             if let Some(img) = NSImage::imageWithSystemSymbolName_accessibilityDescription(
                 ns_string!("checkmark.circle.fill"),
@@ -847,7 +873,7 @@ impl Delegate {
             }
             button.setContentTintColor(Some(&theme::ns(theme::GOOD)));
             button.setToolTip(Some(ns_string!(
-                "Every element and relationship conforms to the metamodel"
+                "Every element and relationship conforms to the metamodel. Click to test the model for gaps and consistency (\u{2318}T)."
             )));
             button.setHidden(self.ivars().doc.borrow().is_none());
             item.setView(Some(&button));
@@ -1296,6 +1322,7 @@ impl Delegate {
             optbar,
             hop_card,
             matrix,
+            canvas_area: std::cell::Cell::new(rect(0.0, 0.0, 0.0, 0.0)),
         });
         self.build_guide(&content);
         self.load_library();
@@ -1337,6 +1364,7 @@ impl Delegate {
         self.scripted_naf();
         self.scripted_symbols();
         self.scripted_notation();
+        self.scripted_domain();
         if let Ok(name) = std::env::var("MOTIF_SELECT") {
             let target = {
                 let model = ivars.doc.borrow();
@@ -1397,6 +1425,7 @@ impl Delegate {
                         self.set_mode(0);
                         self.exit_lens();
                     }
+                    "fit" => self.zoom(ZoomAction::Fit),
                     "write" => self.set_guide_mode(Mode::Write),
                     "model" => self.set_guide_mode(Mode::Model),
                     "publish" => self.set_guide_mode(Mode::Publish),
@@ -1651,7 +1680,8 @@ impl Delegate {
             .visible_views(&a)
             .map(|v| (v.name.clone(), notation(v).to_string(), v.id.clone()))
             .collect();
-        views.sort_by_key(|x| x.0.to_lowercase());
+        // Numbers in names sort as numbers: "2. Sites" before "10. Risks".
+        views.sort_by_key(|x| natural_key(&x.0));
         let index = current.and_then(|c| views.iter().position(|(_, _, id)| *id == c));
         {
             let mut w = ivars.work.borrow_mut();
@@ -1694,6 +1724,9 @@ impl Delegate {
         ivars.current.set(Some(index));
         ivars.work.borrow_mut().current = Some(index);
         ivars.status.borrow_mut().selection = None;
+        // render_view marked lines before this view was current: mark
+        // again so a matrix saved on the view shows when it opens.
+        self.refresh_marks();
         self.zoom(self.opening_zoom());
         self.refresh_all();
         self.reveal_card(index);
@@ -1707,9 +1740,18 @@ impl Delegate {
             let doc = self.ivars().doc.borrow();
             doc.as_ref()
                 .and_then(|d| d.model().view(&actor(), &id).ok())
-                .is_some_and(|v| v.properties.iter().any(|p| p.key == "naf:viewpoint"))
+                .is_some_and(|v| {
+                    // NAF views and domain views (a physical platform, a
+                    // network) are read as a whole.
+                    v.properties.iter().any(|p| {
+                        p.key == "naf:viewpoint" || p.key == motif_domain::palette::DOMAIN_VIEW
+                    })
+                })
         });
-        if naf || self.ivars().canvas.borrow().art.is_some() {
+        // A matrix beside the diagram leaves it too little room to be read
+        // as a whole: open it readable and scroll instead.
+        let matrix = self.ivars().work.borrow().overlays.matrix_svg.is_some();
+        if (naf && !matrix) || self.ivars().canvas.borrow().art.is_some() {
             ZoomAction::Fit
         } else {
             ZoomAction::FitWidth
@@ -1737,6 +1779,26 @@ impl Delegate {
         let Ok(view) = model.view(&a, &id) else {
             return false;
         };
+        // A view that asks for matrices (control coverage) opens with them;
+        // its lines are one switch away.
+        {
+            let mut w = ivars.work.borrow_mut();
+            if w.overlays.seeded.insert(id.clone()) {
+                if let Some(p) = view
+                    .properties
+                    .iter()
+                    .find(|p| p.key == motif_guide::blueprints::MATRIX)
+                {
+                    for m in motif_render::matrix::many_to_many(model, &a, view) {
+                        if p.value.split(',').any(|n| {
+                            !n.trim().is_empty() && m.ty.local_name().starts_with(n.trim())
+                        }) {
+                            w.overlays.matrices.insert((id.clone(), m.ty.clone()));
+                        }
+                    }
+                }
+            }
+        }
         let chosen = ivars.pictures_everywhere.get();
         let scene = motif_render::scene_as(model, &a, &id, &ivars.images.borrow(), chosen).ok();
         let pictures = chosen.unwrap_or(view.representation == Representation::Pictures);
@@ -2019,7 +2081,12 @@ impl Delegate {
                 ZoomAction::Fit | ZoomAction::FitWidth | ZoomAction::Fill => {
                     let room = scroll.contentSize();
                     let width_only = action != ZoomAction::Fit;
-                    let most = if action == ZoomAction::Fill { 1.5 } else { 1.0 };
+                    // Fit and Fill may enlarge a small diagram; opening keeps actual size.
+                    let most = if action == ZoomAction::FitWidth {
+                        1.0
+                    } else {
+                        1.5
+                    };
                     let fit = self
                         .ivars()
                         .canvas
@@ -2619,6 +2686,10 @@ impl Delegate {
             self.toggle_pack(id);
             return;
         }
+        if let Some(id) = key.strip_prefix("tech-domain:") {
+            self.pick_tech_domain(&ObjectId(id.to_string()));
+            return;
+        }
         if let Some(hex) = key.strip_prefix("fill:") {
             self.set_shape_fill((hex != "none").then_some(hex));
             return;
@@ -2633,6 +2704,10 @@ impl Delegate {
         }
         if key == "arrange" {
             self.arrange_view();
+            return;
+        }
+        if key == "manhattan" {
+            self.toggle_manhattan();
             return;
         }
         if let Some(ty) = key.strip_prefix("matrix:") {
@@ -3248,7 +3323,17 @@ fn concept_blocks(model: &Model, actor: &Actor, c: &Concept, proposed: bool) -> 
             if let (Some(fc), Some(_)) = (&placing.framework, &c.specialisation) {
                 b.push(Block::Field("NAF".into(), fc.clone()));
             }
+        } else {
+            b.push(Block::Section("Meaning".into()));
         }
+        // The core's technology domain axis, in any language: click to set.
+        b.push(Block::Row {
+            label: "Technology domain".into(),
+            note: motif_domain::domain_of(c)
+                .map(|d| d.label.to_string())
+                .unwrap_or_else(|| "None".into()),
+            key: format!("tech-domain:{}", c.id),
+        });
     }
     if proposed {
         b.push(Block::Button {
@@ -3402,20 +3487,21 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
     // File menu.
     let file_item = NSMenuItem::new(mtm);
     let file_menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("File"));
+    // Modelling comes first: a new model is Cmd-N, a design Option-Cmd-N.
     file_menu.addItem(&mine(
+        ns_string!("New Model\u{2026}"),
+        Some(sel!(newDocument:)),
+        ns_string!("n"),
+    ));
+    let design = mine(
         ns_string!("New Design…"),
         Some(sel!(newDesign:)),
         ns_string!("n"),
-    ));
-    let empty = mine(
-        ns_string!("New Empty Model\u{2026}"),
-        Some(sel!(newDocument:)),
-        ns_string!("n"),
     );
-    empty.setKeyEquivalentModifierMask(
+    design.setKeyEquivalentModifierMask(
         objc2_app_kit::NSEventModifierFlags::Command | objc2_app_kit::NSEventModifierFlags::Option,
     );
-    file_menu.addItem(&empty);
+    file_menu.addItem(&design);
     file_menu.addItem(&mine(
         ns_string!("Open Sample Design"),
         Some(sel!(openSample:)),
@@ -3510,7 +3596,6 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         Some(sel!(newPicture:)),
         ns_string!(""),
     ));
-    edit_menu.addItem(&infra::menu_item(mtm, delegate));
     edit_item.setSubmenu(Some(&edit_menu));
     bar.addItem(&edit_item);
     // View menu.
@@ -3553,18 +3638,13 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         ns_string!("9"),
     ));
     view_menu.addItem(&NSMenuItem::separatorItem(mtm));
-    view_menu.addItem(&mine(
-        ns_string!("Switch Between ArchiMate and Pictures"),
-        Some(sel!(togglePictures:)),
-        ns_string!("P"),
-    ));
-    view_menu.addItem(&NSMenuItem::separatorItem(mtm));
     for i in c4::menu_items(mtm, delegate) {
         view_menu.addItem(&i);
     }
-    view_menu.addItem(&naf::menu_item(mtm, delegate));
     view_item.setSubmenu(Some(&view_menu));
     bar.addItem(&view_item);
+    // Design menu: the frame, patterns, frameworks and tests.
+    bar.addItem(&domain::menu_item(mtm, delegate));
     bar
 }
 
@@ -3579,4 +3659,28 @@ pub fn run(path: Option<PathBuf>) {
     app.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
     app.setMainMenu(Some(&menu(mtm, &delegate)));
     app.run();
+}
+
+/// A sort key that orders runs of digits by value, the rest ignoring case.
+fn natural_key(name: &str) -> Vec<(u8, u64, String)> {
+    let mut out = vec![];
+    let mut chars = name.chars().peekable();
+    while let Some(&c) = chars.peek() {
+        if c.is_ascii_digit() {
+            let mut n: u64 = 0;
+            while let Some(d) = chars.peek().and_then(|c| c.to_digit(10)) {
+                n = n.saturating_mul(10).saturating_add(d as u64);
+                chars.next();
+            }
+            out.push((0, n, String::new()));
+        } else {
+            let mut t = String::new();
+            while let Some(&c) = chars.peek().filter(|c| !c.is_ascii_digit()) {
+                t.extend(c.to_lowercase());
+                chars.next();
+            }
+            out.push((1, 0, t));
+        }
+    }
+    out
 }

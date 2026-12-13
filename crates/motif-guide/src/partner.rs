@@ -286,7 +286,9 @@ pub fn prose_request(
     sections: &[Section<'_>],
     id: &str,
 ) -> Option<ChatRequest> {
-    let s = sections.iter().find(|s| s.plan.def.id == id)?;
+    let s = sections
+        .iter()
+        .find(|s| s.key == id || s.plan.def.id == id)?;
     let def = s.plan.def;
     let title = if model.meta().name.is_empty() {
         "this design".to_string()
@@ -311,7 +313,7 @@ pub fn prose_request(
         .collect();
     let before: String = sections
         .iter()
-        .take_while(|x| x.plan.def.id != id)
+        .take_while(|x| x.key != s.key)
         .filter(|x| !x.prose().trim().is_empty())
         .map(|x| format!("{}: {}\n", x.plan.def.title, x.prose()))
         .collect();

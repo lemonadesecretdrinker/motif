@@ -1,0 +1,859 @@
+{
+  "id": "obs",
+  "name": "Observability and resilience",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "Telemetry (logs, metrics, traces, OpenTelemetry), SLIs and SLOs, alerts, on-call and incident response, recovery objectives, backup, replication, DR plans and recovery tests, as typed ArchiMate elements. Motif's own reading of SRE and common practice.",
+  "kinds": [
+    {
+      "id": "Collector",
+      "name": "Telemetry collector",
+      "group": "Telemetry",
+      "archimate": "SystemSoftware",
+      "specialisation": "Telemetry Collector",
+      "core": "core:Component",
+      "meaning": "Gathers logs, metrics and traces and sends them on (OpenTelemetry Collector, agents).",
+      "words": [
+        "opentelemetry",
+        "otel",
+        "telemetry collector",
+        "fluent bit",
+        "fluentd",
+        "otel collector",
+        "distro for opentelemetry"
+      ]
+    },
+    {
+      "id": "LogStore",
+      "name": "Log store",
+      "group": "Telemetry",
+      "archimate": "SystemSoftware",
+      "specialisation": "Log Store",
+      "core": "core:Component",
+      "meaning": "Keeps and searches logs.",
+      "words": [
+        "log store",
+        "logging",
+        "loki",
+        "log analytics",
+        "cloudwatch logs",
+        "elasticsearch",
+        "open search",
+        "opensearch",
+        "cloud trail",
+        "cloudtrail"
+      ]
+    },
+    {
+      "id": "MetricsStore",
+      "name": "Metrics store",
+      "group": "Telemetry",
+      "archimate": "SystemSoftware",
+      "specialisation": "Metrics Store",
+      "core": "core:Component",
+      "meaning": "Keeps time series of measurements.",
+      "words": [
+        "metrics store",
+        "prometheus",
+        "mimir",
+        "thanos",
+        "victoriametrics"
+      ]
+    },
+    {
+      "id": "TraceStore",
+      "name": "Trace store",
+      "group": "Telemetry",
+      "archimate": "SystemSoftware",
+      "specialisation": "Trace Store",
+      "core": "core:Component",
+      "meaning": "Keeps traces of requests across services.",
+      "words": [
+        "trace store",
+        "jaeger",
+        "tempo",
+        "tracing",
+        "x-ray",
+        "zipkin"
+      ]
+    },
+    {
+      "id": "ObservabilityTool",
+      "name": "Observability tool",
+      "group": "Telemetry",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Observability Tool",
+      "core": "core:Component",
+      "meaning": "Where people explore telemetry, build dashboards and set alerts.",
+      "words": [
+        "grafana",
+        "datadog",
+        "new relic",
+        "dynatrace",
+        "observability",
+        "application insights",
+        "azure monitor",
+        "cloudwatch",
+        "cloud watch"
+      ]
+    },
+    {
+      "id": "Sli",
+      "name": "Service level indicator",
+      "group": "Service levels",
+      "archimate": "DataObject",
+      "specialisation": "SLI",
+      "core": "core:Information",
+      "meaning": "A measure of what users feel: success rate, latency, freshness.",
+      "words": [
+        "sli",
+        "service level indicator"
+      ]
+    },
+    {
+      "id": "Slo",
+      "name": "Service level objective",
+      "group": "Service levels",
+      "archimate": "Requirement",
+      "specialisation": "SLO",
+      "core": "core:Requirement",
+      "meaning": "The target for an SLI over a window, such as 99.9% of requests in 30 days.",
+      "words": [
+        "slo",
+        "service level objective",
+        "sla",
+        "error budget"
+      ]
+    },
+    {
+      "id": "Alert",
+      "name": "Alert",
+      "group": "Response",
+      "archimate": "ApplicationEvent",
+      "specialisation": "Alert",
+      "core": "core:Event",
+      "meaning": "A signal that needs a person, raised when an SLO is at risk.",
+      "words": [
+        "alert",
+        "alarm",
+        "alertmanager"
+      ]
+    },
+    {
+      "id": "OnCall",
+      "name": "On-call role",
+      "group": "Response",
+      "archimate": "BusinessRole",
+      "specialisation": "On-call",
+      "core": "core:Role",
+      "meaning": "Who responds when an alert fires.",
+      "words": [
+        "on call",
+        "on-call",
+        "pagerduty",
+        "opsgenie"
+      ]
+    },
+    {
+      "id": "IncidentResponse",
+      "name": "Incident response",
+      "group": "Response",
+      "archimate": "BusinessProcess",
+      "specialisation": "Incident Response",
+      "core": "core:Process",
+      "meaning": "How an incident is handled, from alert to review.",
+      "words": [
+        "incident",
+        "incident response",
+        "incident management"
+      ]
+    },
+    {
+      "id": "Runbook",
+      "name": "Runbook",
+      "group": "Response",
+      "archimate": "DataObject",
+      "specialisation": "Runbook",
+      "core": "core:Information",
+      "meaning": "Steps to diagnose and fix a known problem.",
+      "words": [
+        "runbook",
+        "playbook"
+      ]
+    },
+    {
+      "id": "RecoveryObjective",
+      "name": "Recovery objective",
+      "group": "Resilience",
+      "archimate": "Requirement",
+      "specialisation": "Recovery Objective",
+      "core": "core:Requirement",
+      "meaning": "How fast a service must be back (RTO) and how much data it may lose (RPO).",
+      "words": [
+        "rto",
+        "rpo",
+        "recovery objective",
+        "recovery time objective",
+        "recovery point objective"
+      ]
+    },
+    {
+      "id": "Backup",
+      "name": "Backup",
+      "group": "Resilience",
+      "archimate": "TechnologyProcess",
+      "specialisation": "Backup",
+      "core": "core:Process",
+      "meaning": "Copies data or systems on a schedule so they can be restored.",
+      "words": [
+        "backup",
+        "snapshot",
+        "velero",
+        "veeam"
+      ]
+    },
+    {
+      "id": "BackupVault",
+      "name": "Backup vault",
+      "group": "Resilience",
+      "archimate": "SystemSoftware",
+      "specialisation": "Backup Vault",
+      "core": "core:Component",
+      "meaning": "Keeps backup copies, ideally immutable and apart from production.",
+      "words": [
+        "backup vault",
+        "recovery services vault",
+        "aws backup",
+        "backup store"
+      ]
+    },
+    {
+      "id": "Replication",
+      "name": "Replication",
+      "group": "Resilience",
+      "archimate": "TechnologyProcess",
+      "specialisation": "Replication",
+      "core": "core:Process",
+      "meaning": "Keeps a copy in step at another site or region.",
+      "words": [
+        "replication",
+        "geo replication",
+        "cross region replication"
+      ]
+    },
+    {
+      "id": "RecoverySite",
+      "name": "Recovery site",
+      "group": "Resilience",
+      "archimate": "Location",
+      "specialisation": "Recovery Site",
+      "core": "core:Location",
+      "meaning": "Where a service is restored or fails over to.",
+      "words": [
+        "recovery site",
+        "dr site",
+        "secondary region",
+        "disaster recovery site"
+      ]
+    },
+    {
+      "id": "DrPlan",
+      "name": "DR plan",
+      "group": "Resilience",
+      "archimate": "DataObject",
+      "specialisation": "DR Plan",
+      "core": "core:Information",
+      "meaning": "How a service is recovered after a disaster, step by step.",
+      "words": [
+        "dr plan",
+        "disaster recovery plan",
+        "recovery plan",
+        "bcp"
+      ]
+    },
+    {
+      "id": "RecoveryTest",
+      "name": "Recovery test",
+      "group": "Resilience",
+      "archimate": "BusinessProcess",
+      "specialisation": "Recovery Test",
+      "core": "core:Process",
+      "meaning": "A rehearsal that proves restore or failover works (DR test, game day).",
+      "words": [
+        "dr test",
+        "failover test",
+        "game day",
+        "restore test",
+        "chaos"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "Collector"
+      ],
+      "to": [
+        "archimate:Node",
+        "archimate:SystemSoftware",
+        "archimate:ApplicationComponent",
+        "archimate:Device"
+      ],
+      "verb": "collects from",
+      "relationship": "Association",
+      "kind": "Collects",
+      "why": "Where telemetry comes from."
+    },
+    {
+      "from": [
+        "Collector"
+      ],
+      "to": [
+        "LogStore",
+        "MetricsStore",
+        "TraceStore",
+        "ObservabilityTool"
+      ],
+      "verb": "sends to",
+      "relationship": "Flow",
+      "why": "Where telemetry goes."
+    },
+    {
+      "from": [
+        "LogStore",
+        "MetricsStore",
+        "TraceStore"
+      ],
+      "to": [
+        "ObservabilityTool"
+      ],
+      "verb": "feed",
+      "relationship": "Serving",
+      "why": "Where people explore the data."
+    },
+    {
+      "from": [
+        "Sli"
+      ],
+      "to": [
+        "archimate:ApplicationService",
+        "archimate:TechnologyService",
+        "archimate:BusinessService",
+        "archimate:ApplicationComponent",
+        "archimate:Node",
+        "archimate:SystemSoftware"
+      ],
+      "verb": "measures",
+      "relationship": "Association",
+      "kind": "Measures",
+      "why": "The service the indicator is about."
+    },
+    {
+      "from": [
+        "Sli"
+      ],
+      "to": [
+        "LogStore",
+        "MetricsStore",
+        "TraceStore"
+      ],
+      "verb": "is read from",
+      "relationship": "Association",
+      "kind": "ReadFrom",
+      "why": "Where the measurement comes from."
+    },
+    {
+      "from": [
+        "Slo"
+      ],
+      "to": [
+        "Sli"
+      ],
+      "verb": "targets",
+      "relationship": "Association",
+      "kind": "Targets",
+      "why": "The indicator the objective is set on."
+    },
+    {
+      "from": [
+        "archimate:ApplicationService",
+        "archimate:TechnologyService",
+        "archimate:BusinessService",
+        "archimate:ApplicationComponent",
+        "archimate:Node",
+        "archimate:SystemSoftware"
+      ],
+      "to": [
+        "Slo",
+        "RecoveryObjective"
+      ],
+      "verb": "commits to",
+      "relationship": "Realization",
+      "why": "The objective the service must meet."
+    },
+    {
+      "from": [
+        "Alert"
+      ],
+      "to": [
+        "Slo",
+        "Sli"
+      ],
+      "verb": "is raised on",
+      "relationship": "Association",
+      "kind": "RaisedOn",
+      "why": "What the alert watches."
+    },
+    {
+      "from": [
+        "Alert"
+      ],
+      "to": [
+        "IncidentResponse"
+      ],
+      "verb": "starts",
+      "relationship": "Triggering",
+      "why": "What happens when it fires."
+    },
+    {
+      "from": [
+        "ObservabilityTool"
+      ],
+      "to": [
+        "Alert"
+      ],
+      "verb": "raises",
+      "relationship": "Association",
+      "kind": "Raises",
+      "why": "The tool that fires the alert."
+    },
+    {
+      "from": [
+        "OnCall"
+      ],
+      "to": [
+        "IncidentResponse"
+      ],
+      "verb": "performs",
+      "relationship": "Assignment",
+      "why": "Who responds."
+    },
+    {
+      "from": [
+        "IncidentResponse"
+      ],
+      "to": [
+        "Runbook",
+        "DrPlan"
+      ],
+      "verb": "follows",
+      "relationship": "Access",
+      "why": "The steps it uses."
+    },
+    {
+      "from": [
+        "Backup"
+      ],
+      "to": [
+        "archimate:Node",
+        "archimate:SystemSoftware",
+        "archimate:ApplicationComponent",
+        "archimate:Device",
+        "archimate:DataObject",
+        "archimate:Artifact",
+        "data:Table"
+      ],
+      "verb": "copies",
+      "relationship": "Association",
+      "kind": "BacksUp",
+      "why": "What is backed up."
+    },
+    {
+      "from": [
+        "BackupVault"
+      ],
+      "to": [
+        "Backup"
+      ],
+      "verb": "keeps copies for",
+      "relationship": "Serving",
+      "why": "Where the copies go."
+    },
+    {
+      "from": [
+        "Replication"
+      ],
+      "to": [
+        "archimate:Node",
+        "archimate:SystemSoftware",
+        "archimate:ApplicationComponent",
+        "archimate:Device",
+        "archimate:DataObject",
+        "archimate:Artifact"
+      ],
+      "verb": "copies",
+      "relationship": "Association",
+      "kind": "Replicates",
+      "why": "What is kept in step."
+    },
+    {
+      "from": [
+        "Replication",
+        "BackupVault"
+      ],
+      "to": [
+        "RecoverySite",
+        "archimate:Location",
+        "archimate:Facility"
+      ],
+      "verb": "copies to",
+      "relationship": "Association",
+      "kind": "CopiesTo",
+      "why": "Where the copy is kept."
+    },
+    {
+      "from": [
+        "DrPlan"
+      ],
+      "to": [
+        "archimate:Node",
+        "archimate:SystemSoftware",
+        "archimate:ApplicationComponent",
+        "archimate:Device",
+        "archimate:ApplicationService",
+        "archimate:TechnologyService",
+        "archimate:BusinessService",
+        "archimate:ApplicationComponent",
+        "archimate:Node",
+        "archimate:SystemSoftware"
+      ],
+      "verb": "recovers",
+      "relationship": "Association",
+      "kind": "Covers",
+      "why": "What the plan brings back."
+    },
+    {
+      "from": [
+        "RecoveryTest"
+      ],
+      "to": [
+        "DrPlan"
+      ],
+      "verb": "proves",
+      "relationship": "Access",
+      "why": "The plan it rehearses."
+    },
+    {
+      "from": [
+        "Backup",
+        "Replication"
+      ],
+      "to": [
+        "RecoveryObjective"
+      ],
+      "verb": "realises",
+      "relationship": "Realization",
+      "why": "How the objective is met."
+    }
+  ],
+  "refuse": [
+    {
+      "from": [
+        "Slo"
+      ],
+      "to": [
+        "Collector"
+      ],
+      "why": "An SLO is about a service users rely on, not the telemetry pipeline.",
+      "instead": "Set the SLO on the service and measure it with an SLI."
+    },
+    {
+      "from": [
+        "Alert"
+      ],
+      "to": [
+        "archimate:BusinessActor"
+      ],
+      "why": "Alerts page a role, so they still reach someone when people change.",
+      "instead": "Join the alert to incident response, and an on-call role to that."
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "telemetry",
+      "name": "Telemetry",
+      "concern": "How logs, metrics and traces are collected and where they go (OpenTelemetry).",
+      "kinds": [
+        "Collector",
+        "LogStore",
+        "MetricsStore",
+        "TraceStore",
+        "ObservabilityTool"
+      ]
+    },
+    {
+      "id": "service-levels",
+      "name": "Service levels",
+      "concern": "What users are promised, how it is measured and who responds when it slips.",
+      "kinds": [
+        "Sli",
+        "Slo",
+        "Alert",
+        "OnCall",
+        "IncidentResponse",
+        "Runbook",
+        "ObservabilityTool"
+      ]
+    },
+    {
+      "id": "resilience",
+      "name": "Backup and recovery",
+      "concern": "How each service is backed up, replicated and recovered, and how that is proven.",
+      "kinds": [
+        "RecoveryObjective",
+        "Backup",
+        "BackupVault",
+        "Replication",
+        "RecoverySite",
+        "DrPlan",
+        "RecoveryTest"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "obs",
+    "name": "Observability and resilience",
+    "version": "0.1",
+    "description": "Observability and resilience rules: Motif's own reading of SRE and common practice.",
+    "rules": [
+      {
+        "id": "obs.slo-sli",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "SLOs are set on an indicator",
+        "title": "The SLO \"{name}\" targets no indicator",
+        "for": {
+          "kind": [
+            "obs:Slo"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "obs:Sli"
+            ]
+          }
+        },
+        "why": "An objective you cannot measure cannot be met or missed.",
+        "fix": "Relate the SLI it is set on."
+      },
+      {
+        "id": "obs.slo-service",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "SLOs say which service they cover",
+        "title": "No service commits to the SLO \"{name}\"",
+        "for": {
+          "kind": [
+            "obs:Slo"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Realization"
+          ],
+          "direction": "in"
+        },
+        "why": "An objective must belong to a service someone runs.",
+        "fix": "Relate the service that commits to it."
+      },
+      {
+        "id": "obs.slo-alert",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "SLOs raise an alert",
+        "title": "Nothing alerts on the SLO \"{name}\"",
+        "for": {
+          "kind": [
+            "obs:Slo"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "obs:Alert"
+            ]
+          }
+        },
+        "why": "Nobody acts on a slipping objective they are not told about.",
+        "fix": "Relate the alert raised on it."
+      },
+      {
+        "id": "obs.alert-response",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Alerts reach a response",
+        "title": "The alert \"{name}\" starts no response",
+        "for": {
+          "kind": [
+            "obs:Alert"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "obs:IncidentResponse"
+            ]
+          }
+        },
+        "why": "An alert nobody answers is noise.",
+        "fix": "Relate the incident response it starts."
+      },
+      {
+        "id": "obs.response-owner",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Incident response has an on-call role",
+        "title": "Nobody performs the incident response \"{name}\"",
+        "for": {
+          "kind": [
+            "obs:IncidentResponse"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "obs:OnCall"
+            ]
+          }
+        },
+        "why": "Someone must be awake when it fires.",
+        "fix": "Relate the on-call role."
+      },
+      {
+        "id": "obs.response-runbook",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Incident response follows a runbook",
+        "title": "The incident response \"{name}\" has no runbook",
+        "for": {
+          "kind": [
+            "obs:IncidentResponse"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "obs:Runbook",
+              "obs:DrPlan"
+            ]
+          }
+        },
+        "why": "Written steps make a 3 am fix faster and safer.",
+        "fix": "Relate the runbook it follows."
+      },
+      {
+        "id": "obs.objective-stated",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Recovery objectives state RTO and RPO",
+        "title": "The recovery objective \"{name}\" does not say",
+        "for": {
+          "kind": [
+            "obs:RecoveryObjective"
+          ]
+        },
+        "properties": [
+          "obs:rto",
+          "obs:rpo"
+        ],
+        "why": "Backups and replication are sized from these two numbers.",
+        "fix": "State obs:rto and obs:rpo."
+      },
+      {
+        "id": "obs.objective-met",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Recovery objectives are met by backup or replication",
+        "title": "Nothing meets the recovery objective \"{name}\"",
+        "for": {
+          "kind": [
+            "obs:RecoveryObjective"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "obs:Backup",
+              "obs:Replication"
+            ]
+          }
+        },
+        "why": "An objective with no mechanism is a wish.",
+        "fix": "Relate the backup or replication that meets it."
+      },
+      {
+        "id": "obs.backup-vault",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Backups go to a vault",
+        "title": "The backup \"{name}\" is kept nowhere",
+        "for": {
+          "kind": [
+            "obs:Backup"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "obs:BackupVault"
+            ]
+          }
+        },
+        "why": "Backups kept beside production die with it (ransomware).",
+        "fix": "Relate the backup vault."
+      },
+      {
+        "id": "obs.plan-tested",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "DR plans are tested",
+        "title": "The DR plan \"{name}\" is never tested",
+        "for": {
+          "kind": [
+            "obs:DrPlan"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "obs:RecoveryTest"
+            ]
+          }
+        },
+        "why": "An untested plan usually fails when needed.",
+        "fix": "Relate the recovery test that proves it."
+      },
+      {
+        "id": "obs.collector-sends",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Collectors send telemetry somewhere",
+        "title": "The collector \"{name}\" sends nothing",
+        "for": {
+          "kind": [
+            "obs:Collector"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Flow"
+          ],
+          "direction": "out"
+        },
+        "why": "Telemetry nobody stores cannot be used.",
+        "fix": "Relate the stores or tool it sends to."
+      }
+    ]
+  }
+}

@@ -73,6 +73,13 @@ pub fn add(model: &Model, actor: &Actor, id: &str) -> Result<Vec<Command>, Bluep
     let reg = registry(model);
     let prefix = format!("{}-{}", kind.id(), &ObjectId::new().0[..8]);
     let concepts = blueprint(kind, &prefix);
+    // What each element was in its own language, to read it as a domain
+    // kind once it is ArchiMate.
+    let source: std::collections::HashMap<ObjectId, String> = concepts
+        .iter()
+        .filter(|c| c.endpoints.is_none())
+        .map(|c| (c.id.clone(), c.ty.as_str().to_string()))
+        .collect();
     let mut infra = Model::new(reg.clone());
     let (els, rels): (Vec<_>, Vec<_>) = concepts.into_iter().partition(|c| c.endpoints.is_none());
     infra.apply(
@@ -93,15 +100,70 @@ pub fn add(model: &Model, actor: &Actor, id: &str) -> Result<Vec<Command>, Bluep
         ],
     );
     let out = tr.translate(&infra, actor, motif_archimate::PREFIX);
-    let (els, rels): (Vec<_>, Vec<_>) = out
+    let (mut els, rels): (Vec<_>, Vec<_>) = out
         .concepts
         .into_iter()
         .partition(|c| c.endpoints.is_none());
-    Ok(els
-        .into_iter()
-        .chain(rels)
-        .map(|c| Command::Create(Box::new(c)))
-        .collect())
+    // Each element is also its VMware domain kind, so the palette, the
+    // connect menu and the tests know it (an ESXi host, a vCenter).
+    let mut meta = model.meta().clone();
+    let mut grew = false;
+    for c in &mut els {
+        let Some((d, k)) = source.get(&c.id).and_then(|ty| motif_domain::kind_also(ty)) else {
+            continue;
+        };
+        if k.ty() != c.ty {
+            continue;
+        }
+        let (spec, added) = motif_domain::specialisation(&meta, &c.ty, &k.specialisation);
+        if let Some(m) = added {
+            meta = m;
+            grew = true;
+        }
+        c.specialisation.get_or_insert(spec);
+        let key = motif_domain::kind_key(&d.id);
+        if !c.properties.iter().any(|p| p.key == key) {
+            c.properties.push(motif_model::Property {
+                key,
+                value: k.id.clone(),
+            });
+        }
+    }
+    // Lines between two kinds read as the domain says ("pools", "has").
+    let kinds: std::collections::HashMap<ObjectId, (&str, &str)> = els
+        .iter()
+        .filter_map(|c| {
+            motif_domain::kind_of(c).map(|(d, k)| (c.id.clone(), (d.id.as_str(), k.id.as_str())))
+        })
+        .collect();
+    let mut rels = rels;
+    for r in &mut rels {
+        let Some(e) = r.endpoints.as_ref() else {
+            continue;
+        };
+        let (Some(&(ds, ks)), Some(&(dt, kt))) = (kinds.get(&e.source), kinds.get(&e.target))
+        else {
+            continue;
+        };
+        if ds != dt || !r.name.is_empty() {
+            continue;
+        }
+        if let Some(j) =
+            motif_domain::domain(ds).and_then(|d| d.join_for(ks, kt, r.ty.local_name()))
+        {
+            r.name = j.verb.clone();
+        }
+    }
+    let mut commands = vec![];
+    if grew {
+        commands.push(Command::SetMeta(Box::new(meta)));
+    }
+    commands.extend(
+        els.into_iter()
+            .chain(rels)
+            .map(|c| Command::Create(Box::new(c))),
+    );
+    Ok(commands)
 }
 
 /// Add blueprint `id` to a design. A blueprint brings a physical design,
@@ -115,9 +177,22 @@ pub fn add_to_design(
 ) -> Result<Vec<Command>, BlueprintError> {
     let mut commands = add(model, actor, id)?;
     if let Some(d) = crate::Design::read(model).filter(|d| d.depth < 2) {
-        let mut meta = model.meta().clone();
-        meta.properties = crate::design::with_prop(&meta.properties, crate::design::DEPTH, "D2");
-        commands.push(Command::SetMeta(Box::new(meta)));
+        // On top of the details the blueprint already set, if any.
+        let set = commands.iter_mut().find_map(|c| match c {
+            Command::SetMeta(m) => Some(m),
+            _ => None,
+        });
+        match set {
+            Some(m) => {
+                m.properties = crate::design::with_prop(&m.properties, crate::design::DEPTH, "D2");
+            }
+            None => {
+                let mut meta = model.meta().clone();
+                meta.properties =
+                    crate::design::with_prop(&meta.properties, crate::design::DEPTH, "D2");
+                commands.insert(0, Command::SetMeta(Box::new(meta)));
+            }
+        }
         // The sections owed from depth 2 get their views.
         if let Some(pack) = crate::scope_pack(&d.scope) {
             commands.extend(crate::design::missing_section_views(
@@ -151,6 +226,10 @@ pub fn place_all(model: &Model, actor: &Actor) -> Vec<Command> {
     out
 }
 
+/// The view property naming relationship types the view shows as a
+/// matrix when it opens (`Realization,Association`).
+pub const MATRIX: &str = "motif:matrix";
+
 /// The relationships that put one element inside another, best first:
 /// "the source holds the target".
 const HOLDS: [&str; 3] = [
@@ -171,11 +250,48 @@ pub fn place_nested(model: &Model, actor: &Actor, s: &crate::design::Section<'_>
     use std::collections::{BTreeSet, HashMap};
 
     let Some(view) = s.view else { return vec![] };
-    let placeable = s.placeable();
+    let mut placeable = s.placeable();
     if placeable.is_empty() {
         return vec![];
     }
+    // Context: what the placed elements are joined to by the section's
+    // context relationships, drawn here too unless already on the view.
+    let context = &s.plan.def.context;
+    if !context.is_empty() {
+        let on: BTreeSet<ObjectId> = crate::design::elements_on(model, actor, view)
+            .iter()
+            .map(|c| c.id.clone())
+            .collect();
+        let mut extra = vec![];
+        for id in &placeable {
+            for r in model.relationships_of(id) {
+                let Some(e) = &r.endpoints else { continue };
+                if !context
+                    .iter()
+                    .any(|c| r.ty.local_name() == format!("{c}Relationship"))
+                {
+                    continue;
+                }
+                let other = if &e.source == id {
+                    &e.target
+                } else {
+                    &e.source
+                };
+                if !on.contains(other) && !placeable.contains(other) && !extra.contains(other) {
+                    extra.push(other.clone());
+                }
+            }
+        }
+        placeable.extend(extra);
+    }
     let mut v = view.clone();
+    let matrix = s.plan.def.matrix.join(",");
+    if !matrix.is_empty() && !v.properties.iter().any(|p| p.key == MATRIX) {
+        v.properties.push(motif_model::Property {
+            key: MATRIX.into(),
+            value: matrix,
+        });
+    }
     // Each element's one holder among those going on the view.
     let going: BTreeSet<&ObjectId> = placeable.iter().collect();
     let mut holder: HashMap<ObjectId, ObjectId> = HashMap::new();
@@ -276,6 +392,8 @@ pub fn place_nested(model: &Model, actor: &Actor, s: &crate::design::Section<'_>
     if let Ok(p) = motif_layout::Layered.layout(&motif_layout::graph_of(&v), &opts) {
         v = motif_layout::apply(&v, &p);
     }
+    // The layout moved the shapes: bow apart lines that share a path.
+    motif_edit::view::spread_all(&mut v);
     let _ = actor;
     vec![Command::ReplaceView(Box::new(v))]
 }

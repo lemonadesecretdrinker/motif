@@ -16,6 +16,7 @@ pub mod lens;
 pub mod matrix;
 pub mod notation;
 pub mod ov1;
+pub mod route;
 
 use motif_meta::{Registry, TypeRef};
 use motif_model::security::Actor;
@@ -42,6 +43,10 @@ pub struct Rect {
 impl Rect {
     pub fn overlaps(&self, o: &Rect) -> bool {
         self.x < o.x + o.w && o.x < self.x + self.w && self.y < o.y + o.h && o.y < self.y + self.h
+    }
+
+    pub fn contains(&self, p: Point) -> bool {
+        p.x >= self.x && p.x <= self.x + self.w && p.y >= self.y && p.y <= self.y + self.h
     }
 
     pub fn centre(&self) -> Point {
@@ -457,6 +462,9 @@ pub fn scene_of(
         items: vec![],
         fitted: fit::fit(model, actor, v, &texts),
         worded: HashSet::new(),
+        router: v.is_manhattan().then(route::Router::new),
+        parent: parents(v),
+        routed: HashMap::new(),
     };
     let origin = Point { x: 0.0, y: 0.0 };
     let top = level_rects(&v.children, origin, &b.fitted);
@@ -472,6 +480,19 @@ pub fn scene_of(
         .into_iter()
         .filter(|l| !nesting_line(v, &l.source, &l.target))
         .collect();
+    let mut lines = lines;
+    if b.router.is_some() {
+        // Short lines first: they take the straight runs, and longer ones
+        // go round them.
+        let dist = |l: &&ViewConnection| match (b.rects.get(&l.source), b.rects.get(&l.target)) {
+            (Some(a), Some(c)) => {
+                let (p, q) = (a.centre(), c.centre());
+                (p.x - q.x).abs() + (p.y - q.y).abs()
+            }
+            _ => f64::MAX,
+        };
+        lines.sort_by(|a, c| dist(a).total_cmp(&dist(c)));
+    }
     let mut mids: HashMap<&ObjectId, Point> = HashMap::new();
     let mut pending: Vec<&ViewConnection> = lines;
     while !pending.is_empty() {
@@ -490,6 +511,30 @@ pub fn scene_of(
             break; // ends that cannot be placed; validation prevents this
         }
     }
+    if b.router.is_some() {
+        // Lines other lines end on stay put, so those ends stay on them.
+        let fixed: HashSet<&ObjectId> = v
+            .connections()
+            .into_iter()
+            .flat_map(|l| [&l.source, &l.target])
+            .filter(|id| mids.contains_key(id))
+            .collect();
+        let shapes: Vec<Rect> = b.rects.values().copied().collect();
+        let mut nudged: Vec<route::Nudged> = vec![];
+        for i in b.items.iter_mut() {
+            if let Item::Line { id, points, .. } = i {
+                if let Some(&(source, target)) = b.routed.get(id) {
+                    nudged.push(route::Nudged {
+                        points,
+                        source,
+                        target,
+                        fixed: fixed.contains(id),
+                    });
+                }
+            }
+        }
+        route::nudge(&mut nudged, &shapes);
+    }
     let worded = std::mem::take(&mut b.worded);
     place_line_labels(&mut b.items, |id| worded.contains(id));
     let bounds = extent(&b.items);
@@ -498,6 +543,21 @@ pub fn scene_of(
         bounds,
         items: b.items,
     })
+}
+
+/// Each shape's parent shape on the view.
+pub(crate) fn parents(v: &View) -> HashMap<ObjectId, ObjectId> {
+    fn walk(objs: &[ViewObject], p: Option<&ObjectId>, out: &mut HashMap<ObjectId, ObjectId>) {
+        for o in objs {
+            if let Some(p) = p {
+                out.insert(o.id.clone(), p.clone());
+            }
+            walk(&o.children, Some(&o.id), out);
+        }
+    }
+    let mut out = HashMap::new();
+    walk(&v.children, None, &mut out);
+    out
 }
 
 /// Whether `a` directly holds `b`, or `b` directly holds `a`.
@@ -602,6 +662,12 @@ struct Builder<'m> {
     /// Lines whose label is a verb Motif added, which may be left out
     /// where there is no room for it.
     worded: HashSet<ObjectId>,
+    /// Routes Manhattan lines, on a view that asks for them.
+    router: Option<route::Router>,
+    /// Each shape's parent shape.
+    parent: HashMap<ObjectId, ObjectId>,
+    /// The shapes each routed line ends on, for nudging.
+    routed: HashMap<ObjectId, (Option<Rect>, Option<Rect>)>,
 }
 
 impl Builder<'_> {
@@ -997,6 +1063,68 @@ impl Builder<'_> {
             || ty.local_name() == "Plateau"
     }
 
+    /// A Manhattan route for a line, on a view that asks for them: round
+    /// every shape but its ends, what holds them and what they hold.
+    fn manhattan(
+        &mut self,
+        l: &ViewConnection,
+        s: &route::End,
+        t: &route::End,
+    ) -> Option<Vec<Point>> {
+        self.router.as_ref()?;
+        let mut skip: HashSet<&ObjectId> = HashSet::new();
+        for end in [&l.source, &l.target] {
+            let mut cur = Some(end);
+            while let Some(c) = cur {
+                skip.insert(c);
+                cur = self.parent.get(c);
+            }
+        }
+        let inside = |id: &ObjectId| {
+            let mut cur = self.parent.get(id);
+            while let Some(c) = cur {
+                if c == &l.source || c == &l.target {
+                    return true;
+                }
+                cur = self.parent.get(c);
+            }
+            false
+        };
+        let avoid: Vec<Rect> = self
+            .rects
+            .iter()
+            .filter(|(id, _)| !skip.contains(id) && !inside(id))
+            .map(|(_, r)| *r)
+            .collect();
+        let points = self.router.as_mut()?.route(*s, *t, &avoid)?;
+        let rect = |e: &route::End| match e {
+            route::End::Rect(r) => Some(*r),
+            route::End::Point(_) => None,
+        };
+        self.routed.insert(l.id.clone(), (rect(s), rect(t)));
+        Some(points)
+    }
+
+    /// Another line on the view runs between the same two shapes (or
+    /// shapes nested in them), so the two were bowed apart.
+    fn has_twin(&self, l: &ViewConnection) -> bool {
+        let rect = |id: &ObjectId| self.rects.get(id).copied();
+        let (Some(s), Some(t)) = (rect(&l.source), rect(&l.target)) else {
+            return false;
+        };
+        let near = |a: Rect, b: Rect| {
+            let (ca, cb) = (a.centre(), b.centre());
+            a.contains(cb) || b.contains(ca)
+        };
+        self.view.connections().into_iter().any(|o| {
+            o.id != l.id
+                && match (rect(&o.source), rect(&o.target)) {
+                    (Some(x), Some(y)) => (near(x, s) && near(y, t)) || (near(x, t) && near(y, s)),
+                    _ => false,
+                }
+        })
+    }
+
     /// Place a line; returns its midpoint, or `None` if an end is not placed yet.
     fn line(&mut self, l: &ViewConnection, mids: &HashMap<&ObjectId, Point>) -> Option<Point> {
         enum End {
@@ -1010,6 +1138,10 @@ impl Builder<'_> {
                 .or_else(|| mids.get(id).map(|p| End::Point(*p)))
         };
         let (s, t) = (end(&l.source)?, end(&l.target)?);
+        let s_end = |e: &End| match e {
+            End::Rect(r) => route::End::Rect(*r),
+            End::Point(p) => route::End::Point(*p),
+        };
         let centre = |e: &End| match e {
             End::Rect(r) => r.centre(),
             End::Point(p) => *p,
@@ -1044,8 +1176,49 @@ impl Builder<'_> {
             End::Point(p) => *p,
         };
         let mut points = vec![clip(&s, first)];
-        points.extend(bends);
+        points.extend(bends.iter().copied());
         points.push(clip(&t, last));
+        if let Some(mut routed) = self.manhattan(l, &s_end(&s), &s_end(&t)) {
+            // A line bowed apart from others on the same path (one bend
+            // off the straight middle) keeps its side: its route shifts
+            // across by the bow, its ends staying on their shapes.
+            if let [b] = bends.as_slice() {
+                if self.has_twin(l) {
+                    let mid = Point {
+                        x: (sc.x + tc.x) / 2.0,
+                        y: (sc.y + tc.y) / 2.0,
+                    };
+                    let down = (tc.y - sc.y).abs() >= (tc.x - sc.x).abs();
+                    let want = if down { b.x - mid.x } else { b.y - mid.y };
+                    // The whole route moves by one amount, so it stays
+                    // square; the amount keeps both ends on their shapes.
+                    let (mut lo, mut hi) = (f64::MIN, f64::MAX);
+                    let ends = [(routed.first().copied(), &s), (routed.last().copied(), &t)];
+                    for (p, e) in ends {
+                        if let (Some(p), End::Rect(r)) = (p, e) {
+                            let (at, from, size) = if down {
+                                (p.x, r.x, r.w)
+                            } else {
+                                (p.y, r.y, r.h)
+                            };
+                            lo = lo.max(from + 4.0 - at);
+                            hi = hi.min(from + size - 4.0 - at);
+                        }
+                    }
+                    if lo <= hi {
+                        let by = want.clamp(lo, hi);
+                        for p in routed.iter_mut() {
+                            if down {
+                                p.x += by;
+                            } else {
+                                p.y += by;
+                            }
+                        }
+                    }
+                }
+            }
+            points = routed;
+        }
 
         let rel = self.concept(&l.relationship).cloned();
         if self.c4 {

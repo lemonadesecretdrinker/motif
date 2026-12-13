@@ -30,6 +30,7 @@ own MIT-licensed data files), with C4, SysML v2, UML and NAF to follow.
 | `motif-bpmn` | A BPMN 2.0 package (processes, activities, events, gateways, data, pools and lanes) and its core mapping |
 | `motif-ad` | The architecture description layer after ISO/IEC/IEEE 42010 (viewpoints, views, model kinds, frameworks), a clause-by-clause completeness check, and the NAF v4 framework pack |
 | `motif-translate` | Translation between languages through the core, with a report of every step and lossless round trips; translation into a stack of languages (`vcf` + `infra` + `core`) |
+| `motif-test` | Model tests in five layers (legal, domain, consistency, completeness, fit): relationships and viewpoints against the language, rule packs as JSON (built in: good practice and infrastructure), nesting, duplicates, orphans and whole-part loops, the guided design's owed sections, the technology catalogue and cluster sizing. `motif test` prints text, JSON or JUnit and fails on errors (or gaps with `--fail-on gap`), for CI on merge requests |
 | `motif-graffle` | OmniGraffle documents in and out (flat, package or zipped): every shape and line typed through the baseline core, drawing rules for drawings Motif never saw, typed stencils for each language |
 
 Model reads for reports and agents go through `Model::query`, which applies policy for the asking

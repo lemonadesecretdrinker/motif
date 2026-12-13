@@ -1,0 +1,468 @@
+{
+ "id": "nist-800-53",
+ "name": "NIST SP 800-53",
+ "version": "Revision 5 (selected base controls)",
+ "source": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+ "licence": "A work of the US Government, not subject to copyright in the United States. The meanings here are Motif's own summaries.",
+ "description": "A selection of NIST SP 800-53 Rev. 5 controls that a design can show: access, audit, configuration, contingency, identity, incident response, risk, development, communications, integrity, supply chain and PII.",
+ "controls": [
+  {
+   "id": "AC-2",
+   "name": "Account management",
+   "family": "Access control",
+   "meaning": "Accounts are approved, reviewed and removed when no longer needed.",
+   "covered_by": [
+    "sec:IdentityProvider",
+    "sec:Authentication",
+    "cloud:Identity",
+    "sec:AccessReview"
+   ]
+  },
+  {
+   "id": "AC-3",
+   "name": "Access enforcement",
+   "family": "Access control",
+   "meaning": "The system enforces approved access decisions.",
+   "covered_by": [
+    "sec:AccessRole",
+    "sec:AccessPolicy",
+    "kube:RbacRole",
+    "sec:PolicyDecisionPoint",
+    "sec:PolicyEnforcementPoint"
+   ]
+  },
+  {
+   "id": "AC-4",
+   "name": "Information flow enforcement",
+   "family": "Access control",
+   "meaning": "Only approved flows of information between systems and zones.",
+   "covered_by": [
+    "netsec:FirewallRule",
+    "sec:PolicyEnforcementPoint",
+    "sec:TrustBoundary",
+    "netsec:MeshPolicy",
+    "netsec:Firewall",
+    "net:Firewall",
+    "cloud:Firewall",
+    "netsec:SecurityGroup",
+    "netsec:FirewallPolicy",
+    "kube:NetworkPolicy"
+   ]
+  },
+  {
+   "id": "AC-6",
+   "name": "Least privilege",
+   "family": "Access control",
+   "meaning": "People and processes get only the access they need.",
+   "covered_by": [
+    "sec:AccessRole",
+    "sec:AccessPolicy",
+    "kube:RbacRole",
+    "sec:PolicyDecisionPoint",
+    "sec:PrivilegedAccess",
+    "netsec:Bastion",
+    "platform:AccessBroker"
+   ]
+  },
+  {
+   "id": "AC-17",
+   "name": "Remote access",
+   "family": "Access control",
+   "meaning": "Remote access is authorised, controlled and watched.",
+   "covered_by": [
+    "sec:PolicyEnforcementPoint",
+    "netsec:Bastion",
+    "sec:PrivilegedAccess"
+   ]
+  },
+  {
+   "id": "AU-2",
+   "name": "Event logging",
+   "family": "Audit",
+   "meaning": "Decide which events are logged.",
+   "covered_by": [
+    "obs:Collector",
+    "obs:LogStore",
+    "sec:SecurityMonitoring"
+   ]
+  },
+  {
+   "id": "AU-6",
+   "name": "Audit record review",
+   "family": "Audit",
+   "meaning": "Logs are reviewed and analysed for signs of attack.",
+   "covered_by": [
+    "sec:SecurityMonitoring",
+    "obs:ObservabilityTool"
+   ]
+  },
+  {
+   "id": "AU-9",
+   "name": "Protection of audit information",
+   "family": "Audit",
+   "meaning": "Logs are protected from change and deletion.",
+   "covered_by": [
+    "obs:LogStore",
+    "sec:SecurityMonitoring"
+   ]
+  },
+  {
+   "id": "CA-7",
+   "name": "Continuous monitoring",
+   "family": "Assessment",
+   "meaning": "Security is watched all the time, not only at audit.",
+   "covered_by": [
+    "sec:SecurityMonitoring",
+    "netsec:Ids",
+    "obs:ObservabilityTool",
+    "obs:Alert"
+   ]
+  },
+  {
+   "id": "CM-2",
+   "name": "Baseline configuration",
+   "family": "Configuration",
+   "meaning": "A known, recorded configuration for each system.",
+   "covered_by": [
+    "platform:IacModule",
+    "platform:PolicyAsCode",
+    "devsec:PolicyEngine",
+    "platform:MachineImage",
+    "devsec:IacScan"
+   ]
+  },
+  {
+   "id": "CM-7",
+   "name": "Least functionality",
+   "family": "Configuration",
+   "meaning": "Only the functions, ports and services that are needed.",
+   "covered_by": [
+    "netsec:FirewallRule",
+    "netsec:SecurityGroup",
+    "platform:MachineImage"
+   ]
+  },
+  {
+   "id": "CM-8",
+   "name": "System component inventory",
+   "family": "Configuration",
+   "meaning": "An accurate inventory of system components.",
+   "covered_by": [
+    "dgov:DataCatalogue",
+    "platform:IacState",
+    "devsec:Sbom",
+    "devsec:Sbom",
+    "devsec:ArtifactRegistry",
+    "kube:ImageRegistry"
+   ]
+  },
+  {
+   "id": "CP-2",
+   "name": "Contingency plan",
+   "family": "Contingency",
+   "meaning": "A plan to keep going and recover after disruption.",
+   "covered_by": [
+    "obs:DrPlan",
+    "obs:Replication",
+    "obs:RecoveryObjective",
+    "obs:RecoverySite"
+   ]
+  },
+  {
+   "id": "CP-4",
+   "name": "Contingency plan testing",
+   "family": "Contingency",
+   "meaning": "The plan is tested and fixed.",
+   "covered_by": [
+    "obs:RecoveryTest"
+   ]
+  },
+  {
+   "id": "CP-9",
+   "name": "System backup",
+   "family": "Contingency",
+   "meaning": "User and system data are backed up and the backups protected.",
+   "covered_by": [
+    "obs:Backup",
+    "obs:BackupVault"
+   ]
+  },
+  {
+   "id": "CP-10",
+   "name": "System recovery and reconstitution",
+   "family": "Contingency",
+   "meaning": "Systems can be restored to a known state.",
+   "covered_by": [
+    "obs:DrPlan",
+    "obs:Replication",
+    "obs:RecoveryObjective",
+    "obs:RecoverySite",
+    "obs:Backup",
+    "obs:BackupVault"
+   ]
+  },
+  {
+   "id": "IA-2",
+   "name": "Identification and authentication",
+   "family": "Identity",
+   "meaning": "Users are identified and signed in; multi-factor for privileged and network access (IA-2(1), IA-2(2)).",
+   "covered_by": [
+    "sec:IdentityProvider",
+    "sec:Authentication",
+    "cloud:Identity",
+    "sec:Mfa"
+   ]
+  },
+  {
+   "id": "IA-5",
+   "name": "Authenticator management",
+   "family": "Identity",
+   "meaning": "Passwords, keys, tokens and certificates are managed.",
+   "covered_by": [
+    "sec:KeyManagement",
+    "sec:Hsm",
+    "platform:SecretsStore",
+    "cloud:KeyVault",
+    "sec:CertificateAuthority",
+    "sec:Secret",
+    "sec:Certificate"
+   ]
+  },
+  {
+   "id": "IA-9",
+   "name": "Service identification and authentication",
+   "family": "Identity",
+   "meaning": "Services prove who they are to each other.",
+   "covered_by": [
+    "sec:WorkloadIdentity",
+    "sec:Certificate",
+    "netsec:MeshPolicy"
+   ]
+  },
+  {
+   "id": "IR-4",
+   "name": "Incident handling",
+   "family": "Incident response",
+   "meaning": "Incidents are found, analysed, contained and recovered from.",
+   "covered_by": [
+    "obs:IncidentResponse",
+    "obs:OnCall",
+    "obs:Runbook"
+   ]
+  },
+  {
+   "id": "IR-8",
+   "name": "Incident response plan",
+   "family": "Incident response",
+   "meaning": "A written plan for incident response.",
+   "covered_by": [
+    "obs:Runbook",
+    "obs:IncidentResponse"
+   ]
+  },
+  {
+   "id": "RA-3",
+   "name": "Risk assessment",
+   "family": "Risk",
+   "meaning": "Risks to the system are assessed and recorded.",
+   "covered_by": [
+    "sec:Threat",
+    "sec:Risk",
+    "sec:Mitigation"
+   ]
+  },
+  {
+   "id": "RA-5",
+   "name": "Vulnerability monitoring and scanning",
+   "family": "Risk",
+   "meaning": "Systems are scanned for weaknesses and they are fixed.",
+   "covered_by": [
+    "devsec:Sca",
+    "devsec:ImageScan",
+    "devsec:Scanner",
+    "sec:Vulnerability"
+   ]
+  },
+  {
+   "id": "SA-11",
+   "name": "Developer testing and evaluation",
+   "family": "Acquisition",
+   "meaning": "Developers test for security flaws (static and dynamic analysis).",
+   "covered_by": [
+    "devsec:Dast",
+    "devsec:Sast",
+    "devsec:Sca"
+   ]
+  },
+  {
+   "id": "SA-15",
+   "name": "Development process, standards and tools",
+   "family": "Acquisition",
+   "meaning": "A defined secure development process and tools.",
+   "covered_by": [
+    "platform:Pipeline",
+    "devsec:Sast",
+    "devsec:SecretScan",
+    "devsec:BuildStep"
+   ]
+  },
+  {
+   "id": "SC-7",
+   "name": "Boundary protection",
+   "family": "Communications",
+   "meaning": "Traffic is watched and controlled at the edge and at key internal boundaries.",
+   "covered_by": [
+    "netsec:Firewall",
+    "net:Firewall",
+    "cloud:Firewall",
+    "netsec:SecurityGroup",
+    "netsec:FirewallPolicy",
+    "kube:NetworkPolicy",
+    "netsec:SecurityZone",
+    "netsec:Segment",
+    "net:Zone",
+    "net:Vlan",
+    "cloud:Subnet",
+    "kube:NetworkPolicy",
+    "netsec:MeshPolicy",
+    "netsec:Proxy",
+    "netsec:Waf",
+    "sec:TrustBoundary"
+   ]
+  },
+  {
+   "id": "SC-8",
+   "name": "Transmission confidentiality and integrity",
+   "family": "Communications",
+   "meaning": "Data in transit is protected.",
+   "covered_by": [
+    "sec:Encryption",
+    "sec:Certificate",
+    "netsec:MeshPolicy"
+   ]
+  },
+  {
+   "id": "SC-12",
+   "name": "Cryptographic key management",
+   "family": "Communications",
+   "meaning": "Keys are made, kept and rotated safely.",
+   "covered_by": [
+    "sec:KeyManagement",
+    "sec:Hsm",
+    "platform:SecretsStore",
+    "cloud:KeyVault",
+    "sec:CertificateAuthority"
+   ]
+  },
+  {
+   "id": "SC-13",
+   "name": "Cryptographic protection",
+   "family": "Communications",
+   "meaning": "Approved cryptography is used.",
+   "covered_by": [
+    "sec:Encryption"
+   ]
+  },
+  {
+   "id": "SC-28",
+   "name": "Protection of information at rest",
+   "family": "Communications",
+   "meaning": "Stored data is protected, usually by encryption.",
+   "covered_by": [
+    "sec:Encryption",
+    "sec:KeyManagement",
+    "sec:ProtectedObject"
+   ]
+  },
+  {
+   "id": "SI-2",
+   "name": "Flaw remediation",
+   "family": "Integrity",
+   "meaning": "Flaws are found, reported and fixed in time.",
+   "covered_by": [
+    "devsec:ImageScan",
+    "devsec:Sca",
+    "platform:ImageBuilder",
+    "platform:MachineImage",
+    "devsec:Sca",
+    "devsec:ImageScan",
+    "devsec:Scanner",
+    "sec:Vulnerability"
+   ]
+  },
+  {
+   "id": "SI-3",
+   "name": "Malicious code protection",
+   "family": "Integrity",
+   "meaning": "Malware is detected and stopped.",
+   "covered_by": [
+    "sec:SecurityMonitoring",
+    "devsec:ImageScan"
+   ]
+  },
+  {
+   "id": "SI-4",
+   "name": "System monitoring",
+   "family": "Integrity",
+   "meaning": "The system is watched for attacks and unauthorised use.",
+   "covered_by": [
+    "sec:SecurityMonitoring",
+    "netsec:Ids",
+    "obs:ObservabilityTool",
+    "obs:Alert"
+   ]
+  },
+  {
+   "id": "SI-7",
+   "name": "Software, firmware and information integrity",
+   "family": "Integrity",
+   "meaning": "Changes to software and data are detected.",
+   "covered_by": [
+    "devsec:Attestation",
+    "devsec:Sbom",
+    "devsec:PolicyEngine"
+   ]
+  },
+  {
+   "id": "SR-3",
+   "name": "Supply chain controls and processes",
+   "family": "Supply chain",
+   "meaning": "Risks from suppliers and components are managed.",
+   "covered_by": [
+    "devsec:Attestation",
+    "devsec:Sbom",
+    "devsec:PolicyEngine",
+    "integ:ExternalSystem"
+   ]
+  },
+  {
+   "id": "SR-4",
+   "name": "Provenance",
+   "family": "Supply chain",
+   "meaning": "Where components came from is recorded.",
+   "covered_by": [
+    "devsec:Attestation",
+    "devsec:Sbom"
+   ]
+  },
+  {
+   "id": "PT-2",
+   "name": "Authority to process personally identifiable information",
+   "family": "PII",
+   "meaning": "Personal data is used only where there is authority to do so.",
+   "covered_by": [
+    "dgov:PrivacyRequirement",
+    "dgov:ProcessingActivity"
+   ]
+  },
+  {
+   "id": "PT-3",
+   "name": "Personally identifiable information processing purposes",
+   "family": "PII",
+   "meaning": "The purposes for using personal data are stated and kept to.",
+   "covered_by": [
+    "dgov:ProcessingActivity"
+   ]
+  }
+ ]
+}

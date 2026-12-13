@@ -1,0 +1,229 @@
+{
+  "id": "control-statement",
+  "name": "Control coverage statement",
+  "short": "Controls",
+  "method": "Motif control coverage method: controls mapped to the model and tested",
+  "levels": "L1 to L2",
+  "summary": "The control frameworks the design is held to (NIST SP 800-53, ISO/IEC 27001 Annex A, CIS Controls, Cyber Essentials), each control mapped to what in the design implements it, who owns it and what proves it, with accepted risks. The model tests flag every control nothing covers.",
+  "domains": [
+    "comply"
+  ],
+  "triggers": [
+    {
+      "id": "certification",
+      "text": "A certification or audit is due",
+      "depth": 2
+    },
+    {
+      "id": "new-system",
+      "text": "A new system to accredit",
+      "depth": 2
+    },
+    {
+      "id": "change",
+      "text": "A change to an accredited system",
+      "depth": 1
+    }
+  ],
+  "depths": [
+    {
+      "depth": 1,
+      "name": "C1 Change note",
+      "effort": "About a day"
+    },
+    {
+      "depth": 2,
+      "name": "C2 Standard design",
+      "effort": "About a week"
+    },
+    {
+      "depth": 3,
+      "name": "C3 Full design",
+      "effort": "About three weeks"
+    }
+  ],
+  "sections": [
+    {
+      "id": "scope",
+      "number": 1,
+      "title": "Scope and requirements",
+      "level": "L0 to L1",
+      "surface": "prose",
+      "ask": {
+        "guided": "Which frameworks must the design meet, and why?",
+        "pro": "Frameworks and versions, scope of systems, certification or audit dates, tailoring, constraints."
+      },
+      "types": [
+        "Requirement",
+        "Constraint",
+        "Assessment",
+        "Location"
+      ],
+      "feed": [
+        "Requirement",
+        "Constraint"
+      ],
+      "items": [
+        {
+          "ref": "1.1",
+          "title": "Scope",
+          "purpose": "What is in and out of scope.",
+          "ask": [
+            "Which frameworks or certifications apply?"
+          ],
+          "good": "Every site and workload group in scope is named; what is out is said."
+        },
+        {
+          "ref": "1.2",
+          "title": "Requirements",
+          "purpose": "What the platform must do, with priority and design quality.",
+          "ask": [
+            "Which controls are out of scope, and why?"
+          ],
+          "good": "Every requirement has a priority and a quality: availability, manageability, performance, recoverability or security."
+        }
+      ]
+    },
+    {
+      "id": "coverage",
+      "title": "Control coverage",
+      "level": "L1 to L2",
+      "surface": "diagram",
+      "view": "comply:coverage",
+      "ask": {
+        "guided": "Which controls apply, and what meets each?",
+        "pro": "Frameworks, controls and objectives, what implements each control, accepted risks."
+      },
+      "types": [
+        "Grouping",
+        "Requirement",
+        "Goal",
+        "Principle",
+        "Assessment"
+      ],
+      "feed": [
+        "Grouping",
+        "Requirement",
+        "Goal",
+        "Principle",
+        "Assessment"
+      ],
+      "items": [
+        {
+          "title": "Coverage",
+          "purpose": "Each control and what implements it.",
+          "ask": [
+            "Which controls have nothing behind them yet?"
+          ],
+          "good": "Every control is implemented or has an accepted risk with an end date.",
+          "surface": "diagram",
+          "types": [
+            "Grouping",
+            "Requirement",
+            "Goal",
+            "Principle",
+            "Assessment"
+          ],
+          "ref": "2.1"
+        }
+      ],
+      "number": 2,
+      "context": [
+        "Realization",
+        "Association"
+      ],
+      "matrix": [
+        "Realization",
+        "Association"
+      ]
+    },
+    {
+      "id": "assurance",
+      "title": "Assurance",
+      "level": "L2",
+      "surface": "diagram",
+      "view": "comply:assurance",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A change note keeps the existing owners and evidence.",
+      "ask": {
+        "guided": "Who owns each control, and what proves it works?",
+        "pro": "Control owners, evidence, audits."
+      },
+      "types": [
+        "Requirement",
+        "BusinessRole",
+        "DataObject",
+        "BusinessProcess",
+        "Assessment"
+      ],
+      "feed": [
+        "Requirement",
+        "BusinessRole",
+        "DataObject",
+        "BusinessProcess",
+        "Assessment"
+      ],
+      "items": [
+        {
+          "title": "Assurance",
+          "purpose": "Owners and evidence.",
+          "ask": [
+            "What will an auditor ask to see?"
+          ],
+          "good": "Every control has an owner and evidence.",
+          "surface": "diagram",
+          "types": [
+            "BusinessRole",
+            "DataObject",
+            "BusinessProcess"
+          ],
+          "ref": "3.1"
+        }
+      ],
+      "number": 3
+    },
+    {
+      "id": "decisions",
+      "number": 4,
+      "title": "Design decisions",
+      "level": "L1 to L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "What did we choose, why, and what else did we look at?",
+        "pro": "Decision register: decision, justification, implication, alternatives and the requirements it meets."
+      },
+      "types": [
+        "Assessment",
+        "Principle"
+      ],
+      "items": [
+        {
+          "ref": "4.1",
+          "title": "Decision register",
+          "purpose": "Every tailoring and risk acceptance, with its reason and end date.",
+          "ask": [
+            "Which requirement does this decision meet?"
+          ],
+          "good": "Every decision meets a requirement and names an alternative.",
+          "types": [
+            "Assessment",
+            "Principle"
+          ],
+          "fields": [
+            {
+              "key": "justification",
+              "label": "justification"
+            },
+            {
+              "key": "implication",
+              "label": "implication"
+            }
+          ],
+          "surface": "decisions"
+        }
+      ]
+    }
+  ]
+}

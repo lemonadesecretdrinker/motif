@@ -98,7 +98,8 @@ pub fn graph_of(view: &View) -> Graph {
 }
 
 /// A copy of the view with shapes moved to their placement and bendpoints
-/// cleared, since old bends no longer fit.
+/// cleared, since old bends no longer fit. Its lines are drawn Manhattan
+/// style from then on, so they go round the shapes in their new places.
 pub fn apply(view: &View, placement: &Placement) -> View {
     fn place(objs: &mut [ViewObject], p: &Placement) {
         for o in objs {
@@ -118,6 +119,7 @@ pub fn apply(view: &View, placement: &Placement) -> View {
     }
     let mut v = view.clone();
     place(&mut v.children, placement);
+    v.set_manhattan(true);
     v
 }
 
@@ -348,7 +350,14 @@ fn place_level(
         if n.children.is_empty() {
             sizes.push((n.width, n.height));
         } else {
-            let top = 24.0; // room for the container's label
+            // Room for the container's label; more when it holds
+            // containers, whose own headers (pictures sit above the box)
+            // must clear it.
+            let top = if n.children.iter().any(|c| !c.children.is_empty()) {
+                48.0
+            } else {
+                24.0
+            };
             let (w, h) = place_level(&n.children, graph, parent, s, (s.padding, top), out);
             sizes.push(((w + 2.0 * s.padding).max(120.0), h + top + s.padding));
         }
@@ -373,111 +382,465 @@ fn place_level(
             }
         }
     }
-    let rank = ranks(&succ);
-    let layers = rank.iter().max().map_or(0, |m| m + 1);
-    let mut by_layer: Vec<Vec<usize>> = vec![vec![]; layers];
-    for (i, r) in rank.iter().enumerate() {
-        by_layer[*r].push(i);
-    }
-    order_layers(&mut by_layer, &succ);
-    // A long layer wraps into several shorter ones side by side, closer
-    // together than layers are, so unconnected shapes form a grid rather
-    // than one long row. `tight[i]` marks a layer that continues the one
-    // before it.
-    let mut wrapped: Vec<Vec<usize>> = vec![];
-    let mut tight: Vec<bool> = vec![];
-    // Shapes with no lines at all go to the far side of a wrapped layer, so
-    // the connected ones sit next to the layer they connect to.
-    let mut linked = vec![false; nodes.len()];
-    for (v, ws) in succ.iter().enumerate() {
-        if !ws.is_empty() {
-            linked[v] = true;
-        }
-        for &w in ws {
-            linked[w] = true;
-        }
-    }
-    let last = by_layer.len().saturating_sub(1);
-    for (li, layer) in by_layer.into_iter().enumerate() {
-        let per = wrap_at(layer.len());
-        let (on, off): (Vec<usize>, Vec<usize>) = layer.iter().partition(|&&v| linked[v]);
-        let first = li == 0 && last > 0;
-        let layer: Vec<usize> = if layer.len() <= per {
-            layer
-        } else if first {
-            off.into_iter().chain(on).collect()
-        } else {
-            on.into_iter().chain(off).collect()
-        };
-        // The first layer fills its rows from the end, so its last row (next
-        // to the following layer) is full.
-        let mut chunks: Vec<&[usize]> = vec![];
-        let mut rest: &[usize] = &layer;
-        if first && layer.len() % per != 0 {
-            let (a, b) = rest.split_at(layer.len() % per);
-            chunks.push(a);
-            rest = b;
-        }
-        chunks.extend(rest.chunks(per));
-        for (k, chunk) in chunks.into_iter().enumerate() {
-            wrapped.push(chunk.to_vec());
-            tight.push(k > 0);
-        }
-    }
-    let by_layer = wrapped;
-    let layers = by_layer.len();
-    let gap_before = |li: usize| if tight[li] { s.node_gap } else { s.layer_gap };
-
     let horizontal = matches!(s.direction, Direction::Right | Direction::Left);
     // Along = the direction of flow; across = within a layer.
-    let along = |i: usize| if horizontal { sizes[i].0 } else { sizes[i].1 };
-    let across = |i: usize| if horizontal { sizes[i].1 } else { sizes[i].0 };
-    let thickness: Vec<f64> = by_layer
+    let along: Vec<f64> = sizes
         .iter()
-        .map(|l| l.iter().map(|&i| along(i)).fold(0.0, f64::max))
+        .map(|&(w, h)| if horizontal { w } else { h })
         .collect();
-    let breadth: Vec<f64> = by_layer
+    let across: Vec<f64> = sizes
         .iter()
-        .map(|l| {
-            l.iter().map(|&i| across(i)).sum::<f64>() + s.node_gap * (l.len().max(1) - 1) as f64
-        })
+        .map(|&(w, h)| if horizontal { h } else { w })
         .collect();
-    let total_along = thickness.iter().sum::<f64>() + (1..layers).map(gap_before).sum::<f64>();
-    let total_across = breadth.iter().copied().fold(0.0, f64::max);
-
-    let mut pos_along = 0.0;
-    for (li, layer) in by_layer.iter().enumerate() {
-        let mut pos_across = (total_across - breadth[li]) / 2.0;
-        for &i in layer {
-            let a = match s.direction {
-                Direction::Right | Direction::Down => pos_along + (thickness[li] - along(i)) / 2.0,
-                Direction::Left | Direction::Up => {
-                    total_along - pos_along - thickness[li] + (thickness[li] - along(i)) / 2.0
-                }
-            };
-            let (x, y) = if horizontal {
-                (a, pos_across)
-            } else {
-                (pos_across, a)
-            };
-            out.nodes.insert(
-                nodes[i].id.clone(),
-                (origin.0 + x, origin.1 + y, sizes[i].0, sizes[i].1),
-            );
-            pos_across += across(i) + s.node_gap;
+    // Shapes joined by lines form groups laid out one by one, side by
+    // side; shapes with no lines go in a grid after them, out of the way.
+    let n = nodes.len();
+    let mut adj: Vec<Vec<usize>> = vec![vec![]; n];
+    for (v, ws) in succ.iter().enumerate() {
+        for &w in ws {
+            adj[v].push(w);
+            adj[w].push(v);
         }
-        pos_along += thickness[li]
-            + if li + 1 < layers {
-                gap_before(li + 1)
-            } else {
-                0.0
-            };
+    }
+    let mut seen = vec![false; n];
+    let mut groups: Vec<Vec<usize>> = vec![];
+    for start in 0..n {
+        if seen[start] {
+            continue;
+        }
+        let mut g = vec![];
+        let mut stack = vec![start];
+        seen[start] = true;
+        while let Some(v) = stack.pop() {
+            g.push(v);
+            for &w in &adj[v] {
+                if !seen[w] {
+                    seen[w] = true;
+                    stack.push(w);
+                }
+            }
+        }
+        g.sort_unstable();
+        groups.push(g);
+    }
+    let (mut linked, lone): (Vec<Vec<usize>>, Vec<Vec<usize>>) =
+        groups.into_iter().partition(|g| g.len() > 1);
+    linked.sort_by_key(|g| std::cmp::Reverse(g.len()));
+    let lone: Vec<usize> = lone.into_iter().flatten().collect();
+
+    // (shape, along, across) of each shape's corner, then the extent.
+    let mut placed: Vec<(usize, f64, f64)> = vec![];
+    let (mut used_across, mut used_along) = (0.0_f64, 0.0_f64);
+    for g in &linked {
+        let (block, ext_along, ext_across) = layered_block(g, &succ, &along, &across, s);
+        let start = if used_across > 0.0 {
+            used_across + s.layer_gap
+        } else {
+            0.0
+        };
+        for (i, a, c) in block {
+            placed.push((i, a, start + c));
+        }
+        used_across = start + ext_across;
+        used_along = used_along.max(ext_along);
+    }
+    // Flowing up or left: mirror along the flow.
+    if matches!(s.direction, Direction::Left | Direction::Up) {
+        for p in &mut placed {
+            p.1 = used_along - p.1 - along[p.0];
+        }
+    }
+    if !lone.is_empty() {
+        let cell_along = lone.iter().map(|&i| along[i]).fold(0.0, f64::max);
+        let cell_across = lone.iter().map(|&i| across[i]).fold(0.0, f64::max);
+        let fit = ((used_across + s.node_gap) / (cell_across + s.node_gap)).floor() as usize;
+        let per = fit.max(wrap_at(lone.len())).min(lone.len()).max(1);
+        let top = if used_along > 0.0 {
+            used_along + s.layer_gap
+        } else {
+            0.0
+        };
+        for (k, &i) in lone.iter().enumerate() {
+            let (row, col) = (k / per, k % per);
+            let a = top + row as f64 * (cell_along + s.node_gap) + (cell_along - along[i]) / 2.0;
+            let c = col as f64 * (cell_across + s.node_gap);
+            placed.push((i, a, c));
+        }
+        let rows = lone.len().div_ceil(per);
+        used_along = top + rows as f64 * (cell_along + s.node_gap) - s.node_gap;
+        used_across = used_across.max(per as f64 * (cell_across + s.node_gap) - s.node_gap);
+    }
+    for (i, a, c) in placed {
+        let (x, y) = if horizontal { (a, c) } else { (c, a) };
+        out.nodes.insert(
+            nodes[i].id.clone(),
+            (origin.0 + x, origin.1 + y, sizes[i].0, sizes[i].1),
+        );
     }
     if horizontal {
-        (total_along, total_across)
+        (used_along, used_across)
     } else {
-        (total_across, total_along)
+        (used_across, used_along)
     }
+}
+
+/// One group of joined shapes, Sugiyama style: rank along the lines, add
+/// stand-ins where a line skips ranks (so it gets a clear lane and counts
+/// in the crossings), order each rank to cut crossings, then line shapes up
+/// with what they join. Returns each shape's (along, across) corner and the
+/// group's extent along and across.
+fn layered_block(
+    group: &[usize],
+    succ: &[Vec<usize>],
+    along: &[f64],
+    across: &[f64],
+    s: &Settings,
+) -> (Vec<(usize, f64, f64)>, f64, f64) {
+    let local: HashMap<usize, usize> = group.iter().enumerate().map(|(k, &i)| (i, k)).collect();
+    let m = group.len();
+    let mut lsucc: Vec<Vec<usize>> = vec![vec![]; m];
+    for (k, &i) in group.iter().enumerate() {
+        for w in &succ[i] {
+            if let Some(&lw) = local.get(w) {
+                lsucc[k].push(lw);
+            }
+        }
+    }
+    let mut rank = ranks(&lsucc);
+    // A shape that only starts lines sits just before the nearest shape it
+    // leads to, not at the very start, so its lines stay short.
+    let mut preds = vec![0usize; m];
+    for ws in &lsucc {
+        for &w in ws {
+            preds[w] += 1;
+        }
+    }
+    for v in 0..m {
+        if preds[v] == 0 {
+            if let Some(r) = lsucc[v]
+                .iter()
+                .filter(|&&w| rank[w] > rank[v])
+                .map(|&w| rank[w])
+                .min()
+            {
+                rank[v] = r - 1;
+            }
+        }
+    }
+    let layers_n = rank.iter().max().map_or(0, |r| r + 1);
+    // Nodes: shapes 0..m, then stand-ins.
+    let mut layer_of: Vec<usize> = rank.clone();
+    let mut down: Vec<Vec<usize>> = vec![vec![]; m];
+    let mut up: Vec<Vec<usize>> = vec![vec![]; m];
+    let link = |a: usize, b: usize, down: &mut Vec<Vec<usize>>, up: &mut Vec<Vec<usize>>| {
+        down[a].push(b);
+        up[b].push(a);
+    };
+    for v in 0..m {
+        for &w in &lsucc[v] {
+            let (a, b) = match rank[v].cmp(&rank[w]) {
+                std::cmp::Ordering::Less => (v, w),
+                std::cmp::Ordering::Greater => (w, v),
+                std::cmp::Ordering::Equal => continue,
+            };
+            let mut prev = a;
+            for r in rank[a] + 1..rank[b] {
+                let d = layer_of.len();
+                layer_of.push(r);
+                down.push(vec![]);
+                up.push(vec![]);
+                link(prev, d, &mut down, &mut up);
+                prev = d;
+            }
+            link(prev, b, &mut down, &mut up);
+        }
+    }
+    let total = layer_of.len();
+    let real = |v: usize| v < m;
+    // First order: depth first from the first rank, so joined shapes start
+    // near each other.
+    let mut layers: Vec<Vec<usize>> = vec![vec![]; layers_n];
+    let mut visited = vec![false; total];
+    let mut roots: Vec<usize> = (0..total).filter(|&v| up[v].is_empty()).collect();
+    roots.sort_by_key(|&v| layer_of[v]);
+    for r in roots {
+        let mut stack = vec![r];
+        while let Some(v) = stack.pop() {
+            if visited[v] {
+                continue;
+            }
+            visited[v] = true;
+            layers[layer_of[v]].push(v);
+            for &w in down[v].iter().rev() {
+                stack.push(w);
+            }
+        }
+    }
+    for v in 0..total {
+        if !visited[v] {
+            layers[layer_of[v]].push(v);
+        }
+    }
+    order_ranks(&mut layers, &down, &up);
+
+    // Across: centres, lined up with what each joins, never closer than
+    // the gap. Stand-ins are thin lanes.
+    let width = |v: usize| if real(v) { across[group[v]] } else { 0.0 };
+    let gap = |a: usize, b: usize| {
+        if real(a) && real(b) {
+            s.node_gap
+        } else {
+            s.node_gap / 2.0
+        }
+    };
+    let mut centre = vec![0.0; total];
+    for l in &layers {
+        let mut x = 0.0;
+        for (k, &v) in l.iter().enumerate() {
+            if k > 0 {
+                x += gap(l[k - 1], v);
+            }
+            centre[v] = x + width(v) / 2.0;
+            x += width(v);
+        }
+    }
+    let settle = |l: &[usize], centre: &mut Vec<f64>, nbrs: &dyn Fn(usize) -> Vec<usize>| {
+        let mut want = vec![];
+        let mut weight = vec![];
+        for &v in l {
+            let mut ps: Vec<f64> = nbrs(v).iter().map(|&u| centre[u]).collect();
+            ps.sort_by(f64::total_cmp);
+            want.push(if ps.is_empty() {
+                centre[v]
+            } else if ps.len() % 2 == 1 {
+                ps[ps.len() / 2]
+            } else {
+                (ps[ps.len() / 2 - 1] + ps[ps.len() / 2]) / 2.0
+            });
+            // Long lines stay straight; shapes with many lines hold firm.
+            weight.push(if real(v) {
+                1.0 + ps.len() as f64 * 0.5
+            } else {
+                4.0
+            });
+        }
+        let sep: Vec<f64> = l
+            .windows(2)
+            .map(|w| (width(w[0]) + width(w[1])) / 2.0 + gap(w[0], w[1]))
+            .collect();
+        for (v, x) in l.iter().zip(spaced_fit(&want, &weight, &sep)) {
+            centre[*v] = x;
+        }
+    };
+    for round in 0..12 {
+        let both = round == 11;
+        for l in layers.iter().skip(1) {
+            let f = |v: usize| {
+                if both {
+                    up[v].iter().chain(&down[v]).copied().collect()
+                } else {
+                    up[v].clone()
+                }
+            };
+            settle(l, &mut centre, &f);
+        }
+        for l in layers.iter().rev().skip(1) {
+            let f = |v: usize| {
+                if both {
+                    up[v].iter().chain(&down[v]).copied().collect()
+                } else {
+                    down[v].clone()
+                }
+            };
+            settle(l, &mut centre, &f);
+        }
+    }
+    let left = (0..total)
+        .map(|v| centre[v] - width(v) / 2.0)
+        .fold(f64::INFINITY, f64::min);
+    let right = (0..total)
+        .map(|v| centre[v] + width(v) / 2.0)
+        .fold(f64::NEG_INFINITY, f64::max);
+    // Along: each rank as thick as its thickest shape.
+    let thickness: Vec<f64> = layers
+        .iter()
+        .map(|l| {
+            l.iter()
+                .filter(|&&v| real(v))
+                .map(|&v| along[group[v]])
+                .fold(0.0, f64::max)
+        })
+        .collect();
+    let mut out = vec![];
+    let mut pos = 0.0;
+    for (li, l) in layers.iter().enumerate() {
+        for &v in l.iter().filter(|&&v| real(v)) {
+            let i = group[v];
+            out.push((
+                i,
+                pos + (thickness[li] - along[i]) / 2.0,
+                centre[v] - across[i] / 2.0 - left,
+            ));
+        }
+        pos += thickness[li];
+        if li + 1 < layers.len() {
+            pos += s.layer_gap;
+        }
+    }
+    (out, pos, right - left)
+}
+
+/// Positions as close as can be to `want` (weighted least squares), in
+/// order, each at least `sep[i]` after the one before: isotonic regression
+/// by pooling adjacent violators.
+fn spaced_fit(want: &[f64], weight: &[f64], sep: &[f64]) -> Vec<f64> {
+    let n = want.len();
+    let mut off = vec![0.0; n];
+    for i in 1..n {
+        off[i] = off[i - 1] + sep[i - 1];
+    }
+    // Pools of (total weight, weighted sum, count).
+    let mut pools: Vec<(f64, f64, usize)> = vec![];
+    for i in 0..n {
+        pools.push((weight[i], weight[i] * (want[i] - off[i]), 1));
+        while pools.len() > 1 {
+            let (b, a) = (pools[pools.len() - 1], pools[pools.len() - 2]);
+            if a.1 / a.0 > b.1 / b.0 {
+                pools.pop();
+                let last = pools.len() - 1;
+                pools[last] = (a.0 + b.0, a.1 + b.1, a.2 + b.2);
+            } else {
+                break;
+            }
+        }
+    }
+    let mut out = vec![];
+    for (w, sum, count) in pools {
+        for _ in 0..count {
+            let i = out.len();
+            out.push(sum / w + off[i]);
+        }
+    }
+    out
+}
+
+/// Order every rank to cut crossings: barycentre sweeps down and up, each
+/// followed by swapping neighbours while that removes crossings, keeping
+/// the best order seen.
+fn order_ranks(layers: &mut [Vec<usize>], down: &[Vec<usize>], up: &[Vec<usize>]) {
+    let total = down.len();
+    let mut best = layers.to_vec();
+    let mut fewest = all_crossings(layers, down, total);
+    for round in 0..8 {
+        let downward = round % 2 == 0;
+        let idx: Vec<usize> = if downward {
+            (1..layers.len()).collect()
+        } else {
+            (0..layers.len().saturating_sub(1)).rev().collect()
+        };
+        for li in idx {
+            let reference = if downward { li - 1 } else { li + 1 };
+            let mut pos = vec![f64::NAN; total];
+            for (p, &v) in layers[reference].iter().enumerate() {
+                pos[v] = p as f64;
+            }
+            let here = layers[li].len().max(1) as f64;
+            let there = layers[reference].len().max(1) as f64;
+            let mut keyed: Vec<(f64, usize, usize)> = layers[li]
+                .iter()
+                .enumerate()
+                .map(|(k, &v)| {
+                    let nb = if downward { &up[v] } else { &down[v] };
+                    let ps: Vec<f64> = nb.iter().map(|&u| pos[u]).filter(|p| !p.is_nan()).collect();
+                    let key = if ps.is_empty() {
+                        k as f64 * there / here
+                    } else {
+                        ps.iter().sum::<f64>() / ps.len() as f64
+                    };
+                    (key, k, v)
+                })
+                .collect();
+            keyed.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+            layers[li] = keyed.into_iter().map(|(_, _, v)| v).collect();
+        }
+        transpose(layers, down, up, total);
+        let c = all_crossings(layers, down, total);
+        if c < fewest {
+            fewest = c;
+            best = layers.to_vec();
+        }
+        if fewest == 0 {
+            break;
+        }
+    }
+    layers.clone_from_slice(&best);
+}
+
+/// Swap neighbours in a rank while that removes crossings.
+fn transpose(layers: &mut [Vec<usize>], down: &[Vec<usize>], up: &[Vec<usize>], total: usize) {
+    let mut pos = vec![0usize; total];
+    for _ in 0..12 {
+        let mut better = false;
+        for li in 0..layers.len() {
+            for l in layers.iter() {
+                for (p, &v) in l.iter().enumerate() {
+                    pos[v] = p;
+                }
+            }
+            // Crossings between the lines of u and of v, u left of v.
+            let cross = |u: usize, v: usize, pos: &[usize]| -> usize {
+                let mut c = 0;
+                for nb in [&up, &down] {
+                    for &a in &nb[u] {
+                        for &b in &nb[v] {
+                            if pos[a] > pos[b] {
+                                c += 1;
+                            }
+                        }
+                    }
+                }
+                c
+            };
+            for k in 0..layers[li].len().saturating_sub(1) {
+                let (u, v) = (layers[li][k], layers[li][k + 1]);
+                if cross(v, u, &pos) < cross(u, v, &pos) {
+                    layers[li].swap(k, k + 1);
+                    pos[u] = k + 1;
+                    pos[v] = k;
+                    better = true;
+                }
+            }
+        }
+        if !better {
+            break;
+        }
+    }
+}
+
+fn all_crossings(layers: &[Vec<usize>], down: &[Vec<usize>], total: usize) -> usize {
+    let mut pos = vec![0usize; total];
+    for l in layers {
+        for (p, &v) in l.iter().enumerate() {
+            pos[v] = p;
+        }
+    }
+    let mut c = 0;
+    for l in layers {
+        let es: Vec<(usize, usize)> = l
+            .iter()
+            .flat_map(|&v| down[v].iter().map(move |&w| (v, w)))
+            .map(|(v, w)| (pos[v], pos[w]))
+            .collect();
+        for i in 0..es.len() {
+            for j in i + 1..es.len() {
+                let (a, b) = (es[i], es[j]);
+                if (a.0 < b.0 && a.1 > b.1) || (a.0 > b.0 && a.1 < b.1) {
+                    c += 1;
+                }
+            }
+        }
+    }
+    c
 }
 
 /// How many shapes a layer of `n` holds before wrapping: about the square
@@ -528,105 +891,6 @@ fn ranks(succ: &[Vec<usize>]) -> Vec<usize> {
         }
     }
     rank
-}
-
-/// Order each layer by the average position of its neighbours in the
-/// layer before it (the barycentre heuristic), sweeping down and then up a
-/// few times, and keep the order with the fewest crossings.
-fn order_layers(layers: &mut [Vec<usize>], succ: &[Vec<usize>]) {
-    let mut preds: HashMap<usize, Vec<usize>> = HashMap::new();
-    for (v, ws) in succ.iter().enumerate() {
-        for &w in ws {
-            preds.entry(w).or_default().push(v);
-        }
-    }
-    let empty: Vec<usize> = vec![];
-    let succs = |v: usize| succ.get(v).unwrap_or(&empty);
-    let reorder = |layer: &mut Vec<usize>, fixed: &[usize], down: bool| {
-        let pos: HashMap<usize, f64> = fixed
-            .iter()
-            .enumerate()
-            .map(|(p, &v)| (v, p as f64))
-            .collect();
-        let old: HashMap<usize, f64> = layer
-            .iter()
-            .enumerate()
-            .map(|(p, &v)| (v, p as f64))
-            .collect();
-        let key = |v: usize| -> f64 {
-            let near: &[usize] = if down {
-                preds.get(&v).map(Vec::as_slice).unwrap_or(&[])
-            } else {
-                succs(v)
-            };
-            let ps: Vec<f64> = near.iter().filter_map(|u| pos.get(u)).copied().collect();
-            if ps.is_empty() {
-                // No neighbours there: keep its place, scaled to the other layer.
-                old[&v] * fixed.len().max(1) as f64 / layer.len().max(1) as f64
-            } else {
-                ps.iter().sum::<f64>() / ps.len() as f64
-            }
-        };
-        let mut keyed: Vec<(f64, usize, usize)> = layer
-            .iter()
-            .enumerate()
-            .map(|(i, &v)| (key(v), i, v))
-            .collect();
-        keyed.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-        *layer = keyed.into_iter().map(|(_, _, v)| v).collect();
-    };
-    let mut best = layers.to_vec();
-    let mut fewest = crossings(layers, succ);
-    for _ in 0..6 {
-        for li in 1..layers.len() {
-            let (before, rest) = layers.split_at_mut(li);
-            reorder(&mut rest[0], &before[li - 1], true);
-        }
-        for li in (0..layers.len().saturating_sub(1)).rev() {
-            let (here, after) = layers.split_at_mut(li + 1);
-            reorder(&mut here[li], &after[0], false);
-        }
-        let c = crossings(layers, succ);
-        if c < fewest {
-            fewest = c;
-            best = layers.to_vec();
-        }
-    }
-    layers.clone_from_slice(&best);
-}
-
-/// Edge crossings between neighbouring layers.
-fn crossings(layers: &[Vec<usize>], succ: &[Vec<usize>]) -> usize {
-    let mut total = 0;
-    for li in 1..layers.len() {
-        let upper: HashMap<usize, usize> = layers[li - 1]
-            .iter()
-            .enumerate()
-            .map(|(p, &v)| (v, p))
-            .collect();
-        let lower: HashMap<usize, usize> = layers[li]
-            .iter()
-            .enumerate()
-            .map(|(p, &v)| (v, p))
-            .collect();
-        let mut es: Vec<(usize, usize)> = vec![];
-        for (&v, &pu) in &upper {
-            for w in succ.get(v).into_iter().flatten() {
-                if let Some(&pl) = lower.get(w) {
-                    es.push((pu, pl));
-                }
-            }
-        }
-        for i in 0..es.len() {
-            for j in i + 1..es.len() {
-                let (a, b) = (es[i], es[j]);
-                if (a.0 < b.0 && a.1 > b.1) || (a.0 > b.0 && a.1 < b.1) {
-                    total += 1;
-                }
-            }
-        }
-    }
-    total
 }
 
 #[cfg(test)]
@@ -699,6 +963,102 @@ mod tests {
             gx + gw <= zx,
             "edge from inside the group ranks the group before z"
         );
+    }
+
+    #[test]
+    fn ranks_are_ordered_so_lines_do_not_cross() {
+        // a1 -> b2 and a2 -> b1, plus a long line a1 -> c1 past rank b:
+        // a good order has no crossings at all.
+        let g = Graph {
+            nodes: ["a1", "a2", "b1", "b2", "c1"].map(node).to_vec(),
+            edges: vec![
+                edge("a1", "b2"),
+                edge("a2", "b1"),
+                edge("b1", "c1"),
+                edge("b2", "c1"),
+                edge("a1", "c1"),
+            ],
+        };
+        let mut down = LayoutOptions::new();
+        down.insert(options::DIRECTION.into(), "DOWN".into());
+        let p = Layered.layout(&g, &down).unwrap();
+        let x = |id: &str| p.nodes[&ObjectId::from(id)].0;
+        assert_eq!(
+            x("a1") < x("a2"),
+            x("b2") < x("b1"),
+            "a1-b2 and a2-b1 would cross"
+        );
+    }
+
+    #[test]
+    fn shapes_with_no_lines_wait_in_a_grid_after_the_rest() {
+        let mut nodes: Vec<Node> = ["a", "b", "c"].map(node).to_vec();
+        nodes.extend(["x", "y", "z", "w", "v"].map(node));
+        let g = Graph {
+            nodes,
+            edges: vec![edge("a", "b"), edge("b", "c")],
+        };
+        let mut down = LayoutOptions::new();
+        down.insert(options::DIRECTION.into(), "DOWN".into());
+        let p = Layered.layout(&g, &down).unwrap();
+        let y = |id: &str| p.nodes[&ObjectId::from(id)].1;
+        let x = |id: &str| p.nodes[&ObjectId::from(id)].0;
+        for lone in ["x", "y", "z", "w", "v"] {
+            assert!(y(lone) > y("c"), "{lone} sits below the chain");
+        }
+        // The chain is one straight column.
+        assert!((x("a") - x("b")).abs() < 0.5 && (x("b") - x("c")).abs() < 0.5);
+    }
+
+    #[test]
+    fn shapes_of_any_size_never_overlap_and_stay_in_their_container() {
+        let sized = |id: &str, w: f64| Node {
+            width: w,
+            ..node(id)
+        };
+        let mut fleet = node("fleet");
+        fleet.children = vec![
+            sized("ops", 90.0),
+            sized("auto", 300.0),
+            sized("a", 520.0),
+            sized("b", 260.0),
+            sized("c", 410.0),
+        ];
+        let g = Graph {
+            nodes: vec![fleet, sized("out", 200.0)],
+            edges: vec![edge("a", "b"), edge("c", "b"), edge("ops", "out")],
+        };
+        let p = Layered.layout(&g, &LayoutOptions::new()).unwrap();
+        let r = |id: &str| p.nodes[&ObjectId::from(id)];
+        let (fx, fy, fw, fh) = r("fleet");
+        let kids = ["ops", "auto", "a", "b", "c"];
+        for k in kids {
+            let (x, y, w, h) = r(k);
+            // Children are placed relative to their container.
+            assert!(
+                x >= 0.0 && y >= 0.0 && x + w <= fw && y + h <= fh,
+                "{k} outside"
+            );
+        }
+        for (i, a) in kids.iter().enumerate() {
+            for b in &kids[i + 1..] {
+                let (a, b) = (r(a), r(b));
+                let apart =
+                    a.0 + a.2 <= b.0 || b.0 + b.2 <= a.0 || a.1 + a.3 <= b.1 || b.1 + b.3 <= a.1;
+                assert!(apart, "{a:?} overlaps {b:?}");
+            }
+        }
+        let (ox, oy, ..) = r("out");
+        let apart = ox >= fx + fw || oy >= fy + fh;
+        assert!(apart, "out overlaps the fleet");
+    }
+
+    #[test]
+    fn spaced_fit_keeps_order_and_gaps() {
+        let got = spaced_fit(&[0.0, 0.0, 100.0], &[1.0, 1.0, 1.0], &[50.0, 50.0]);
+        assert!((got[1] - got[0] - 50.0).abs() < 1e-9);
+        assert!(got[2] - got[1] >= 50.0 - 1e-9);
+        assert!((got[0] + got[1]) / 2.0 - 0.0 < 1e-9, "{got:?}");
     }
 
     #[test]

@@ -766,6 +766,8 @@ dependencies = [
  "motif-ai",
  "motif-archi",
  "motif-archimate",
+ "motif-core",
+ "motif-domain",
  "motif-draft",
  "motif-edit",
  "motif-explore",
@@ -784,6 +786,7 @@ dependencies = [
  "motif-onto",
  "motif-pack",
  "motif-render",
+ "motif-test",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
@@ -843,12 +846,14 @@ dependencies = [
  "motif-archi",
  "motif-archimate",
  "motif-core",
+ "motif-domain",
  "motif-draft",
  "motif-edit",
  "motif-explore",
  "motif-format",
  "motif-framework",
  "motif-graffle",
+ "motif-guide",
  "motif-infra",
  "motif-ingest",
  "motif-layout",
@@ -858,6 +863,7 @@ dependencies = [
  "motif-onto",
  "motif-pack",
  "motif-render",
+ "motif-test",
  "serde_json",
  "tempfile",
 ]
@@ -868,6 +874,21 @@ version = "0.1.0"
 dependencies = [
  "indexmap",
  "motif-meta",
+]
+
+[[package]]
+name = "motif-domain"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-archimate",
+ "motif-core",
+ "motif-infra",
+ "motif-meta",
+ "motif-model",
+ "serde",
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]
@@ -981,6 +1002,7 @@ dependencies = [
  "motif-archi",
  "motif-archimate",
  "motif-core",
+ "motif-domain",
  "motif-edit",
  "motif-infra",
  "motif-layout",
@@ -1092,6 +1114,7 @@ dependencies = [
  "motif-meta",
  "motif-model",
  "motif-onto",
+ "motif-render",
  "thiserror",
 ]
 
@@ -1154,6 +1177,24 @@ dependencies = [
  "motif-core",
  "motif-meta",
  "motif-model",
+]
+
+[[package]]
+name = "motif-test"
+version = "0.1.0"
+dependencies = [
+ "motif-archi",
+ "motif-archimate",
+ "motif-core",
+ "motif-domain",
+ "motif-edit",
+ "motif-guide",
+ "motif-infra",
+ "motif-meta",
+ "motif-model",
+ "serde",
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]

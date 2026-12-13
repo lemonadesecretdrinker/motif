@@ -1,0 +1,332 @@
+{
+ "id": "iso-27001",
+ "name": "ISO/IEC 27001 Annex A",
+ "version": "2022 (selected controls)",
+ "source": "https://www.iso.org/standard/27001",
+ "licence": "ISO/IEC 27001 is © ISO/IEC. Only the Annex A control numbers are used here; the names and meanings are Motif's own short wording, not the standard's text. Read the standard for the controls themselves.",
+ "description": "A selection of ISO/IEC 27001:2022 Annex A controls that a design can show. Organisational and people controls that a model cannot show are left out.",
+ "controls": [
+  {
+   "id": "A.5.9",
+   "name": "Asset inventory",
+   "family": "Organisational",
+   "meaning": "Know the information and systems you hold and who owns them.",
+   "covered_by": [
+    "dgov:DataCatalogue",
+    "platform:IacState",
+    "devsec:Sbom",
+    "dgov:DataOwner"
+   ]
+  },
+  {
+   "id": "A.5.12",
+   "name": "Classifying information",
+   "family": "Organisational",
+   "meaning": "Information is classified by how sensitive it is.",
+   "covered_by": [
+    "dgov:Classification",
+    "sec:SensitivityLabel"
+   ]
+  },
+  {
+   "id": "A.5.13",
+   "name": "Labelling information",
+   "family": "Organisational",
+   "meaning": "Information carries its classification.",
+   "covered_by": [
+    "sec:SensitivityLabel",
+    "sec:ProtectedObject"
+   ]
+  },
+  {
+   "id": "A.5.15",
+   "name": "Access control",
+   "family": "Organisational",
+   "meaning": "Rules for who may reach what, based on need.",
+   "covered_by": [
+    "sec:AccessRole",
+    "sec:AccessPolicy",
+    "kube:RbacRole",
+    "sec:PolicyDecisionPoint"
+   ]
+  },
+  {
+   "id": "A.5.17",
+   "name": "Managing sign-in secrets",
+   "family": "Organisational",
+   "meaning": "Passwords and other sign-in secrets are issued and kept safely.",
+   "covered_by": [
+    "sec:KeyManagement",
+    "sec:Hsm",
+    "platform:SecretsStore",
+    "cloud:KeyVault",
+    "sec:CertificateAuthority",
+    "sec:Secret"
+   ]
+  },
+  {
+   "id": "A.5.23",
+   "name": "Security of cloud services",
+   "family": "Organisational",
+   "meaning": "Cloud services are chosen, used and left securely.",
+   "covered_by": [
+    "cloud:Account",
+    "cloud:Firewall",
+    "cloud:KeyVault",
+    "cloud:Identity"
+   ]
+  },
+  {
+   "id": "A.5.24",
+   "name": "Planning for incidents",
+   "family": "Organisational",
+   "meaning": "Incident handling is planned and prepared.",
+   "covered_by": [
+    "obs:IncidentResponse",
+    "obs:OnCall",
+    "obs:Runbook"
+   ]
+  },
+  {
+   "id": "A.5.30",
+   "name": "ICT readiness for continuity",
+   "family": "Organisational",
+   "meaning": "Systems can keep going or recover within agreed times.",
+   "covered_by": [
+    "obs:DrPlan",
+    "obs:Replication",
+    "obs:RecoveryObjective",
+    "obs:RecoverySite",
+    "obs:RecoveryTest"
+   ]
+  },
+  {
+   "id": "A.5.34",
+   "name": "Privacy and personal data",
+   "family": "Organisational",
+   "meaning": "Personal data is protected as law and contracts require.",
+   "covered_by": [
+    "dgov:PrivacyRequirement",
+    "dgov:ProcessingActivity",
+    "dgov:RetentionPolicy"
+   ]
+  },
+  {
+   "id": "A.8.2",
+   "name": "Privileged access",
+   "family": "Technological",
+   "meaning": "Admin rights are limited and controlled.",
+   "covered_by": [
+    "sec:PrivilegedAccess",
+    "netsec:Bastion",
+    "platform:AccessBroker"
+   ]
+  },
+  {
+   "id": "A.8.5",
+   "name": "Secure sign-in",
+   "family": "Technological",
+   "meaning": "Sign-in is strong enough for what it protects.",
+   "covered_by": [
+    "sec:IdentityProvider",
+    "sec:Authentication",
+    "cloud:Identity",
+    "sec:Mfa"
+   ]
+  },
+  {
+   "id": "A.8.7",
+   "name": "Malware protection",
+   "family": "Technological",
+   "meaning": "Protection against malware.",
+   "covered_by": [
+    "sec:SecurityMonitoring",
+    "devsec:ImageScan"
+   ]
+  },
+  {
+   "id": "A.8.8",
+   "name": "Handling technical vulnerabilities",
+   "family": "Technological",
+   "meaning": "Weaknesses are found and fixed in time.",
+   "covered_by": [
+    "devsec:Sca",
+    "devsec:ImageScan",
+    "devsec:Scanner",
+    "sec:Vulnerability",
+    "devsec:ImageScan",
+    "devsec:Sca",
+    "platform:ImageBuilder",
+    "platform:MachineImage"
+   ]
+  },
+  {
+   "id": "A.8.9",
+   "name": "Configuration management",
+   "family": "Technological",
+   "meaning": "Configurations are set, recorded and watched.",
+   "covered_by": [
+    "platform:IacModule",
+    "platform:PolicyAsCode",
+    "devsec:PolicyEngine",
+    "platform:MachineImage",
+    "devsec:IacScan"
+   ]
+  },
+  {
+   "id": "A.8.12",
+   "name": "Preventing data leaks",
+   "family": "Technological",
+   "meaning": "Sensitive data is stopped from leaving where it should not.",
+   "covered_by": [
+    "sec:ProtectedObject",
+    "sec:KeyAccessServer",
+    "sec:SensitivityLabel",
+    "netsec:Proxy"
+   ]
+  },
+  {
+   "id": "A.8.13",
+   "name": "Backup",
+   "family": "Technological",
+   "meaning": "Backups are taken and restores tested.",
+   "covered_by": [
+    "obs:Backup",
+    "obs:BackupVault",
+    "obs:RecoveryTest"
+   ]
+  },
+  {
+   "id": "A.8.14",
+   "name": "Redundancy",
+   "family": "Technological",
+   "meaning": "Enough redundancy to meet availability needs.",
+   "covered_by": [
+    "obs:Replication",
+    "cloud:AvailabilityZone",
+    "vmw:AvailabilityZone",
+    "obs:RecoverySite"
+   ]
+  },
+  {
+   "id": "A.8.15",
+   "name": "Logging",
+   "family": "Technological",
+   "meaning": "Activity is logged and logs protected.",
+   "covered_by": [
+    "obs:Collector",
+    "obs:LogStore",
+    "sec:SecurityMonitoring"
+   ]
+  },
+  {
+   "id": "A.8.16",
+   "name": "Monitoring",
+   "family": "Technological",
+   "meaning": "Networks and systems are watched for unusual behaviour.",
+   "covered_by": [
+    "sec:SecurityMonitoring",
+    "netsec:Ids",
+    "obs:ObservabilityTool",
+    "obs:Alert"
+   ]
+  },
+  {
+   "id": "A.8.20",
+   "name": "Network security",
+   "family": "Technological",
+   "meaning": "Networks are secured and managed.",
+   "covered_by": [
+    "netsec:Firewall",
+    "net:Firewall",
+    "cloud:Firewall",
+    "netsec:SecurityGroup",
+    "netsec:FirewallPolicy",
+    "kube:NetworkPolicy",
+    "netsec:Ids"
+   ]
+  },
+  {
+   "id": "A.8.22",
+   "name": "Network segregation",
+   "family": "Technological",
+   "meaning": "Groups of systems are kept on separate networks.",
+   "covered_by": [
+    "netsec:SecurityZone",
+    "netsec:Segment",
+    "net:Zone",
+    "net:Vlan",
+    "cloud:Subnet",
+    "kube:NetworkPolicy",
+    "netsec:MeshPolicy"
+   ]
+  },
+  {
+   "id": "A.8.23",
+   "name": "Web filtering",
+   "family": "Technological",
+   "meaning": "Access to harmful websites is limited.",
+   "covered_by": [
+    "netsec:Proxy"
+   ]
+  },
+  {
+   "id": "A.8.24",
+   "name": "Cryptography",
+   "family": "Technological",
+   "meaning": "Cryptography and keys are used and managed by rule.",
+   "covered_by": [
+    "sec:Encryption",
+    "sec:KeyManagement",
+    "sec:KeyManagement",
+    "sec:Hsm",
+    "platform:SecretsStore",
+    "cloud:KeyVault",
+    "sec:CertificateAuthority"
+   ]
+  },
+  {
+   "id": "A.8.25",
+   "name": "Secure development life cycle",
+   "family": "Technological",
+   "meaning": "Security is part of how software is built.",
+   "covered_by": [
+    "platform:Pipeline",
+    "devsec:Sast",
+    "devsec:SecretScan",
+    "devsec:BuildStep"
+   ]
+  },
+  {
+   "id": "A.8.28",
+   "name": "Secure coding",
+   "family": "Technological",
+   "meaning": "Code is written and checked securely.",
+   "covered_by": [
+    "devsec:Sast",
+    "devsec:Sca",
+    "devsec:SecretScan"
+   ]
+  },
+  {
+   "id": "A.8.29",
+   "name": "Security testing",
+   "family": "Technological",
+   "meaning": "Security is tested before release.",
+   "covered_by": [
+    "devsec:Dast",
+    "devsec:Sast"
+   ]
+  },
+  {
+   "id": "A.8.32",
+   "name": "Change management",
+   "family": "Technological",
+   "meaning": "Changes are controlled.",
+   "covered_by": [
+    "devsec:ReleaseApproval",
+    "platform:Pipeline"
+   ]
+  }
+ ]
+}

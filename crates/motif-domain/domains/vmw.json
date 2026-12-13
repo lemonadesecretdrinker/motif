@@ -1,0 +1,1123 @@
+{
+  "id": "vmw",
+  "name": "VMware Cloud Foundation",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "VCF 9 fleets, instances, domains, clusters, hosts, NSX networks and storage, as typed ArchiMate technology elements. Each kind is also its VCF or infrastructure language type, so the infrastructure rules and translations apply. Motif's own reading of the VCF 9 Design Guide, not Broadcom's.",
+  "kinds": [
+    {
+      "id": "Region",
+      "name": "Region",
+      "group": "Places",
+      "archimate": "Location",
+      "specialisation": "Region",
+      "core": "core:Location",
+      "meaning": "A geographic area holding one or more sites.",
+      "is": [
+        "infra:Region"
+      ],
+      "words": [
+        "site container",
+        "region"
+      ]
+    },
+    {
+      "id": "AvailabilityZone",
+      "name": "Availability zone",
+      "group": "Places",
+      "archimate": "Location",
+      "specialisation": "Availability Zone",
+      "core": "core:Location",
+      "meaning": "A part of a region with its own power, cooling and network.",
+      "is": [
+        "infra:AvailabilityZone"
+      ],
+      "words": [
+        "availability zone"
+      ]
+    },
+    {
+      "id": "Site",
+      "name": "Site",
+      "group": "Places",
+      "archimate": "Facility",
+      "specialisation": "Site",
+      "core": "core:Facility",
+      "meaning": "A data centre that holds the hosts.",
+      "is": [
+        "infra:Site"
+      ],
+      "words": [
+        "data centre",
+        "data center",
+        "local building"
+      ]
+    },
+    {
+      "id": "Rack",
+      "name": "Rack",
+      "group": "Places",
+      "archimate": "Equipment",
+      "specialisation": "Rack",
+      "core": "core:Equipment",
+      "meaning": "A rack of hosts and switches in a site.",
+      "is": [
+        "infra:Rack"
+      ],
+      "words": [
+        "rack"
+      ]
+    },
+    {
+      "id": "Fleet",
+      "name": "VCF fleet",
+      "group": "Platform",
+      "archimate": "Grouping",
+      "specialisation": "VCF Fleet",
+      "core": "core:Grouping",
+      "meaning": "VCF instances that share VCF Operations and VCF Automation.",
+      "is": [
+        "vcf:Fleet"
+      ],
+      "words": [
+        "fleet"
+      ]
+    },
+    {
+      "id": "Instance",
+      "name": "VCF instance",
+      "group": "Platform",
+      "archimate": "Node",
+      "specialisation": "VCF Instance",
+      "core": "core:Node",
+      "meaning": "One VCF deployment: a management domain and its workload domains.",
+      "is": [
+        "vcf:Instance"
+      ],
+      "words": [
+        "vmware cloud foundation",
+        "instance"
+      ]
+    },
+    {
+      "id": "Domain",
+      "name": "VCF domain",
+      "group": "Platform",
+      "archimate": "Node",
+      "specialisation": "VCF Domain",
+      "core": "core:Node",
+      "meaning": "An isolated slice of an instance with its own vCenter and lifecycle.",
+      "is": [
+        "infra:Domain"
+      ],
+      "abstract": true
+    },
+    {
+      "id": "ManagementDomain",
+      "name": "Management domain",
+      "parent": "Domain",
+      "group": "Platform",
+      "archimate": "Node",
+      "specialisation": "Management Domain",
+      "core": "core:Node",
+      "meaning": "The domain that runs the instance's management components.",
+      "is": [
+        "vcf:ManagementDomain"
+      ],
+      "words": [
+        "management domain"
+      ]
+    },
+    {
+      "id": "WorkloadDomain",
+      "name": "Workload domain",
+      "parent": "Domain",
+      "group": "Platform",
+      "archimate": "Node",
+      "specialisation": "Workload Domain",
+      "core": "core:Node",
+      "meaning": "A domain that runs workloads, with its own vCenter and lifecycle.",
+      "is": [
+        "vcf:WorkloadDomain"
+      ],
+      "words": [
+        "workload domain"
+      ]
+    },
+    {
+      "id": "Cluster",
+      "name": "Cluster",
+      "group": "Compute",
+      "archimate": "Node",
+      "specialisation": "Cluster",
+      "core": "core:Node",
+      "meaning": "Hosts pooled and run as one.",
+      "is": [
+        "infra:Cluster"
+      ],
+      "abstract": true
+    },
+    {
+      "id": "VsphereCluster",
+      "name": "vSphere cluster",
+      "parent": "Cluster",
+      "group": "Compute",
+      "archimate": "Node",
+      "specialisation": "vSphere Cluster",
+      "core": "core:Node",
+      "meaning": "A vSphere cluster of ESXi hosts.",
+      "is": [
+        "vcf:VsphereCluster"
+      ],
+      "words": [
+        "servers",
+        "vsphere cluster",
+        "cluster"
+      ]
+    },
+    {
+      "id": "EsxiHost",
+      "name": "ESXi host",
+      "group": "Compute",
+      "archimate": "Node",
+      "specialisation": "ESXi Host",
+      "core": "core:Node",
+      "meaning": "A server running ESXi.",
+      "is": [
+        "vcf:EsxiHost",
+        "infra:Host"
+      ],
+      "words": [
+        "esxi host",
+        "esxi",
+        "rack server"
+      ]
+    },
+    {
+      "id": "VirtualMachine",
+      "name": "Virtual machine",
+      "group": "Compute",
+      "archimate": "Node",
+      "specialisation": "Virtual Machine",
+      "core": "core:Node",
+      "meaning": "One virtual machine.",
+      "is": [
+        "infra:VirtualMachine"
+      ],
+      "words": [
+        "virtual machine",
+        "virtual appliance",
+        "vapp"
+      ]
+    },
+    {
+      "id": "ManagementComponent",
+      "name": "Management component",
+      "group": "Management",
+      "archimate": "SystemSoftware",
+      "specialisation": "Management Component",
+      "core": "core:Component",
+      "meaning": "Software that runs or manages the platform.",
+      "is": [
+        "infra:PlatformService"
+      ],
+      "abstract": true
+    },
+    {
+      "id": "VCenter",
+      "name": "vCenter",
+      "parent": "ManagementComponent",
+      "group": "Management",
+      "archimate": "SystemSoftware",
+      "specialisation": "vCenter",
+      "core": "core:Component",
+      "meaning": "Manages one domain's clusters and hosts.",
+      "is": [
+        "vcf:VCenter"
+      ],
+      "words": [
+        "vcenter server",
+        "vcenter",
+        "platform services controller"
+      ]
+    },
+    {
+      "id": "NsxManager",
+      "name": "NSX Manager",
+      "parent": "ManagementComponent",
+      "group": "Management",
+      "archimate": "SystemSoftware",
+      "specialisation": "NSX Manager",
+      "core": "core:Component",
+      "meaning": "Manages one domain's networks and security.",
+      "is": [
+        "vcf:NsxManager"
+      ],
+      "words": [
+        "nsx manager",
+        "nsx controller",
+        "vmware nsx",
+        "nsx t",
+        "nsx v"
+      ]
+    },
+    {
+      "id": "SddcManager",
+      "name": "SDDC Manager",
+      "parent": "ManagementComponent",
+      "group": "Management",
+      "archimate": "SystemSoftware",
+      "specialisation": "SDDC Manager",
+      "core": "core:Component",
+      "meaning": "Builds and updates the instance.",
+      "is": [
+        "vcf:SddcManager"
+      ],
+      "words": [
+        "sddc manager"
+      ]
+    },
+    {
+      "id": "VcfOperations",
+      "name": "VCF Operations",
+      "parent": "ManagementComponent",
+      "group": "Management",
+      "archimate": "SystemSoftware",
+      "specialisation": "VCF Operations",
+      "core": "core:Component",
+      "meaning": "Monitoring, capacity and fleet management.",
+      "is": [
+        "vcf:VcfOperations"
+      ],
+      "words": [
+        "vrealize operations",
+        "vcf operations"
+      ]
+    },
+    {
+      "id": "VcfAutomation",
+      "name": "VCF Automation",
+      "parent": "ManagementComponent",
+      "group": "Management",
+      "archimate": "SystemSoftware",
+      "specialisation": "VCF Automation",
+      "core": "core:Component",
+      "meaning": "The self-service portal.",
+      "is": [
+        "vcf:VcfAutomation"
+      ],
+      "words": [
+        "vrealize automation",
+        "vcf automation",
+        "cloud assembly"
+      ]
+    },
+    {
+      "id": "VcfOperationsForLogs",
+      "name": "VCF Operations for logs",
+      "parent": "ManagementComponent",
+      "group": "Management",
+      "archimate": "SystemSoftware",
+      "specialisation": "VCF Operations for Logs",
+      "core": "core:Component",
+      "meaning": "Log collection and search.",
+      "is": [
+        "vcf:VcfOperationsForLogs"
+      ],
+      "words": [
+        "log insight",
+        "operations for logs"
+      ]
+    },
+    {
+      "id": "NsxEdgeCluster",
+      "name": "NSX Edge cluster",
+      "parent": "Cluster",
+      "group": "Networks",
+      "archimate": "Node",
+      "specialisation": "NSX Edge Cluster",
+      "core": "core:Node",
+      "meaning": "NSX Edge nodes that run the gateways' routing and services.",
+      "is": [
+        "vcf:NsxEdgeCluster"
+      ],
+      "words": [
+        "nsx edge",
+        "edge cluster"
+      ]
+    },
+    {
+      "id": "Gateway",
+      "name": "NSX gateway",
+      "group": "Networks",
+      "archimate": "Equipment",
+      "specialisation": "NSX Gateway",
+      "core": "core:Equipment",
+      "meaning": "Routes traffic between NSX segments and networks.",
+      "is": [
+        "infra:Gateway"
+      ],
+      "abstract": true
+    },
+    {
+      "id": "Tier0Gateway",
+      "name": "Tier-0 gateway",
+      "parent": "Gateway",
+      "group": "Networks",
+      "archimate": "Equipment",
+      "specialisation": "Tier-0 Gateway",
+      "core": "core:Equipment",
+      "meaning": "Routes between NSX and the physical network.",
+      "is": [
+        "vcf:Tier0Gateway"
+      ],
+      "words": [
+        "tier-0",
+        "tier 0"
+      ]
+    },
+    {
+      "id": "Tier1Gateway",
+      "name": "Tier-1 gateway",
+      "parent": "Gateway",
+      "group": "Networks",
+      "archimate": "Equipment",
+      "specialisation": "Tier-1 Gateway",
+      "core": "core:Equipment",
+      "meaning": "Routes between segments for a tenant or application.",
+      "is": [
+        "vcf:Tier1Gateway"
+      ],
+      "words": [
+        "tier-1",
+        "tier 1",
+        "nsx gateway"
+      ]
+    },
+    {
+      "id": "NsxSegment",
+      "name": "NSX segment",
+      "group": "Networks",
+      "archimate": "CommunicationNetwork",
+      "specialisation": "NSX Segment",
+      "core": "core:Network",
+      "meaning": "An NSX overlay or VLAN segment.",
+      "is": [
+        "vcf:NsxSegment"
+      ],
+      "words": [
+        "vxlan",
+        "segment",
+        "virtual switch",
+        "networking"
+      ]
+    },
+    {
+      "id": "Datastore",
+      "name": "Datastore",
+      "group": "Storage",
+      "archimate": "Node",
+      "specialisation": "Datastore",
+      "core": "core:Node",
+      "meaning": "Storage the hosts use: vSAN, NFS or VMFS.",
+      "is": [
+        "infra:Datastore"
+      ],
+      "words": [
+        "datastore"
+      ]
+    },
+    {
+      "id": "VsanDatastore",
+      "name": "vSAN datastore",
+      "parent": "Datastore",
+      "group": "Storage",
+      "archimate": "Node",
+      "specialisation": "vSAN Datastore",
+      "core": "core:Node",
+      "meaning": "A vSAN datastore made from the cluster's own disks.",
+      "is": [
+        "vcf:VsanDatastore"
+      ],
+      "words": [
+        "vsan"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "Region"
+      ],
+      "to": [
+        "AvailabilityZone",
+        "Site"
+      ],
+      "verb": "holds",
+      "relationship": "Composition",
+      "why": "A zone or site is part of its region."
+    },
+    {
+      "from": [
+        "AvailabilityZone"
+      ],
+      "to": [
+        "Site"
+      ],
+      "verb": "holds",
+      "relationship": "Composition",
+      "why": "A site is part of its zone."
+    },
+    {
+      "from": [
+        "Site"
+      ],
+      "to": [
+        "Rack"
+      ],
+      "verb": "holds",
+      "relationship": "Composition",
+      "why": "A rack is part of its site."
+    },
+    {
+      "from": [
+        "Site"
+      ],
+      "to": [
+        "EsxiHost"
+      ],
+      "verb": "holds",
+      "relationship": "Aggregation",
+      "why": "Says where a host is."
+    },
+    {
+      "from": [
+        "Rack"
+      ],
+      "to": [
+        "EsxiHost"
+      ],
+      "verb": "holds",
+      "relationship": "Association",
+      "kind": "Mounted",
+      "why": "The rack a host is mounted in."
+    },
+    {
+      "from": [
+        "AvailabilityZone",
+        "Site"
+      ],
+      "to": [
+        "VsphereCluster",
+        "NsxEdgeCluster"
+      ],
+      "verb": "holds",
+      "relationship": "Aggregation",
+      "why": "Says where a cluster runs; a stretched cluster is in two."
+    },
+    {
+      "from": [
+        "Fleet"
+      ],
+      "to": [
+        "Instance"
+      ],
+      "verb": "groups",
+      "relationship": "Aggregation",
+      "why": "Instances in one fleet share VCF Operations and VCF Automation."
+    },
+    {
+      "from": [
+        "Instance"
+      ],
+      "to": [
+        "Domain"
+      ],
+      "verb": "has",
+      "relationship": "Composition",
+      "why": "An instance is made of its management domain and workload domains."
+    },
+    {
+      "from": [
+        "Domain"
+      ],
+      "to": [
+        "Cluster",
+        "ManagementComponent",
+        "Gateway"
+      ],
+      "verb": "has",
+      "relationship": "Composition",
+      "why": "A domain's clusters, managers and gateways are part of it."
+    },
+    {
+      "from": [
+        "Domain"
+      ],
+      "to": [
+        "NsxSegment"
+      ],
+      "verb": "carries",
+      "relationship": "Association",
+      "kind": "Network",
+      "why": "The segments the domain's NSX provides."
+    },
+    {
+      "from": [
+        "Instance"
+      ],
+      "to": [
+        "Site"
+      ],
+      "verb": "spans",
+      "relationship": "Aggregation",
+      "why": "Where the instance runs."
+    },
+    {
+      "from": [
+        "Fleet"
+      ],
+      "to": [
+        "VcfOperations",
+        "VcfAutomation",
+        "VcfOperationsForLogs"
+      ],
+      "verb": "shares",
+      "relationship": "Aggregation",
+      "why": "Fleet services run once for every instance."
+    },
+    {
+      "from": [
+        "VsphereCluster",
+        "NsxEdgeCluster"
+      ],
+      "to": [
+        "EsxiHost"
+      ],
+      "verb": "pools",
+      "relationship": "Aggregation",
+      "why": "A cluster pools its hosts; a host can move to another cluster."
+    },
+    {
+      "from": [
+        "VsphereCluster",
+        "EsxiHost"
+      ],
+      "to": [
+        "VirtualMachine"
+      ],
+      "verb": "runs",
+      "relationship": "Aggregation",
+      "kind": "Hosts",
+      "why": "The cluster or host the virtual machine runs on."
+    },
+    {
+      "from": [
+        "ManagementComponent"
+      ],
+      "to": [
+        "VsphereCluster",
+        "VirtualMachine"
+      ],
+      "verb": "runs on",
+      "relationship": "Association",
+      "kind": "RunsOn",
+      "why": "Where a management component runs."
+    },
+    {
+      "from": [
+        "VirtualMachine"
+      ],
+      "to": [
+        "archimate:SystemSoftware"
+      ],
+      "verb": "runs",
+      "relationship": "Assignment",
+      "why": "The software the virtual machine runs."
+    },
+    {
+      "from": [
+        "VirtualMachine",
+        "VsphereCluster"
+      ],
+      "to": [
+        "archimate:ApplicationComponent"
+      ],
+      "verb": "serves",
+      "relationship": "Serving",
+      "why": "The application the platform serves."
+    },
+    {
+      "from": [
+        "Datastore"
+      ],
+      "to": [
+        "Cluster",
+        "VirtualMachine"
+      ],
+      "verb": "stores data for",
+      "relationship": "Serving",
+      "why": "The datastore the cluster's virtual machines live on."
+    },
+    {
+      "from": [
+        "VsphereCluster"
+      ],
+      "to": [
+        "VsanDatastore"
+      ],
+      "verb": "has",
+      "relationship": "Composition",
+      "why": "vSAN is made from the cluster's own disks."
+    },
+    {
+      "from": [
+        "VCenter"
+      ],
+      "to": [
+        "Domain",
+        "VsphereCluster"
+      ],
+      "verb": "manages",
+      "relationship": "Serving",
+      "why": "Each domain has its own vCenter."
+    },
+    {
+      "from": [
+        "NsxManager"
+      ],
+      "to": [
+        "Domain"
+      ],
+      "verb": "manages",
+      "relationship": "Serving",
+      "why": "Each domain has its NSX Manager (a manager can be shared)."
+    },
+    {
+      "from": [
+        "SddcManager"
+      ],
+      "to": [
+        "Instance"
+      ],
+      "verb": "manages",
+      "relationship": "Serving",
+      "why": "SDDC Manager builds and updates the instance."
+    },
+    {
+      "from": [
+        "VcfOperations",
+        "VcfAutomation",
+        "VcfOperationsForLogs"
+      ],
+      "to": [
+        "Fleet",
+        "Instance"
+      ],
+      "verb": "serves",
+      "relationship": "Serving",
+      "why": "Fleet services run once and serve every instance."
+    },
+    {
+      "from": [
+        "VirtualMachine"
+      ],
+      "to": [
+        "NsxSegment"
+      ],
+      "verb": "is on",
+      "relationship": "Association",
+      "kind": "Attachment",
+      "why": "The segment the virtual machine connects to."
+    },
+    {
+      "from": [
+        "Tier1Gateway"
+      ],
+      "to": [
+        "NsxSegment"
+      ],
+      "verb": "routes for",
+      "relationship": "Association",
+      "kind": "Gateway",
+      "why": "The Tier-1 gateway is the segment's default gateway."
+    },
+    {
+      "from": [
+        "Tier1Gateway"
+      ],
+      "to": [
+        "Tier0Gateway"
+      ],
+      "verb": "uplinks to",
+      "relationship": "Association",
+      "kind": "Uplink",
+      "why": "Tier-1 gateways reach the physical network through a Tier-0."
+    },
+    {
+      "from": [
+        "Gateway"
+      ],
+      "to": [
+        "NsxEdgeCluster"
+      ],
+      "verb": "runs on",
+      "relationship": "Association",
+      "kind": "RunsOn",
+      "why": "The edge nodes run the gateway's routing and services."
+    },
+    {
+      "from": [
+        "NsxSegment"
+      ],
+      "to": [
+        "Tier1Gateway"
+      ],
+      "verb": "attaches to",
+      "relationship": "Association",
+      "kind": "Gateway",
+      "why": "The segment's default gateway."
+    }
+  ],
+  "refuse": [
+    {
+      "from": [
+        "VirtualMachine"
+      ],
+      "to": [
+        "Domain",
+        "Instance",
+        "Fleet"
+      ],
+      "why": "A virtual machine runs on a cluster, not on a domain or instance.",
+      "instead": "Place it on a vSphere cluster in that domain."
+    },
+    {
+      "from": [
+        "EsxiHost"
+      ],
+      "to": [
+        "Domain",
+        "Instance"
+      ],
+      "why": "A host joins a domain through a cluster.",
+      "instead": "Add the host to a vSphere cluster in that domain."
+    },
+    {
+      "from": [
+        "EsxiHost"
+      ],
+      "to": [
+        "NsxSegment"
+      ],
+      "why": "Hosts carry NSX segments for their virtual machines; they are not attached to one.",
+      "instead": "Connect the virtual machines to the segment."
+    },
+    {
+      "from": [
+        "Tier0Gateway"
+      ],
+      "to": [
+        "NsxSegment"
+      ],
+      "why": "Segments attach to a Tier-1 gateway; the Tier-0 routes to the physical network.",
+      "instead": "Attach the segment to a Tier-1 gateway that uplinks to the Tier-0."
+    },
+    {
+      "from": [
+        "VirtualMachine"
+      ],
+      "to": [
+        "VirtualMachine"
+      ],
+      "why": "One virtual machine does not run another here.",
+      "instead": "Join them through the segment they share, or show the software each runs."
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "physical",
+      "name": "Physical platform",
+      "concern": "Where the hosts are, and which clusters pool them.",
+      "kinds": [
+        "Region",
+        "AvailabilityZone",
+        "Site",
+        "Rack",
+        "VsphereCluster",
+        "NsxEdgeCluster",
+        "EsxiHost",
+        "VsanDatastore",
+        "Datastore"
+      ]
+    },
+    {
+      "id": "logical",
+      "name": "Platform",
+      "concern": "The fleet, instances, domains and clusters, and what manages them.",
+      "kinds": [
+        "Fleet",
+        "Instance",
+        "ManagementDomain",
+        "WorkloadDomain",
+        "VsphereCluster",
+        "NsxEdgeCluster",
+        "VCenter",
+        "NsxManager",
+        "SddcManager",
+        "VcfOperations",
+        "VcfAutomation",
+        "VcfOperationsForLogs",
+        "VsanDatastore",
+        "Datastore"
+      ]
+    },
+    {
+      "id": "network",
+      "name": "NSX networks",
+      "concern": "Segments, gateways and the edges that route them.",
+      "kinds": [
+        "Tier0Gateway",
+        "Tier1Gateway",
+        "NsxSegment",
+        "NsxEdgeCluster",
+        "VirtualMachine",
+        "NsxManager"
+      ]
+    },
+    {
+      "id": "workloads",
+      "name": "Workloads",
+      "concern": "Which virtual machines run where, on what storage and networks.",
+      "kinds": [
+        "VsphereCluster",
+        "VirtualMachine",
+        "Datastore",
+        "VsanDatastore",
+        "NsxSegment"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "vmw",
+    "name": "VMware Cloud Foundation",
+    "version": "0.1",
+    "description": "VCF design rules: Motif's own reading of the VCF 9 Design Guide's practice.",
+    "rules": [
+      {
+        "id": "vmw.instance-management",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every instance has a management domain",
+        "title": "The VCF instance \"{name}\" has no management domain",
+        "for": {
+          "kind": [
+            "vmw:Instance"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "vmw:ManagementDomain"
+            ]
+          }
+        },
+        "why": "The management domain runs SDDC Manager, vCenter and NSX for the whole instance.",
+        "fix": "Add its management domain."
+      },
+      {
+        "id": "vmw.domain-vcenter",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every domain has its vCenter",
+        "title": "The domain \"{name}\" has no vCenter",
+        "for": {
+          "kind": [
+            "vmw:Domain"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "vmw:VCenter"
+            ]
+          }
+        },
+        "why": "Each VCF domain is managed by its own vCenter.",
+        "fix": "Add the vCenter that manages it."
+      },
+      {
+        "id": "vmw.domain-nsx",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Every domain has NSX Manager",
+        "title": "The domain \"{name}\" has no NSX Manager",
+        "for": {
+          "kind": [
+            "vmw:Domain"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "vmw:NsxManager"
+            ]
+          }
+        },
+        "why": "NSX gives the domain its networks and security; workload domains can share one.",
+        "fix": "Relate the NSX Manager that serves it."
+      },
+      {
+        "id": "vmw.domain-cluster",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every domain has a cluster",
+        "title": "The domain \"{name}\" has no cluster",
+        "for": {
+          "kind": [
+            "vmw:Domain"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "vmw:VsphereCluster"
+            ]
+          }
+        },
+        "why": "A domain runs on at least one vSphere cluster.",
+        "fix": "Add its first cluster."
+      },
+      {
+        "id": "vmw.cluster-hosts",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "vSAN clusters have at least three hosts",
+        "title": "The cluster \"{name}\" has fewer than three hosts",
+        "for": {
+          "kind": [
+            "vmw:VsphereCluster"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "vmw:EsxiHost"
+            ]
+          },
+          "min": 3,
+          "count": "vcf:hosts"
+        },
+        "why": "vSAN needs three hosts to keep a copy through one failure; four lets a host be in maintenance.",
+        "fix": "Add hosts, or record why fewer are enough."
+      },
+      {
+        "id": "vmw.cluster-storage",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every cluster has a datastore",
+        "title": "The cluster \"{name}\" has no datastore",
+        "for": {
+          "kind": [
+            "vmw:VsphereCluster"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "vmw:Datastore"
+            ]
+          }
+        },
+        "why": "Virtual machines need a datastore to live on.",
+        "fix": "Relate its vSAN or other datastore."
+      },
+      {
+        "id": "vmw.segment-gateway",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Segments have a Tier-1 gateway",
+        "title": "The segment \"{name}\" has no gateway",
+        "for": {
+          "kind": [
+            "vmw:NsxSegment"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "vmw:Tier1Gateway"
+            ]
+          }
+        },
+        "why": "Without a gateway, the segment's machines reach only each other.",
+        "fix": "Attach it to a Tier-1 gateway, or say it is isolated."
+      },
+      {
+        "id": "vmw.tier1-uplink",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Tier-1 gateways uplink to a Tier-0",
+        "title": "The Tier-1 gateway \"{name}\" has no Tier-0 uplink",
+        "for": {
+          "kind": [
+            "vmw:Tier1Gateway"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "vmw:Tier0Gateway"
+            ]
+          }
+        },
+        "why": "A Tier-1 reaches the physical network only through a Tier-0.",
+        "fix": "Uplink it to the Tier-0 gateway."
+      },
+      {
+        "id": "vmw.tier0-edge",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Tier-0 gateways run on an edge cluster",
+        "title": "The Tier-0 gateway \"{name}\" runs on no NSX Edge cluster",
+        "for": {
+          "kind": [
+            "vmw:Tier0Gateway"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "vmw:NsxEdgeCluster"
+            ]
+          }
+        },
+        "why": "Tier-0 routing and services run on NSX Edge nodes.",
+        "fix": "Relate the edge cluster that runs it."
+      },
+      {
+        "id": "vmw.edge-hosts",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Edge clusters have two edge nodes",
+        "title": "The NSX Edge cluster \"{name}\" has fewer than two hosts",
+        "for": {
+          "kind": [
+            "vmw:NsxEdgeCluster"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "vmw:EsxiHost"
+            ]
+          },
+          "min": 2,
+          "count": "vcf:hosts"
+        },
+        "why": "Two edge nodes let routing carry on when one fails.",
+        "fix": "Add a second edge node."
+      }
+    ]
+  }
+}

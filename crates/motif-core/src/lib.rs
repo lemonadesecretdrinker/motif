@@ -27,6 +27,79 @@ pub const CORE_KEY: &str = "motif:core";
 pub const LEVEL_KEY: &str = "motif:level";
 pub const MODE_KEY: &str = "motif:mode";
 pub const GRAIN_KEY: &str = "motif:grain";
+/// The fourth axis: the technology domain an element belongs to
+/// ([`DOMAINS`], by id), on any element in any language. Domain packs
+/// (motif-domain) set it on what they create; translation keeps it.
+pub const DOMAIN_KEY: &str = "motif:domain";
+
+/// A technology domain: an area of specialist practice (networking,
+/// virtualisation, security...) whose kinds of thing hang off core
+/// concepts. Any language's element can be attributed to one, so a Cisco
+/// router, an ArchiMate Device and a SysML part can all say "networking".
+pub struct TechDomain {
+    pub id: &'static str,
+    pub label: &'static str,
+    /// The word on the add menu's shelf for its symbols.
+    pub shelf: &'static str,
+    /// The family it sits in, by id ([`DOMAIN_FAMILIES`]).
+    pub family: &'static str,
+    pub meaning: &'static str,
+}
+
+/// Families of technology domains, in display order.
+pub const DOMAIN_FAMILIES: [(&str, &str); 7] = [
+    ("infrastructure", "Infrastructure"),
+    ("platform", "Platforms"),
+    ("security", "Security"),
+    ("data", "Data and AI"),
+    ("application", "Applications"),
+    ("operations", "Operations"),
+    ("governance", "Governance"),
+];
+
+const fn td(
+    id: &'static str,
+    label: &'static str,
+    shelf: &'static str,
+    family: &'static str,
+    meaning: &'static str,
+) -> TechDomain {
+    TechDomain {
+        id,
+        label,
+        shelf,
+        family,
+        meaning,
+    }
+}
+
+/// The technology domains, in display order (the order shelves show in).
+pub const DOMAINS: [TechDomain; 19] = [
+    td("net", "Network", "Networking", "infrastructure", "Routing, switching, addressing and links that carry traffic between places and systems."),
+    td("vmw", "Virtualisation", "Virtualisation", "infrastructure", "Hypervisors, virtual machines, software-defined storage and networks, and their management (VMware Cloud Foundation and kin)."),
+    td("compute", "Compute and storage", "Compute and storage", "infrastructure", "Physical servers, GPU servers, mainframes, hyperconverged nodes and the storage they use: arrays, NAS, object, tape and the SAN."),
+    td("hpc", "High performance compute", "High performance compute", "infrastructure", "HPC and AI training clusters: head, login, compute and GPU nodes, the interconnect, parallel file systems, schedulers and jobs."),
+    td("euc", "End-user computing", "End-user computing", "infrastructure", "People's work devices (desktops, laptops, phones, tablets, printers), what they run, how they are managed and virtual desktops: classes of device, not an asset register."),
+    td("cloud", "Cloud", "Cloud", "infrastructure", "Public cloud accounts, regions, networks and managed services, said the same way for any provider."),
+    td("kube", "Containers", "Containers", "platform", "Container platforms: clusters, namespaces, workloads and their delivery (Kubernetes, OpenShift)."),
+    td("platform", "Platform engineering", "Platform engineering", "platform", "Infrastructure as code, golden paths and the platform teams' own services."),
+    td("sec", "Security and identity", "Security and identity", "security", "Identity, access, secrets, keys, trust boundaries and the controls that protect them."),
+    td("netsec", "Network security", "Network security", "security", "Firewalls, segmentation, inspection and secure edges."),
+    td("devsec", "DevSecOps", "DevSecOps", "security", "Pipelines, artefacts and the security checks built into how software is delivered."),
+    td("data", "Data engineering", "Data engineering", "data", "Sources, ingestion, storage and processing of data: pipelines, lakes and warehouses."),
+    td("dgov", "Data governance", "Data governance", "data", "Ownership, catalogues, lineage, quality and the rules data is kept under."),
+    td("bi", "Analytics and BI", "Analytics and BI", "data", "Semantic models, metrics, reports and dashboards."),
+    td("mlops", "ML and MLOps", "ML and MLOps", "data", "Features, models, training, serving and their monitoring."),
+    td("agent", "Agentic AI", "Agentic AI", "data", "Agents, the models and tools they use, their memory and the guardrails around them."),
+    td("integ", "Application and integration", "Application and integration", "application", "Applications, APIs, messaging and events between them."),
+    td("obs", "Observability and resilience", "Observability and resilience", "operations", "Telemetry, alerting, recovery and the objectives a service is held to."),
+    td("comply", "Compliance", "Compliance", "governance", "Control frameworks, controls and the evidence that they are met."),
+];
+
+/// A technology domain by id.
+pub fn tech_domain(id: &str) -> Option<&'static TechDomain> {
+    DOMAINS.iter().find(|d| d.id == id)
+}
 
 /// Kinds of grouping, in the core attribute `kind` on Grouping. They behave
 /// differently in checks: a trust boundary is crossed by flows, an
@@ -659,6 +732,28 @@ pub fn turtle() -> String {
     o.push_str("core:grain a owl:ObjectProperty, owl:FunctionalProperty ;\n    rdfs:domain core:Endurant ;\n    rdfs:range core:Grain .\n");
     o.push_str("core:level a owl:ObjectProperty, owl:FunctionalProperty ;\n    rdfs:domain core:Element ;\n    rdfs:range core:Level .\n");
     o.push_str("core:mode a owl:ObjectProperty, owl:FunctionalProperty ;\n    rdfs:domain core:Element ;\n    rdfs:range core:Mode .\n");
+    // Technology domains: the fourth axis, a closed set grouped in families.
+    o.push_str("\ncore:TechnologyDomain a owl:Class ;\n    rdfs:label \"Technology domain\" ;\n    owl:oneOf (");
+    for d in &DOMAINS {
+        o.push_str(&format!(" core:domain_{}", d.id));
+    }
+    o.push_str(" ) .\n");
+    o.push_str("core:technologyDomain a owl:ObjectProperty ;\n    rdfs:domain core:Element ;\n    rdfs:range core:TechnologyDomain .\n");
+    o.push_str("core:family a owl:DatatypeProperty ;\n    rdfs:domain core:TechnologyDomain .\n");
+    for d in &DOMAINS {
+        let fam = DOMAIN_FAMILIES
+            .iter()
+            .find(|(f, _)| *f == d.family)
+            .map(|(_, l)| *l)
+            .unwrap_or(d.family);
+        o.push_str(&format!(
+            "core:domain_{} a core:TechnologyDomain, owl:NamedIndividual ;\n    rdfs:label \"{}\" ;\n    core:family \"{}\" ;\n    rdfs:comment \"{}\" .\n",
+            d.id,
+            esc(d.label),
+            esc(fam),
+            esc(d.meaning)
+        ));
+    }
     o
 }
 
@@ -713,6 +808,38 @@ mod tests {
         assert!(!ok("DefinedBy", "Goal", "Outcome"));
         assert!(ok("Satisfaction", "Component", "Requirement"));
         assert!(ok("Association", "Gap", "Party"));
+    }
+
+    #[test]
+    fn technology_domains_have_families_and_unique_ids() {
+        for (i, d) in DOMAINS.iter().enumerate() {
+            assert!(
+                DOMAIN_FAMILIES.iter().any(|(f, _)| *f == d.family),
+                "{}",
+                d.id
+            );
+            assert!(DOMAINS[..i].iter().all(|x| x.id != d.id), "{}", d.id);
+            // Ids never clash with a language prefix.
+            assert!(
+                ![
+                    "core",
+                    "archimate",
+                    "sysml",
+                    "uml",
+                    "c4",
+                    "bpmn",
+                    "infra",
+                    "vcf",
+                    "k8s",
+                    "ai",
+                    "ad"
+                ]
+                .contains(&d.id),
+                "{}",
+                d.id
+            );
+        }
+        assert_eq!(tech_domain("net").unwrap().shelf, "Networking");
     }
 
     #[test]

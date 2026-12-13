@@ -1,0 +1,437 @@
+{
+  "id": "bi",
+  "name": "Analytics and BI",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "BI tools, semantic models, metrics and dimensions, dashboards and reports and their audiences, typed to the data they show. Motif's own reading of common practice.",
+  "kinds": [
+    {
+      "id": "BiTool",
+      "name": "BI tool",
+      "group": "Tools",
+      "archimate": "ApplicationComponent",
+      "specialisation": "BI Tool",
+      "core": "core:Component",
+      "meaning": "Where people build and read reports and dashboards.",
+      "words": [
+        "power bi",
+        "tableau",
+        "looker",
+        "superset",
+        "apache superset",
+        "qlik",
+        "metabase",
+        "quicksight",
+        "bi tool"
+      ]
+    },
+    {
+      "id": "SemanticModel",
+      "name": "Semantic model",
+      "group": "Semantic layer",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Semantic Model",
+      "core": "core:Component",
+      "meaning": "One agreed definition of measures and dimensions over the data (semantic layer, LookML, dbt metrics, cube).",
+      "words": [
+        "semantic model",
+        "semantic layer",
+        "lookml",
+        "cube",
+        "metrics layer",
+        "dataset"
+      ]
+    },
+    {
+      "id": "Metric",
+      "name": "Metric",
+      "group": "Semantic layer",
+      "archimate": "DataObject",
+      "specialisation": "Metric",
+      "core": "core:Information",
+      "meaning": "A defined number such as revenue or wait time, with its formula, grain and owner.",
+      "words": [
+        "metric",
+        "measure",
+        "kpi"
+      ]
+    },
+    {
+      "id": "Dimension",
+      "name": "Dimension",
+      "group": "Semantic layer",
+      "archimate": "DataObject",
+      "specialisation": "Dimension",
+      "core": "core:Information",
+      "meaning": "A way to slice metrics, such as region or month.",
+      "words": [
+        "dimension"
+      ]
+    },
+    {
+      "id": "Dashboard",
+      "name": "Dashboard",
+      "group": "Reports",
+      "archimate": "ApplicationInterface",
+      "specialisation": "Dashboard",
+      "core": "core:Interface",
+      "meaning": "A screen of charts people check regularly.",
+      "words": [
+        "dashboard"
+      ]
+    },
+    {
+      "id": "Report",
+      "name": "Report",
+      "group": "Reports",
+      "archimate": "ApplicationInterface",
+      "specialisation": "Report",
+      "core": "core:Interface",
+      "meaning": "A set of results read or sent on a schedule.",
+      "words": [
+        "paginated report",
+        "bi report"
+      ]
+    },
+    {
+      "id": "Audience",
+      "name": "Audience",
+      "group": "Reports",
+      "archimate": "BusinessRole",
+      "specialisation": "Report Audience",
+      "core": "core:Role",
+      "meaning": "The people who read a dashboard or report and act on it.",
+      "words": [
+        "audience",
+        "report reader"
+      ]
+    },
+    {
+      "id": "DataExtract",
+      "name": "Data extract",
+      "group": "Tools",
+      "archimate": "DataObject",
+      "specialisation": "Data Extract",
+      "core": "core:Information",
+      "meaning": "A copy of data held inside the BI tool for speed.",
+      "words": [
+        "extract",
+        "import mode",
+        "bi extract"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "BiTool"
+      ],
+      "to": [
+        "Dashboard",
+        "Report"
+      ],
+      "verb": "has",
+      "relationship": "Composition",
+      "why": "The dashboards and reports it publishes."
+    },
+    {
+      "from": [
+        "SemanticModel"
+      ],
+      "to": [
+        "BiTool",
+        "Dashboard",
+        "Report",
+        "archimate:ApplicationComponent"
+      ],
+      "verb": "serves",
+      "relationship": "Serving",
+      "why": "Who reads its metrics."
+    },
+    {
+      "from": [
+        "SemanticModel"
+      ],
+      "to": [
+        "Metric",
+        "Dimension"
+      ],
+      "verb": "defines",
+      "relationship": "Association",
+      "kind": "Defines",
+      "why": "The metrics and dimensions it defines."
+    },
+    {
+      "from": [
+        "SemanticModel",
+        "BiTool"
+      ],
+      "to": [
+        "data:Table",
+        "archimate:DataObject",
+        "DataExtract"
+      ],
+      "verb": "reads",
+      "relationship": "Access",
+      "why": "The data underneath."
+    },
+    {
+      "from": [
+        "Dashboard",
+        "Report"
+      ],
+      "to": [
+        "Metric",
+        "Dimension",
+        "data:Table",
+        "archimate:DataObject"
+      ],
+      "verb": "shows",
+      "relationship": "Association",
+      "kind": "Shows",
+      "why": "What the screen shows."
+    },
+    {
+      "from": [
+        "Dashboard",
+        "Report"
+      ],
+      "to": [
+        "Audience",
+        "archimate:BusinessRole",
+        "archimate:BusinessActor"
+      ],
+      "verb": "serves",
+      "relationship": "Serving",
+      "why": "Who reads it."
+    },
+    {
+      "from": [
+        "Metric"
+      ],
+      "to": [
+        "data:Table",
+        "archimate:DataObject"
+      ],
+      "verb": "is computed from",
+      "relationship": "Association",
+      "kind": "ComputedFrom",
+      "why": "The data the number comes from."
+    },
+    {
+      "from": [
+        "Metric"
+      ],
+      "to": [
+        "archimate:Goal",
+        "archimate:Outcome",
+        "archimate:BusinessProcess",
+        "archimate:Capability",
+        "archimate:ValueStream",
+        "archimate:BusinessService"
+      ],
+      "verb": "measures",
+      "relationship": "Association",
+      "kind": "Measures",
+      "why": "What the number tells you about."
+    },
+    {
+      "from": [
+        "Metric"
+      ],
+      "to": [
+        "Dimension"
+      ],
+      "verb": "is sliced by",
+      "relationship": "Association",
+      "kind": "SlicedBy",
+      "why": "The ways it can be broken down."
+    },
+    {
+      "from": [
+        "DataExtract"
+      ],
+      "to": [
+        "data:Table",
+        "archimate:DataObject"
+      ],
+      "verb": "is copied from",
+      "relationship": "Association",
+      "kind": "CopiedFrom",
+      "why": "Where the extract is refreshed from."
+    }
+  ],
+  "refuse": [
+    {
+      "from": [
+        "Dashboard",
+        "Report"
+      ],
+      "to": [
+        "data:SourceSystem"
+      ],
+      "why": "Dashboards read curated data, not operational systems.",
+      "instead": "Point it at a semantic model or a table a pipeline builds."
+    },
+    {
+      "from": [
+        "Audience"
+      ],
+      "to": [
+        "data:Table"
+      ],
+      "why": "People read data through reports, and their access follows from that.",
+      "instead": "Join the audience to the dashboard, and the dashboard to the data."
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "reports",
+      "name": "Reports and dashboards",
+      "concern": "Which dashboards and reports there are, who reads them and what they show.",
+      "kinds": [
+        "BiTool",
+        "Dashboard",
+        "Report",
+        "Audience",
+        "Metric",
+        "SemanticModel"
+      ]
+    },
+    {
+      "id": "semantic",
+      "name": "Semantic layer",
+      "concern": "One definition of each metric, and the data it is computed from.",
+      "kinds": [
+        "SemanticModel",
+        "Metric",
+        "Dimension",
+        "DataExtract",
+        "BiTool"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "bi",
+    "name": "Analytics and BI",
+    "version": "0.1",
+    "description": "Analytics and BI design rules: Motif's own reading of common practice.",
+    "rules": [
+      {
+        "id": "bi.dashboard-data",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Dashboards are typed to the data they show",
+        "title": "The dashboard \"{name}\" shows nothing in the model",
+        "for": {
+          "kind": [
+            "bi:Dashboard",
+            "bi:Report"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "bi:Metric",
+              "data:Table"
+            ],
+            "type": []
+          }
+        },
+        "why": "A dashboard is only as good as the data behind it; tracing it lets tests follow lineage.",
+        "fix": "Relate the metrics or tables it shows."
+      },
+      {
+        "id": "bi.dashboard-audience",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Dashboards say who reads them",
+        "title": "The dashboard \"{name}\" has no audience",
+        "for": {
+          "kind": [
+            "bi:Dashboard",
+            "bi:Report"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Serving"
+          ],
+          "direction": "out"
+        },
+        "why": "A dashboard nobody owns or reads should be retired.",
+        "fix": "Relate its audience."
+      },
+      {
+        "id": "bi.metric-source",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Metrics say what data they come from",
+        "title": "The metric \"{name}\" comes from no data",
+        "for": {
+          "kind": [
+            "bi:Metric"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "data:Table"
+            ],
+            "type": [
+              "DataObject"
+            ]
+          },
+          "relationship": [
+            "Association"
+          ],
+          "direction": "out"
+        },
+        "why": "Two numbers with the same name and different sources cause arguments.",
+        "fix": "Relate the tables it is computed from."
+      },
+      {
+        "id": "bi.metric-defined",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Metrics are defined once",
+        "title": "The metric \"{name}\" is not defined in a semantic model",
+        "for": {
+          "kind": [
+            "bi:Metric"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "bi:SemanticModel"
+            ]
+          }
+        },
+        "why": "Metrics defined in each report drift apart.",
+        "fix": "Relate the semantic model that defines it."
+      },
+      {
+        "id": "bi.metric-owned",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Metrics have an owner",
+        "title": "The metric \"{name}\" has no owner",
+        "for": {
+          "kind": [
+            "bi:Metric"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "dgov:DataOwner"
+            ]
+          }
+        },
+        "why": "Someone must decide what the number means.",
+        "fix": "Relate its data owner."
+      }
+    ]
+  }
+}

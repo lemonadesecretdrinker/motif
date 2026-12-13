@@ -711,6 +711,410 @@
    "wave": 3
   },
   {
+   "id": "net-lld",
+   "name": "Network low-level design",
+   "family": "delivery",
+   "origin": "Motif network method on the TARS ladder",
+   "eyebrow": "L2 to L3",
+   "summary": "A network design: sites, devices and cabling, VLANs and addressing, security zones, WAN, wireless and network services, with a decision register. Drawn as ArchiMate or Cisco symbols, tested by the Network domain's rules.",
+   "sections": [
+    "Scope and requirements",
+    "Sites and physical network",
+    "Logical network and addressing",
+    "Security zones",
+    "WAN and internet",
+    "Wireless",
+    "Network services",
+    "Design decisions",
+    "Management and operations"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "Network domain",
+     "to_write": false
+    },
+    {
+     "name": "Cisco symbols",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "vcf-lld",
+   "name": "VMware platform low-level design",
+   "family": "delivery",
+   "origin": "Motif platform method on the TARS ladder, read against the VCF 9 Design Guide",
+   "eyebrow": "L2 to L3",
+   "summary": "A VMware Cloud Foundation design: sites, hosts and clusters, domains and management, NSX networks, workload placement, storage and protection, with a decision register. Drawn as ArchiMate or VMware symbols, tested by the VMware domain's rules. VCF blueprints land in it.",
+   "sections": [
+    "Scope and requirements",
+    "Sites, hosts and clusters",
+    "Domains and management",
+    "NSX networks",
+    "Workload placement",
+    "Storage and protection",
+    "Automation",
+    "Design decisions",
+    "Lifecycle and operations"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "VMware domain",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "k8s-lld",
+   "name": "Kubernetes platform low-level design",
+   "family": "delivery",
+   "origin": "Motif container platform method on the TARS ladder",
+   "eyebrow": "L2 to L3",
+   "summary": "A Kubernetes or OpenShift design: clusters and nodes, namespaces and tenancy, workloads, networking and ingress, storage, security and access, with a decision register. Drawn as ArchiMate, Kubernetes or Red Hat symbols, tested by the Kubernetes domain's rules.",
+   "sections": [
+    "Scope and requirements",
+    "Clusters and nodes",
+    "Namespaces and tenancy",
+    "Workloads",
+    "Networking and ingress",
+    "Storage",
+    "Security and access",
+    "Automation",
+    "Design decisions",
+    "Lifecycle and operations"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "Kubernetes domain",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "cloud-lld",
+   "name": "Cloud low-level design",
+   "family": "delivery",
+   "origin": "Motif cloud design method on the TARS level ladder",
+   "eyebrow": "L2 to L3",
+   "summary": "A cloud design on AWS or Azure: landing zone, network, application, data, identity and security, resilience, cost and operations, with a decision register. Drawn as ArchiMate, AWS or Azure symbols, tested by the Cloud domain's rules.",
+   "sections": [
+    "Scope and requirements",
+    "Landing zone",
+    "Network",
+    "Application on the cloud",
+    "Data",
+    "Identity and security",
+    "Resilience and recovery",
+    "Cost",
+    "Automation",
+    "Design decisions",
+    "Operations"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "Cloud domain",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "ai-design",
+   "name": "Agentic AI solution design",
+   "family": "delivery",
+   "origin": "Motif agentic AI design method on the TARS level ladder",
+   "eyebrow": "L2 to L3",
+   "summary": "An agentic AI design: agents and tools, models and hosting, knowledge, guardrails and oversight, security and data, with a decision register. Drawn as ArchiMate or agentic symbols, tested by the Agentic AI domain's rules.",
+   "sections": [
+    "Scope and requirements",
+    "Agents and tools",
+    "Models and hosting",
+    "Knowledge",
+    "Guardrails and oversight",
+    "Security and data",
+    "Design decisions",
+    "Running the agents"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "Agentic AI domain",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "sec-design",
+   "name": "Security architecture",
+   "family": "delivery",
+   "origin": "Motif security architecture method on the TARS level ladder",
+   "eyebrow": "L2 to L3",
+   "summary": "A security architecture: identity and access, zero trust, keys and secrets, a STRIDE threat model, network segmentation and edge protection, data labels and control coverage, with a decision register. Tested by the Security, Network security and Compliance domains' rules and the chosen control catalogues.",
+   "sections": [
+    "Scope and requirements",
+    "Identity and access",
+    "Zero trust access",
+    "Keys, secrets and certificates",
+    "Threat model",
+    "Network segmentation",
+    "Edge protection",
+    "Data labels",
+    "Control coverage",
+    "Design decisions",
+    "Operating securely"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "Security domains",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "data-design",
+   "name": "Data platform design",
+   "family": "delivery",
+   "origin": "Motif data design method on the TARS level ladder",
+   "eyebrow": "L2 to L3",
+   "summary": "A data platform design: flows, platform, data model, ownership and products, privacy and retention, quality, and reports and metrics typed to their data, with a decision register. Tested by the Data engineering, Data governance and Analytics and BI domains' rules.",
+   "sections": [
+    "Scope and requirements",
+    "Data flow",
+    "Data platform",
+    "Data model",
+    "Ownership and products",
+    "Privacy and retention",
+    "Data quality",
+    "Reports and metrics",
+    "Design decisions",
+    "Running the platform"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "Data domains",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "ml-design",
+   "name": "ML solution design",
+   "family": "delivery",
+   "origin": "Motif MLOps design method on the TARS level ladder",
+   "eyebrow": "L2 to L3",
+   "summary": "An ML solution design: features and data, model lifecycle, serving and monitoring, model risk, with a decision register. Tested by the ML and MLOps domain's rules.",
+   "sections": [
+    "Scope and requirements",
+    "Features and data",
+    "Model lifecycle",
+    "Serving and monitoring",
+    "Model risk and fairness",
+    "Design decisions"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "ML and MLOps domain",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "hpc-design",
+   "name": "HPC design",
+   "family": "delivery",
+   "origin": "Motif HPC design method on the TARS level ladder",
+   "eyebrow": "L2 to L3",
+   "summary": "An HPC design: cluster and nodes, storage, workload and scheduling, operations, with a decision register. Tested by the High performance compute and Compute and storage domains' rules.",
+   "sections": [
+    "Scope and requirements",
+    "Cluster and nodes",
+    "Storage",
+    "Workload and scheduling",
+    "Operations",
+    "Design decisions"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "High performance compute domain",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "app-design",
+   "name": "Application and integration design",
+   "family": "delivery",
+   "origin": "Motif application design method on the TARS level ladder, read as C4",
+   "eyebrow": "L2 to L3",
+   "summary": "An application and integration design read as C4: context, services, components linked to code, and events, with a decision register. Tested by the Application and integration domain's rules.",
+   "sections": [
+    "Scope and requirements",
+    "System context",
+    "Services",
+    "Components and code",
+    "Events and messaging",
+    "Design decisions",
+    "Build and release"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "Application and integration domain",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "devsecops-design",
+   "name": "Secure delivery design",
+   "family": "delivery",
+   "origin": "Motif DevSecOps design method on the TARS level ladder",
+   "eyebrow": "L2 to L3",
+   "summary": "A secure delivery design: secure pipeline, supply chain and delivery, with a decision register. Tested by the DevSecOps and Platform engineering domains' rules.",
+   "sections": [
+    "Scope and requirements",
+    "Secure pipeline",
+    "Supply chain",
+    "Delivery",
+    "Design decisions"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "DevSecOps domain",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "ops-design",
+   "name": "Service operations and resilience design",
+   "family": "delivery",
+   "origin": "Motif service operations method on the TARS level ladder",
+   "eyebrow": "L2 to L3",
+   "summary": "A service operations and resilience design: telemetry, service levels and incident response, backup and recovery, with a decision register. Tested by the Observability and resilience domain's rules.",
+   "sections": [
+    "Scope and requirements",
+    "Telemetry",
+    "Service levels and response",
+    "Backup and recovery",
+    "Design decisions"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "Observability and resilience domain",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "control-statement",
+   "name": "Control coverage statement",
+   "family": "delivery",
+   "origin": "Motif control coverage method",
+   "eyebrow": "L2 to L3",
+   "summary": "A control coverage statement: the frameworks held to, each control mapped to what implements it, owners and evidence, and accepted risks. The model tests report every control nothing covers.",
+   "sections": [
+    "Scope and requirements",
+    "Control coverage",
+    "Assurance",
+    "Design decisions"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "Compliance domain",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
    "id": "dd",
    "name": "Detailed design",
    "family": "delivery",

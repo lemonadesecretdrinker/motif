@@ -1,0 +1,627 @@
+{
+  "id": "mlops",
+  "name": "ML and MLOps",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "ML platforms, feature stores and features, training pipelines and experiment tracking, model registry, cards and reviews, serving endpoints, batch scoring and monitoring, as typed ArchiMate elements. Sits beside the Agentic AI domain: an agent may call a model endpoint. Motif's own reading of common practice.",
+  "kinds": [
+    {
+      "id": "MlPlatform",
+      "name": "ML platform",
+      "group": "Platform",
+      "archimate": "SystemSoftware",
+      "specialisation": "ML Platform",
+      "core": "core:Component",
+      "meaning": "Where models are trained, tracked and served.",
+      "words": [
+        "sagemaker",
+        "azure machine learning",
+        "azure ml",
+        "vertex ai",
+        "kubeflow",
+        "databricks machine learning",
+        "ml platform",
+        "mosaic ai",
+        "sage maker",
+        "sage maker ai",
+        "machine learning studio"
+      ]
+    },
+    {
+      "id": "FeatureStore",
+      "name": "Feature store",
+      "group": "Features",
+      "archimate": "SystemSoftware",
+      "specialisation": "Feature Store",
+      "core": "core:Component",
+      "meaning": "Keeps features so training and serving use the same values.",
+      "words": [
+        "feature store",
+        "feast",
+        "tecton"
+      ]
+    },
+    {
+      "id": "Feature",
+      "name": "Feature",
+      "group": "Features",
+      "archimate": "DataObject",
+      "specialisation": "Feature",
+      "core": "core:Information",
+      "meaning": "An input a model learns from, computed from data.",
+      "words": [
+        "feature",
+        "feature set",
+        "feature group"
+      ]
+    },
+    {
+      "id": "TrainingData",
+      "name": "Training data",
+      "group": "Features",
+      "archimate": "DataObject",
+      "specialisation": "Training Data",
+      "core": "core:Information",
+      "meaning": "The labelled data a model is trained and tested on.",
+      "words": [
+        "training data",
+        "labelled data",
+        "ground truth"
+      ]
+    },
+    {
+      "id": "TrainingPipeline",
+      "name": "Training pipeline",
+      "group": "Training",
+      "archimate": "ApplicationProcess",
+      "specialisation": "Training Pipeline",
+      "core": "core:Process",
+      "meaning": "Prepares data, trains, tests and registers a model.",
+      "words": [
+        "training pipeline",
+        "training job",
+        "ml pipeline"
+      ]
+    },
+    {
+      "id": "ExperimentTracking",
+      "name": "Experiment tracking",
+      "group": "Training",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Experiment Tracking",
+      "core": "core:Component",
+      "meaning": "Records runs, parameters and results so models can be compared and reproduced.",
+      "words": [
+        "mlflow",
+        "experiment tracking",
+        "weights and biases",
+        "wandb",
+        "experiments"
+      ]
+    },
+    {
+      "id": "ModelRegistry",
+      "name": "Model registry",
+      "group": "Registry",
+      "archimate": "SystemSoftware",
+      "specialisation": "Model Registry",
+      "core": "core:Component",
+      "meaning": "Holds model versions and their stage (staging, production).",
+      "words": [
+        "model registry"
+      ]
+    },
+    {
+      "id": "MlModel",
+      "name": "ML model",
+      "group": "Registry",
+      "archimate": "Artifact",
+      "specialisation": "ML Model",
+      "core": "core:Deployable",
+      "meaning": "A trained model version.",
+      "words": [
+        "ml model",
+        "trained model",
+        "model version"
+      ]
+    },
+    {
+      "id": "ModelCard",
+      "name": "Model card",
+      "group": "Registry",
+      "archimate": "DataObject",
+      "specialisation": "Model Card",
+      "core": "core:Information",
+      "meaning": "What a model is for, how it was trained and tested, and its limits.",
+      "words": [
+        "model card"
+      ]
+    },
+    {
+      "id": "ModelReview",
+      "name": "Model review",
+      "group": "Registry",
+      "archimate": "BusinessProcess",
+      "specialisation": "Model Review",
+      "core": "core:Process",
+      "meaning": "People check a model before it is used (model risk, fairness).",
+      "words": [
+        "model review",
+        "model approval",
+        "model risk"
+      ]
+    },
+    {
+      "id": "ServingEndpoint",
+      "name": "Model endpoint",
+      "group": "Serving",
+      "archimate": "ApplicationInterface",
+      "specialisation": "Model Endpoint",
+      "core": "core:Interface",
+      "meaning": "Where applications call a model for predictions.",
+      "words": [
+        "model endpoint",
+        "model serving",
+        "real time inference",
+        "online inference",
+        "prediction endpoint"
+      ]
+    },
+    {
+      "id": "BatchScoring",
+      "name": "Batch scoring",
+      "group": "Serving",
+      "archimate": "ApplicationProcess",
+      "specialisation": "Batch Scoring",
+      "core": "core:Process",
+      "meaning": "Runs a model over many records on a schedule.",
+      "words": [
+        "batch scoring",
+        "batch inference",
+        "batch transform"
+      ]
+    },
+    {
+      "id": "ModelMonitor",
+      "name": "Model monitoring",
+      "group": "Serving",
+      "archimate": "ApplicationFunction",
+      "specialisation": "Model Monitoring",
+      "core": "core:Function",
+      "meaning": "Watches predictions for drift, bias and falling accuracy.",
+      "words": [
+        "model monitoring",
+        "drift",
+        "data drift",
+        "model monitor"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "MlPlatform"
+      ],
+      "to": [
+        "TrainingPipeline",
+        "BatchScoring"
+      ],
+      "verb": "runs",
+      "relationship": "Serving",
+      "why": "Where the work runs."
+    },
+    {
+      "from": [
+        "MlPlatform"
+      ],
+      "to": [
+        "ServingEndpoint",
+        "ModelRegistry",
+        "FeatureStore",
+        "ExperimentTracking"
+      ],
+      "verb": "hosts",
+      "relationship": "Association",
+      "kind": "Hosts",
+      "why": "What the platform provides."
+    },
+    {
+      "from": [
+        "FeatureStore"
+      ],
+      "to": [
+        "Feature"
+      ],
+      "verb": "holds",
+      "relationship": "Association",
+      "kind": "Holds",
+      "why": "The features it keeps."
+    },
+    {
+      "from": [
+        "Feature",
+        "TrainingData"
+      ],
+      "to": [
+        "data:Table",
+        "archimate:DataObject"
+      ],
+      "verb": "is computed from",
+      "relationship": "Association",
+      "kind": "ComputedFrom",
+      "why": "The data it comes from."
+    },
+    {
+      "from": [
+        "TrainingPipeline"
+      ],
+      "to": [
+        "Feature",
+        "TrainingData",
+        "data:Table"
+      ],
+      "verb": "reads",
+      "relationship": "Access",
+      "why": "The data it trains on."
+    },
+    {
+      "from": [
+        "TrainingPipeline"
+      ],
+      "to": [
+        "MlModel"
+      ],
+      "verb": "produces",
+      "relationship": "Association",
+      "kind": "Produces",
+      "why": "The model version it makes."
+    },
+    {
+      "from": [
+        "ExperimentTracking"
+      ],
+      "to": [
+        "TrainingPipeline"
+      ],
+      "verb": "tracks",
+      "relationship": "Serving",
+      "why": "Where runs are recorded."
+    },
+    {
+      "from": [
+        "ModelRegistry"
+      ],
+      "to": [
+        "MlModel"
+      ],
+      "verb": "holds",
+      "relationship": "Association",
+      "kind": "Holds",
+      "why": "The versions it holds."
+    },
+    {
+      "from": [
+        "ModelCard"
+      ],
+      "to": [
+        "MlModel"
+      ],
+      "verb": "describes",
+      "relationship": "Association",
+      "kind": "Describes",
+      "why": "The model it explains."
+    },
+    {
+      "from": [
+        "ModelReview"
+      ],
+      "to": [
+        "MlModel"
+      ],
+      "verb": "approves",
+      "relationship": "Association",
+      "kind": "Approves",
+      "why": "The model it checks."
+    },
+    {
+      "from": [
+        "MlModel"
+      ],
+      "to": [
+        "ServingEndpoint"
+      ],
+      "verb": "is served at",
+      "relationship": "Association",
+      "kind": "ServedAt",
+      "why": "Where it is called."
+    },
+    {
+      "from": [
+        "BatchScoring"
+      ],
+      "to": [
+        "MlModel"
+      ],
+      "verb": "uses",
+      "relationship": "Association",
+      "kind": "Uses",
+      "why": "The model it runs."
+    },
+    {
+      "from": [
+        "BatchScoring",
+        "ServingEndpoint"
+      ],
+      "to": [
+        "Feature"
+      ],
+      "verb": "reads",
+      "relationship": "Association",
+      "kind": "Reads",
+      "why": "Features read at prediction time."
+    },
+    {
+      "from": [
+        "BatchScoring"
+      ],
+      "to": [
+        "data:Table",
+        "archimate:DataObject"
+      ],
+      "verb": "writes",
+      "relationship": "Access",
+      "why": "Where predictions go."
+    },
+    {
+      "from": [
+        "ServingEndpoint"
+      ],
+      "to": [
+        "archimate:ApplicationComponent",
+        "archimate:ApplicationProcess",
+        "agent:Agent"
+      ],
+      "verb": "serves",
+      "relationship": "Serving",
+      "why": "Who calls the model."
+    },
+    {
+      "from": [
+        "ModelMonitor"
+      ],
+      "to": [
+        "ServingEndpoint",
+        "MlModel",
+        "BatchScoring"
+      ],
+      "verb": "watches",
+      "relationship": "Association",
+      "kind": "Watches",
+      "why": "What it watches."
+    }
+  ],
+  "refuse": [
+    {
+      "from": [
+        "ServingEndpoint"
+      ],
+      "to": [
+        "TrainingData"
+      ],
+      "why": "A served model does not read its training data.",
+      "instead": "Join the training data to the training pipeline."
+    },
+    {
+      "from": [
+        "MlModel"
+      ],
+      "to": [
+        "data:SourceSystem"
+      ],
+      "why": "Models learn from curated features, not straight from operational systems.",
+      "instead": "Build features from curated tables and read them from the feature store."
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "lifecycle",
+      "name": "Model lifecycle",
+      "concern": "How a model is trained, tracked, reviewed, registered and released.",
+      "kinds": [
+        "TrainingPipeline",
+        "ExperimentTracking",
+        "ModelRegistry",
+        "MlModel",
+        "ModelCard",
+        "ModelReview",
+        "TrainingData",
+        "Feature"
+      ]
+    },
+    {
+      "id": "serving",
+      "name": "Serving and monitoring",
+      "concern": "Where models are called and how they are watched.",
+      "kinds": [
+        "MlModel",
+        "ServingEndpoint",
+        "BatchScoring",
+        "ModelMonitor",
+        "FeatureStore",
+        "Feature",
+        "MlPlatform"
+      ]
+    },
+    {
+      "id": "features",
+      "name": "Features",
+      "concern": "Which features there are and the data they come from.",
+      "kinds": [
+        "FeatureStore",
+        "Feature",
+        "TrainingData"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "mlops",
+    "name": "ML and MLOps",
+    "version": "0.1",
+    "description": "MLOps design rules: Motif's own reading of common practice.",
+    "rules": [
+      {
+        "id": "mlops.model-trained",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Models say how they were trained",
+        "title": "The model \"{name}\" has no training pipeline",
+        "for": {
+          "kind": [
+            "mlops:MlModel"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "mlops:TrainingPipeline"
+            ]
+          }
+        },
+        "why": "A model nobody can retrain cannot be fixed.",
+        "fix": "Relate the training pipeline that produces it."
+      },
+      {
+        "id": "mlops.model-registered",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Models are registered",
+        "title": "The model \"{name}\" is in no registry",
+        "for": {
+          "kind": [
+            "mlops:MlModel"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "mlops:ModelRegistry"
+            ]
+          }
+        },
+        "why": "The registry is how versions are tracked and rolled back.",
+        "fix": "Relate the model registry."
+      },
+      {
+        "id": "mlops.model-card",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Models have a model card",
+        "title": "The model \"{name}\" has no model card",
+        "for": {
+          "kind": [
+            "mlops:MlModel"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "mlops:ModelCard"
+            ]
+          }
+        },
+        "why": "Users need to know what it is for and where it fails.",
+        "fix": "Relate its model card."
+      },
+      {
+        "id": "mlops.model-reviewed",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Models are reviewed before use",
+        "title": "The model \"{name}\" is not reviewed",
+        "for": {
+          "kind": [
+            "mlops:MlModel"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "mlops:ModelReview"
+            ]
+          }
+        },
+        "why": "Models that decide about people need a person's check.",
+        "fix": "Relate the model review."
+      },
+      {
+        "id": "mlops.endpoint-monitored",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Served models are monitored",
+        "title": "Nothing monitors \"{name}\"",
+        "for": {
+          "kind": [
+            "mlops:ServingEndpoint",
+            "mlops:BatchScoring"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "mlops:ModelMonitor"
+            ]
+          }
+        },
+        "why": "Models get worse as the world changes.",
+        "fix": "Relate the model monitoring."
+      },
+      {
+        "id": "mlops.training-data",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Training pipelines say what they learn from",
+        "title": "The training pipeline \"{name}\" reads no data",
+        "for": {
+          "kind": [
+            "mlops:TrainingPipeline"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Access"
+          ]
+        },
+        "why": "The training data decides what the model learns, and its biases.",
+        "fix": "Relate the features, training data or tables it reads."
+      },
+      {
+        "id": "mlops.feature-source",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Features say where they come from",
+        "title": "The feature \"{name}\" comes from no data",
+        "for": {
+          "kind": [
+            "mlops:Feature"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "data:Table"
+            ],
+            "type": [
+              "DataObject"
+            ]
+          },
+          "relationship": [
+            "Association"
+          ],
+          "direction": "out"
+        },
+        "why": "Lineage lets you find the cause when a feature goes wrong.",
+        "fix": "Relate the data it is computed from."
+      }
+    ]
+  }
+}

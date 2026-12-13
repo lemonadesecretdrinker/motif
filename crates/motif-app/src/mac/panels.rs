@@ -345,6 +345,9 @@ pub struct StatusState {
     pub hint: Option<String>,
     /// A note after the view summary, such as lines hidden on demand.
     pub note: Option<String>,
+    /// The last model test run, until the model changes: what it found
+    /// and whether it passed.
+    pub tests: Option<(String, bool)>,
 }
 
 pub fn status(state: &StatusState, bounds: NSRect) {
@@ -363,12 +366,22 @@ pub fn status(state: &StatusState, bounds: NSRect) {
     draw::text(&left, rect(14.0, 5.0, w * 0.7, 16.0), st);
     // The zoom control sits at the right end.
     let mut right = w - ZOOM_W - 26.0;
-    if let Some(valid) = state.valid {
-        let (text, colour) = if valid {
-            ("All rules pass", theme::GOOD)
-        } else {
-            ("Rule violations", Colour(0xB4, 0x23, 0x18))
-        };
+    // The metamodel's rules hold on every edit; the model tests (gaps,
+    // warnings) say more once they have run, so they win when known.
+    let shown = match (&state.tests, state.valid) {
+        (Some((t, pass)), _) => Some((
+            t.as_str(),
+            if *pass {
+                theme::GOOD
+            } else {
+                Colour(0xB0, 0x6A, 0x00)
+            },
+        )),
+        (None, Some(true)) => Some(("Metamodel rules pass", theme::GOOD)),
+        (None, Some(false)) => Some(("Metamodel violations", Colour(0xB4, 0x23, 0x18))),
+        (None, None) => None,
+    };
+    if let Some((text, colour)) = shown {
         let tst = Style::new(11.5, Weight::Medium, colour);
         let tw = draw::width_of(text, tst);
         draw::text(text, rect(right - tw, 5.0, tw + 2.0, 16.0), tst);

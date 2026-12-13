@@ -1,0 +1,227 @@
+{
+ "id": "cis-v8",
+ "name": "CIS Critical Security Controls",
+ "version": "v8.1",
+ "source": "https://www.cisecurity.org/controls",
+ "licence": "The CIS Controls are © Center for Internet Security, licensed CC BY-NC-ND 4.0. Only the control numbers and short names are used here; the meanings are Motif's own summaries, not CIS text.",
+ "description": "Eighteen prioritised controls against the most common attacks.",
+ "controls": [
+  {
+   "id": "CIS.1",
+   "name": "Inventory of enterprise assets",
+   "family": "Inventory",
+   "meaning": "Know every device and system you run.",
+   "covered_by": [
+    "dgov:DataCatalogue",
+    "platform:IacState",
+    "devsec:Sbom"
+   ]
+  },
+  {
+   "id": "CIS.2",
+   "name": "Inventory of software",
+   "family": "Inventory",
+   "meaning": "Know every piece of software you run, and allow only what is approved.",
+   "covered_by": [
+    "devsec:Sbom",
+    "devsec:ArtifactRegistry",
+    "kube:ImageRegistry"
+   ]
+  },
+  {
+   "id": "CIS.3",
+   "name": "Data protection",
+   "family": "Data",
+   "meaning": "Know, classify, keep, encrypt and dispose of data by how sensitive it is.",
+   "covered_by": [
+    "dgov:Classification",
+    "sec:SensitivityLabel",
+    "dgov:RetentionPolicy",
+    "sec:Encryption",
+    "sec:KeyManagement"
+   ]
+  },
+  {
+   "id": "CIS.4",
+   "name": "Secure configuration",
+   "family": "Configuration",
+   "meaning": "Keep systems in a hardened, known configuration, managed as code where possible.",
+   "covered_by": [
+    "platform:IacModule",
+    "platform:PolicyAsCode",
+    "devsec:PolicyEngine",
+    "platform:MachineImage",
+    "devsec:IacScan"
+   ]
+  },
+  {
+   "id": "CIS.5",
+   "name": "Account management",
+   "family": "Identity",
+   "meaning": "Manage the life of every user, admin and service account.",
+   "covered_by": [
+    "sec:IdentityProvider",
+    "sec:Authentication",
+    "cloud:Identity",
+    "sec:AccessReview",
+    "sec:WorkloadIdentity"
+   ]
+  },
+  {
+   "id": "CIS.6",
+   "name": "Access control management",
+   "family": "Identity",
+   "meaning": "Grant, change and remove access by role, with multi-factor sign-in.",
+   "covered_by": [
+    "sec:AccessRole",
+    "sec:AccessPolicy",
+    "kube:RbacRole",
+    "sec:PolicyDecisionPoint",
+    "sec:Mfa",
+    "sec:PrivilegedAccess",
+    "netsec:Bastion",
+    "platform:AccessBroker"
+   ]
+  },
+  {
+   "id": "CIS.7",
+   "name": "Continuous vulnerability management",
+   "family": "Vulnerabilities",
+   "meaning": "Find and fix weaknesses all the time.",
+   "covered_by": [
+    "devsec:Sca",
+    "devsec:ImageScan",
+    "devsec:Scanner",
+    "sec:Vulnerability"
+   ]
+  },
+  {
+   "id": "CIS.8",
+   "name": "Audit log management",
+   "family": "Logging",
+   "meaning": "Collect, keep and review logs that help find and recover from an attack.",
+   "covered_by": [
+    "obs:Collector",
+    "obs:LogStore",
+    "sec:SecurityMonitoring"
+   ]
+  },
+  {
+   "id": "CIS.9",
+   "name": "Email and web browser protections",
+   "family": "Web",
+   "meaning": "Protect users from threats that come by email and the web.",
+   "covered_by": [
+    "netsec:Proxy",
+    "netsec:Waf"
+   ]
+  },
+  {
+   "id": "CIS.10",
+   "name": "Malware defences",
+   "family": "Malware",
+   "meaning": "Stop malware being installed, spreading or running.",
+   "covered_by": [
+    "sec:SecurityMonitoring",
+    "devsec:ImageScan"
+   ]
+  },
+  {
+   "id": "CIS.11",
+   "name": "Data recovery",
+   "family": "Recovery",
+   "meaning": "Back up data and prove it can be restored.",
+   "covered_by": [
+    "obs:Backup",
+    "obs:BackupVault",
+    "obs:RecoveryTest"
+   ]
+  },
+  {
+   "id": "CIS.12",
+   "name": "Network infrastructure management",
+   "family": "Network",
+   "meaning": "Keep network devices managed, patched and segmented.",
+   "covered_by": [
+    "netsec:SecurityZone",
+    "netsec:Segment",
+    "net:Zone",
+    "net:Vlan",
+    "cloud:Subnet",
+    "kube:NetworkPolicy",
+    "netsec:MeshPolicy",
+    "netsec:Firewall",
+    "net:Firewall",
+    "cloud:Firewall",
+    "netsec:SecurityGroup",
+    "netsec:FirewallPolicy",
+    "kube:NetworkPolicy"
+   ]
+  },
+  {
+   "id": "CIS.13",
+   "name": "Network monitoring and defence",
+   "family": "Network",
+   "meaning": "Watch the network for attacks and respond.",
+   "covered_by": [
+    "netsec:Ids",
+    "sec:SecurityMonitoring",
+    "netsec:Waf"
+   ]
+  },
+  {
+   "id": "CIS.14",
+   "name": "Security awareness and skills training",
+   "family": "People",
+   "meaning": "Train people to spot and report attacks.",
+   "covered_by": []
+  },
+  {
+   "id": "CIS.15",
+   "name": "Service provider management",
+   "family": "Suppliers",
+   "meaning": "Know your providers and hold them to your security needs.",
+   "covered_by": [
+    "integ:ExternalSystem",
+    "cloud:Account"
+   ]
+  },
+  {
+   "id": "CIS.16",
+   "name": "Application software security",
+   "family": "Software",
+   "meaning": "Build software securely: secure design, code scanning, dependency checks.",
+   "covered_by": [
+    "platform:Pipeline",
+    "devsec:Sast",
+    "devsec:SecretScan",
+    "devsec:BuildStep",
+    "devsec:Dast",
+    "devsec:Sast",
+    "devsec:Attestation",
+    "devsec:Sbom",
+    "devsec:PolicyEngine"
+   ]
+  },
+  {
+   "id": "CIS.17",
+   "name": "Incident response management",
+   "family": "Incidents",
+   "meaning": "Plan, staff and practise how incidents are handled.",
+   "covered_by": [
+    "obs:IncidentResponse",
+    "obs:OnCall",
+    "obs:Runbook"
+   ]
+  },
+  {
+   "id": "CIS.18",
+   "name": "Penetration testing",
+   "family": "Testing",
+   "meaning": "Have the defences tested by people acting as attackers.",
+   "covered_by": [
+    "devsec:Dast"
+   ]
+  }
+ ]
+}

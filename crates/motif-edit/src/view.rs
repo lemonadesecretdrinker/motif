@@ -301,7 +301,102 @@ pub fn put_line(
         .ok_or_else(|| EditError::NotOnView(source_shape.clone()))?
         .connections
         .push(line);
+    spread_lines(v, source_shape, target_shape);
     Ok(id)
+}
+
+/// Two or more lines between the same two shapes bow apart, so their
+/// lines and labels do not lie on top of each other. Lines between shapes
+/// nested inside those two count as well (a flow between two layers and a
+/// lineage line between tables inside them run the same way). A single
+/// line is left as drawn.
+pub fn spread_lines(v: &mut View, a: &ObjectId, b: &ObjectId) {
+    fn parents(objs: &[ViewObject], up: Option<&ObjectId>, out: &mut Vec<(ObjectId, ObjectId)>) {
+        for o in objs {
+            if let Some(p) = up {
+                out.push((o.id.clone(), p.clone()));
+            }
+            parents(&o.children, Some(&o.id), out);
+        }
+    }
+    let mut up = vec![];
+    parents(&v.children, None, &mut up);
+    let top = |s: &ObjectId| -> ObjectId {
+        let mut at = s.clone();
+        while let Some((_, p)) = up.iter().find(|(c, _)| *c == at) {
+            at = p.clone();
+        }
+        at
+    };
+    let (ta, tb) = (top(a), top(b));
+    let centre =
+        |v: &View, s: &ObjectId| shape_rect(v, s).map(|(p, w, h)| (p.x + w / 2.0, p.y + h / 2.0));
+    let (Some(pa), Some(pb)) = (centre(v, &ta), centre(v, &tb)) else {
+        return;
+    };
+    let same_pair = |s: &ObjectId, t: &ObjectId| {
+        if ta == tb {
+            (s == a && t == b) || (s == b && t == a)
+        } else {
+            let (x, y) = (top(s), top(t));
+            (x == ta && y == tb) || (x == tb && y == ta)
+        }
+    };
+    let lines: Vec<(ObjectId, ObjectId, ObjectId)> = v
+        .connections()
+        .into_iter()
+        .filter(|l| same_pair(&l.source, &l.target))
+        .map(|l| (l.id.clone(), l.source.clone(), l.target.clone()))
+        .collect();
+    if lines.len() < 2 {
+        return;
+    }
+    const APART: f64 = 36.0;
+    let (dx, dy) = (pb.0 - pa.0, pb.1 - pa.1);
+    let len = (dx * dx + dy * dy).sqrt().max(1.0);
+    let (nx, ny) = (-dy / len, dx / len);
+    let mid = ((pa.0 + pb.0) / 2.0, (pa.1 + pb.1) / 2.0);
+    let n = lines.len() as f64;
+    for (k, (id, src, tgt)) in lines.iter().enumerate() {
+        let off = (k as f64 - (n - 1.0) / 2.0) * APART;
+        let at = (mid.0 + nx * off, mid.1 + ny * off);
+        let (Some(s), Some(t)) = (centre(v, src), centre(v, tgt)) else {
+            continue;
+        };
+        for owner in [src, tgt] {
+            let Some(o) = find_mut(&mut v.children, owner) else {
+                continue;
+            };
+            let Some(l) = o.connections.iter_mut().find(|l| &l.id == id) else {
+                continue;
+            };
+            l.bendpoints = if off.abs() < 1.0 {
+                vec![]
+            } else {
+                vec![motif_model::view::Bendpoint {
+                    start_x: Some((at.0 - s.0).round() as i32),
+                    start_y: Some((at.1 - s.1).round() as i32),
+                    end_x: Some((at.0 - t.0).round() as i32),
+                    end_y: Some((at.1 - t.1).round() as i32),
+                }]
+            };
+        }
+    }
+}
+
+/// Bow apart every group of lines that run between the same two shapes
+/// (or shapes nested in them), after a layout has moved the shapes.
+pub fn spread_all(v: &mut View) {
+    let mut pairs: Vec<(ObjectId, ObjectId)> = vec![];
+    for l in v.connections() {
+        let p = (l.source.clone(), l.target.clone());
+        if !pairs.contains(&p) && !pairs.contains(&(p.1.clone(), p.0.clone())) {
+            pairs.push(p);
+        }
+    }
+    for (a, b) in pairs {
+        spread_lines(v, &a, &b);
+    }
 }
 
 /// Move shapes by (dx, dy). Shapes inside a moved shape move with it, so
@@ -619,6 +714,12 @@ pub fn remove_from_view(
     ids: &[ObjectId],
 ) -> Result<Vec<Command>, EditError> {
     let mut v = model.view(actor, view)?.clone();
+    remove_shapes(&mut v, ids);
+    Ok(vec![Command::ReplaceView(Box::new(v))])
+}
+
+/// Take shapes and lines off a view in hand (see [`remove_from_view`]).
+pub fn remove_shapes(v: &mut View, ids: &[ObjectId]) {
     let gone: HashSet<ObjectId> = ids.iter().cloned().collect();
     fn retain(objs: &mut Vec<ViewObject>, gone: &HashSet<ObjectId>) {
         objs.retain(|o| !gone.contains(&o.id));
@@ -636,7 +737,6 @@ pub fn remove_from_view(
     retain(&mut v.children, &gone);
     // Then lines whose ends went with a removed shape.
     v.strip(&HashSet::new());
-    Ok(vec![Command::ReplaceView(Box::new(v))])
 }
 
 /// Delete elements and relationships from the model. Their relationships

@@ -1,0 +1,651 @@
+{
+  "id": "netsec",
+  "name": "Network security",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "Security zones and segments, firewalls and their rules, WAF and DDoS protection, egress proxies, bastions, private endpoints and service-mesh policy, as typed ArchiMate elements. Motif's own reading of common practice.",
+  "kinds": [
+    {
+      "id": "SecurityZone",
+      "name": "Security zone",
+      "group": "Segmentation",
+      "archimate": "Grouping",
+      "specialisation": "Security Zone",
+      "core": "core:Grouping",
+      "meaning": "Systems that share one level of trust and one set of rules (for example DMZ, internal, restricted).",
+      "words": [
+        "security zone",
+        "dmz",
+        "trust zone",
+        "enclave"
+      ]
+    },
+    {
+      "id": "Segment",
+      "name": "Segment",
+      "group": "Segmentation",
+      "archimate": "CommunicationNetwork",
+      "specialisation": "Segment",
+      "core": "core:Network",
+      "meaning": "A network cut off from others except by policy (VLAN, subnet or microsegment).",
+      "words": [
+        "segment",
+        "microsegment",
+        "network segment"
+      ]
+    },
+    {
+      "id": "Firewall",
+      "name": "Firewall",
+      "group": "Filtering",
+      "archimate": "Node",
+      "specialisation": "Firewall",
+      "core": "core:Node",
+      "meaning": "Allows or blocks traffic between zones by rule (including next-generation firewalls).",
+      "words": [
+        "firewall",
+        "next generation firewall",
+        "ngfw",
+        "network firewall"
+      ]
+    },
+    {
+      "id": "FirewallPolicy",
+      "name": "Firewall policy",
+      "group": "Filtering",
+      "archimate": "Constraint",
+      "specialisation": "Firewall Policy",
+      "core": "core:Constraint",
+      "meaning": "The rule set a firewall enforces.",
+      "words": [
+        "firewall policy",
+        "rule set",
+        "security policy"
+      ]
+    },
+    {
+      "id": "FirewallRule",
+      "name": "Firewall rule",
+      "parent": "FirewallPolicy",
+      "group": "Filtering",
+      "archimate": "Constraint",
+      "specialisation": "Firewall Rule",
+      "core": "core:Constraint",
+      "meaning": "One allowed flow: from, to, ports and why.",
+      "words": [
+        "firewall rule",
+        "acl",
+        "security group rule"
+      ]
+    },
+    {
+      "id": "SecurityGroup",
+      "name": "Security group",
+      "parent": "FirewallPolicy",
+      "group": "Filtering",
+      "archimate": "Constraint",
+      "specialisation": "Security Group",
+      "core": "core:Constraint",
+      "meaning": "Rules attached to a workload's network interface (cloud security group, NSG).",
+      "words": [
+        "security group",
+        "network security group",
+        "nsg"
+      ]
+    },
+    {
+      "id": "Waf",
+      "name": "Web application firewall",
+      "group": "Edge",
+      "archimate": "Node",
+      "specialisation": "WAF",
+      "core": "core:Node",
+      "meaning": "Inspects web requests and blocks attacks such as injection.",
+      "words": [
+        "waf",
+        "web application firewall",
+        "application firewall"
+      ]
+    },
+    {
+      "id": "DdosProtection",
+      "name": "DDoS protection",
+      "group": "Edge",
+      "archimate": "TechnologyService",
+      "specialisation": "DDoS Protection",
+      "core": "core:Service",
+      "meaning": "Absorbs floods of traffic before they reach the service.",
+      "words": [
+        "ddos",
+        "ddos protection",
+        "shield"
+      ]
+    },
+    {
+      "id": "Proxy",
+      "name": "Secure web gateway",
+      "group": "Edge",
+      "archimate": "Node",
+      "specialisation": "Secure Web Gateway",
+      "core": "core:Node",
+      "meaning": "Filters traffic going out to the internet (forward proxy).",
+      "words": [
+        "secure web gateway",
+        "forward proxy",
+        "egress proxy",
+        "entra internet access",
+        "web proxy"
+      ]
+    },
+    {
+      "id": "Bastion",
+      "name": "Bastion",
+      "group": "Edge",
+      "archimate": "Node",
+      "specialisation": "Bastion",
+      "core": "core:Node",
+      "meaning": "The one way in for administrators (jump host).",
+      "words": [
+        "bastion",
+        "jump host",
+        "jump box"
+      ]
+    },
+    {
+      "id": "PrivateEndpoint",
+      "name": "Private endpoint",
+      "group": "Private access",
+      "archimate": "TechnologyInterface",
+      "specialisation": "Private Endpoint",
+      "core": "core:Interface",
+      "meaning": "Reaches a platform service over a private address, not the internet (Private Link, PrivateLink).",
+      "words": [
+        "private endpoint",
+        "private link",
+        "privatelink",
+        "service endpoint"
+      ]
+    },
+    {
+      "id": "Ids",
+      "name": "Intrusion detection",
+      "group": "Filtering",
+      "archimate": "Node",
+      "specialisation": "IDS/IPS",
+      "core": "core:Node",
+      "meaning": "Watches traffic for attacks and may block them (IDS, IPS).",
+      "words": [
+        "ids",
+        "ips",
+        "intrusion detection",
+        "intrusion prevention"
+      ]
+    },
+    {
+      "id": "MeshPolicy",
+      "name": "Mesh policy",
+      "group": "Service mesh",
+      "archimate": "Constraint",
+      "specialisation": "Mesh Policy",
+      "core": "core:Constraint",
+      "meaning": "Which services may call which, with mutual TLS (Istio and similar).",
+      "words": [
+        "mesh policy",
+        "authorization policy",
+        "peer authentication",
+        "mtls"
+      ]
+    },
+    {
+      "id": "MeshGateway",
+      "name": "Mesh gateway",
+      "group": "Service mesh",
+      "archimate": "Node",
+      "specialisation": "Mesh Gateway",
+      "core": "core:Node",
+      "meaning": "Where traffic enters or leaves the mesh.",
+      "words": [
+        "ingress gateway",
+        "egress gateway",
+        "mesh gateway"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "SecurityZone"
+      ],
+      "to": [
+        "Segment",
+        "archimate:Node",
+        "archimate:Device",
+        "archimate:SystemSoftware",
+        "archimate:ApplicationComponent",
+        "archimate:Artifact"
+      ],
+      "verb": "contains",
+      "relationship": "Aggregation",
+      "why": "What sits in the zone."
+    },
+    {
+      "from": [
+        "SecurityZone"
+      ],
+      "to": [
+        "SecurityZone"
+      ],
+      "verb": "may reach",
+      "relationship": "Flow",
+      "why": "Traffic one zone may send to another; firewall rules say on which ports."
+    },
+    {
+      "from": [
+        "Firewall"
+      ],
+      "to": [
+        "SecurityZone",
+        "Segment"
+      ],
+      "verb": "guards",
+      "relationship": "Association",
+      "kind": "Guards",
+      "why": "The zones the firewall sits between."
+    },
+    {
+      "from": [
+        "Firewall",
+        "Waf",
+        "Proxy",
+        "MeshGateway",
+        "Ids"
+      ],
+      "to": [
+        "FirewallPolicy"
+      ],
+      "verb": "enforces",
+      "relationship": "Realization",
+      "why": "The rules it applies."
+    },
+    {
+      "from": [
+        "kube:ServiceMesh"
+      ],
+      "to": [
+        "MeshPolicy"
+      ],
+      "verb": "enforces",
+      "relationship": "Realization",
+      "why": "The mesh that applies the policy."
+    },
+    {
+      "from": [
+        "FirewallPolicy"
+      ],
+      "to": [
+        "FirewallRule"
+      ],
+      "verb": "has",
+      "relationship": "Composition",
+      "why": "The rules in the policy."
+    },
+    {
+      "from": [
+        "FirewallRule",
+        "SecurityGroup"
+      ],
+      "to": [
+        "SecurityZone",
+        "Segment",
+        "archimate:Node",
+        "archimate:Device",
+        "archimate:SystemSoftware",
+        "archimate:ApplicationComponent"
+      ],
+      "verb": "allows traffic to",
+      "relationship": "Association",
+      "kind": "Allows",
+      "why": "Where the allowed traffic goes; state the ports."
+    },
+    {
+      "from": [
+        "SecurityGroup"
+      ],
+      "to": [
+        "archimate:Node",
+        "archimate:Device",
+        "archimate:SystemSoftware",
+        "archimate:ApplicationComponent"
+      ],
+      "verb": "is attached to",
+      "relationship": "Association",
+      "kind": "AttachedTo",
+      "why": "The workloads it filters."
+    },
+    {
+      "from": [
+        "Waf"
+      ],
+      "to": [
+        "archimate:ApplicationInterface",
+        "archimate:TechnologyInterface",
+        "archimate:ApplicationComponent",
+        "archimate:Node"
+      ],
+      "verb": "fronts",
+      "relationship": "Association",
+      "kind": "Fronts",
+      "why": "The web application it protects."
+    },
+    {
+      "from": [
+        "DdosProtection"
+      ],
+      "to": [
+        "archimate:Node",
+        "archimate:TechnologyInterface",
+        "archimate:ApplicationInterface",
+        "Waf"
+      ],
+      "verb": "protects",
+      "relationship": "Serving",
+      "why": "What it keeps reachable under attack."
+    },
+    {
+      "from": [
+        "Proxy"
+      ],
+      "to": [
+        "SecurityZone",
+        "Segment"
+      ],
+      "verb": "filters egress for",
+      "relationship": "Association",
+      "kind": "Egress",
+      "why": "Whose outbound traffic it filters."
+    },
+    {
+      "from": [
+        "Bastion"
+      ],
+      "to": [
+        "SecurityZone",
+        "Segment",
+        "archimate:Node",
+        "archimate:Device",
+        "archimate:SystemSoftware",
+        "archimate:ApplicationComponent"
+      ],
+      "verb": "gives admin access to",
+      "relationship": "Association",
+      "kind": "Admin",
+      "why": "What administrators reach through it."
+    },
+    {
+      "from": [
+        "Ids"
+      ],
+      "to": [
+        "Segment",
+        "SecurityZone"
+      ],
+      "verb": "watches",
+      "relationship": "Association",
+      "kind": "Watches",
+      "why": "The traffic it inspects."
+    },
+    {
+      "from": [
+        "PrivateEndpoint"
+      ],
+      "to": [
+        "Segment"
+      ],
+      "verb": "sits in",
+      "relationship": "Association",
+      "kind": "In",
+      "why": "The network the private address is in."
+    },
+    {
+      "from": [
+        "PrivateEndpoint"
+      ],
+      "to": [
+        "archimate:Node",
+        "archimate:SystemSoftware"
+      ],
+      "verb": "reaches",
+      "relationship": "Association",
+      "kind": "PrivateLink",
+      "why": "The platform service reached privately."
+    },
+    {
+      "from": [
+        "MeshPolicy"
+      ],
+      "to": [
+        "archimate:SystemSoftware",
+        "archimate:ApplicationComponent",
+        "archimate:Node"
+      ],
+      "verb": "allows calls to",
+      "relationship": "Association",
+      "kind": "Allows",
+      "why": "The service the policy admits callers to."
+    },
+    {
+      "from": [
+        "archimate:Node",
+        "archimate:Device",
+        "archimate:SystemSoftware",
+        "archimate:ApplicationComponent"
+      ],
+      "to": [
+        "Segment"
+      ],
+      "verb": "attaches to",
+      "relationship": "Association",
+      "kind": "Attached",
+      "why": "The segment a workload sits on."
+    }
+  ],
+  "refuse": [
+    {
+      "from": [
+        "Waf"
+      ],
+      "to": [
+        "archimate:DataObject",
+        "archimate:Artifact"
+      ],
+      "why": "A WAF guards web traffic, not stored data.",
+      "instead": "Join it to the interface or application it fronts; protect data with encryption and labels."
+    },
+    {
+      "from": [
+        "Bastion"
+      ],
+      "to": [
+        "archimate:BusinessActor"
+      ],
+      "why": "People reach a bastion through sign-in and privileged access, not directly.",
+      "instead": "Join the bastion to the zone it opens, and the admin to a privileged access role."
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "segmentation",
+      "name": "Segmentation",
+      "concern": "Which zones and segments there are, what sits in each, and which flows between them are allowed.",
+      "kinds": [
+        "SecurityZone",
+        "Segment",
+        "Firewall",
+        "FirewallPolicy",
+        "FirewallRule",
+        "SecurityGroup",
+        "Bastion",
+        "Ids"
+      ]
+    },
+    {
+      "id": "edge",
+      "name": "Edge protection",
+      "concern": "What stands between the internet and the services.",
+      "kinds": [
+        "Waf",
+        "DdosProtection",
+        "Proxy",
+        "Firewall",
+        "PrivateEndpoint",
+        "SecurityZone"
+      ]
+    },
+    {
+      "id": "mesh",
+      "name": "Service mesh",
+      "concern": "Which services may call which, with mutual TLS.",
+      "kinds": [
+        "MeshPolicy",
+        "MeshGateway",
+        "SecurityZone"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "netsec",
+    "name": "Network security",
+    "version": "0.1",
+    "description": "Network security design rules: Motif's own reading of segmentation and defence-in-depth practice.",
+    "rules": [
+      {
+        "id": "netsec.zone-guarded",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Security zones are guarded",
+        "title": "Nothing guards the security zone \"{name}\"",
+        "for": {
+          "kind": [
+            "netsec:SecurityZone"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "netsec:Firewall",
+              "netsec:Waf",
+              "netsec:Proxy",
+              "net:Firewall",
+              "cloud:Firewall",
+              "kube:NetworkPolicy"
+            ]
+          }
+        },
+        "why": "A zone means nothing unless something enforces its edge.",
+        "fix": "Relate the firewall that guards it."
+      },
+      {
+        "id": "netsec.firewall-policy",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Firewalls enforce a written policy",
+        "title": "The firewall \"{name}\" enforces no policy",
+        "for": {
+          "kind": [
+            "netsec:Firewall"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "netsec:FirewallPolicy"
+            ]
+          }
+        },
+        "why": "Rules that are not written down cannot be reviewed.",
+        "fix": "Relate the policy it enforces."
+      },
+      {
+        "id": "netsec.rule-ports",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Firewall rules state ports and a reason",
+        "title": "The firewall rule \"{name}\" does not say",
+        "for": {
+          "kind": [
+            "netsec:FirewallRule"
+          ]
+        },
+        "properties": [
+          "netsec:ports",
+          "netsec:reason"
+        ],
+        "why": "Every open port is a way in; the reason lets someone close it later.",
+        "fix": "State netsec:ports and netsec:reason."
+      },
+      {
+        "id": "netsec.waf-fronts",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "WAFs say what they protect",
+        "title": "The WAF \"{name}\" fronts nothing",
+        "for": {
+          "kind": [
+            "netsec:Waf"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Association"
+          ],
+          "direction": "out"
+        },
+        "why": "A WAF only helps the applications behind it.",
+        "fix": "Relate the interface or application it fronts."
+      },
+      {
+        "id": "netsec.endpoint-target",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Private endpoints say what they reach",
+        "title": "The private endpoint \"{name}\" reaches nothing",
+        "for": {
+          "kind": [
+            "netsec:PrivateEndpoint"
+          ]
+        },
+        "need": {
+          "to": {
+            "type": [
+              "Node",
+              "SystemSoftware"
+            ]
+          }
+        },
+        "why": "An endpoint with no service is a hole with nothing behind it.",
+        "fix": "Relate the service it reaches."
+      },
+      {
+        "id": "netsec.mesh-enforced",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Mesh policies are enforced by a mesh",
+        "title": "No mesh enforces \"{name}\"",
+        "for": {
+          "kind": [
+            "netsec:MeshPolicy"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "kube:ServiceMesh"
+            ]
+          }
+        },
+        "why": "A policy no mesh applies protects nothing.",
+        "fix": "Relate the service mesh that enforces it."
+      }
+    ]
+  }
+}
