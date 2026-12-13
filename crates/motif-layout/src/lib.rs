@@ -350,7 +350,14 @@ fn place_level(
         if n.children.is_empty() {
             sizes.push((n.width, n.height));
         } else {
-            let top = 24.0; // room for the container's label
+            // Room for the container's label; more when it holds
+            // containers, whose own headers (pictures sit above the box)
+            // must clear it.
+            let top = if n.children.iter().any(|c| !c.children.is_empty()) {
+                48.0
+            } else {
+                24.0
+            };
             let (w, h) = place_level(&n.children, graph, parent, s, (s.padding, top), out);
             sizes.push(((w + 2.0 * s.padding).max(120.0), h + top + s.padding));
         }

@@ -542,11 +542,49 @@
         "Domain"
       ],
       "to": [
-        "Cluster"
+        "Cluster",
+        "ManagementComponent",
+        "Gateway"
       ],
       "verb": "has",
       "relationship": "Composition",
-      "why": "A domain's clusters are part of it."
+      "why": "A domain's clusters, managers and gateways are part of it."
+    },
+    {
+      "from": [
+        "Domain"
+      ],
+      "to": [
+        "NsxSegment"
+      ],
+      "verb": "carries",
+      "relationship": "Association",
+      "kind": "Network",
+      "why": "The segments the domain's NSX provides."
+    },
+    {
+      "from": [
+        "Instance"
+      ],
+      "to": [
+        "Site"
+      ],
+      "verb": "spans",
+      "relationship": "Aggregation",
+      "why": "Where the instance runs."
+    },
+    {
+      "from": [
+        "Fleet"
+      ],
+      "to": [
+        "VcfOperations",
+        "VcfAutomation",
+        "VcfOperationsForLogs"
+      ],
+      "verb": "shares",
+      "relationship": "Aggregation",
+      "why": "Fleet services run once for every instance."
     },
     {
       "from": [
@@ -575,14 +613,15 @@
     },
     {
       "from": [
+        "ManagementComponent"
+      ],
+      "to": [
         "VsphereCluster",
         "VirtualMachine"
       ],
-      "to": [
-        "ManagementComponent"
-      ],
-      "verb": "runs",
-      "relationship": "Assignment",
+      "verb": "runs on",
+      "relationship": "Association",
+      "kind": "RunsOn",
       "why": "Where a management component runs."
     },
     {
@@ -627,8 +666,8 @@
       "to": [
         "VsanDatastore"
       ],
-      "verb": "provides",
-      "relationship": "Aggregation",
+      "verb": "has",
+      "relationship": "Composition",
       "why": "vSAN is made from the cluster's own disks."
     },
     {
@@ -717,15 +756,27 @@
     },
     {
       "from": [
-        "NsxEdgeCluster"
-      ],
-      "to": [
         "Gateway"
       ],
-      "verb": "runs",
-      "relationship": "Aggregation",
-      "kind": "Hosts",
+      "to": [
+        "NsxEdgeCluster"
+      ],
+      "verb": "runs on",
+      "relationship": "Association",
+      "kind": "RunsOn",
       "why": "The edge nodes run the gateway's routing and services."
+    },
+    {
+      "from": [
+        "NsxSegment"
+      ],
+      "to": [
+        "Tier1Gateway"
+      ],
+      "verb": "attaches to",
+      "relationship": "Association",
+      "kind": "Gateway",
+      "why": "The segment's default gateway."
     }
   ],
   "refuse": [
