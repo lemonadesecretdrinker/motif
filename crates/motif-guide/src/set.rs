@@ -432,7 +432,7 @@ pub fn part_scope(model: &Model, actor: &Actor, part: &ObjectId) -> BTreeSet<Obj
             let Some(e) = r.endpoints.as_ref() else {
                 continue;
             };
-            let next = if &e.source == &id
+            let next = if e.source == id
                 && rel_is(
                     r,
                     &[
@@ -443,7 +443,7 @@ pub fn part_scope(model: &Model, actor: &Actor, part: &ObjectId) -> BTreeSet<Obj
                     ],
                 ) {
                 Some(&e.target)
-            } else if &e.target == &id && rel_is(r, &["RealizationRelationship"]) {
+            } else if e.target == id && rel_is(r, &["RealizationRelationship"]) {
                 Some(&e.source)
             } else {
                 None
@@ -573,6 +573,7 @@ pub fn add_output(
                 part: part.cloned(),
                 struck: None,
                 added: added.map(str::to_string).filter(|s| !s.trim().is_empty()),
+                domains: vec![],
             };
             outputs.push(o.clone());
             o

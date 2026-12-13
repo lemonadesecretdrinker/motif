@@ -114,7 +114,7 @@ fn is(c: &Concept, local: &str) -> bool {
 fn goto(section: &Section<'_>, label: &str) -> Action {
     Action {
         label: label.to_string(),
-        fix: Fix::GoTo(section.plan.def.id.clone()),
+        fix: Fix::GoTo(section.key.clone()),
     }
 }
 
@@ -163,7 +163,7 @@ pub fn checks(
                 section: sections
                     .iter()
                     .find(|s| s.plan.owed())
-                    .map(|s| s.plan.def.id.clone()),
+                    .map(|s| s.key.clone()),
                 title: format!(
                     "A {} builds on a {}",
                     pack.short_name(),
@@ -183,7 +183,7 @@ pub fn checks(
         if s.view.is_none() {
             cards.push(Card {
                 kind: CardKind::Gap,
-                section: Some(def.id.clone()),
+                section: Some(s.key.clone()),
                 title: format!("§{n} {} has no page yet", def.title),
                 body: "Your tailoring answers now owe this section. Start it to write it.".into(),
                 actions: vec![],
@@ -200,7 +200,7 @@ pub fn checks(
                 }
                 cards.push(Card {
                     kind: CardKind::Gap,
-                    section: Some(def.id.clone()),
+                    section: Some(s.key.clone()),
                     title: format!("{} {} is not stated", item.reference, item.title),
                     body,
                     actions: vec![goto(s, "Go to it")],
@@ -209,7 +209,7 @@ pub fn checks(
             for line in crate::publish::missing_lines(&a) {
                 cards.push(Card {
                     kind: CardKind::Check,
-                    section: Some(def.id.clone()),
+                    section: Some(s.key.clone()),
                     title: format!("{} {}: {}", item.reference, item.title, lower(&line)),
                     body: if item.good.is_empty() {
                         item.purpose.clone()
@@ -226,7 +226,7 @@ pub fn checks(
         if s.is_empty() {
             cards.push(Card {
                 kind: CardKind::Gap,
-                section: Some(def.id.clone()),
+                section: Some(s.key.clone()),
                 title: format!("§{n} {} is still empty", def.title),
                 body: def.ask.get(pro).to_string(),
                 actions: vec![goto(s, "Go to it")],
@@ -256,7 +256,7 @@ pub fn checks(
                             };
                             cards.push(Card {
                                 kind: CardKind::Gap,
-                                section: Some(def.id.clone()),
+                                section: Some(s.key.clone()),
                                 title: format!("{who}: nothing answers \"{}\"", concern.name),
                                 body: "A concern nothing in the design answers is either a gap or descoped. Relate it to the goal, requirement or part that answers it."
                                     .into(),
@@ -276,7 +276,7 @@ pub fn checks(
                         match (target, owner) {
                             (None, Some(owner)) => cards.push(Card {
                                 kind: CardKind::Owner,
-                                section: Some(def.id.clone()),
+                                section: Some(s.key.clone()),
                                 title: format!(
                                     "Only the {owner} can set the target for \"{}\"",
                                     goal.name
@@ -287,7 +287,7 @@ pub fn checks(
                             }),
                             (_, None) => cards.push(Card {
                                 kind: CardKind::Check,
-                                section: Some(def.id.clone()),
+                                section: Some(s.key.clone()),
                                 title: format!("\"{}\" has no owner", goal.name),
                                 body: "Every number needs someone who answers for it.".into(),
                                 actions: vec![],
@@ -311,7 +311,7 @@ pub fn checks(
                             };
                             cards.push(Card {
                                 kind: CardKind::Check,
-                                section: Some(def.id.clone()),
+                                section: Some(s.key.clone()),
                                 title: format!("{} is a Must with no way to check it", r.name),
                                 body: if pro {
                                     "Every Must needs a verification method.".into()
@@ -376,7 +376,7 @@ pub fn checks(
                             };
                             cards.push(Card {
                                 kind: CardKind::Check,
-                                section: Some(def.id.clone()),
+                                section: Some(s.key.clone()),
                                 title: format!(
                                     "{}: {}",
                                     p.name,
@@ -394,7 +394,7 @@ pub fn checks(
                         if !assigned {
                             cards.push(Card {
                                 kind: CardKind::Check,
-                                section: Some(def.id.clone()),
+                                section: Some(s.key.clone()),
                                 title: format!("{}: nobody does it", p.name),
                                 body: "Each activity needs a role assigned to it, and exactly one who answers for it."
                                     .into(),
@@ -428,7 +428,7 @@ pub fn checks(
                             let kind = prop(&c.properties, crate::design::SWOT).unwrap_or_default();
                             cards.push(Card {
                                 kind: CardKind::Gap,
-                                section: Some(def.id.clone()),
+                                section: Some(s.key.clone()),
                                 title: format!("No goal answers \"{}\"", c.name),
                                 body: format!(
                                     "Each {} needs a response: a goal or course of action related to it, or a note that you accept it.",
@@ -444,7 +444,7 @@ pub fn checks(
                     for st in stages.iter().filter(|st| st.capabilities.is_empty()) {
                         cards.push(Card {
                             kind: CardKind::Gap,
-                            section: Some(def.id.clone()),
+                            section: Some(s.key.clone()),
                             title: format!("\"{}\" needs no capability yet", st.name),
                             body: if pro {
                                 "Each stage is served by the capabilities it needs. Relate one to it."
@@ -462,7 +462,7 @@ pub fn checks(
                         if r.today.is_none() || r.target.is_none() {
                             cards.push(Card {
                                 kind: CardKind::Check,
-                                section: Some(def.id.clone()),
+                                section: Some(s.key.clone()),
                                 title: format!(
                                     "\"{}\" has no level {}",
                                     r.name,
@@ -494,7 +494,7 @@ pub fn checks(
                             });
                             cards.push(Card {
                                 kind: CardKind::Gap,
-                                section: Some(def.id.clone()),
+                                section: Some(s.key.clone()),
                                 title: format!(
                                     "{} must rise {} level{}, and no work closes the gap",
                                     r.name,
@@ -512,7 +512,7 @@ pub fn checks(
                     if p.plateaus.len() < 2 {
                         cards.push(Card {
                             kind: CardKind::Gap,
-                            section: Some(def.id.clone()),
+                            section: Some(s.key.clone()),
                             title: "The roadmap needs a start and an end".into(),
                             body: "Add plateaus for today and the target, and any steps between."
                                 .into(),
@@ -523,7 +523,7 @@ pub fn checks(
                     if !p.plateaus.is_empty() && loose > 0 {
                         cards.push(Card {
                             kind: CardKind::Check,
-                            section: Some(def.id.clone()),
+                            section: Some(s.key.clone()),
                             title: format!(
                                 "{loose} piece{} of work land{} in no plateau",
                                 if loose == 1 { "" } else { "s" },
@@ -548,7 +548,7 @@ pub fn checks(
                 let quoted: Vec<String> = hits.iter().map(|h| format!("\"{h}\"")).collect();
                 cards.push(Card {
                     kind: CardKind::Guard,
-                    section: Some(def.id.clone()),
+                    section: Some(s.key.clone()),
                     title: format!(
                         "{} product choice{} above the commitment line",
                         hits.len(),
@@ -586,13 +586,13 @@ pub fn checks(
             if simpler {
                 actions.push(Action {
                     label: "Use the simpler words".into(),
-                    fix: Fix::Simplify(def.id.clone()),
+                    fix: Fix::Simplify(s.key.clone()),
                 });
             }
             actions.push(goto(s, "Go to it"));
             cards.push(Card {
                 kind: CardKind::Writing,
-                section: Some(def.id.clone()),
+                section: Some(s.key.clone()),
                 title: format!(
                     "§{n} has {} thing{} to make simpler",
                     found.len(),
@@ -618,7 +618,7 @@ pub fn checks(
             let section = sections
                 .iter()
                 .find(|s| s.elements.iter().any(|e| e.id == c.id))
-                .map(|s| s.plan.def.id.clone());
+                .map(|s| s.key.clone());
             if cards.iter().any(|k| {
                 k.kind == CardKind::Check && k.title.starts_with(&format!("\"{}\"", c.name))
             }) {

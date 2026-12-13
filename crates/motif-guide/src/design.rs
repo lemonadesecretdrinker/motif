@@ -170,6 +170,11 @@ pub struct Output {
     /// Why it was added when the method did not ask for it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub added: Option<String>,
+    /// Domain packs this output works in, over the design's own (a
+    /// network part's LLD in Cisco, a platform part's in VCF). Empty: the
+    /// design's domains.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub domains: Vec<String>,
 }
 
 impl Output {
@@ -180,6 +185,7 @@ impl Output {
             part: None,
             struck: None,
             added: None,
+            domains: vec![],
         }
     }
 
@@ -533,6 +539,23 @@ pub fn section_view<'a>(model: &'a Model, actor: &'a Actor, key: &str) -> Option
             None => on.is_none() || on == Some(first),
         }
     })
+}
+
+/// Find a section by its key: the design working the output it belongs
+/// to, the output's pack, and the section's id in the pack.
+pub fn locate(design: &Design, key: &str) -> Option<(Design, ScopePack, String)> {
+    let (out, id) = match key.split_once('/') {
+        Some((o, i)) => (o.to_string(), i.to_string()),
+        None => (design.scope.clone(), key.to_string()),
+    };
+    let d = if design.outputs.iter().any(|o| o.key == out) {
+        design.on(&out)
+    } else {
+        design.on(&design.scope)
+    };
+    let pack = crate::pack::scope_pack(&d.output().pack)?;
+    pack.section(&id)?;
+    Some((d, pack, id))
 }
 
 /// Whether a section view belongs to an output of `pack`.

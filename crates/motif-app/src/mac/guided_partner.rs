@@ -159,7 +159,7 @@ impl Delegate {
             let model = doc.model();
             let a = actor();
             let Some(d) = Design::read(model) else { return };
-            let Some(pack) = motif_guide::scope_pack(&d.scope) else {
+            let Some((d, pack, _)) = design::locate(&d, &section) else {
                 return;
             };
             let secs = design::sections(model, &a, &pack, &d);

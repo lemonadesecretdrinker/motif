@@ -126,6 +126,17 @@ pub enum Hit {
     ScopeTab(String),
     /// Add a scope to this design.
     AddScope,
+    /// Open or close the design set sheet.
+    OpenSet,
+    CloseSet,
+    /// Tick or untick a discipline module.
+    Module(String),
+    /// Add an output: pack, and the part it is about.
+    AddOutput(String, Option<ObjectId>),
+    /// Strike an output out of the set, by key (asks why).
+    StrikeOutput(String),
+    /// Name the system the design is about.
+    SetSystem(ObjectId),
     OpenPacks,
     ClosePacks,
     /// A pack in the browser, by its key.
@@ -348,6 +359,24 @@ pub struct GuideState {
     pub scope: Option<String>,
     /// The packs browser is open.
     pub packs: Option<Packs>,
+    /// The design set sheet is open.
+    pub set_open: bool,
+}
+
+/// The design set as the set sheet shows it.
+#[derive(Clone, Debug, Default)]
+pub struct SetInfo {
+    pub rows: Vec<motif_guide::set::Row>,
+    /// The system: (id, name, parts as (depth, id, name)).
+    pub system: Option<(ObjectId, String, Vec<(usize, ObjectId, String)>)>,
+    /// Elements that could be the system, when none is named.
+    pub candidates: Vec<(ObjectId, String)>,
+    /// Modules in force: chosen, or suggested by the answers.
+    pub modules: Vec<String>,
+    /// The modules were chosen, not only suggested.
+    pub chosen: bool,
+    /// Each live output's progress: (key, (confirmed, all)).
+    pub progress: Vec<(String, (usize, usize))>,
 }
 
 /// The packs browser: which pack is open in the detail pane.
@@ -360,8 +389,11 @@ pub struct Packs {
 pub struct DesignInfo {
     pub title: String,
     pub scope: String,
-    /// The design's scopes: (id, short name), the first one it began with.
+    /// The outputs in the design set: (key, short name), the first one
+    /// it began with. A part's output names the part.
     pub scopes: Vec<(String, String)>,
+    /// The design set, as the set sheet shows it.
+    pub set: SetInfo,
     /// The scope shown.
     pub active: String,
     pub depth: String,
@@ -397,18 +429,76 @@ impl GuideState {
             self.selected = None;
             return;
         };
-        let all = d.scopes();
+        // The outputs in the design set; the one shown is remembered.
+        let all: Vec<String> = d.live_outputs().map(|o| o.key.clone()).collect();
         let active = self
             .scope
             .clone()
             .filter(|s| all.contains(s))
-            .unwrap_or_else(|| d.scope.clone());
-        let Some(pack) = motif_guide::scope_pack(&active) else {
+            .unwrap_or_else(|| d.active.clone());
+        let d = d.on(&active);
+        let out = d.output();
+        let Some(pack) = motif_guide::scope_pack(&out.pack) else {
             return;
         };
         if self.scope.as_ref() != Some(&active) {
             self.scope = Some(active.clone());
             self.current = None;
+        }
+        let part_name = |o: &motif_guide::Output| {
+            o.part
+                .as_ref()
+                .and_then(|p| model.get(actor, p).ok())
+                .map(|c| c.name.clone())
+        };
+        let rows = motif_guide::set::plan(model, actor, &d);
+        let system = motif_guide::set::system_of(model, actor, &d).map(|sys| {
+            let parts = motif_guide::set::parts(model, actor, &sys.id)
+                .into_iter()
+                .map(|(n, c)| (n, c.id.clone(), c.name.clone()))
+                .collect();
+            (sys.id.clone(), sys.name.clone(), parts)
+        });
+        // Elements other parts hang off, offered as the system when none
+        // is named yet.
+        let candidates: Vec<(ObjectId, String)> = if system.is_some() {
+            vec![]
+        } else {
+            model
+                .visible(actor)
+                .filter(|c| c.endpoints.is_none())
+                .filter_map(|c| {
+                    let n = motif_guide::set::parts(model, actor, &c.id).len();
+                    (n >= 2).then(|| (n, c.id.clone(), c.name.clone()))
+                })
+                .collect::<Vec<_>>()
+                .into_iter()
+                .fold(vec![], |mut acc: Vec<(usize, ObjectId, String)>, x| {
+                    acc.push(x);
+                    acc.sort_by(|a, b| b.0.cmp(&a.0));
+                    acc.truncate(4);
+                    acc
+                })
+                .into_iter()
+                .map(|(_, id, name)| (id, name))
+                .collect()
+        };
+        let mut setinfo = SetInfo {
+            rows,
+            system,
+            candidates,
+            modules: motif_guide::set::modules_of(&d),
+            chosen: !d.modules.is_empty(),
+            progress: vec![],
+        };
+        for o in d.live_outputs() {
+            if let Some(p) = motif_guide::scope_pack(&o.pack) {
+                let on = d.on(&o.key);
+                let secs = design::sections(model, actor, &p, &on);
+                setinfo
+                    .progress
+                    .push((o.key.clone(), design::progress(&secs)));
+            }
         }
         let secs = design::sections(model, actor, &pack, &d);
         let depth = pack.depth(d.depth_in(&pack));
@@ -418,16 +508,24 @@ impl GuideState {
             } else {
                 model.meta().name.clone()
             },
-            scope: pack.name.clone(),
-            scopes: all
-                .iter()
-                .map(|id| {
-                    let short = motif_guide::scope_pack(id)
+            scope: match part_name(&out) {
+                Some(p) => format!("{} for {p}", pack.name),
+                None => pack.name.clone(),
+            },
+            scopes: d
+                .live_outputs()
+                .map(|o| {
+                    let short = motif_guide::scope_pack(&o.pack)
                         .map(|p| p.short_name().to_string())
-                        .unwrap_or_else(|| id.to_uppercase());
-                    (id.clone(), short)
+                        .unwrap_or_else(|| o.pack.to_uppercase());
+                    let label = match part_name(o) {
+                        Some(p) => format!("{short} · {p}"),
+                        None => short,
+                    };
+                    (o.key.clone(), label)
                 })
                 .collect(),
+            set: setinfo,
             active: active.clone(),
             depth: depth
                 .map(|x| x.name.clone())
@@ -550,7 +648,7 @@ impl GuideState {
                 items,
                 fed: s.placeable().len(),
                 work,
-                id: def.id.clone(),
+                id: s.key.clone(),
                 number: s.plan.number,
                 title: def.title.clone(),
                 level: def.level.clone(),
@@ -1334,7 +1432,13 @@ pub fn spine(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
         state.spine_hits = hits;
         return y + 40.0;
     };
-    head("Scopes in this design", y);
+    head(
+        &match &d.set.system {
+            Some((_, name, parts)) => format!("Outputs · {name}, {} parts", parts.len()),
+            None => "Outputs in this design".to_string(),
+        },
+        y,
+    );
     y += 20.0;
     {
         // One chip per scope, then + Scope and Packs.
@@ -1345,6 +1449,7 @@ pub fn spine(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
             .iter()
             .map(|(id, short)| (short.clone(), Hit::ScopeTab(id.clone()), *id == d.active))
             .collect();
+        chips.push(("Design set".into(), Hit::OpenSet, false));
         chips.push(("+ Scope".into(), Hit::AddScope, false));
         chips.push(("Packs".into(), Hit::OpenPacks, false));
         for (label, h, on) in chips {
@@ -2546,7 +2651,413 @@ fn packs_page(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
     bottom + 40.0
 }
 
+/// The design set: the system and its parts, the disciplines, and every
+/// document the method owes, each in the set, struck out with its reason,
+/// owed and not started, or not owed and why. TARS §5.6 on one page.
+fn set_page(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
+    use motif_guide::set::State;
+    let mut hits = Hits::new();
+    state.gallery.door = None;
+    state.gallery.fields = None;
+    let w = bounds.size.width;
+    if draw_it {
+        fill_rect(bounds, theme::WINDOW);
+    }
+    let Some(d) = state.design.clone() else {
+        state.gallery_hits = hits;
+        return 200.0;
+    };
+    let set = &d.set;
+    let x = 40.0;
+    let mut y = 28.0;
+    if draw_it {
+        draw::text(
+            "Design set",
+            rect(x, y, w - 80.0, 30.0),
+            st(24.0, Weight::Bold, theme::INK),
+        );
+    }
+    let done = rect(w - 40.0 - button_w("Done"), 30.0, button_w("Done"), 24.0);
+    button("Done", done, false, draw_it);
+    hits.push((done, Hit::CloseSet));
+    y += 36.0;
+    let intro = format!(
+        "One design, many outputs. As in TARS, the depth ({}) and the disciplines decide which documents this design owes. Each output is written from the same model: model a thing once and every output that needs it shows it. An output can cover the whole system or one part of it.",
+        d.depth
+    );
+    let is = st(13.0, Weight::Regular, theme::INK2).wrapped();
+    let iw = (w - 80.0).min(860.0);
+    let ih = draw::measure(&intro, iw, is).height;
+    if draw_it {
+        draw::text(&intro, rect(x, y, iw, ih + 2.0), is);
+    }
+    y += ih + 22.0;
+    let top = y;
+    let left_w = ((w - 80.0) * 0.38).clamp(300.0, 430.0);
+    let right_x = x + left_w + 24.0;
+    let right_w = w - 40.0 - right_x;
+    let card = |r: NSRect| {
+        if draw_it {
+            let path = rounded(r, 10.0);
+            ns(PAPER).setFill();
+            path.fill();
+            ns(theme::HAIRLINE).setStroke();
+            path.setLineWidth(1.0);
+            path.stroke();
+        }
+    };
+    let head = |t: &str, x: f64, y: f64| {
+        if draw_it {
+            draw::text(
+                t,
+                rect(x, y, 400.0, 16.0),
+                st(12.0, Weight::Semibold, theme::INK2),
+            );
+        }
+    };
+    let has_output = |pack: &str, part: &ObjectId| {
+        set.rows.iter().any(|r| {
+            r.pack == pack
+                && r.output
+                    .as_ref()
+                    .is_some_and(|o| o.part.as_ref() == Some(part) && !o.is_struck())
+        })
+    };
+
+    // Left: the system and its parts.
+    let pad = 14.0;
+    let mut ly = top;
+    head("The system", x, ly);
+    ly += 22.0;
+    let inner = left_w - 2.0 * pad;
+    let rows_h = match &set.system {
+        Some((_, _, parts)) => 34.0 + parts.len() as f64 * 28.0 + 30.0,
+        None => 60.0 + set.candidates.len() as f64 * 30.0,
+    };
+    card(rect(x, ly, left_w, rows_h));
+    let mut cy = ly + pad;
+    match &set.system {
+        Some((_, name, parts)) => {
+            if draw_it {
+                draw::text(
+                    name,
+                    rect(x + pad, cy, inner, 18.0),
+                    st(14.0, Weight::Bold, theme::INK),
+                );
+            }
+            cy += 28.0;
+            for (depth, id, pname) in parts {
+                let ix = x + pad + (*depth as f64 - 1.0) * 18.0;
+                if draw_it {
+                    hairline(
+                        p(ix - 8.0, cy + 9.0),
+                        p(ix - 2.0, cy + 9.0),
+                        theme::HAIRLINE,
+                    );
+                    draw::text(
+                        pname,
+                        rect(ix + 2.0, cy + 2.0, inner - 120.0, 16.0),
+                        st(12.5, Weight::Regular, theme::INK),
+                    );
+                }
+                let (label, on) = if has_output("lld", id) {
+                    ("LLD", true)
+                } else {
+                    ("+ LLD", false)
+                };
+                let bw = button_w(label);
+                let r = rect(x + left_w - pad - bw, cy - 2.0, bw, 22.0);
+                if on {
+                    if draw_it {
+                        let path = rounded(r, 6.0);
+                        ns(theme::ACCENT).setFill();
+                        path.fill();
+                        draw::text(
+                            label,
+                            rect(r.origin.x, cy + 1.0, bw, 16.0),
+                            Style {
+                                colour: theme::WHITE,
+                                ..st(11.5, Weight::Medium, theme::WHITE)
+                            }
+                            .aligned(NSTextAlignment::Center),
+                        );
+                    }
+                } else {
+                    button(label, r, false, draw_it);
+                    hits.push((r, Hit::AddOutput("lld".into(), Some(id.clone()))));
+                }
+                cy += 28.0;
+            }
+            if draw_it {
+                draw::text(
+                    "Parts are what the system is composed of. A part can have its own Low-Level Design; it reads only what belongs to that part.",
+                    rect(x + pad, cy, inner, 30.0),
+                    st(11.0, Weight::Regular, theme::INK3).wrapped(),
+                );
+            }
+        }
+        None => {
+            if draw_it {
+                draw::text(
+                    "No system named yet. Name the element the design is about; its parts come from composition.",
+                    rect(x + pad, cy, inner, 34.0),
+                    st(12.0, Weight::Regular, theme::INK2).wrapped(),
+                );
+            }
+            cy += 40.0;
+            for (id, name) in &set.candidates {
+                let label = format!("Use {name}");
+                let r = rect(x + pad, cy, button_w(&label).min(inner), 24.0);
+                button(&label, r, false, draw_it);
+                hits.push((r, Hit::SetSystem(id.clone())));
+                cy += 30.0;
+            }
+        }
+    }
+    ly += rows_h + 20.0;
+
+    // Left: the disciplines.
+    head(
+        if set.chosen {
+            "Disciplines"
+        } else {
+            "Disciplines (suggested by your answers)"
+        },
+        x,
+        ly,
+    );
+    ly += 22.0;
+    let mods = motif_guide::set::data().modules.clone();
+    let mh = 26.0;
+    let col_w = (left_w - 2.0 * pad - 8.0) / 2.0;
+    let mrows = (mods.len() + 1) / 2;
+    let box_h = pad * 2.0 + mrows as f64 * (mh + 6.0);
+    card(rect(x, ly, left_w, box_h));
+    for (i, m) in mods.iter().enumerate() {
+        let (col, row) = (i % 2, i / 2);
+        let r = rect(
+            x + pad + col as f64 * (col_w + 8.0),
+            ly + pad + row as f64 * (mh + 6.0),
+            col_w,
+            mh,
+        );
+        let on = set.modules.contains(&m.id);
+        if draw_it {
+            let path = rounded(r, 6.0);
+            ns(if on { theme::ACCENT } else { theme::WHITE }).setFill();
+            path.fill();
+            if !on {
+                ns(theme::HAIRLINE).setStroke();
+                path.setLineWidth(1.0);
+                path.stroke();
+            }
+            draw::text(
+                &format!("{} {}", m.id, m.name),
+                rect(r.origin.x + 8.0, r.origin.y + 5.0, col_w - 12.0, 16.0),
+                st(
+                    11.5,
+                    if on { Weight::Medium } else { Weight::Regular },
+                    if on { theme::WHITE } else { theme::INK },
+                ),
+            );
+        }
+        if !m.always {
+            hits.push((r, Hit::Module(m.id.clone())));
+        }
+    }
+    ly += box_h;
+
+    // Right: the documents.
+    head("Documents", right_x, top);
+    let mut ry = top + 22.0;
+    let rw = right_w;
+    let pr = |key: &str| set.progress.iter().find(|(k, _)| k == key).map(|(_, p)| *p);
+    for r in &set.rows {
+        let not_owed = matches!(r.state, State::NotOwed(_));
+        let struck = matches!(r.state, State::Struck(_));
+        let h = if not_owed { 44.0 } else { 62.0 };
+        let rr = rect(right_x, ry, rw, h);
+        if draw_it {
+            let path = rounded(rr, 10.0);
+            ns(if not_owed { theme::WINDOW } else { PAPER }).setFill();
+            path.fill();
+            ns(theme::HAIRLINE).setStroke();
+            path.setLineWidth(1.0);
+            if matches!(r.state, State::Owed) {
+                let dash = [4.0, 3.0];
+                unsafe { path.setLineDash_count_phase(dash.as_ptr(), 2, 0.0) };
+            }
+            path.stroke();
+            // The method's letter, or the pack's short name.
+            let badge = r
+                .letter
+                .clone()
+                .unwrap_or_else(|| r.short.chars().take(1).collect());
+            let br = rect(right_x + 12.0, ry + 11.0, 22.0, 22.0);
+            let bp = rounded(br, 11.0);
+            ns(match r.state {
+                State::Working => theme::ACCENT,
+                _ => theme::HAIRLINE,
+            })
+            .setFill();
+            bp.fill();
+            draw::text(
+                &badge,
+                rect(br.origin.x, br.origin.y + 3.0, 22.0, 16.0),
+                st(
+                    11.5,
+                    Weight::Bold,
+                    if matches!(r.state, State::Working) {
+                        theme::WHITE
+                    } else {
+                        theme::INK2
+                    },
+                )
+                .aligned(NSTextAlignment::Center),
+            );
+            let name = match &r.part {
+                Some(pn) => format!("{} for {pn}", r.name),
+                None => r.name.clone(),
+            };
+            let ns_ = st(
+                13.5,
+                Weight::Semibold,
+                if not_owed || struck {
+                    theme::INK3
+                } else {
+                    theme::INK
+                },
+            );
+            let nw = draw::width_of(&name, ns_);
+            draw::text(&name, rect(right_x + 44.0, ry + 9.0, rw - 300.0, 18.0), ns_);
+            if struck {
+                hairline(
+                    p(right_x + 44.0, ry + 18.5),
+                    p(right_x + 44.0 + nw.min(rw - 300.0), ry + 18.5),
+                    theme::INK3,
+                );
+            }
+            draw::text(
+                &r.levels,
+                rect(
+                    right_x + 44.0 + nw.min(rw - 300.0) + 10.0,
+                    ry + 11.0,
+                    160.0,
+                    16.0,
+                ),
+                st(11.0, Weight::Regular, theme::INK3),
+            );
+            let line = match &r.state {
+                State::Working => match r.output.as_ref().and_then(|o| pr(&o.key)) {
+                    Some((done, all)) => {
+                        format!("In the set · {} · {done} of {all} confirmed", r.why)
+                    }
+                    None => format!("In the set · {}", r.why),
+                },
+                State::Struck(why) => format!("Struck out: {why}"),
+                State::Owed if r.workable => format!("Owed: {}. Not started.", r.why),
+                State::Owed => format!("Owed: {}. Its pack is still to write.", r.why),
+                State::NotOwed(why) => format!("Not owed: {why}"),
+            };
+            draw::text(
+                &line,
+                rect(
+                    right_x + 44.0,
+                    ry + if not_owed { 25.0 } else { 30.0 },
+                    rw - 250.0,
+                    30.0,
+                ),
+                st(11.5, Weight::Regular, theme::INK2).wrapped(),
+            );
+        }
+        // Buttons at the right.
+        let mut bx = right_x + rw - 12.0;
+        let by = ry + (h - 24.0) / 2.0;
+        let mut push = |label: &str, primary: bool, hit: Hit, hits: &mut Hits| {
+            let bw = button_w(label);
+            bx -= bw;
+            let br = rect(bx, by, bw, 24.0);
+            button(label, br, primary, draw_it);
+            hits.push((br, hit));
+            bx -= 8.0;
+        };
+        let part = r.output.as_ref().and_then(|o| o.part.clone());
+        match &r.state {
+            State::Working => {
+                if let Some(o) = &r.output {
+                    if r.output.as_ref().map(|o| o.key.as_str())
+                        != d.scopes.first().map(|(k, _)| k.as_str())
+                    {
+                        push(
+                            "Strike out",
+                            false,
+                            Hit::StrikeOutput(o.key.clone()),
+                            &mut hits,
+                        );
+                    }
+                    push(
+                        "Open",
+                        o.key != d.active,
+                        Hit::ScopeTab(o.key.clone()),
+                        &mut hits,
+                    );
+                }
+            }
+            State::Struck(_) if r.workable => {
+                push(
+                    "Put back",
+                    false,
+                    Hit::AddOutput(r.pack.clone(), part),
+                    &mut hits,
+                );
+            }
+            State::Owed if r.workable => {
+                push(
+                    "Start",
+                    true,
+                    Hit::AddOutput(r.pack.clone(), None),
+                    &mut hits,
+                );
+            }
+            State::NotOwed(_) if r.workable => {
+                push(
+                    "Add anyway",
+                    false,
+                    Hit::AddOutput(r.pack.clone(), None),
+                    &mut hits,
+                );
+            }
+            _ => {}
+        }
+        ry += h + 8.0;
+    }
+    // The tailoring statement for the set.
+    let lines = motif_guide::set::tailoring(&set.rows);
+    if !lines.is_empty() {
+        ry += 12.0;
+        head("Tailoring statement", right_x, ry);
+        ry += 22.0;
+        let text = lines.join("\n");
+        let ts = st(12.0, Weight::Regular, theme::INK2).wrapped();
+        let th = draw::measure(&text, rw - 28.0, ts).height;
+        card(rect(right_x, ry, rw, th + 24.0));
+        if draw_it {
+            draw::text(
+                &text,
+                rect(right_x + 14.0, ry + 12.0, rw - 28.0, th + 2.0),
+                ts,
+            );
+        }
+        ry += th + 24.0;
+    }
+    state.gallery_hits = hits;
+    ly.max(ry) + 40.0
+}
+
 pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
+    if state.set_open {
+        return set_page(state, bounds, draw_it);
+    }
     if state.packs.is_some() {
         return packs_page(state, bounds, draw_it);
     }
