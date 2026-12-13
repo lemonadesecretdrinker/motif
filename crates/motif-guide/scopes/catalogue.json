@@ -810,6 +810,39 @@
    "wave": 3
   },
   {
+   "id": "cloud-lld",
+   "name": "Cloud low-level design",
+   "family": "delivery",
+   "origin": "Motif cloud design method on the TARS level ladder",
+   "eyebrow": "L2 to L3",
+   "summary": "A cloud design on AWS or Azure: landing zone, network, application, data, identity and security, resilience, cost and operations, with a decision register. Drawn as ArchiMate, AWS or Azure symbols, tested by the Cloud domain's rules.",
+   "sections": [
+    "Scope and requirements",
+    "Landing zone",
+    "Network",
+    "Application on the cloud",
+    "Data",
+    "Identity and security",
+    "Resilience and recovery",
+    "Cost",
+    "Design decisions",
+    "Operations"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "Cloud domain",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
    "id": "dd",
    "name": "Detailed design",
    "family": "delivery",

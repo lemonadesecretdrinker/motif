@@ -16,7 +16,7 @@ fn model() -> Model {
 #[test]
 fn catalogue_has_every_scope_and_the_hld_works() {
     let c = catalogue();
-    assert_eq!(c.scopes.len(), 29);
+    assert_eq!(c.scopes.len(), 30);
     assert_eq!(c.families.len(), 3);
     for s in &c.scopes {
         assert!(c.families.iter().any(|f| f.id == s.family), "{}", s.id);
@@ -1088,6 +1088,26 @@ fn a_kubernetes_lld_draws_its_views_for_the_kubernetes_domain() {
         ("workloads", "workloads"),
         ("network", "network"),
         ("storage", "storage"),
+    ] {
+        let v = design::section_view(&m, &a, section).unwrap_or_else(|| panic!("{section}"));
+        assert_eq!(motif_domain::palette::domain_view(v).unwrap().1.id, vp);
+    }
+}
+
+#[test]
+fn a_cloud_lld_draws_its_views_for_the_cloud_domain() {
+    let a = actor();
+    let mut m = Model::new(std::sync::Arc::new(motif_archimate::registry()));
+    let lld = scope_pack("cloud-lld").unwrap();
+    let t = vec!["landing-zone".to_string()];
+    m.apply(&a, design::start(&m, &a, &lld, "Cloud", "", &t))
+        .unwrap();
+    assert_eq!(motif_domain::frame::Frame::read(&m).domains, ["cloud"]);
+    for (section, vp) in [
+        ("landing-zone", "landing-zone"),
+        ("network", "network"),
+        ("application", "application"),
+        ("data", "data"),
     ] {
         let v = design::section_view(&m, &a, section).unwrap_or_else(|| panic!("{section}"));
         assert_eq!(motif_domain::palette::domain_view(v).unwrap().1.id, vp);

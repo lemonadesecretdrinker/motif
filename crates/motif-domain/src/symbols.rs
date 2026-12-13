@@ -16,6 +16,7 @@ pub fn domains_for(set: &str) -> &'static [&'static str] {
         "cisco" => &["net"],
         "vmware" => &["vmw"],
         "kubernetes" | "redhat" => &["kube"],
+        "aws" | "azure" => &["cloud"],
         _ => &[],
     }
 }
@@ -195,5 +196,32 @@ mod tests {
         }
         assert_eq!(icon_for("kubernetes", "kube", "Pod").unwrap().file, "pod");
         assert!(icon_for("redhat", "kube", "Container").is_some());
+    }
+
+    #[test]
+    fn cloud_symbols_are_typed_to_cloud_kinds() {
+        for set in ["aws", "azure"] {
+            let icons = Icons::set(set).unwrap();
+            let mut by: std::collections::BTreeMap<String, Vec<String>> = Default::default();
+            for i in &icons.icons {
+                if let Some((_, k)) = kind_for(set, i) {
+                    by.entry(k.id.clone()).or_default().push(i.caption.clone());
+                }
+            }
+            let n: usize = by.values().map(Vec::len).sum();
+            eprintln!("{set}: {n} of {}", icons.icons.len());
+            for (k, v) in &by {
+                eprintln!("  {k}: {v:?}");
+            }
+            for k in [
+                "VirtualMachine",
+                "Database",
+                "LoadBalancer",
+                "Subnet",
+                "Function",
+            ] {
+                assert!(by.contains_key(k), "{set}: {k}");
+            }
+        }
     }
 }
