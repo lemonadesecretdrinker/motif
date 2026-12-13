@@ -1072,6 +1072,13 @@ fn a_vcf_lld_turns_on_the_vmware_domain_and_blueprints_land_as_its_kinds() {
         .properties
         .iter()
         .any(|p| p.key == "vmw:type" && p.value == "VsphereCluster")));
+    // Its lines read in the VMware domain's words.
+    let verbs: std::collections::BTreeSet<String> = m
+        .visible(&a)
+        .filter(|c| c.endpoints.is_some() && !c.name.is_empty())
+        .map(|c| c.name.clone())
+        .collect();
+    assert!(verbs.contains("has"), "{verbs:?}");
 }
 
 #[test]

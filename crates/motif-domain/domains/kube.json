@@ -870,7 +870,10 @@
         "ConfigMap",
         "Secret",
         "Autoscaler",
-        "ServiceAccount"
+        "ServiceAccount",
+        "Ingress",
+        "Route",
+        "PersistentVolumeClaim"
       ]
     },
     {

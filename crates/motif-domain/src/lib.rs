@@ -211,6 +211,18 @@ impl Domain {
         false
     }
 
+    /// The join that reads a relationship of type `relationship` (such as
+    /// `Composition`) from kind `from` to kind `to`, if the domain has one:
+    /// for naming lines that came from elsewhere (a blueprint) in the
+    /// domain's words.
+    pub fn join_for(&self, from: &str, to: &str, relationship: &str) -> Option<&Join> {
+        let rel = relationship.trim_end_matches("Relationship");
+        let fits = |names: &[String], k: &str| names.iter().any(|n| self.is_a(k, n));
+        self.joins
+            .iter()
+            .find(|j| j.relationship == rel && fits(&j.from, from) && fits(&j.to, to))
+    }
+
     pub fn viewpoint(&self, id: &str) -> Option<&DomainViewpoint> {
         self.viewpoints.iter().find(|v| v.id == id)
     }

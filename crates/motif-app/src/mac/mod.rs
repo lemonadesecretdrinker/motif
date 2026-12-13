@@ -1674,7 +1674,8 @@ impl Delegate {
             .visible_views(&a)
             .map(|v| (v.name.clone(), notation(v).to_string(), v.id.clone()))
             .collect();
-        views.sort_by_key(|x| x.0.to_lowercase());
+        // Numbers in names sort as numbers: "2. Sites" before "10. Risks".
+        views.sort_by_key(|x| natural_key(&x.0));
         let index = current.and_then(|c| views.iter().position(|(_, _, id)| *id == c));
         {
             let mut w = ivars.work.borrow_mut();
@@ -3600,4 +3601,28 @@ pub fn run(path: Option<PathBuf>) {
     app.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
     app.setMainMenu(Some(&menu(mtm, &delegate)));
     app.run();
+}
+
+/// A sort key that orders runs of digits by value, the rest ignoring case.
+fn natural_key(name: &str) -> Vec<(u8, u64, String)> {
+    let mut out = vec![];
+    let mut chars = name.chars().peekable();
+    while let Some(&c) = chars.peek() {
+        if c.is_ascii_digit() {
+            let mut n: u64 = 0;
+            while let Some(d) = chars.peek().and_then(|c| c.to_digit(10)) {
+                n = n.saturating_mul(10).saturating_add(d as u64);
+                chars.next();
+            }
+            out.push((0, n, String::new()));
+        } else {
+            let mut t = String::new();
+            while let Some(&c) = chars.peek().filter(|c| !c.is_ascii_digit()) {
+                t.extend(c.to_lowercase());
+                chars.next();
+            }
+            out.push((1, 0, t));
+        }
+    }
+    out
 }

@@ -217,11 +217,25 @@
           "surface": "diagram",
           "types": [
             "SystemSoftware",
-            "Node",
-            "Artifact",
-            "TechnologyProcess",
-            "TechnologyFunction"
+            "TechnologyProcess"
           ]
+        },
+        {
+          "ref": "4.2",
+          "title": "Images and settings",
+          "purpose": "The images, charts, settings and secrets each workload uses.",
+          "ask": [
+            "Where are images built and scanned?"
+          ],
+          "good": "Every container runs a known image; secrets are not in config maps.",
+          "types": [
+            "Artifact",
+            "Node",
+            "TechnologyFunction",
+            "TechnologyInterface",
+            "Grouping"
+          ],
+          "surface": "diagram"
         }
       ]
     },

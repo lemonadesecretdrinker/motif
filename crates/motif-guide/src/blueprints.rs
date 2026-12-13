@@ -129,6 +129,31 @@ pub fn add(model: &Model, actor: &Actor, id: &str) -> Result<Vec<Command>, Bluep
             });
         }
     }
+    // Lines between two kinds read as the domain says ("pools", "has").
+    let kinds: std::collections::HashMap<ObjectId, (&str, &str)> = els
+        .iter()
+        .filter_map(|c| {
+            motif_domain::kind_of(c).map(|(d, k)| (c.id.clone(), (d.id.as_str(), k.id.as_str())))
+        })
+        .collect();
+    let mut rels = rels;
+    for r in &mut rels {
+        let Some(e) = r.endpoints.as_ref() else {
+            continue;
+        };
+        let (Some(&(ds, ks)), Some(&(dt, kt))) = (kinds.get(&e.source), kinds.get(&e.target))
+        else {
+            continue;
+        };
+        if ds != dt || !r.name.is_empty() {
+            continue;
+        }
+        if let Some(j) =
+            motif_domain::domain(ds).and_then(|d| d.join_for(ks, kt, r.ty.local_name()))
+        {
+            r.name = j.verb.clone();
+        }
+    }
     let mut commands = vec![];
     if grew {
         commands.push(Command::SetMeta(Box::new(meta)));

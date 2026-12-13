@@ -223,6 +223,56 @@ impl Delegate {
                 self.toggle_pack(set);
             }
         }
+        self.dress_with_vendor();
+    }
+
+    /// Draw each element of a domain kind on the open view with the
+    /// view's vendor symbol for its kind, where the shape has no picture
+    /// of its own: a blueprint's ESXi hosts show as VMware hosts.
+    pub(super) fn dress_with_vendor(&self) {
+        let (Some(set), Some(view)) = (self.view_vendor(), self.current_view()) else {
+            return;
+        };
+        let replaced = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let m = doc.model();
+            let Ok(v) = m.view(&actor(), &view) else {
+                return;
+            };
+            let mut v = v.clone();
+            let mut changed = false;
+            fn walk(
+                objs: &mut [motif_model::view::ViewObject],
+                m: &motif_model::Model,
+                set: &str,
+                changed: &mut bool,
+            ) {
+                for o in objs {
+                    if o.picture.is_none() {
+                        let icon = o
+                            .concept
+                            .as_ref()
+                            .and_then(|id| m.get(&actor(), id).ok())
+                            .and_then(motif_domain::kind_of)
+                            .and_then(|(d, k)| motif_domain::symbols::icon_for(set, &d.id, &k.id));
+                        if let Some(icon) = icon {
+                            o.picture = Some(motif_model::view::PictureChoice::PackImage {
+                                pack: set.to_string(),
+                                file: format!("images/{}.svg", icon.file),
+                            });
+                            *changed = true;
+                        }
+                    }
+                    walk(&mut o.children, m, set, changed);
+                }
+            }
+            walk(&mut v.children, m, &set, &mut changed);
+            changed.then_some(v)
+        };
+        if let Some(v) = replaced {
+            self.apply_edit(vec![Command::ReplaceView(Box::new(v))], None);
+        }
     }
 
     /// The open view's domain palette, if it has one.
@@ -681,7 +731,8 @@ impl Delegate {
         }
         if let Ok(spec) = std::env::var("MOTIF_JOIN") {
             for one in spec.split(';') {
-                let Some((pair, verb)) = one.split_once(':') else {
+                // Names may hold a colon ("web:1.4"); verbs never do.
+                let Some((pair, verb)) = one.rsplit_once(':') else {
                     continue;
                 };
                 let Some((a, b)) = pair.split_once('>') else {
