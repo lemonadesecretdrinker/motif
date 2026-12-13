@@ -363,12 +363,15 @@ pub struct GuideState {
     pub set_open: bool,
 }
 
+/// The system a design is about: (id, name, parts as (depth, id, name)).
+pub type SystemInfo = (ObjectId, String, Vec<(usize, ObjectId, String)>);
+
 /// The design set as the set sheet shows it.
 #[derive(Clone, Debug, Default)]
 pub struct SetInfo {
     pub rows: Vec<motif_guide::set::Row>,
     /// The system: (id, name, parts as (depth, id, name)).
-    pub system: Option<(ObjectId, String, Vec<(usize, ObjectId, String)>)>,
+    pub system: Option<SystemInfo>,
     /// Elements that could be the system, when none is named.
     pub candidates: Vec<(ObjectId, String)>,
     /// Modules in force: chosen, or suggested by the answers.
@@ -475,7 +478,7 @@ impl GuideState {
                 .into_iter()
                 .fold(vec![], |mut acc: Vec<(usize, ObjectId, String)>, x| {
                     acc.push(x);
-                    acc.sort_by(|a, b| b.0.cmp(&a.0));
+                    acc.sort_by_key(|a| std::cmp::Reverse(a.0));
                     acc.truncate(4);
                     acc
                 })
@@ -2830,7 +2833,7 @@ fn set_page(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
     let mods = motif_guide::set::data().modules.clone();
     let mh = 26.0;
     let col_w = (left_w - 2.0 * pad - 8.0) / 2.0;
-    let mrows = (mods.len() + 1) / 2;
+    let mrows = mods.len().div_ceil(2);
     let box_h = pad * 2.0 + mrows as f64 * (mh + 6.0);
     card(rect(x, ly, left_w, box_h));
     for (i, m) in mods.iter().enumerate() {
