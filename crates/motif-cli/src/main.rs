@@ -87,6 +87,31 @@ enum Command {
     },
     /// Check a model against its metamodels and report what it holds.
     Validate { model: PathBuf },
+    /// Test a model: legality, domain rules, consistency, completeness and
+    /// fit. Exits with failure when a finding is as bad as --fail-on.
+    Test {
+        model: PathBuf,
+        /// text, json or junit.
+        #[arg(long, default_value = "text")]
+        format: String,
+        /// The least bad finding that fails the run: error, gap, warning
+        /// or note.
+        #[arg(long, default_value = "error")]
+        fail_on: String,
+        /// Only these layers (legal, domain, consistency, completeness,
+        /// fit); repeat for more.
+        #[arg(long = "layer")]
+        layers: Vec<String>,
+        /// Extra rule packs (JSON); repeat for more.
+        #[arg(long = "rules")]
+        rules: Vec<PathBuf>,
+        /// Leave out the built-in rule packs.
+        #[arg(long)]
+        no_builtin_rules: bool,
+        /// Write the report here instead of standard output.
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
     /// Read an Archi .archimate file into a Motif folder.
     Import {
         archimate: PathBuf,
@@ -458,6 +483,61 @@ fn is_graffle(path: &Path) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case("graffle") || e.eq_ignore_ascii_case("gstencil"))
 }
 
+/// `motif test`: run the model tests and report.
+fn test(
+    model: &Path,
+    format: &str,
+    fail_on: &str,
+    layers: &[String],
+    rules: &[PathBuf],
+    no_builtin_rules: bool,
+    out: Option<&Path>,
+) -> Result<()> {
+    let m = load(model, false)?;
+    let fail = motif_test::Severity::parse(fail_on)
+        .ok_or_else(|| format!("--fail-on: `{fail_on}` is not error, gap, warning or note"))?;
+    let mut options = motif_test::Options {
+        no_builtin_packs: no_builtin_rules,
+        ..Default::default()
+    };
+    for l in layers {
+        options.layers.push(
+            motif_test::Layer::parse(l).ok_or_else(|| format!("--layer: `{l}` is not a layer"))?,
+        );
+    }
+    for p in rules {
+        let text = std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
+        options.packs.push(
+            motif_test::RulePack::from_json(&text).map_err(|e| format!("{}: {e}", p.display()))?,
+        );
+    }
+    let a = actor();
+    let report = motif_test::run(&m, &a, &options);
+    let name = if m.meta().name.is_empty() {
+        model.display().to_string()
+    } else {
+        m.meta().name.clone()
+    };
+    let body = match format {
+        "text" => motif_test::text(&report),
+        "json" => serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?,
+        "junit" => motif_test::junit(&report, &name, fail),
+        other => return Err(format!("--format: `{other}` is not text, json or junit")),
+    };
+    match out {
+        Some(p) => std::fs::write(p, body).map_err(|e| format!("{}: {e}", p.display()))?,
+        None => print!("{body}"),
+    }
+    if report.passes(fail) {
+        Ok(())
+    } else {
+        Err(format!(
+            "the model fails: findings at or above {}",
+            fail.label().to_lowercase()
+        ))
+    }
+}
+
 fn load(path: &Path, repair: bool) -> Result<Model> {
     let at = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
     if path.is_dir() && !is_graffle(path) {
@@ -554,6 +634,23 @@ fn run(cli: Cli) -> Result<()> {
             ste,
         } => naf::dictionary(model, html, markdown, ste)?,
         Command::Graffle { command } => graffle(command)?,
+        Command::Test {
+            model,
+            format,
+            fail_on,
+            layers,
+            rules,
+            no_builtin_rules,
+            out,
+        } => test(
+            &model,
+            &format,
+            &fail_on,
+            &layers,
+            &rules,
+            no_builtin_rules,
+            out.as_deref(),
+        )?,
         Command::Validate { model } => {
             let m = load(&model, false)?;
             println!("{}: valid; {}", model.display(), summary(&m));

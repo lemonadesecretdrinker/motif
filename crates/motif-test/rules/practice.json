@@ -1,0 +1,80 @@
+{
+  "id": "practice",
+  "name": "Motif good practice",
+  "version": "0.1",
+  "description": "Traceability any ArchiMate design should have, whatever its domain. Motif's own reading of common practice, not a rule of the ArchiMate standard.",
+  "rules": [
+    {
+      "id": "practice.requirement-realised",
+      "layer": "completeness",
+      "severity": "gap",
+      "summary": "Every requirement is realised",
+      "title": "Nothing realises the requirement \"{name}\"",
+      "for": {
+        "type": [
+          "Requirement"
+        ]
+      },
+      "need": {
+        "relationship": [
+          "Realization"
+        ],
+        "direction": "in"
+      },
+      "why": "A requirement that nothing realises is either not met yet or not traced.",
+      "fix": "Relate the element that meets it with a realisation."
+    },
+    {
+      "id": "practice.process-assigned",
+      "layer": "completeness",
+      "severity": "gap",
+      "summary": "Every business process has someone who performs it",
+      "title": "Nobody performs the process \"{name}\"",
+      "for": {
+        "type": [
+          "BusinessProcess"
+        ]
+      },
+      "need": {
+        "relationship": [
+          "Assignment"
+        ],
+        "direction": "in",
+        "to": {
+          "type": [
+            "BusinessActor",
+            "BusinessRole",
+            "BusinessCollaboration"
+          ]
+        }
+      },
+      "why": "Each process needs a role or actor who does it.",
+      "fix": "Assign a business role or actor to it."
+    },
+    {
+      "id": "practice.application-runs-on",
+      "layer": "completeness",
+      "severity": "gap",
+      "summary": "Every application runs on technology",
+      "title": "The application \"{name}\" runs on nothing",
+      "for": {
+        "type": [
+          "ApplicationComponent"
+        ]
+      },
+      "need": {
+        "to": {
+          "type": [
+            "Node",
+            "SystemSoftware",
+            "Artifact",
+            "TechnologyService",
+            "Device"
+          ]
+        }
+      },
+      "why": "Each application needs technology under it, or its hosting, cost and resilience cannot be designed.",
+      "fix": "Relate the artifact, system software or node it runs on."
+    }
+  ]
+}

@@ -858,6 +858,7 @@ dependencies = [
  "motif-onto",
  "motif-pack",
  "motif-render",
+ "motif-test",
  "serde_json",
  "tempfile",
 ]
@@ -1154,6 +1155,23 @@ dependencies = [
  "motif-core",
  "motif-meta",
  "motif-model",
+]
+
+[[package]]
+name = "motif-test"
+version = "0.1.0"
+dependencies = [
+ "motif-archi",
+ "motif-archimate",
+ "motif-core",
+ "motif-edit",
+ "motif-guide",
+ "motif-infra",
+ "motif-meta",
+ "motif-model",
+ "serde",
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]

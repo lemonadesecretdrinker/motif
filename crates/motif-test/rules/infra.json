@@ -1,0 +1,94 @@
+{
+  "id": "infra",
+  "name": "Infrastructure",
+  "version": "0.1",
+  "description": "Rules for the infrastructure language and the vendor packs on it (VCF, Kubernetes). They test elements by the infrastructure type they stand for, kept as an infra:type property in an ArchiMate model.",
+  "rules": [
+    {
+      "id": "infra.vm-hosted",
+      "layer": "domain",
+      "severity": "gap",
+      "summary": "Every virtual machine runs on a host or cluster",
+      "title": "The virtual machine \"{name}\" runs on no host or cluster",
+      "for": {
+        "kind": [
+          "infra:VirtualMachine"
+        ]
+      },
+      "need": {
+        "to": {
+          "kind": [
+            "infra:Host",
+            "infra:Cluster",
+            "infra:Datastore"
+          ]
+        }
+      },
+      "why": "A virtual machine needs a host or cluster to run on and a datastore to live on.",
+      "fix": "Relate the cluster or host that hosts it."
+    },
+    {
+      "id": "infra.host-in-cluster",
+      "layer": "domain",
+      "severity": "gap",
+      "summary": "Every host is in a cluster",
+      "title": "The host \"{name}\" belongs to no cluster",
+      "for": {
+        "kind": [
+          "infra:Host"
+        ]
+      },
+      "need": {
+        "to": {
+          "kind": [
+            "infra:Cluster"
+          ]
+        }
+      },
+      "why": "In a clustered platform each host is in one cluster, so capacity and failure can be planned.",
+      "fix": "Put it in a cluster."
+    },
+    {
+      "id": "infra.cluster-has-hosts",
+      "layer": "domain",
+      "severity": "gap",
+      "summary": "Every cluster has hosts",
+      "title": "The cluster \"{name}\" has no hosts",
+      "for": {
+        "kind": [
+          "infra:Cluster"
+        ]
+      },
+      "need": {
+        "to": {
+          "kind": [
+            "infra:Host"
+          ]
+        }
+      },
+      "why": "Sizing and resilience are worked out from a cluster's hosts.",
+      "fix": "Add its hosts, or state the host count as a quantity."
+    },
+    {
+      "id": "infra.segment-gateway",
+      "layer": "domain",
+      "severity": "warning",
+      "summary": "Every network segment has a gateway",
+      "title": "The network segment \"{name}\" has no gateway",
+      "for": {
+        "kind": [
+          "infra:Segment"
+        ]
+      },
+      "need": {
+        "to": {
+          "kind": [
+            "infra:Gateway"
+          ]
+        }
+      },
+      "why": "Without a gateway the segment reaches nothing outside itself. That can be on purpose; say so if it is.",
+      "fix": "Connect it to its gateway."
+    }
+  ]
+}
