@@ -1689,9 +1689,16 @@ impl Delegate {
     }
 
     /// How a view opens: a diagram fits its width (readable, scroll for
-    /// the rest); an operational scene is one picture, so all of it shows.
+    /// the rest); an operational scene is one picture, and a NAF view is
+    /// read as a whole, so all of it shows.
     fn opening_zoom(&self) -> ZoomAction {
-        if self.ivars().canvas.borrow().art.is_some() {
+        let naf = self.current_view().is_some_and(|id| {
+            let doc = self.ivars().doc.borrow();
+            doc.as_ref()
+                .and_then(|d| d.model().view(&actor(), &id).ok())
+                .is_some_and(|v| v.properties.iter().any(|p| p.key == "naf:viewpoint"))
+        });
+        if naf || self.ivars().canvas.borrow().art.is_some() {
             ZoomAction::Fit
         } else {
             ZoomAction::FitWidth
