@@ -514,7 +514,9 @@ impl Delegate {
             status.hint = None;
             status.selection = None;
             status.left = if s.gallery.open {
-                if s.packs.is_some() {
+                if s.set_open {
+                    "Design set: the outputs this design owes, from one model".into()
+                } else if s.packs.is_some() {
                     "Packs: scopes, methods, languages, techniques and translations".into()
                 } else {
                     "Choose a scope to begin".into()
@@ -583,6 +585,37 @@ impl Delegate {
         if let Some(ui) = self.ivars().ui.borrow().as_ref() {
             ui.window.setSubtitle(ns_string!("Choose a scope to begin"));
         }
+    }
+
+    /// Ask for a reason in words; None if cancelled or left empty. A
+    /// scripted run has nobody to answer, so it gives a stock reason.
+    pub(super) fn ask_reason(
+        &self,
+        title: &str,
+        detail: &str,
+        placeholder: &str,
+    ) -> Option<String> {
+        if std::env::var_os("MOTIF_SNAPSHOT").is_some() {
+            return Some("set in a scripted run".into());
+        }
+        let mtm = self.mtm();
+        let alert = objc2_app_kit::NSAlert::new(mtm);
+        alert.setMessageText(&NSString::from_str(title));
+        alert.setInformativeText(&NSString::from_str(detail));
+        alert.addButtonWithTitle(ns_string!("OK"));
+        alert.addButtonWithTitle(ns_string!("Cancel"));
+        let field = objc2_app_kit::NSTextField::initWithFrame(
+            objc2_app_kit::NSTextField::alloc(mtm),
+            rect(0.0, 0.0, 380.0, 44.0),
+        );
+        field.setPlaceholderString(Some(&NSString::from_str(placeholder)));
+        alert.setAccessoryView(Some(&field));
+        alert.window().setInitialFirstResponder(Some(&field));
+        if alert.runModal() != objc2_app_kit::NSAlertFirstButtonReturn {
+            return None;
+        }
+        let text = field.stringValue().to_string().trim().to_string();
+        (!text.is_empty()).then_some(text)
     }
 
     /// Open the worked sample design.
@@ -792,6 +825,11 @@ impl Delegate {
                 self.fit_guide();
             }
             Hit::ScopeTab(id) => {
+                let closing = std::mem::take(&mut self.ivars().guide.borrow_mut().set_open);
+                if closing {
+                    self.ivars().guide.borrow_mut().gallery.open = false;
+                    self.apply_guide_mode();
+                }
                 {
                     let mut s = self.ivars().guide.borrow_mut();
                     if s.scope.as_ref() == Some(&id) {
@@ -806,6 +844,138 @@ impl Delegate {
                         .contentView()
                         .scrollToPoint(NSPoint::new(0.0, 0.0));
                 }
+            }
+            Hit::OpenSet => {
+                {
+                    let mut s = self.ivars().guide.borrow_mut();
+                    s.set_open = true;
+                    s.packs = None;
+                    s.gallery.open = true;
+                }
+                self.apply_guide_mode();
+                if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+                    ui.window.setSubtitle(ns_string!("Design set"));
+                }
+            }
+            Hit::CloseSet => {
+                {
+                    let mut s = self.ivars().guide.borrow_mut();
+                    s.set_open = false;
+                    s.gallery.open = false;
+                }
+                self.apply_guide_mode();
+            }
+            Hit::Module(id) => {
+                let commands = {
+                    let doc = self.ivars().doc.borrow();
+                    let Some(doc) = doc.as_ref() else { return };
+                    let model = doc.model();
+                    let Some(d) = Design::read(model) else { return };
+                    let mut m = motif_guide::set::modules_of(&d);
+                    match m.iter().position(|x| *x == id) {
+                        Some(i) => {
+                            m.remove(i);
+                        }
+                        None => m.push(id),
+                    }
+                    motif_guide::set::set_modules(model, &actor(), &d, &m)
+                };
+                self.apply_edit(commands, None);
+                self.fit_guide();
+            }
+            Hit::AddOutput(pack, part) => {
+                // TARS: anything added beyond what the method owes, and a
+                // document for one part, says why.
+                let (owed, part_name) = {
+                    let g = self.ivars().guide.borrow();
+                    let owed = g.design.as_ref().is_some_and(|d| {
+                        d.set.rows.iter().any(|r| {
+                            r.pack == pack
+                                && matches!(
+                                    r.state,
+                                    motif_guide::set::State::Owed
+                                        | motif_guide::set::State::Struck(_)
+                                )
+                        })
+                    });
+                    let name = part.as_ref().and_then(|id| {
+                        g.design.as_ref().and_then(|d| {
+                            d.set.system.as_ref().and_then(|(_, _, parts)| {
+                                parts
+                                    .iter()
+                                    .find(|(_, p, _)| p == id)
+                                    .map(|(_, _, n)| n.clone())
+                            })
+                        })
+                    });
+                    (owed && part.is_none(), name)
+                };
+                let added = if owed {
+                    None
+                } else {
+                    let what = match &part_name {
+                        Some(n) => format!("a {} for {n}", pack.to_uppercase()),
+                        None => format!("the {}", pack.to_uppercase()),
+                    };
+                    match self.ask_reason(
+                        &format!("Why add {what}?"),
+                        "The method does not ask for it here. The reason goes in the tailoring statement, so a reviewer knows it is there on purpose.",
+                        "For example: a partner team builds this part",
+                    ) {
+                        Some(r) => Some(r),
+                        None => return,
+                    }
+                };
+                let commands = {
+                    let doc = self.ivars().doc.borrow();
+                    let Some(doc) = doc.as_ref() else { return };
+                    let model = doc.model();
+                    let Some(d) = Design::read(model) else { return };
+                    motif_guide::set::add_output(
+                        model,
+                        &actor(),
+                        &d,
+                        &pack,
+                        part.as_ref(),
+                        added.as_deref(),
+                    )
+                };
+                self.apply_edit(commands, None);
+                self.fit_guide();
+            }
+            Hit::StrikeOutput(key) => {
+                let Some(reason) = self.ask_reason(
+                    "Why strike this output out?",
+                    "Removing a document is fine; removing it silently is not. The reason goes in the tailoring statement. Its pages and words stay in the model, so you can put it back.",
+                    "For example: the client's own service design covers this",
+                ) else {
+                    return;
+                };
+                let command = {
+                    let doc = self.ivars().doc.borrow();
+                    let Some(doc) = doc.as_ref() else { return };
+                    let model = doc.model();
+                    let Some(d) = Design::read(model) else { return };
+                    motif_guide::set::strike_output(model, &d, &key, &reason)
+                };
+                {
+                    let mut g = self.ivars().guide.borrow_mut();
+                    if g.scope.as_ref() == Some(&key) {
+                        g.scope = None;
+                        g.current = None;
+                    }
+                }
+                self.apply_edit(vec![command], None);
+                self.fit_guide();
+            }
+            Hit::SetSystem(id) => {
+                let command = {
+                    let doc = self.ivars().doc.borrow();
+                    let Some(doc) = doc.as_ref() else { return };
+                    motif_guide::set::set_system(doc.model(), Some(&id))
+                };
+                self.apply_edit(vec![command], None);
+                self.fit_guide();
             }
             Hit::OpenPacks => {
                 {
@@ -886,14 +1056,11 @@ impl Delegate {
                     let model = doc.model();
                     let a = actor();
                     let Some(d) = Design::read(model) else { return };
-                    d.scopes()
-                        .iter()
-                        .filter_map(|id| motif_guide::scope_pack(id))
-                        .find(|p| p.section(&section).is_some())
-                        .map(|pack| {
+                    design::locate(&d, &section)
+                        .map(|(d, pack, _)| {
                             design::sections(model, &a, &pack, &d)
                                 .iter()
-                                .find(|s| s.plan.def.id == section)
+                                .find(|s| s.key == section)
                                 .map(|s| design::place_fed(model, &a, s))
                                 .unwrap_or_default()
                         })
@@ -1224,14 +1391,10 @@ impl Delegate {
             let Some(v) = design::section_view(model, &a, section) else {
                 return;
             };
-            let def = d
-                .scopes()
-                .iter()
-                .filter_map(|id| motif_guide::scope_pack(id))
-                .find_map(|p| {
-                    p.section(section)
-                        .and_then(|s| s.items.iter().find(|i| i.reference == item).cloned())
-                });
+            let def = design::locate(&d, section).and_then(|(_, p, id)| {
+                p.section(&id)
+                    .and_then(|s| s.items.iter().find(|i| i.reference == item).cloned())
+            });
             let Some(def) = def else { return };
             let current = design::prop(&v.properties, &format!("{}{item}", design::ITEM))
                 .unwrap_or("")
@@ -1287,12 +1450,8 @@ impl Delegate {
                 .borrow()
                 .as_ref()
                 .and_then(|d| Design::read(d.model()))
-                .map(|d| d.scopes())
-                .unwrap_or_default()
-                .iter()
-                .filter_map(|id| motif_guide::scope_pack(id))
-                .find(|p| p.section(section).is_some());
-            pack.and_then(|p| p.section(section).map(|s| s.types.clone()))
+                .and_then(|d| design::locate(&d, section));
+            pack.and_then(|(_, p, id)| p.section(&id).map(|s| s.types.clone()))
                 .unwrap_or_default()
         };
         if types.is_empty() {
@@ -1345,10 +1504,11 @@ impl Delegate {
             let a = actor();
             let Ok(me) = model.get(&a, id) else { return };
             let Some(d) = Design::read(model) else { return };
-            for scope in d.scopes() {
-                let Some(pack) = motif_guide::scope_pack(&scope) else {
+            for out in d.live_outputs() {
+                let Some(pack) = motif_guide::scope_pack(&out.pack) else {
                     continue;
                 };
+                let d = d.on(&out.key);
                 let secs = design::sections(model, &a, &pack, &d);
                 let others: Vec<&motif_model::Concept> = design::design_elements(&secs)
                     .into_iter()
@@ -1806,6 +1966,10 @@ impl Delegate {
         }
         if std::env::var_os("MOTIF_ADD_SCOPE").is_some() {
             self.guide_hit(Hit::AddScope, 1);
+        }
+        // MOTIF_SET=1 opens the design set sheet.
+        if std::env::var_os("MOTIF_SET").is_some() {
+            self.guide_hit(Hit::OpenSet, 1);
         }
         if let Ok(key) = std::env::var("MOTIF_PACK_BROWSER") {
             self.guide_hit(Hit::OpenPacks, 1);

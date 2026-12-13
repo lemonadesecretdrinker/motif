@@ -34,6 +34,19 @@ pub const STE: &str = "motif:ste";
 /// `motif:item.3.1`.
 pub const ITEM: &str = "motif:item.";
 pub const SECTION: &str = "motif:section";
+/// On a section's view: the key of the output (one document of the design
+/// set) it belongs to. Unset on views made before design sets: those
+/// belong to the output named after their scope.
+pub const OUTPUT: &str = "motif:output";
+/// The design set: every output the design owes, as JSON (see
+/// [`Output`]). Unset: one output per scope on the model.
+pub const OUTPUTS: &str = "motif:outputs";
+/// Discipline modules selected (TARS M1 to M18), comma separated. Unset:
+/// none chosen, so no section is gated by a module.
+pub const MODULES: &str = "motif:modules";
+/// The id of the system the design is about: the whole that the outputs
+/// describe, with its parts below it by composition.
+pub const SYSTEM: &str = "motif:system";
 pub const STATUS: &str = "motif:status";
 pub const OWNER: &str = "motif:owner";
 pub const EVIDENCE: &str = "motif:evidence";
@@ -138,6 +151,49 @@ pub fn set_prop(c: &Concept, key: &str, value: &str) -> Command {
     }
 }
 
+/// One output of a design: a document the design owes, made by a scope
+/// pack, about the whole system or one of its parts. Many outputs share
+/// one model: what is modelled once feeds every output that asks for it.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Output {
+    /// Unique in the design: the pack id for the whole system
+    /// (`hld`), with the part after a dot for a part (`lld.track`).
+    pub key: String,
+    /// The scope pack that makes it.
+    pub pack: String,
+    /// The part of the system it is about. None: the whole system.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub part: Option<ObjectId>,
+    /// Struck out of the set, with the reason (the tailoring statement).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub struck: Option<String>,
+    /// Why it was added when the method did not ask for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added: Option<String>,
+    /// Domain packs this output works in, over the design's own (a
+    /// network part's LLD in Cisco, a platform part's in VCF). Empty: the
+    /// design's domains.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub domains: Vec<String>,
+}
+
+impl Output {
+    pub fn whole(pack: &str) -> Output {
+        Output {
+            key: pack.to_string(),
+            pack: pack.to_string(),
+            part: None,
+            struck: None,
+            added: None,
+            domains: vec![],
+        }
+    }
+
+    pub fn is_struck(&self) -> bool {
+        self.struck.is_some()
+    }
+}
+
 /// The design a model holds, if it follows a scope.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Design {
@@ -151,6 +207,14 @@ pub struct Design {
     pub version: String,
     /// Simplified Technical English strength, 0 to 100.
     pub ste: u8,
+    /// Discipline modules selected; empty when none are chosen yet.
+    pub modules: Vec<String>,
+    /// The system the design is about, if named.
+    pub system: Option<ObjectId>,
+    /// The design set: every output, struck ones included, in order.
+    pub outputs: Vec<Output>,
+    /// The output being worked: its key.
+    pub active: String,
 }
 
 impl Design {
@@ -167,33 +231,132 @@ impl Design {
                 })
                 .unwrap_or_default()
         };
-        Some(Design {
-            also: list(SCOPES).into_iter().filter(|s| *s != scope).collect(),
-            scope,
-            depth: prop(p, DEPTH)
-                .and_then(|d| d.trim_start_matches(['D', 'd']).parse().ok())
-                .unwrap_or(1),
-            triggers: prop(p, TRIGGERS)
-                .map(|t| {
-                    t.split(',')
-                        .map(|s| s.trim().to_string())
-                        .filter(|s| !s.is_empty())
-                        .collect()
-                })
-                .unwrap_or_default(),
-            brief: prop(p, BRIEF).unwrap_or_default().to_string(),
-            version: prop(p, VERSION).unwrap_or("0.1").to_string(),
-            ste: prop(p, STE)
-                .and_then(|n| n.trim().trim_end_matches('%').parse::<u8>().ok())
-                .unwrap_or(crate::ste::DEFAULT)
-                .min(100),
-        })
+        Some(
+            Design {
+                also: list(SCOPES).into_iter().filter(|s| *s != scope).collect(),
+                scope,
+                depth: prop(p, DEPTH)
+                    .and_then(|d| d.trim_start_matches(['D', 'd']).parse().ok())
+                    .unwrap_or(1),
+                triggers: prop(p, TRIGGERS)
+                    .map(|t| {
+                        t.split(',')
+                            .map(|s| s.trim().to_string())
+                            .filter(|s| !s.is_empty())
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                brief: prop(p, BRIEF).unwrap_or_default().to_string(),
+                version: prop(p, VERSION).unwrap_or("0.1").to_string(),
+                ste: prop(p, STE)
+                    .and_then(|n| n.trim().trim_end_matches('%').parse::<u8>().ok())
+                    .unwrap_or(crate::ste::DEFAULT)
+                    .min(100),
+                modules: list(MODULES),
+                system: prop(p, SYSTEM).map(ObjectId::from),
+                outputs: vec![],
+                active: String::new(),
+            }
+            .with_outputs(prop(p, OUTPUTS)),
+        )
+    }
+
+    /// Fill in the design set: as recorded, else one output per scope.
+    /// Every scope on the model has an output, so older designs read the
+    /// same as before.
+    fn with_outputs(mut self, recorded: Option<&str>) -> Design {
+        let mut outs: Vec<Output> = recorded
+            .and_then(|j| serde_json::from_str(j).ok())
+            .unwrap_or_default();
+        for scope in self.scopes() {
+            if !outs.iter().any(|o| o.pack == scope) {
+                outs.push(Output::whole(&scope));
+            }
+        }
+        // The output the design began with comes first.
+        if let Some(i) = outs
+            .iter()
+            .position(|o| o.key == self.scope && o.part.is_none())
+        {
+            let first = outs.remove(i);
+            outs.insert(0, first);
+        }
+        self.active = outs
+            .iter()
+            .find(|o| !o.is_struck())
+            .or(outs.first())
+            .map(|o| o.key.clone())
+            .unwrap_or_else(|| self.scope.clone());
+        self.outputs = outs;
+        self
+    }
+
+    /// The output being worked.
+    pub fn output(&self) -> Output {
+        self.outputs
+            .iter()
+            .find(|o| o.key == self.active)
+            .cloned()
+            .unwrap_or_else(|| Output::whole(&self.scope))
+    }
+
+    /// The same design, working another output.
+    pub fn on(&self, key: &str) -> Design {
+        let mut d = self.clone();
+        if d.outputs.iter().any(|o| o.key == key) {
+            d.active = key.to_string();
+        }
+        d
+    }
+
+    /// The output a pack's sections are read for: the active one when it
+    /// uses that pack, else the pack's first output, else a whole-system
+    /// output of that pack.
+    pub fn output_for(&self, pack: &str) -> Output {
+        let active = self.output();
+        if active.pack == pack {
+            return active;
+        }
+        self.outputs
+            .iter()
+            .find(|o| o.pack == pack)
+            .cloned()
+            .unwrap_or_else(|| Output::whole(pack))
+    }
+
+    /// Outputs not struck out.
+    pub fn live_outputs(&self) -> impl Iterator<Item = &Output> {
+        self.outputs.iter().filter(|o| !o.is_struck())
+    }
+
+    /// The selected modules, for gating; `None` when none are chosen.
+    pub fn module_gate(&self) -> Option<&[String]> {
+        (!self.modules.is_empty()).then_some(self.modules.as_slice())
+    }
+
+    /// Whether `out` is the output the design began with. Its sections
+    /// keep their plain ids, as before design sets.
+    pub fn is_primary(&self, out: &Output) -> bool {
+        out.key == self.scope && out.part.is_none()
+    }
+
+    /// The key a section is known by: its id in the first output, and
+    /// `<output>/<id>` in the others.
+    pub fn section_key(&self, out: &Output, section: &str) -> String {
+        if self.is_primary(out) {
+            section.to_string()
+        } else {
+            format!("{}/{section}", out.key)
+        }
     }
 }
 
 /// One section of a design as the model holds it.
 #[derive(Clone, Debug)]
 pub struct Section<'a> {
+    /// The key the section is known by: its id in the design's first
+    /// output, `<output>/<id>` in the others (see [`section_view`]).
+    pub key: String,
     pub plan: Planned<'a>,
     /// The view holding it, once the design has one.
     pub view: Option<&'a View>,
@@ -235,6 +398,7 @@ impl<'a> Section<'a> {
         let keep = |c: &&Concept| item.types.iter().any(|t| t == c.ty.local_name());
         let elements: Vec<&'a Concept> = self.elements.iter().copied().filter(keep).collect();
         Section {
+            key: self.key.clone(),
             plan: self.plan.clone(),
             view: self.view,
             fed: self
@@ -347,7 +511,7 @@ impl Design {
     /// The depth a scope is worked to: the recorded depth for the first
     /// scope, and what the ticked answers ask for in the others.
     pub fn depth_in(&self, pack: &ScopePack) -> u8 {
-        if pack.id == self.scope {
+        if pack.id == self.scope || crate::set::shares_depth(&self.scope, &pack.id) {
             self.depth
         } else {
             pack.depth_for(self.triggers.iter().map(String::as_str))
@@ -355,11 +519,58 @@ impl Design {
     }
 }
 
-/// The view that holds a section, if any.
-pub fn section_view<'a>(model: &'a Model, actor: &'a Actor, id: &str) -> Option<&'a View> {
-    model
-        .visible_views(actor)
-        .find(|v| prop(&v.properties, SECTION) == Some(id))
+/// The view that holds a section, if any, by its key: a plain section id
+/// for the design's first output, `<output>/<id>` for the others.
+pub fn section_view<'a>(model: &'a Model, actor: &'a Actor, key: &str) -> Option<&'a View> {
+    let (out, id) = match key.split_once('/') {
+        Some((o, i)) => (Some(o), i),
+        None => (None, key),
+    };
+    let first = prop(&model.meta().properties, SCOPE).unwrap_or("");
+    model.visible_views(actor).find(|v| {
+        if prop(&v.properties, SECTION) != Some(id) {
+            return false;
+        }
+        let on = prop(&v.properties, OUTPUT);
+        match out {
+            // Older views carry no output: they belong to the output
+            // named after their scope.
+            Some(o) => on == Some(o) || (on.is_none() && !o.contains('.') && o != first),
+            None => on.is_none() || on == Some(first),
+        }
+    })
+}
+
+/// Find a section by its key: the design working the output it belongs
+/// to, the output's pack, and the section's id in the pack.
+pub fn locate(design: &Design, key: &str) -> Option<(Design, ScopePack, String)> {
+    let (out, id) = match key.split_once('/') {
+        Some((o, i)) => (o.to_string(), i.to_string()),
+        None => (design.scope.clone(), key.to_string()),
+    };
+    let d = if design.outputs.iter().any(|o| o.key == out) {
+        design.on(&out)
+    } else {
+        design.on(&design.scope)
+    };
+    let pack = crate::pack::scope_pack(&d.output().pack)?;
+    pack.section(&id)?;
+    Some((d, pack, id))
+}
+
+/// Whether a section view belongs to an output of `pack`.
+fn view_in_output(v: &View, design: &Design, out: &Output, pack: &ScopePack) -> bool {
+    let Some(sec) = prop(&v.properties, SECTION) else {
+        return false;
+    };
+    match prop(&v.properties, OUTPUT) {
+        Some(o) => o == out.key,
+        None => {
+            out.part.is_none()
+                && pack.section(sec).is_some()
+                && (design.is_primary(out) || out.key == pack.id)
+        }
+    }
 }
 
 /// Elements shown on a view, each once, in order.
@@ -382,47 +593,67 @@ pub fn elements_on<'a>(model: &'a Model, actor: &Actor, view: &View) -> Vec<&'a 
         .collect()
 }
 
-/// Every section of the design, owed or not. Each holds the elements on
-/// its view and, by default, the elements the model feeds it: every
-/// element of a type the section takes that no section view shows, so
-/// what is modelled anywhere reaches the document.
+/// Every section of the design, owed or not, for the output of `pack`
+/// the design is working (see [`Design::output_for`]). Each holds the
+/// elements on its view and, by default, the elements the model feeds it:
+/// every element of a type the section takes that no section of the same
+/// output shows, so what is modelled once reaches every output that asks
+/// for it. An output about one part of the system is fed only what
+/// belongs to that part.
 pub fn sections<'a>(
     model: &'a Model,
     actor: &'a Actor,
     pack: &'a ScopePack,
     design: &Design,
 ) -> Vec<Section<'a>> {
-    // Elements already placed on a section, in any scope.
+    let output = design.output_for(&pack.id);
+    // Elements already placed on a section count as answered, so each
+    // shows in one place. An output that realises others (an LLD realises
+    // its HLA) or is about one part reads the whole model instead: only
+    // its own sections count, so one model feeds every output.
+    let own_only = !crate::set::reads_from(&pack.id).is_empty() || output.part.is_some();
     let mut placed: BTreeSet<ObjectId> = BTreeSet::new();
     for v in model.visible_views(actor) {
-        if prop(&v.properties, SECTION).is_some() {
+        let counts = if own_only {
+            view_in_output(v, design, &output, pack)
+        } else {
+            prop(&v.properties, SECTION).is_some()
+        };
+        if counts {
             for c in elements_on(model, actor, v) {
                 placed.insert(c.id.clone());
             }
         }
     }
+    let within: Option<BTreeSet<ObjectId>> = output
+        .part
+        .as_ref()
+        .map(|p| crate::set::part_scope(model, actor, p));
+    let depth = design.depth_in(pack);
+    let modules = design.module_gate();
     let mut out: Vec<Section<'a>> = pack
-        .plan(design.depth_in(pack), &design.triggers)
+        .plan_with(depth, &design.triggers, modules)
         .into_iter()
         .map(|plan| {
-            let view = section_view(model, actor, &plan.def.id);
+            let key = design.section_key(&output, &plan.def.id);
+            let view = section_view(model, actor, &key);
             let elements = view
                 .map(|v| elements_on(model, actor, v))
                 .unwrap_or_default();
-            let depth = design.depth_in(pack);
             let (items, not_owed) =
                 plan.def
                     .items
                     .iter()
                     .fold((vec![], vec![]), |(mut owed, mut not), item| {
-                        if item.owed(depth, &design.triggers) {
+                        if item.owed_with(depth, &design.triggers, modules) {
                             owed.push(item);
                         } else {
-                            not.push((item, item.not_owed_reason(depth)));
+                            not.push((item, item.not_owed_reason_with(depth, modules)));
                         }
                         (owed, not)
                     });
             Section {
+                key,
                 plan,
                 view,
                 elements,
@@ -443,6 +674,7 @@ pub fn sections<'a>(
                 c.endpoints.is_none()
                     && !placed.contains(&c.id)
                     && feed.iter().any(|t| t == c.ty.local_name())
+                    && within.as_ref().map_or(true, |w| w.contains(&c.id))
             })
             .collect();
         for c in fed {

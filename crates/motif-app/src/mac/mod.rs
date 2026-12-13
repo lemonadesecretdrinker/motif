@@ -2635,6 +2635,10 @@ impl Delegate {
             self.arrange_view();
             return;
         }
+        if key == "manhattan" {
+            self.toggle_manhattan();
+            return;
+        }
         if let Some(ty) = key.strip_prefix("matrix:") {
             self.toggle_matrix(ty);
             return;

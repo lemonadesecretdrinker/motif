@@ -1,0 +1,171 @@
+{
+  "source": "TARS (SiXworks Architecture Guidebook §5.5 and §5.6): set the depth, choose the modules, work out which documents you owe, strike out what you do not need.",
+  "modules": [
+    {
+      "id": "M1",
+      "name": "Software design",
+      "text": "Any code is written or significantly modified"
+    },
+    {
+      "id": "M2",
+      "name": "Integration and interoperability",
+      "text": "Two or more systems exchange data"
+    },
+    {
+      "id": "M3",
+      "name": "Data and information",
+      "text": "Data is persisted, transformed, or has a schema"
+    },
+    {
+      "id": "M4",
+      "name": "Platform and virtualisation",
+      "text": "VMware, OpenShift, Kubernetes, cloud or bare metal"
+    },
+    {
+      "id": "M5",
+      "name": "Network and communications",
+      "text": "Networks, RF, SATCOM or spectrum"
+    },
+    {
+      "id": "M6",
+      "name": "Hardware and physical engineering",
+      "text": "Hardware selected, integrated, ruggedised or built"
+    },
+    {
+      "id": "M7",
+      "name": "Security and assurance",
+      "text": "Always selected. Not optional.",
+      "always": true
+    },
+    {
+      "id": "M8",
+      "name": "DevSecOps and toolchain",
+      "text": "Software is built, tested or deployed by a pipeline"
+    },
+    {
+      "id": "M9",
+      "name": "AI/ML and autonomy",
+      "text": "Statistical or learned models are used"
+    },
+    {
+      "id": "M10",
+      "name": "Human factors and UX",
+      "text": "Humans operate it under load, stress or degraded conditions"
+    },
+    {
+      "id": "M11",
+      "name": "Support and through-life",
+      "text": "Operated beyond delivery. Nearly always true."
+    },
+    {
+      "id": "M12",
+      "name": "Brownfield and existing estates",
+      "text": "Integrating with something that already exists"
+    },
+    {
+      "id": "M13",
+      "name": "Service design and transition",
+      "text": "Someone will operate and support this after you hand it over"
+    },
+    {
+      "id": "M14",
+      "name": "Business analysis",
+      "text": "The problem or the requirement is not yet agreed"
+    },
+    {
+      "id": "M15",
+      "name": "Enterprise and portfolio architecture",
+      "text": "The work spans several systems, capabilities or business units"
+    },
+    {
+      "id": "M16",
+      "name": "Experimentation and open innovation",
+      "text": "The output is evidence and a recommendation, not a system to operate"
+    },
+    {
+      "id": "M17",
+      "name": "Verification and validation",
+      "text": "Test evidence is a deliverable, or an integrity level applies"
+    },
+    {
+      "id": "M18",
+      "name": "Platform engineering",
+      "text": "You are building a platform other teams will build on"
+    }
+  ],
+  "delivering": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5",
+    "M6",
+    "M8",
+    "M9"
+  ],
+  "documents": [
+    {
+      "letter": "E",
+      "pack": "bar",
+      "name": "Business Analysis Report",
+      "levels": "Before L0",
+      "purpose": "What the problem actually is, and what would count as solving it. Written before anyone designs a solution."
+    },
+    {
+      "letter": "F",
+      "pack": "ear",
+      "name": "Enterprise Architecture Report",
+      "levels": "L0 to L2, across many systems",
+      "purpose": "How the estate hangs together, where it is going, and what has to change. Stops at L2: below that belongs to individual projects."
+    },
+    {
+      "letter": "G",
+      "pack": "exr",
+      "name": "Experimentation Report",
+      "levels": "Runs alongside the ladder",
+      "purpose": "What we tried, what we found, and how much weight it will bear. Narrative-led: the output is evidence and a recommendation, not a system. A pile of views is not a finding."
+    },
+    {
+      "letter": "A",
+      "pack": "hld",
+      "name": "High-Level Architecture",
+      "levels": "L0 to L2",
+      "purpose": "What must exist and why, described without naming any product. This is the version that can be built by more than one supplier, and it is what a client design review usually asks for first."
+    },
+    {
+      "letter": "B",
+      "pack": "lld",
+      "name": "Low-Level Design",
+      "levels": "L2 to L3",
+      "purpose": "What you actually chose, and what it cost you. This is where products, versions and protocols appear for the first time."
+    },
+    {
+      "letter": "C",
+      "pack": "dd",
+      "name": "Detailed Design",
+      "levels": "L3 to L4",
+      "purpose": "Exactly how it is built, installed and maintained. Hardware, network, environmental conditions, and the safety and security evidence."
+    },
+    {
+      "letter": "I",
+      "pack": "pd",
+      "name": "Platform Description",
+      "levels": "L2 to L5",
+      "purpose": "What the platform offers, how it is built, and how teams consume it. A platform is a product and its users are engineers."
+    },
+    {
+      "letter": "H",
+      "pack": "vv",
+      "name": "Verification and Validation Plan and Report",
+      "levels": "The right arm of the V",
+      "purpose": "How we will know it works, and the evidence that it does. Written up front as a plan, completed after execution as a report."
+    },
+    {
+      "letter": "D",
+      "pack": "sdp",
+      "name": "Service Design Package",
+      "levels": "L2 to L5",
+      "purpose": "How the thing gets run once it is live. Service levels, measures, support model, knowledge articles and what has to be true before it can be accepted into service. Based on the ITIL service design package."
+    }
+  ]
+}
