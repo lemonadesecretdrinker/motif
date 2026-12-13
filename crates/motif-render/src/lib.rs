@@ -45,6 +45,10 @@ impl Rect {
         self.x < o.x + o.w && o.x < self.x + self.w && self.y < o.y + o.h && o.y < self.y + self.h
     }
 
+    pub fn contains(&self, p: Point) -> bool {
+        p.x >= self.x && p.x <= self.x + self.w && p.y >= self.y && p.y <= self.y + self.h
+    }
+
     pub fn centre(&self) -> Point {
         Point {
             x: self.x + self.w / 2.0,
@@ -1101,6 +1105,26 @@ impl Builder<'_> {
         Some(points)
     }
 
+    /// Another line on the view runs between the same two shapes (or
+    /// shapes nested in them), so the two were bowed apart.
+    fn has_twin(&self, l: &ViewConnection) -> bool {
+        let rect = |id: &ObjectId| self.rects.get(id).copied();
+        let (Some(s), Some(t)) = (rect(&l.source), rect(&l.target)) else {
+            return false;
+        };
+        let near = |a: Rect, b: Rect| {
+            let (ca, cb) = (a.centre(), b.centre());
+            a.contains(cb) || b.contains(ca)
+        };
+        self.view.connections().into_iter().any(|o| {
+            o.id != l.id
+                && match (rect(&o.source), rect(&o.target)) {
+                    (Some(x), Some(y)) => (near(x, s) && near(y, t)) || (near(x, t) && near(y, s)),
+                    _ => false,
+                }
+        })
+    }
+
     /// Place a line; returns its midpoint, or `None` if an end is not placed yet.
     fn line(&mut self, l: &ViewConnection, mids: &HashMap<&ObjectId, Point>) -> Option<Point> {
         enum End {
@@ -1159,32 +1183,36 @@ impl Builder<'_> {
             // off the straight middle) keeps its side: its route shifts
             // across by the bow, its ends staying on their shapes.
             if let [b] = bends.as_slice() {
-                let mid = Point {
-                    x: (sc.x + tc.x) / 2.0,
-                    y: (sc.y + tc.y) / 2.0,
-                };
-                let down = (tc.y - sc.y).abs() >= (tc.x - sc.x).abs();
-                let (dx, dy) = if down {
-                    (b.x - mid.x, 0.0)
-                } else {
-                    (0.0, b.y - mid.y)
-                };
-                let last = routed.len().saturating_sub(1);
-                for (i, p) in routed.iter_mut().enumerate() {
-                    p.x += dx;
-                    p.y += dy;
-                    let end = if i == 0 {
-                        Some(&s)
-                    } else if i == last {
-                        Some(&t)
-                    } else {
-                        None
+                if self.has_twin(l) {
+                    let mid = Point {
+                        x: (sc.x + tc.x) / 2.0,
+                        y: (sc.y + tc.y) / 2.0,
                     };
-                    if let Some(End::Rect(r)) = end {
-                        if down {
-                            p.x = p.x.clamp(r.x + 4.0, r.x + r.w - 4.0);
-                        } else {
-                            p.y = p.y.clamp(r.y + 4.0, r.y + r.h - 4.0);
+                    let down = (tc.y - sc.y).abs() >= (tc.x - sc.x).abs();
+                    let want = if down { b.x - mid.x } else { b.y - mid.y };
+                    // The whole route moves by one amount, so it stays
+                    // square; the amount keeps both ends on their shapes.
+                    let (mut lo, mut hi) = (f64::MIN, f64::MAX);
+                    let ends = [(routed.first().copied(), &s), (routed.last().copied(), &t)];
+                    for (p, e) in ends {
+                        if let (Some(p), End::Rect(r)) = (p, e) {
+                            let (at, from, size) = if down {
+                                (p.x, r.x, r.w)
+                            } else {
+                                (p.y, r.y, r.h)
+                            };
+                            lo = lo.max(from + 4.0 - at);
+                            hi = hi.min(from + size - 4.0 - at);
+                        }
+                    }
+                    if lo <= hi {
+                        let by = want.clamp(lo, hi);
+                        for p in routed.iter_mut() {
+                            if down {
+                                p.x += by;
+                            } else {
+                                p.y += by;
+                            }
                         }
                     }
                 }
