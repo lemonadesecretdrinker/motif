@@ -16,6 +16,7 @@ pub mod lens;
 pub mod matrix;
 pub mod notation;
 pub mod ov1;
+pub mod route;
 
 use motif_meta::{Registry, TypeRef};
 use motif_model::security::Actor;
@@ -457,6 +458,9 @@ pub fn scene_of(
         items: vec![],
         fitted: fit::fit(model, actor, v, &texts),
         worded: HashSet::new(),
+        router: v.is_manhattan().then(route::Router::new),
+        parent: parents(v),
+        routed: HashMap::new(),
     };
     let origin = Point { x: 0.0, y: 0.0 };
     let top = level_rects(&v.children, origin, &b.fitted);
@@ -472,6 +476,19 @@ pub fn scene_of(
         .into_iter()
         .filter(|l| !nesting_line(v, &l.source, &l.target))
         .collect();
+    let mut lines = lines;
+    if b.router.is_some() {
+        // Short lines first: they take the straight runs, and longer ones
+        // go round them.
+        let dist = |l: &&ViewConnection| match (b.rects.get(&l.source), b.rects.get(&l.target)) {
+            (Some(a), Some(c)) => {
+                let (p, q) = (a.centre(), c.centre());
+                (p.x - q.x).abs() + (p.y - q.y).abs()
+            }
+            _ => f64::MAX,
+        };
+        lines.sort_by(|a, c| dist(a).total_cmp(&dist(c)));
+    }
     let mut mids: HashMap<&ObjectId, Point> = HashMap::new();
     let mut pending: Vec<&ViewConnection> = lines;
     while !pending.is_empty() {
@@ -490,6 +507,30 @@ pub fn scene_of(
             break; // ends that cannot be placed; validation prevents this
         }
     }
+    if b.router.is_some() {
+        // Lines other lines end on stay put, so those ends stay on them.
+        let fixed: HashSet<&ObjectId> = v
+            .connections()
+            .into_iter()
+            .flat_map(|l| [&l.source, &l.target])
+            .filter(|id| mids.contains_key(id))
+            .collect();
+        let shapes: Vec<Rect> = b.rects.values().copied().collect();
+        let mut nudged: Vec<route::Nudged> = vec![];
+        for i in b.items.iter_mut() {
+            if let Item::Line { id, points, .. } = i {
+                if let Some(&(source, target)) = b.routed.get(id) {
+                    nudged.push(route::Nudged {
+                        points,
+                        source,
+                        target,
+                        fixed: fixed.contains(id),
+                    });
+                }
+            }
+        }
+        route::nudge(&mut nudged, &shapes);
+    }
     let worded = std::mem::take(&mut b.worded);
     place_line_labels(&mut b.items, |id| worded.contains(id));
     let bounds = extent(&b.items);
@@ -498,6 +539,25 @@ pub fn scene_of(
         bounds,
         items: b.items,
     })
+}
+
+/// How much of the top of a shape holding others its name takes, which
+/// Manhattan lines keep clear of.
+const TITLE_BAND: f64 = 20.0;
+
+/// Each shape's parent shape on the view.
+pub(crate) fn parents(v: &View) -> HashMap<ObjectId, ObjectId> {
+    fn walk(objs: &[ViewObject], p: Option<&ObjectId>, out: &mut HashMap<ObjectId, ObjectId>) {
+        for o in objs {
+            if let Some(p) = p {
+                out.insert(o.id.clone(), p.clone());
+            }
+            walk(&o.children, Some(&o.id), out);
+        }
+    }
+    let mut out = HashMap::new();
+    walk(&v.children, None, &mut out);
+    out
 }
 
 /// Whether `a` directly holds `b`, or `b` directly holds `a`.
@@ -602,6 +662,12 @@ struct Builder<'m> {
     /// Lines whose label is a verb Motif added, which may be left out
     /// where there is no room for it.
     worded: HashSet<ObjectId>,
+    /// Routes Manhattan lines, on a view that asks for them.
+    router: Option<route::Router>,
+    /// Each shape's parent shape.
+    parent: HashMap<ObjectId, ObjectId>,
+    /// The shapes each routed line ends on, for nudging.
+    routed: HashMap<ObjectId, (Option<Rect>, Option<Rect>)>,
 }
 
 impl Builder<'_> {
@@ -997,6 +1063,62 @@ impl Builder<'_> {
             || ty.local_name() == "Plateau"
     }
 
+    /// A Manhattan route for a line, on a view that asks for them: round
+    /// every shape but its ends, what holds them and what they hold.
+    fn manhattan(
+        &mut self,
+        l: &ViewConnection,
+        s: &route::End,
+        t: &route::End,
+    ) -> Option<Vec<Point>> {
+        self.router.as_ref()?;
+        let mut skip: HashSet<&ObjectId> = HashSet::new();
+        for end in [&l.source, &l.target] {
+            let mut cur = Some(end);
+            while let Some(c) = cur {
+                skip.insert(c);
+                cur = self.parent.get(c);
+            }
+        }
+        let inside = |id: &ObjectId| {
+            let mut cur = self.parent.get(id);
+            while let Some(c) = cur {
+                if c == &l.source || c == &l.target {
+                    return true;
+                }
+                cur = self.parent.get(c);
+            }
+            false
+        };
+        let mut avoid: Vec<Rect> = self
+            .rects
+            .iter()
+            .filter(|(id, _)| !skip.contains(id) && !inside(id))
+            .map(|(_, r)| *r)
+            .collect();
+        // A line may cross into a shape holding one of its ends, but not
+        // through the name across that shape's top.
+        let holders: HashSet<&ObjectId> = self.parent.values().collect();
+        for id in &skip {
+            if *id == &l.source || *id == &l.target || !holders.contains(id) {
+                continue;
+            }
+            if let Some(r) = self.rects.get(*id) {
+                avoid.push(Rect {
+                    h: r.h.min(TITLE_BAND),
+                    ..*r
+                });
+            }
+        }
+        let points = self.router.as_mut()?.route(*s, *t, &avoid)?;
+        let rect = |e: &route::End| match e {
+            route::End::Rect(r) => Some(*r),
+            route::End::Point(_) => None,
+        };
+        self.routed.insert(l.id.clone(), (rect(s), rect(t)));
+        Some(points)
+    }
+
     /// Place a line; returns its midpoint, or `None` if an end is not placed yet.
     fn line(&mut self, l: &ViewConnection, mids: &HashMap<&ObjectId, Point>) -> Option<Point> {
         enum End {
@@ -1010,6 +1132,10 @@ impl Builder<'_> {
                 .or_else(|| mids.get(id).map(|p| End::Point(*p)))
         };
         let (s, t) = (end(&l.source)?, end(&l.target)?);
+        let s_end = |e: &End| match e {
+            End::Rect(r) => route::End::Rect(*r),
+            End::Point(p) => route::End::Point(*p),
+        };
         let centre = |e: &End| match e {
             End::Rect(r) => r.centre(),
             End::Point(p) => *p,
@@ -1046,6 +1172,9 @@ impl Builder<'_> {
         let mut points = vec![clip(&s, first)];
         points.extend(bends);
         points.push(clip(&t, last));
+        if let Some(routed) = self.manhattan(l, &s_end(&s), &s_end(&t)) {
+            points = routed;
+        }
 
         let rel = self.concept(&l.relationship).cloned();
         if self.c4 {
@@ -1416,6 +1545,29 @@ pub fn place_line_labels(items: &mut [Item], optional: impl Fn(&ObjectId) -> boo
             });
         }
     }
+    // Every line's stretches, so a label keeps off other lines too.
+    let stretches: Vec<(ObjectId, Rect)> = items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Line { id, points, .. } => Some((id, points)),
+            _ => None,
+        })
+        .flat_map(|(id, ps)| {
+            ps.windows(2).map(move |w| {
+                let (x0, x1) = (w[0].x.min(w[1].x), w[0].x.max(w[1].x));
+                let (y0, y1) = (w[0].y.min(w[1].y), w[0].y.max(w[1].y));
+                (
+                    id.clone(),
+                    Rect {
+                        x: x0 - 1.0,
+                        y: y0 - 1.0,
+                        w: x1 - x0 + 2.0,
+                        h: y1 - y0 + 2.0,
+                    },
+                )
+            })
+        })
+        .collect();
     for item in items.iter_mut() {
         let Item::Line {
             id,
@@ -1431,12 +1583,20 @@ pub fn place_line_labels(items: &mut [Item], optional: impl Fn(&ObjectId) -> boo
         let w = text_width(&l.text, l.size.min(12.0)) + 10.0;
         let h = l.size.min(12.0) * 1.4;
         let all: Vec<Rect> = taken.iter().chain(&bands).copied().collect();
-        let spot = match fit::label_spot(points, w, h, &all) {
+        let others: Vec<Rect> = all
+            .iter()
+            .copied()
+            .chain(stretches.iter().filter(|(o, _)| o != id).map(|(_, r)| *r))
+            .collect();
+        let spot = match fit::label_spot(points, w, h, &others) {
             Some(p) => Some(p),
-            None if optional(id) => None,
-            // A name the line was given is always shown, where it covers
-            // least.
-            None => fit::least_crowded(points, w, h, &taken, &bands),
+            None => match fit::label_spot(points, w, h, &all) {
+                Some(p) => Some(p),
+                None if optional(id) => None,
+                // A name the line was given is always shown, where it
+                // covers least.
+                None => fit::least_crowded(points, w, h, &taken, &bands),
+            },
         };
         match spot {
             Some(p) => {

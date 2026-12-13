@@ -66,6 +66,22 @@ pub fn view_section(
         key: "arrange".into(),
         primary: false,
     });
+    if lines > 0 {
+        b.push(Block::Muted(if v.is_manhattan() {
+            "Lines run across and down, round the shapes they do not join.".into()
+        } else {
+            "Manhattan lines run across and down, round the shapes they do not join.".into()
+        }));
+        b.push(Block::Button {
+            label: if v.is_manhattan() {
+                "Use Straight Lines".into()
+            } else {
+                "Use Manhattan Lines".into()
+            },
+            key: "manhattan".into(),
+            primary: false,
+        });
+    }
 }
 
 impl Delegate {
@@ -162,10 +178,30 @@ impl Delegate {
         match made {
             Ok(c) => {
                 self.apply_edit(c, None);
-                self.zoom(super::panels::ZoomAction::Fill);
+                // The whole view, so nothing laid out is off screen.
+                self.zoom(super::panels::ZoomAction::Fit);
             }
             Err(e) => self.alert("The view could not be arranged", &e),
         }
+    }
+
+    /// Draw the view's lines Manhattan style, or straight again. One undo
+    /// step; Archi keeps the choice too.
+    pub(super) fn toggle_manhattan(&self) {
+        let Some(view) = self.current_view() else {
+            return;
+        };
+        let change = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let Ok(v) = doc.model().view(&actor(), &view) else {
+                return;
+            };
+            let mut new = v.clone();
+            new.set_manhattan(!v.is_manhattan());
+            vec![Command::ReplaceView(Box::new(new))]
+        };
+        self.apply_edit(change, None);
     }
 
     /// Show one relationship type's lines on this view as a matrix, or
@@ -187,7 +223,7 @@ impl Delegate {
         self.fit_panels();
     }
 
-    /// `MOTIF_CONTAIN=1` draws the view's nesting lines as nesting, and
+    /// `MOTIF_CONTAIN=1` draws the view's nesting lines as nesting,
     /// `MOTIF_ARRANGE=1` lays it out, without asking, for screenshots.
     pub(super) fn scripted_tidy(&self) {
         if std::env::var("MOTIF_CONTAIN").is_ok() {
@@ -195,6 +231,22 @@ impl Delegate {
         }
         if std::env::var("MOTIF_ARRANGE").is_ok() {
             self.arrange_view();
+        }
+        // `MOTIF_LINES=manhattan` or `straight` draws the view's lines that
+        // way, for screenshots.
+        if let Ok(want) = std::env::var("MOTIF_LINES") {
+            let is = {
+                let doc = self.ivars().doc.borrow();
+                let (Some(doc), Some(view)) = (doc.as_ref(), self.current_view()) else {
+                    return;
+                };
+                doc.model()
+                    .view(&actor(), &view)
+                    .is_ok_and(|v| v.is_manhattan())
+            };
+            if is != (want == "manhattan") {
+                self.toggle_manhattan();
+            }
         }
         // `MOTIF_MATRIX=1` shows every many-to-many type as a matrix.
         if std::env::var("MOTIF_MATRIX").is_ok() {

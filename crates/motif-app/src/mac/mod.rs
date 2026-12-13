@@ -1739,15 +1739,13 @@ impl Delegate {
         ivars.work.borrow_mut().pictures_on = pictures;
         let (mut decor, lines) = decorate(model, &a, view);
         let elements = decor.values().filter(|d| d.kind == Kind::Element).count();
-        let relationships = scene
-            .as_ref()
-            .map(|s| {
-                s.items
-                    .iter()
-                    .filter(|i| matches!(i, Item::Line { .. }))
-                    .count()
-            })
-            .unwrap_or(0);
+        // Relationships the view shows, as lines or as nesting: the same
+        // whatever way its lines are drawn.
+        let relationships = view
+            .connections()
+            .iter()
+            .filter(|c| c.relationship.is_some())
+            .count();
         let viewpoint = view
             .viewpoint
             .as_ref()
@@ -2622,6 +2620,10 @@ impl Delegate {
         }
         if key == "arrange" {
             self.arrange_view();
+            return;
+        }
+        if key == "manhattan" {
+            self.toggle_manhattan();
             return;
         }
         if let Some(ty) = key.strip_prefix("matrix:") {

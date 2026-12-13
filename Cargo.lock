@@ -1090,6 +1090,7 @@ dependencies = [
  "motif-meta",
  "motif-model",
  "motif-onto",
+ "motif-render",
  "thiserror",
 ]
 

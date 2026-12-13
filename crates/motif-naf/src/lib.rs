@@ -309,6 +309,7 @@ pub fn view(f: &Framework, model: &Model, actor: &Actor, code: &str) -> Result<V
                 put_line(&mut v, s, t, r)?;
             }
         }
+        v.set_manhattan(true);
         return Ok(v);
     }
     for e in &sel.elements {
@@ -323,20 +324,7 @@ pub fn view(f: &Framework, model: &Model, actor: &Actor, code: &str) -> Result<V
             put_line(&mut v, s, t, r)?;
         }
     }
-    let mut opts = motif_layout::LayoutOptions::new();
-    let direction = match vp.form {
-        Form::Roadmap => "RIGHT",
-        // Kind-of lines run child to parent: parents end up on top.
-        Form::Taxonomy | Form::Ontology | Form::Dictionary => "UP",
-        _ => "DOWN",
-    };
-    opts.insert(motif_layout::options::DIRECTION.into(), direction.into());
-    opts.insert(motif_layout::options::NODE_SPACING.into(), "40".into());
-    opts.insert(motif_layout::options::LAYER_SPACING.into(), "70".into());
-    if let Ok(p) = motif_layout::Layered.layout(&motif_layout::graph_of(&v), &opts) {
-        v = motif_layout::apply(&v, &p);
-    }
-    spread_parallel_lines(&mut v);
+    arrange(&mut v, vp.form);
     if vp.form == Form::Scene {
         // The operational concept opens as a scene: the best scene kit that
         // fits, or plain pictures when none does.
@@ -345,68 +333,28 @@ pub fn view(f: &Framework, model: &Model, actor: &Actor, code: &str) -> Result<V
     Ok(v)
 }
 
-/// Two or more lines between the same pair of shapes bow apart, so their
-/// lines and labels do not lie on top of each other.
-fn spread_parallel_lines(v: &mut View) {
-    let centre: HashMap<ObjectId, (f64, f64)> = v
-        .children
-        .iter()
-        .filter_map(|o| {
-            let b = o.bounds.as_ref()?;
-            let (x, y) = (b.x.unwrap_or(0) as f64, b.y.unwrap_or(0) as f64);
-            let (w, h) = (b.width.unwrap_or(120) as f64, b.height.unwrap_or(55) as f64);
-            Some((o.id.clone(), (x + w / 2.0, y + h / 2.0)))
-        })
-        .collect();
-    let mut pairs: HashMap<(ObjectId, ObjectId), Vec<ObjectId>> = HashMap::new();
-    for o in &v.children {
-        for l in &o.connections {
-            let key = if l.source <= l.target {
-                (l.source.clone(), l.target.clone())
-            } else {
-                (l.target.clone(), l.source.clone())
-            };
-            pairs.entry(key).or_default().push(l.id.clone());
-        }
-    }
-    const APART: f64 = 40.0;
-    for ((a, b), lines) in pairs {
-        if lines.len() < 2 {
-            continue;
-        }
-        let (Some(&pa), Some(&pb)) = (centre.get(&a), centre.get(&b)) else {
-            continue;
-        };
-        let (dx, dy) = (pb.0 - pa.0, pb.1 - pa.1);
-        let len = (dx * dx + dy * dy).sqrt().max(1.0);
-        let (nx, ny) = (-dy / len, dx / len);
-        let mid = ((pa.0 + pb.0) / 2.0, (pa.1 + pb.1) / 2.0);
-        let n = lines.len() as f64;
-        for (k, id) in lines.iter().enumerate() {
-            let off = (k as f64 - (n - 1.0) / 2.0) * APART;
-            if off.abs() < 1.0 {
-                continue;
-            }
-            let at = (mid.0 + nx * off, mid.1 + ny * off);
-            for o in &mut v.children {
-                let Some(l) = o.connections.iter_mut().find(|l| &l.id == id) else {
-                    continue;
-                };
-                let (s, t) = (centre[&l.source], centre[&l.target]);
-                l.bendpoints = vec![motif_model::view::Bendpoint {
-                    start_x: Some((at.0 - s.0).round() as i32),
-                    start_y: Some((at.1 - s.1).round() as i32),
-                    end_x: Some((at.0 - t.0).round() as i32),
-                    end_y: Some((at.1 - t.1).round() as i32),
-                }];
-            }
-        }
+/// Lay a NAF view out to cut crossings, with Manhattan lines (see
+/// [`motif_layout::Layered`]). Parts already nested move with their whole.
+fn arrange(v: &mut View, form: Form) {
+    let mut opts = motif_layout::LayoutOptions::new();
+    let direction = match form {
+        Form::Roadmap => "RIGHT",
+        // Kind-of lines run child to parent: parents end up on top.
+        Form::Taxonomy | Form::Ontology | Form::Dictionary => "UP",
+        _ => "DOWN",
+    };
+    opts.insert(motif_layout::options::DIRECTION.into(), direction.into());
+    opts.insert(motif_layout::options::NODE_SPACING.into(), "40".into());
+    opts.insert(motif_layout::options::LAYER_SPACING.into(), "70".into());
+    if let Ok(p) = motif_layout::Layered.layout(&motif_layout::graph_of(v), &opts) {
+        *v = motif_layout::apply(v, &p);
     }
 }
 
 const PAD: f64 = 14.0;
 const HEADER: f64 = 34.0;
-const GAP: f64 = 14.0;
+// Wide enough for a Manhattan line to run between two shapes.
+const GAP: f64 = 26.0;
 
 /// Sizes for a nested map: a leaf fits its name; a parent holds its
 /// children in rows no wider than `max`.
@@ -530,10 +478,16 @@ pub fn add_view(
     let form = f.viewpoint(code).map(|vp| vp.form);
     cmds.push(Command::CreateView(Box::new(v)));
     model.apply(actor, cmds)?;
-    if !matches!(form, Some(Form::Scene | Form::Roadmap | Form::Taxonomy)) {
+    if let Some(form) = form.filter(|f| !matches!(f, Form::Scene | Form::Roadmap | Form::Taxonomy))
+    {
         let nesting = nest(model, actor, &id)?;
         if !nesting.is_empty() {
             model.apply(actor, nesting)?;
+            // Nesting moved parts into their wholes: lay the view out again
+            // round the new shapes, so lines cross as little as they can.
+            let mut v = model.view(actor, &id)?.clone();
+            arrange(&mut v, form);
+            model.apply(actor, vec![Command::ReplaceView(Box::new(v))])?;
         }
     }
     Ok(id)
@@ -968,6 +922,36 @@ mod tests {
             })
             .unwrap();
         assert!(ms.children.len() >= 3, "{}", ms.children.len());
+    }
+
+    #[test]
+    fn naf_views_have_manhattan_lines_that_go_round_shapes() {
+        let (mut m, a) = sample();
+        let f = framework();
+        let mut crossings = 0;
+        for code in ["L2", "L4", "P1", "C3", "L3", "L7"] {
+            let id = add_view(&f, &mut m, &a, code).unwrap();
+            let v = m.view(&a, &id).unwrap().clone();
+            assert!(v.is_manhattan(), "{code}");
+            let scene = motif_render::scene(&m, &a, &id).unwrap();
+            let q = motif_render::route::view_quality(&scene, &v);
+            assert_eq!(q.through_shapes, 0, "{code}: {q:?}");
+            for i in &scene.items {
+                if let motif_render::Item::Line { points, .. } = i {
+                    assert!(
+                        points
+                            .windows(2)
+                            .all(|w| (w[0].x - w[1].x).abs() < 0.01
+                                || (w[0].y - w[1].y).abs() < 0.01),
+                        "{code}: {points:?}"
+                    );
+                }
+            }
+            crossings += q.crossings;
+        }
+        // The layout orders shapes so lines rarely cross (L4 alone had 25
+        // crossings and 13 lines through shapes before).
+        assert!(crossings <= 8, "{crossings}");
     }
 
     #[test]
