@@ -3,7 +3,8 @@
 //! partner check, so the window has something honest to say.
 
 use crate::design::{
-    self, with_prop, BASELINE, EVIDENCE, MEASURE, OWNER, PRIORITY, RACI, STATUS, TARGET, VERIFY,
+    self, with_prop, Design, BASELINE, EVIDENCE, MEASURE, OWNER, PRIORITY, RACI, STATUS, TARGET,
+    VERIFY,
 };
 use crate::pack::ScopePack;
 use motif_edit::view::{put_line, put_shape, Point, DEFAULT_SIZE};
@@ -266,6 +267,7 @@ pub fn sample(registry: Arc<Registry>, actor: &Actor) -> Result<Model, ModelErro
     build(&mut model, actor, &pack)?;
     add_strategy(&mut model, actor)?;
     add_tom(&mut model, actor)?;
+    add_set(&mut model, actor)?;
     model.clear_history();
     Ok(model)
 }
@@ -958,4 +960,133 @@ fn add_tom(model: &mut Model, actor: &Actor) -> Result<(), ModelError> {
         model.apply(actor, vec![Command::ReplaceView(Box::new(v))])?;
     }
     Ok(())
+}
+
+/// The design set: the sample is about the whole Online claims system,
+/// made of three parts. It owes an HLA and a Low-Level Design for the
+/// system (D2, as TARS asks), and a second LLD for Fraud scoring, which a
+/// partner team builds. The LLDs read the same elements as the HLA, plus
+/// the products and images that realise them.
+fn add_set(model: &mut Model, actor: &Actor) -> Result<(), ModelError> {
+    let find = |m: &Model, name: &str| {
+        m.visible(actor)
+            .find(|c| {
+                c.name == name
+                    && c.endpoints.is_none()
+                    && matches!(c.ty.local_name(), "ApplicationComponent" | "DataObject")
+            })
+            .map(|c| c.id.clone())
+    };
+    let mut commands = vec![];
+    let mut make = |ty: &str, name: &str, status: &str, props: &[(&str, &str)]| {
+        let mut c = Concept::element(motif_archimate::t(ty), name);
+        c.properties = std::iter::once((STATUS, status))
+            .chain(props.iter().copied())
+            .map(|(k, v)| Property {
+                key: k.to_string(),
+                value: v.to_string(),
+            })
+            .collect();
+        let id = c.id.clone();
+        commands.push(Command::Create(Box::new(c)));
+        id
+    };
+    let system = make(
+        "ApplicationComponent",
+        "Online claims system",
+        "confirmed",
+        &[],
+    );
+    let rules = make("ApplicationComponent", "Fraud rules", "proposed", &[]);
+    let risk = make("ApplicationComponent", "Risk model", "proposed", &[]);
+    let cluster = make("Node", "Claims cluster (OpenShift 4.16)", "proposed", &[]);
+    let pg = make(
+        "SystemSoftware",
+        "PostgreSQL 16",
+        "confirmed",
+        &[
+            ("motif:adr", "ADR-004"),
+            ("motif:rejected", "MongoDB, Oracle"),
+        ],
+    );
+    let kafka = make(
+        "SystemSoftware",
+        "Kafka 3.7",
+        "proposed",
+        &[("motif:adr", "ADR-006")],
+    );
+    let intake_img = make("Artifact", "claim-intake image 2.4", "proposed", &[]);
+    let fraud_img = make("Artifact", "fraud-scoring image 1.9", "proposed", &[]);
+    let schema = make("Artifact", "claims schema v3", "proposed", &[]);
+    let (Some(intake), Some(fraud), Some(notify), Some(store)) = (
+        find(model, "Claim intake"),
+        find(model, "Fraud scoring"),
+        find(model, "Notifications"),
+        find(model, "Claim store"),
+    ) else {
+        return Ok(());
+    };
+    let mut rel = |s: &ObjectId, t: &ObjectId, kind: &str| {
+        let r = Concept::relationship(
+            motif_archimate::t(&format!("{kind}Relationship")),
+            s.clone(),
+            t.clone(),
+        );
+        commands.push(Command::Create(Box::new(r)));
+    };
+    for part in [&intake, &fraud, &notify] {
+        rel(&system, part, "Composition");
+    }
+    rel(&fraud, &rules, "Composition");
+    rel(&fraud, &risk, "Composition");
+    rel(&intake_img, &intake, "Realization");
+    rel(&fraud_img, &fraud, "Realization");
+    rel(&schema, &store, "Realization");
+    rel(&cluster, &pg, "Composition");
+    rel(&cluster, &kafka, "Composition");
+    rel(&cluster, &intake_img, "Assignment");
+    rel(&cluster, &fraud_img, "Assignment");
+    rel(&pg, &schema, "Assignment");
+    model.apply(actor, commands)?;
+
+    let d = Design::read(model).expect("sample design");
+    let mut c = vec![crate::set::set_system(model, Some(&system))];
+    model.apply(actor, std::mem::take(&mut c))?;
+    let d = Design {
+        system: Some(system.clone()),
+        ..d
+    };
+    let modules: Vec<String> = ["M1", "M2", "M3", "M4", "M7", "M10", "M11", "M12", "M13"]
+        .map(String::from)
+        .to_vec();
+    model.apply(actor, crate::set::set_modules(model, actor, &d, &modules))?;
+    let d = Design::read(model).expect("sample design");
+    model.apply(
+        actor,
+        crate::set::add_output(model, actor, &d, "lld", None, None),
+    )?;
+    let d = Design::read(model).expect("sample design");
+    model.apply(
+        actor,
+        crate::set::add_output(
+            model,
+            actor,
+            &d,
+            "lld",
+            Some(&fraud),
+            Some("a partner team builds Fraud scoring"),
+        ),
+    )?;
+    // Some of what the LLD states so far.
+    let mut words = vec![];
+    for (key, item, text) in [
+        ("lld/realise", "2.1", "This design makes real Claim intake, Notifications and the Claim store from the High-Level Architecture. Fraud scoring has its own Low-Level Design."),
+        ("lld/realise", "2.3", "RR-01 Claim intake: met, a claim is stored within one minute. Degraded: photos over 20 MB are cut to 20 MB. Trade: lower upload cost. Rejected: a separate photo service. ADR-005."),
+        ("lld.fraud-scoring/realise", "2.1", "This design makes real Fraud scoring and its two parts, Fraud rules and Risk model."),
+    ] {
+        if let Some(v) = design::section_view(model, actor, key) {
+            words.push(design::set_item_words(v, item, text));
+        }
+    }
+    model.apply(actor, words)
 }
