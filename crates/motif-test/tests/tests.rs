@@ -334,3 +334,58 @@ fn network_rules_test_elements_by_their_kind() {
     assert_eq!(r.of_rule("net.access-uplinks").count(), 0);
     assert_eq!(r.of_rule("net.device-placed").count(), 0);
 }
+
+#[test]
+fn control_catalogues_flag_uncovered_controls() {
+    let a = actor();
+    let mut m = empty();
+    let make = |m: &mut Model, dom: &str, kind: &str, name: &str| -> ObjectId {
+        let d = motif_domain::domain(dom).unwrap();
+        let (cmds, id) = motif_domain::create(m, d, d.kind(kind).unwrap(), name);
+        m.apply(&a, cmds).unwrap();
+        id
+    };
+    let fw = make(&mut m, "netsec", "Firewall", "Edge firewall");
+    make(&mut m, "sec", "IdentityProvider", "Entra ID");
+    make(&mut m, "sec", "Mfa", "Authenticator");
+    let mut frame = motif_domain::frame::Frame::read(&m);
+    frame.toggle_controls("cyber-essentials");
+    let meta = frame.write(m.meta());
+    m.apply(&a, vec![Command::SetMeta(Box::new(meta))]).unwrap();
+
+    let r = run(&m, &a, &Options::default());
+    let ce = |r: &motif_test::Report, n: u8| -> Vec<String> {
+        r.of_rule(&format!("controls.cyber-essentials.CE.{n}"))
+            .map(|f| f.title.clone())
+            .collect()
+    };
+    // Five controls, each a rule; the firewall could cover CE.1 but is not
+    // mapped yet; nothing covers malware protection.
+    assert_eq!(
+        r.rules
+            .iter()
+            .filter(|x| x.source == "cyber-essentials")
+            .count(),
+        5
+    );
+    assert!(
+        ce(&r, 1)[0].contains("Edge firewall could implement it"),
+        "{:?}",
+        ce(&r, 1)
+    );
+    assert!(ce(&r, 5)[0].contains("nothing in the design covers it"));
+
+    let cat = motif_domain::controls::catalogue("cyber-essentials").unwrap();
+    let cmds = motif_domain::controls::map(&m, &a, cat);
+    m.apply(&a, cmds).unwrap();
+    let r = run(&m, &a, &Options::default());
+    assert!(ce(&r, 1).is_empty(), "{:?}", ce(&r, 1));
+    assert!(ce(&r, 4).is_empty(), "the identity provider covers CE.4");
+    assert!(ce(&r, 5)[0].contains("mapped, but nothing implements it"));
+    // The mapped but unimplemented controls are domain gaps too.
+    assert_eq!(r.of_rule("comply.control-implemented").count(), 3);
+    assert!(r
+        .findings
+        .iter()
+        .all(|f| f.element.as_ref() != Some(&fw) || !f.rule.starts_with("controls.")));
+}

@@ -1,0 +1,716 @@
+{
+  "id": "dgov",
+  "name": "Data governance",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "Catalogue and glossary, lineage, data domains and products, contracts, owners and stewards, classification and privacy (GDPR), retention and quality checks, as typed ArchiMate elements. Lineage joins the data engineering domain's tables and pipelines. Motif's own reading of common practice; not legal advice.",
+  "kinds": [
+    {
+      "id": "DataCatalogue",
+      "name": "Data catalogue",
+      "group": "Catalogue",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Data Catalogue",
+      "core": "core:Component",
+      "meaning": "Lists data, who owns it, what it means and where it came from.",
+      "words": [
+        "data catalogue",
+        "data catalog",
+        "business data catalog",
+        "purview",
+        "collibra",
+        "alation",
+        "datahub",
+        "unity catalog",
+        "openmetadata",
+        "glue data catalog",
+        "data zone"
+      ]
+    },
+    {
+      "id": "GlossaryTerm",
+      "name": "Business term",
+      "group": "Catalogue",
+      "archimate": "Meaning",
+      "specialisation": "Business Term",
+      "core": "core:Term",
+      "meaning": "An agreed meaning for a word the business uses.",
+      "words": [
+        "business term",
+        "glossary",
+        "glossary term"
+      ]
+    },
+    {
+      "id": "DataDomain",
+      "name": "Data domain",
+      "group": "Ownership",
+      "archimate": "Grouping",
+      "specialisation": "Data Domain",
+      "core": "core:Grouping",
+      "meaning": "A business area that owns its data (data mesh domain).",
+      "words": [
+        "data domain"
+      ]
+    },
+    {
+      "id": "DataProduct",
+      "name": "Data product",
+      "group": "Ownership",
+      "archimate": "Product",
+      "specialisation": "Data Product",
+      "core": "core:Product",
+      "meaning": "Data offered for others to use, with an owner, a contract and quality checks.",
+      "words": [
+        "data product"
+      ]
+    },
+    {
+      "id": "DataContract",
+      "name": "Data contract",
+      "group": "Ownership",
+      "archimate": "Contract",
+      "specialisation": "Data Contract",
+      "core": "core:Information",
+      "meaning": "What a data product promises: schema, meaning, freshness and quality.",
+      "words": [
+        "data contract"
+      ]
+    },
+    {
+      "id": "DataOwner",
+      "name": "Data owner",
+      "group": "Ownership",
+      "archimate": "BusinessRole",
+      "specialisation": "Data Owner",
+      "core": "core:Role",
+      "meaning": "Answers for data: who may use it and how good it must be.",
+      "words": [
+        "data owner"
+      ]
+    },
+    {
+      "id": "DataSteward",
+      "name": "Data steward",
+      "group": "Ownership",
+      "archimate": "BusinessRole",
+      "specialisation": "Data Steward",
+      "core": "core:Role",
+      "meaning": "Looks after data day to day: definitions, quality and access.",
+      "words": [
+        "data steward"
+      ]
+    },
+    {
+      "id": "Classification",
+      "name": "Classification",
+      "group": "Privacy",
+      "archimate": "Constraint",
+      "specialisation": "Data Classification",
+      "core": "core:Constraint",
+      "meaning": "How sensitive data is (for example public, internal, confidential, personal).",
+      "words": [
+        "classification",
+        "data classification",
+        "sensitivity",
+        "pii"
+      ]
+    },
+    {
+      "id": "ProcessingActivity",
+      "name": "Processing activity",
+      "group": "Privacy",
+      "archimate": "BusinessProcess",
+      "specialisation": "Processing Activity",
+      "core": "core:Process",
+      "meaning": "A use of personal data, as kept in the record of processing (GDPR Article 30).",
+      "words": [
+        "processing activity",
+        "ropa",
+        "record of processing"
+      ]
+    },
+    {
+      "id": "PrivacyRequirement",
+      "name": "Privacy requirement",
+      "group": "Privacy",
+      "archimate": "Requirement",
+      "specialisation": "Privacy Requirement",
+      "core": "core:Requirement",
+      "meaning": "A legal or policy duty about personal data: lawful basis, consent, rights, transfer.",
+      "words": [
+        "gdpr",
+        "privacy",
+        "lawful basis",
+        "consent",
+        "dpia"
+      ]
+    },
+    {
+      "id": "RetentionPolicy",
+      "name": "Retention policy",
+      "group": "Privacy",
+      "archimate": "Constraint",
+      "specialisation": "Retention Policy",
+      "core": "core:Constraint",
+      "meaning": "How long data is kept and how it is disposed of.",
+      "words": [
+        "retention",
+        "retention policy",
+        "records management"
+      ]
+    },
+    {
+      "id": "QualityRule",
+      "name": "Quality rule",
+      "group": "Quality",
+      "archimate": "Constraint",
+      "specialisation": "Data Quality Rule",
+      "core": "core:Constraint",
+      "meaning": "A check data must pass: complete, unique, valid, fresh.",
+      "words": [
+        "quality rule",
+        "data quality rule",
+        "expectation"
+      ]
+    },
+    {
+      "id": "QualityCheck",
+      "name": "Quality check",
+      "group": "Quality",
+      "archimate": "ApplicationProcess",
+      "specialisation": "Data Quality Check",
+      "core": "core:Process",
+      "meaning": "Runs quality rules on data and reports failures.",
+      "words": [
+        "data quality",
+        "quality check",
+        "great expectations",
+        "soda",
+        "dbt test"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "DataCatalogue"
+      ],
+      "to": [
+        "DataProduct",
+        "data:Table",
+        "data:Topic",
+        "archimate:DataObject",
+        "archimate:Artifact"
+      ],
+      "verb": "catalogues",
+      "relationship": "Association",
+      "kind": "Catalogues",
+      "why": "What the catalogue lists."
+    },
+    {
+      "from": [
+        "GlossaryTerm"
+      ],
+      "to": [
+        "archimate:DataObject",
+        "archimate:BusinessObject",
+        "archimate:Artifact",
+        "DataProduct"
+      ],
+      "verb": "defines",
+      "relationship": "Association",
+      "kind": "Defines",
+      "why": "The data the term gives meaning to."
+    },
+    {
+      "from": [
+        "DataDomain"
+      ],
+      "to": [
+        "DataProduct",
+        "data:Table",
+        "data:Topic",
+        "archimate:DataObject",
+        "archimate:ApplicationComponent"
+      ],
+      "verb": "owns",
+      "relationship": "Aggregation",
+      "why": "The data and products in the domain."
+    },
+    {
+      "from": [
+        "DataProduct"
+      ],
+      "to": [
+        "data:Table",
+        "data:Topic",
+        "archimate:DataObject",
+        "DataContract"
+      ],
+      "verb": "offers",
+      "relationship": "Aggregation",
+      "why": "The data and contract the product is made of."
+    },
+    {
+      "from": [
+        "DataContract"
+      ],
+      "to": [
+        "data:Table",
+        "data:Topic",
+        "archimate:DataObject"
+      ],
+      "verb": "governs",
+      "relationship": "Association",
+      "kind": "Governs",
+      "why": "The data the contract is about."
+    },
+    {
+      "from": [
+        "DataOwner"
+      ],
+      "to": [
+        "DataProduct",
+        "DataDomain",
+        "data:Table",
+        "data:Topic",
+        "archimate:DataObject"
+      ],
+      "verb": "owns",
+      "relationship": "Association",
+      "kind": "Owns",
+      "why": "What the owner answers for."
+    },
+    {
+      "from": [
+        "DataSteward"
+      ],
+      "to": [
+        "DataProduct",
+        "DataDomain",
+        "data:Table",
+        "data:Topic",
+        "archimate:DataObject"
+      ],
+      "verb": "looks after",
+      "relationship": "Association",
+      "kind": "Stewards",
+      "why": "What the steward looks after."
+    },
+    {
+      "from": [
+        "Classification"
+      ],
+      "to": [
+        "archimate:DataObject",
+        "archimate:BusinessObject",
+        "archimate:Artifact",
+        "DataProduct"
+      ],
+      "verb": "classifies",
+      "relationship": "Association",
+      "kind": "Classifies",
+      "why": "The data the classification is on."
+    },
+    {
+      "from": [
+        "ProcessingActivity"
+      ],
+      "to": [
+        "data:Table",
+        "data:Topic",
+        "archimate:DataObject",
+        "archimate:BusinessObject"
+      ],
+      "verb": "uses",
+      "relationship": "Access",
+      "why": "The personal data it uses."
+    },
+    {
+      "from": [
+        "PrivacyRequirement"
+      ],
+      "to": [
+        "ProcessingActivity",
+        "data:Table",
+        "data:Topic",
+        "archimate:DataObject"
+      ],
+      "verb": "applies to",
+      "relationship": "Association",
+      "kind": "AppliesTo",
+      "why": "What the duty covers."
+    },
+    {
+      "from": [
+        "RetentionPolicy"
+      ],
+      "to": [
+        "archimate:DataObject",
+        "archimate:BusinessObject",
+        "archimate:Artifact",
+        "DataProduct"
+      ],
+      "verb": "applies to",
+      "relationship": "Association",
+      "kind": "AppliesTo",
+      "why": "The data kept for this long."
+    },
+    {
+      "from": [
+        "QualityRule"
+      ],
+      "to": [
+        "data:Table",
+        "data:Topic",
+        "archimate:DataObject",
+        "DataProduct"
+      ],
+      "verb": "checks",
+      "relationship": "Association",
+      "kind": "Checks",
+      "why": "The data the rule checks."
+    },
+    {
+      "from": [
+        "DataContract"
+      ],
+      "to": [
+        "QualityRule"
+      ],
+      "verb": "promises",
+      "relationship": "Association",
+      "kind": "Promises",
+      "why": "The quality the contract promises."
+    },
+    {
+      "from": [
+        "QualityCheck"
+      ],
+      "to": [
+        "QualityRule"
+      ],
+      "verb": "runs",
+      "relationship": "Realization",
+      "why": "The rules it runs."
+    },
+    {
+      "from": [
+        "QualityCheck"
+      ],
+      "to": [
+        "data:Table",
+        "data:Topic",
+        "archimate:DataObject"
+      ],
+      "verb": "reads",
+      "relationship": "Access",
+      "why": "The data it checks."
+    },
+    {
+      "from": [
+        "data:Table",
+        "data:Topic"
+      ],
+      "to": [
+        "data:Table",
+        "data:Topic",
+        "archimate:DataObject"
+      ],
+      "verb": "is derived from",
+      "relationship": "Association",
+      "kind": "Lineage",
+      "why": "Lineage: the data this was made from."
+    },
+    {
+      "from": [
+        "data:Pipeline",
+        "data:Transformation",
+        "data:Ingestion"
+      ],
+      "to": [
+        "DataProduct"
+      ],
+      "verb": "is lineage for",
+      "relationship": "Association",
+      "kind": "Builds",
+      "why": "The pipelines that build the product."
+    }
+  ],
+  "refuse": [
+    {
+      "from": [
+        "Classification"
+      ],
+      "to": [
+        "archimate:BusinessActor",
+        "archimate:BusinessRole"
+      ],
+      "why": "Classify data, not people.",
+      "instead": "Classify the data the person handles."
+    },
+    {
+      "from": [
+        "DataOwner"
+      ],
+      "to": [
+        "data:Pipeline",
+        "data:ProcessingEngine"
+      ],
+      "why": "A data owner answers for data, not for the machinery that moves it.",
+      "instead": "Make the person owner of the data product; the platform team owns the pipeline."
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "ownership",
+      "name": "Data ownership",
+      "concern": "Which domains, products and contracts there are, and who answers for them.",
+      "kinds": [
+        "DataDomain",
+        "DataProduct",
+        "DataContract",
+        "DataOwner",
+        "DataSteward",
+        "DataCatalogue",
+        "GlossaryTerm"
+      ]
+    },
+    {
+      "id": "lineage",
+      "name": "Lineage",
+      "concern": "Where each piece of data came from and what was done to it.",
+      "kinds": [
+        "DataProduct",
+        "DataCatalogue",
+        "DataContract"
+      ]
+    },
+    {
+      "id": "privacy",
+      "name": "Privacy and retention",
+      "concern": "Which data is personal or sensitive, why it is used and how long it is kept.",
+      "kinds": [
+        "Classification",
+        "ProcessingActivity",
+        "PrivacyRequirement",
+        "RetentionPolicy",
+        "DataOwner"
+      ]
+    },
+    {
+      "id": "quality",
+      "name": "Data quality",
+      "concern": "What good data means here and how it is checked.",
+      "kinds": [
+        "QualityRule",
+        "QualityCheck",
+        "DataContract",
+        "DataProduct",
+        "DataSteward"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "dgov",
+    "name": "Data governance",
+    "version": "0.1",
+    "description": "Data governance rules: Motif's own reading of data mesh, DAMA and GDPR practice. Not legal advice.",
+    "rules": [
+      {
+        "id": "dgov.product-owned",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Data products have an owner",
+        "title": "The data product \"{name}\" has no owner",
+        "for": {
+          "kind": [
+            "dgov:DataProduct"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "dgov:DataOwner"
+            ]
+          }
+        },
+        "why": "Someone must answer for what a product promises.",
+        "fix": "Relate its data owner."
+      },
+      {
+        "id": "dgov.product-contract",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Data products publish a contract",
+        "title": "The data product \"{name}\" has no contract",
+        "for": {
+          "kind": [
+            "dgov:DataProduct"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "dgov:DataContract"
+            ]
+          }
+        },
+        "why": "Users need to know what they can rely on.",
+        "fix": "Relate the data contract it offers."
+      },
+      {
+        "id": "dgov.product-catalogued",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Data products are in the catalogue",
+        "title": "The data product \"{name}\" is not catalogued",
+        "for": {
+          "kind": [
+            "dgov:DataProduct"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "dgov:DataCatalogue"
+            ]
+          }
+        },
+        "why": "Data nobody can find is not used, or is copied.",
+        "fix": "Relate the catalogue that lists it."
+      },
+      {
+        "id": "dgov.contract-quality",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Contracts promise quality",
+        "title": "The data contract \"{name}\" promises no quality",
+        "for": {
+          "kind": [
+            "dgov:DataContract"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "dgov:QualityRule"
+            ]
+          }
+        },
+        "why": "A contract without quality rules is only a schema.",
+        "fix": "Relate the quality rules it promises."
+      },
+      {
+        "id": "dgov.rule-checked",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Quality rules are checked",
+        "title": "Nothing runs the quality rule \"{name}\"",
+        "for": {
+          "kind": [
+            "dgov:QualityRule"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "dgov:QualityCheck"
+            ]
+          }
+        },
+        "why": "A rule nobody runs finds nothing.",
+        "fix": "Relate the quality check that runs it."
+      },
+      {
+        "id": "dgov.table-classified",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Tables are classified",
+        "title": "The table \"{name}\" has no classification",
+        "for": {
+          "kind": [
+            "data:Table"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "dgov:Classification",
+              "sec:SensitivityLabel"
+            ]
+          }
+        },
+        "why": "Access, retention and encryption all follow from how sensitive data is.",
+        "fix": "Relate its classification."
+      },
+      {
+        "id": "dgov.table-owned",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Tables have an owner",
+        "title": "The table \"{name}\" has no owner",
+        "for": {
+          "kind": [
+            "data:Table"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "dgov:DataOwner",
+              "dgov:DataProduct",
+              "dgov:DataDomain"
+            ]
+          }
+        },
+        "why": "Unowned data is never cleaned up or fixed.",
+        "fix": "Relate its owner, or the data product it belongs to."
+      },
+      {
+        "id": "dgov.processing-basis",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Processing activities state their legal basis",
+        "title": "The processing activity \"{name}\" has no privacy requirement",
+        "for": {
+          "kind": [
+            "dgov:ProcessingActivity"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "dgov:PrivacyRequirement"
+            ]
+          }
+        },
+        "why": "Personal data may only be used on a lawful basis (GDPR Article 6).",
+        "fix": "Relate the privacy requirement that covers it."
+      },
+      {
+        "id": "dgov.processing-retention",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Personal data has a retention period",
+        "title": "The processing activity \"{name}\" keeps data with no retention policy",
+        "for": {
+          "kind": [
+            "dgov:ProcessingActivity"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "dgov:RetentionPolicy",
+              "dgov:PrivacyRequirement"
+            ]
+          }
+        },
+        "why": "Personal data must not be kept longer than needed (GDPR Article 5).",
+        "fix": "Relate the retention policy for the data it uses."
+      }
+    ]
+  }
+}

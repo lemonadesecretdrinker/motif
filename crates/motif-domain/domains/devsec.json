@@ -1,0 +1,619 @@
+{
+  "id": "devsec",
+  "name": "DevSecOps",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "Secure pipelines and the software supply chain: build steps, code, dependency, secret, image and IaC scans, SBOMs, signatures and provenance, artifact registries, policy engines and release approvals. Builds on the Platform engineering domain's repositories, pipelines and policy as code. Motif's own reading of SLSA and NIST SSDF.",
+  "kinds": [
+    {
+      "id": "BuildStep",
+      "name": "Build step",
+      "group": "Pipeline",
+      "archimate": "TechnologyProcess",
+      "specialisation": "Build Step",
+      "core": "core:Process",
+      "meaning": "Compiles, tests and packages code in a pipeline.",
+      "words": [
+        "build",
+        "build step",
+        "compile"
+      ]
+    },
+    {
+      "id": "SecurityScan",
+      "name": "Security scan",
+      "group": "Scans",
+      "archimate": "TechnologyProcess",
+      "specialisation": "Security Scan",
+      "core": "core:Process",
+      "meaning": "A pipeline step that looks for weaknesses.",
+      "abstract": true
+    },
+    {
+      "id": "Sast",
+      "name": "Code scan (SAST)",
+      "parent": "SecurityScan",
+      "group": "Scans",
+      "archimate": "TechnologyProcess",
+      "specialisation": "SAST",
+      "core": "core:Process",
+      "meaning": "Reads source code for weaknesses.",
+      "words": [
+        "sast",
+        "static analysis",
+        "code scanning",
+        "sonarqube",
+        "semgrep",
+        "codeql"
+      ]
+    },
+    {
+      "id": "Sca",
+      "name": "Dependency scan (SCA)",
+      "parent": "SecurityScan",
+      "group": "Scans",
+      "archimate": "TechnologyProcess",
+      "specialisation": "SCA",
+      "core": "core:Process",
+      "meaning": "Checks third-party packages for known vulnerabilities and licences.",
+      "words": [
+        "sca",
+        "dependency scan",
+        "software composition analysis",
+        "dependabot"
+      ]
+    },
+    {
+      "id": "SecretScan",
+      "name": "Secret scan",
+      "parent": "SecurityScan",
+      "group": "Scans",
+      "archimate": "TechnologyProcess",
+      "specialisation": "Secret Scan",
+      "core": "core:Process",
+      "meaning": "Finds passwords and keys committed by mistake.",
+      "words": [
+        "secret scan",
+        "secret scanning",
+        "gitleaks",
+        "trufflehog"
+      ]
+    },
+    {
+      "id": "ImageScan",
+      "name": "Image scan",
+      "parent": "SecurityScan",
+      "group": "Scans",
+      "archimate": "TechnologyProcess",
+      "specialisation": "Image Scan",
+      "core": "core:Process",
+      "meaning": "Checks container and machine images for vulnerabilities.",
+      "words": [
+        "image scan",
+        "container scan",
+        "trivy",
+        "grype"
+      ]
+    },
+    {
+      "id": "IacScan",
+      "name": "IaC scan",
+      "parent": "SecurityScan",
+      "group": "Scans",
+      "archimate": "TechnologyProcess",
+      "specialisation": "IaC Scan",
+      "core": "core:Process",
+      "meaning": "Checks infrastructure code against policy before it is applied.",
+      "words": [
+        "iac scan",
+        "checkov",
+        "tfsec",
+        "kics",
+        "terrascan"
+      ]
+    },
+    {
+      "id": "Dast",
+      "name": "Running app scan (DAST)",
+      "parent": "SecurityScan",
+      "group": "Scans",
+      "archimate": "TechnologyProcess",
+      "specialisation": "DAST",
+      "core": "core:Process",
+      "meaning": "Probes a running application from outside.",
+      "words": [
+        "dast",
+        "dynamic scan",
+        "zap",
+        "burp"
+      ]
+    },
+    {
+      "id": "Scanner",
+      "name": "Scanner",
+      "group": "Scans",
+      "archimate": "SystemSoftware",
+      "specialisation": "Scanner",
+      "core": "core:Component",
+      "meaning": "The tool that runs scans.",
+      "words": [
+        "scanner",
+        "snyk",
+        "prisma cloud",
+        "wiz",
+        "defender for devops",
+        "amazon inspector"
+      ]
+    },
+    {
+      "id": "BuildArtifact",
+      "name": "Build artifact",
+      "group": "Supply chain",
+      "archimate": "Artifact",
+      "specialisation": "Build Artifact",
+      "core": "core:Deployable",
+      "meaning": "A package, binary or bundle a build produces.",
+      "words": [
+        "build artifact",
+        "jar",
+        "wheel"
+      ]
+    },
+    {
+      "id": "Sbom",
+      "name": "SBOM",
+      "group": "Supply chain",
+      "archimate": "Artifact",
+      "specialisation": "SBOM",
+      "core": "core:Deployable",
+      "meaning": "The list of everything an artifact contains (CycloneDX, SPDX).",
+      "words": [
+        "sbom",
+        "cyclonedx",
+        "spdx",
+        "software bill of materials"
+      ]
+    },
+    {
+      "id": "Attestation",
+      "name": "Signature and provenance",
+      "group": "Supply chain",
+      "archimate": "Artifact",
+      "specialisation": "Attestation",
+      "core": "core:Deployable",
+      "meaning": "Proof of who built an artifact, from what, and that it is unchanged (Sigstore, SLSA provenance).",
+      "words": [
+        "attestation",
+        "signature",
+        "provenance",
+        "sigstore",
+        "cosign",
+        "slsa",
+        "notary",
+        "aws signer"
+      ]
+    },
+    {
+      "id": "ArtifactRegistry",
+      "name": "Artifact registry",
+      "group": "Supply chain",
+      "archimate": "SystemSoftware",
+      "specialisation": "Artifact Registry",
+      "core": "core:Component",
+      "meaning": "Stores built artifacts and their SBOMs and signatures.",
+      "words": [
+        "artifact registry",
+        "artifactory",
+        "jfrog",
+        "sonatype nexus",
+        "nexus repository",
+        "artifact repository",
+        "elastic container registry",
+        "container registries",
+        "code artifact"
+      ]
+    },
+    {
+      "id": "PolicyEngine",
+      "name": "Policy engine",
+      "group": "Policy",
+      "archimate": "SystemSoftware",
+      "specialisation": "Policy Engine",
+      "core": "core:Component",
+      "meaning": "Checks changes against policy as code before they go further (OPA, Gatekeeper, Kyverno, Sentinel).",
+      "words": [
+        "opa",
+        "open policy agent",
+        "gatekeeper",
+        "kyverno",
+        "conftest",
+        "sentinel",
+        "policy engine"
+      ]
+    },
+    {
+      "id": "ReleaseApproval",
+      "name": "Release approval",
+      "group": "Policy",
+      "archimate": "BusinessProcess",
+      "specialisation": "Release Approval",
+      "core": "core:Process",
+      "meaning": "People agree a change may go to production.",
+      "words": [
+        "release approval",
+        "change approval",
+        "cab",
+        "change advisory"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "platform:Pipeline"
+      ],
+      "to": [
+        "BuildStep",
+        "SecurityScan"
+      ],
+      "verb": "includes",
+      "relationship": "Composition",
+      "why": "The steps in the pipeline."
+    },
+    {
+      "from": [
+        "BuildStep"
+      ],
+      "to": [
+        "BuildArtifact",
+        "kube:ContainerImage",
+        "platform:MachineImage",
+        "Sbom",
+        "Attestation"
+      ],
+      "verb": "produces",
+      "relationship": "Access",
+      "why": "What the build writes."
+    },
+    {
+      "from": [
+        "BuildStep",
+        "SecurityScan"
+      ],
+      "to": [
+        "platform:Repository",
+        "platform:IacModule",
+        "BuildArtifact",
+        "kube:ContainerImage",
+        "platform:MachineImage"
+      ],
+      "verb": "reads",
+      "relationship": "Access",
+      "why": "What the step reads."
+    },
+    {
+      "from": [
+        "Scanner"
+      ],
+      "to": [
+        "SecurityScan"
+      ],
+      "verb": "performs",
+      "relationship": "Assignment",
+      "why": "The tool that runs the scan."
+    },
+    {
+      "from": [
+        "Sbom"
+      ],
+      "to": [
+        "BuildArtifact",
+        "kube:ContainerImage",
+        "platform:MachineImage"
+      ],
+      "verb": "lists the contents of",
+      "relationship": "Association",
+      "kind": "Describes",
+      "why": "The artifact the SBOM describes."
+    },
+    {
+      "from": [
+        "Attestation"
+      ],
+      "to": [
+        "BuildArtifact",
+        "kube:ContainerImage",
+        "platform:MachineImage",
+        "Sbom"
+      ],
+      "verb": "vouches for",
+      "relationship": "Association",
+      "kind": "Attests",
+      "why": "What is signed."
+    },
+    {
+      "from": [
+        "ArtifactRegistry"
+      ],
+      "to": [
+        "BuildArtifact",
+        "kube:ContainerImage",
+        "platform:MachineImage",
+        "Sbom",
+        "Attestation"
+      ],
+      "verb": "stores",
+      "relationship": "Association",
+      "kind": "Stores",
+      "why": "What it keeps."
+    },
+    {
+      "from": [
+        "PolicyEngine"
+      ],
+      "to": [
+        "platform:PolicyAsCode",
+        "archimate:Constraint"
+      ],
+      "verb": "enforces",
+      "relationship": "Realization",
+      "why": "The policy it checks."
+    },
+    {
+      "from": [
+        "PolicyEngine"
+      ],
+      "to": [
+        "Attestation",
+        "Sbom",
+        "BuildArtifact",
+        "kube:ContainerImage",
+        "platform:MachineImage",
+        "platform:IacModule"
+      ],
+      "verb": "checks",
+      "relationship": "Access",
+      "why": "What it reads before letting a change through."
+    },
+    {
+      "from": [
+        "PolicyEngine"
+      ],
+      "to": [
+        "platform:Environment",
+        "kube:Cluster",
+        "archimate:Node"
+      ],
+      "verb": "gates",
+      "relationship": "Association",
+      "kind": "Gates",
+      "why": "Where nothing unchecked may run."
+    },
+    {
+      "from": [
+        "ReleaseApproval"
+      ],
+      "to": [
+        "platform:Pipeline",
+        "platform:Environment"
+      ],
+      "verb": "approves",
+      "relationship": "Association",
+      "kind": "Approves",
+      "why": "What it lets go ahead."
+    }
+  ],
+  "refuse": [
+    {
+      "from": [
+        "Sbom",
+        "Attestation"
+      ],
+      "to": [
+        "platform:Repository"
+      ],
+      "why": "An SBOM and a signature are about what was built and shipped, not the source repository.",
+      "instead": "Join them to the artifact or image the build produced."
+    },
+    {
+      "from": [
+        "ReleaseApproval"
+      ],
+      "to": [
+        "BuildStep",
+        "SecurityScan"
+      ],
+      "why": "People approve releases; scans and builds run on every change.",
+      "instead": "Join the approval to the pipeline or the environment it releases to."
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "pipeline",
+      "name": "Secure pipeline",
+      "concern": "What every change goes through before it runs: build, scans, approvals.",
+      "kinds": [
+        "BuildStep",
+        "Sast",
+        "Sca",
+        "SecretScan",
+        "ImageScan",
+        "IacScan",
+        "Dast",
+        "Scanner",
+        "ReleaseApproval",
+        "PolicyEngine"
+      ]
+    },
+    {
+      "id": "supplychain",
+      "name": "Supply chain",
+      "concern": "What is built, what it contains, who vouches for it and where it is kept.",
+      "kinds": [
+        "BuildArtifact",
+        "Sbom",
+        "Attestation",
+        "ArtifactRegistry",
+        "PolicyEngine",
+        "BuildStep"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "devsec",
+    "name": "DevSecOps",
+    "version": "0.1",
+    "description": "DevSecOps and supply-chain rules: Motif's own reading of SLSA, NIST SSDF (SP 800-218) and common practice.",
+    "rules": [
+      {
+        "id": "devsec.pipeline-scanned",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Pipelines scan what they build",
+        "title": "The pipeline \"{name}\" runs no security scan",
+        "for": {
+          "kind": [
+            "platform:Pipeline"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "devsec:SecurityScan"
+            ]
+          }
+        },
+        "why": "Weaknesses are cheapest to fix before they ship.",
+        "fix": "Add the code, dependency and secret scans the pipeline runs."
+      },
+      {
+        "id": "devsec.artifact-sbom",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Built artifacts have an SBOM",
+        "title": "The artifact \"{name}\" has no SBOM",
+        "for": {
+          "kind": [
+            "devsec:BuildArtifact"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "devsec:Sbom"
+            ]
+          }
+        },
+        "why": "When a new vulnerability is found you need to know where the package is used.",
+        "fix": "Relate the SBOM the build writes."
+      },
+      {
+        "id": "devsec.artifact-signed",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Built artifacts are signed",
+        "title": "The artifact \"{name}\" is not signed",
+        "for": {
+          "kind": [
+            "devsec:BuildArtifact",
+            "kube:ContainerImage"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "devsec:Attestation"
+            ]
+          }
+        },
+        "why": "A signature proves it came from your pipeline and was not changed.",
+        "fix": "Relate its signature and provenance."
+      },
+      {
+        "id": "devsec.signature-checked",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Signatures are checked before use",
+        "title": "Nothing checks the attestation \"{name}\"",
+        "for": {
+          "kind": [
+            "devsec:Attestation"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "devsec:PolicyEngine"
+            ]
+          }
+        },
+        "why": "A signature nobody checks proves nothing.",
+        "fix": "Relate the policy engine that verifies it at deploy time."
+      },
+      {
+        "id": "devsec.artifact-stored",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Artifacts are kept in a registry",
+        "title": "The artifact \"{name}\" is kept nowhere",
+        "for": {
+          "kind": [
+            "devsec:BuildArtifact"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "devsec:ArtifactRegistry"
+            ]
+          }
+        },
+        "why": "Deploying from a registry keeps what runs the same as what was tested.",
+        "fix": "Relate the artifact registry."
+      },
+      {
+        "id": "devsec.iac-scanned",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Infrastructure code is scanned",
+        "title": "Nothing scans the infrastructure code \"{name}\"",
+        "for": {
+          "kind": [
+            "platform:IacModule"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "devsec:IacScan",
+              "devsec:PolicyEngine"
+            ]
+          }
+        },
+        "why": "Misconfigured infrastructure is the commonest cloud breach.",
+        "fix": "Relate the IaC scan or policy check that reads it."
+      },
+      {
+        "id": "devsec.scan-tool",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Scans say which tool runs them",
+        "title": "No tool runs the scan \"{name}\"",
+        "for": {
+          "kind": [
+            "devsec:SecurityScan"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "devsec:Scanner"
+            ]
+          }
+        },
+        "why": "The tool decides what the scan can find.",
+        "fix": "Relate the scanner."
+      }
+    ]
+  }
+}

@@ -436,6 +436,113 @@ pub(crate) fn completeness(run: &mut Run) {
     }
 }
 
+/// Every control catalogue the design frame names: one rule per control,
+/// failing when nothing in the design implements it.
+pub(crate) fn controls(run: &mut Run) {
+    use motif_domain::controls::{coverage, Status};
+    run.rule(
+        "comply.control-implemented",
+        Layer::Domain,
+        "comply",
+        "Every control is implemented or waived",
+        |m, a| {
+            m.visible(a)
+                .filter(|c| {
+                    c.endpoints.is_none() && motif_domain::controls::is_kind(c, "comply:Control")
+                })
+                .filter(|c| {
+                    let (by, waived) = motif_domain::controls::implementers(m, a, &c.id);
+                    by.is_empty() && waived.is_none()
+                })
+                .map(|c| {
+                    let mut f = finding(
+                        "comply.control-implemented",
+                        Layer::Domain,
+                        Severity::Gap,
+                        format!(
+                            "Nothing implements the control \"{}\"",
+                            name_of(m, a, &c.id)
+                        ),
+                    );
+                    f.why = "A control is only met when something in the design does it.".into();
+                    f.fix = "Relate what implements it, or record a risk acceptance.".into();
+                    f.element = Some(c.id.clone());
+                    f
+                })
+                .collect()
+        },
+    );
+    let frame = motif_domain::frame::Frame::read(run.model);
+    for cat in frame.catalogues() {
+        let found = coverage(run.model, run.actor, cat);
+        for cov in found {
+            let spec = cov.control;
+            let id = format!("controls.{}.{}", cat.id, spec.id);
+            let summary = format!("{} {}: {}", cat.name, spec.id, spec.name);
+            let rule = id.clone();
+            run.rule(&id, Layer::Completeness, &cat.id, &summary, move |m, a| {
+                let names = |ids: &[ObjectId]| -> String {
+                    let mut n: Vec<String> = ids.iter().map(|i| name_of(m, a, i)).collect();
+                    n.sort();
+                    n.dedup();
+                    if n.len() > 4 {
+                        let more = n.len() - 3;
+                        n.truncate(3);
+                        n.push(format!("{more} more"));
+                    }
+                    n.join(", ")
+                };
+                let control = format!("{} {} ({})", spec.id, spec.name, cat.name);
+                let (severity, title, fix, element) = match &cov.status {
+                    Status::Implemented(_) => return vec![],
+                    Status::Waived(w) => (
+                        Severity::Note,
+                        format!("{control} is waived by \"{}\"", name_of(m, a, w)),
+                        "Look at it again before the acceptance ends.".to_string(),
+                        Some(w.clone()),
+                    ),
+                    Status::Unimplemented(c) => (
+                        Severity::Gap,
+                        format!("{control} is mapped, but nothing implements it"),
+                        "Relate what implements it, or record a risk acceptance.".to_string(),
+                        Some(c.clone()),
+                    ),
+                    Status::Candidates(c) => (
+                        Severity::Gap,
+                        format!("{control} is not mapped; {} could implement it", names(c)),
+                        "Map the catalogue (Design > Controls) to join them to it.".to_string(),
+                        c.first().cloned(),
+                    ),
+                    Status::Uncovered => (
+                        Severity::Gap,
+                        format!("{control}: nothing in the design covers it"),
+                        if spec.covered_by.is_empty() {
+                            "A model cannot show this control: record how it is met, or accept the risk.".to_string()
+                        } else {
+                            let kinds: Vec<String> = spec
+                                .covered_by
+                                .iter()
+                                .take(4)
+                                .filter_map(|k| {
+                                    let (d, k) = k.split_once(':')?;
+                                    Some(motif_domain::domain(d)?.kind(k)?.name.to_lowercase())
+                                })
+                                .collect();
+                            format!("Add a {} that implements it, or accept the risk.", kinds.join(", "))
+                        },
+                        None,
+                    ),
+                };
+                let mut f = finding(&rule, Layer::Completeness, severity, title);
+                f.why = spec.meaning.clone();
+                f.fix = fix;
+                f.element = element;
+                vec![f]
+            });
+        }
+    }
+}
+
 pub(crate) fn fit(run: &mut Run) {
     run.rule(
         "fit.cluster-sizing",

@@ -1,0 +1,277 @@
+{
+  "id": "ops-design",
+  "name": "Service operations and resilience design",
+  "short": "Operations",
+  "method": "Motif service operations method on the TARS level ladder: telemetry, service levels, incident response, backup and recovery",
+  "levels": "L2 to L3",
+  "summary": "How logs, metrics and traces are collected; what each service promises (SLIs and SLOs) and who responds when it slips; and how each service is backed up, replicated and recovered, and how that is proven. Elements are Observability and resilience domain kinds on ArchiMate.",
+  "domains": [
+    "obs"
+  ],
+  "triggers": [
+    {
+      "id": "new-service",
+      "text": "A new service in production",
+      "depth": 2
+    },
+    {
+      "id": "critical",
+      "text": "A critical service with recovery targets",
+      "depth": 3
+    },
+    {
+      "id": "change",
+      "text": "Change monitoring or recovery for a service",
+      "depth": 1
+    }
+  ],
+  "depths": [
+    {
+      "depth": 1,
+      "name": "O1 Change note",
+      "effort": "About a day"
+    },
+    {
+      "depth": 2,
+      "name": "O2 Standard design",
+      "effort": "About a week"
+    },
+    {
+      "depth": 3,
+      "name": "O3 Full design",
+      "effort": "About three weeks"
+    }
+  ],
+  "sections": [
+    {
+      "id": "scope",
+      "number": 1,
+      "title": "Scope and requirements",
+      "level": "L0 to L1",
+      "surface": "prose",
+      "ask": {
+        "guided": "What must stay up, how well, and how fast must it come back?",
+        "pro": "Services in scope, users and their expectations, availability and recovery targets, constraints and assumptions."
+      },
+      "types": [
+        "Requirement",
+        "Constraint",
+        "Assessment",
+        "Location"
+      ],
+      "feed": [
+        "Requirement",
+        "Constraint"
+      ],
+      "items": [
+        {
+          "ref": "1.1",
+          "title": "Scope",
+          "purpose": "What is in and out of scope.",
+          "ask": [
+            "Which services matter most to users?"
+          ],
+          "good": "Every site and workload group in scope is named; what is out is said."
+        },
+        {
+          "ref": "1.2",
+          "title": "Requirements",
+          "purpose": "What the platform must do, with priority and design quality.",
+          "ask": [
+            "How long can each be down, and how much data may be lost?"
+          ],
+          "good": "Every requirement has a priority and a quality: availability, manageability, performance, recoverability or security."
+        }
+      ]
+    },
+    {
+      "id": "telemetry",
+      "title": "Telemetry",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "obs:telemetry",
+      "ask": {
+        "guided": "How is telemetry collected, and where does it go?",
+        "pro": "Collectors (OpenTelemetry), log, metric and trace stores, observability tools."
+      },
+      "types": [
+        "SystemSoftware",
+        "ApplicationComponent"
+      ],
+      "feed": [
+        "SystemSoftware",
+        "ApplicationComponent"
+      ],
+      "items": [
+        {
+          "title": "Telemetry",
+          "purpose": "Collectors and stores.",
+          "ask": [
+            "Which signals must be kept, and for how long?"
+          ],
+          "good": "Every collector sends to a store.",
+          "surface": "diagram",
+          "types": [
+            "SystemSoftware",
+            "ApplicationComponent"
+          ],
+          "ref": "2.1"
+        }
+      ],
+      "number": 2
+    },
+    {
+      "id": "service-levels",
+      "title": "Service levels and response",
+      "level": "L2 to L3",
+      "surface": "diagram",
+      "view": "obs:service-levels",
+      "ask": {
+        "guided": "What does each service promise, and who acts when it slips?",
+        "pro": "SLIs and SLOs, alerts, on-call, incident response, runbooks."
+      },
+      "types": [
+        "ApplicationComponent",
+        "DataObject",
+        "Requirement",
+        "ApplicationEvent",
+        "BusinessRole",
+        "BusinessProcess"
+      ],
+      "feed": [
+        "ApplicationComponent",
+        "DataObject",
+        "Requirement",
+        "ApplicationEvent",
+        "BusinessRole",
+        "BusinessProcess"
+      ],
+      "items": [
+        {
+          "title": "Service levels",
+          "purpose": "Each service's indicators and objectives.",
+          "ask": [
+            "What does good look like to a user?"
+          ],
+          "good": "Every SLO is set on an SLI, belongs to a service and raises an alert.",
+          "surface": "diagram",
+          "types": [
+            "DataObject",
+            "Requirement",
+            "ApplicationEvent"
+          ],
+          "ref": "3.1"
+        },
+        {
+          "title": "Response",
+          "purpose": "Who responds and how.",
+          "ask": [
+            "Who is woken at night, and for what?"
+          ],
+          "good": "Every alert starts a response that has an on-call role and a runbook.",
+          "surface": "diagram",
+          "types": [
+            "BusinessRole",
+            "BusinessProcess",
+            "DataObject"
+          ],
+          "ref": "3.2"
+        }
+      ],
+      "number": 3
+    },
+    {
+      "id": "resilience",
+      "title": "Backup and recovery",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "obs:resilience",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A change note keeps the existing recovery arrangements.",
+      "ask": {
+        "guided": "How is each service backed up and recovered, and how do we know it works?",
+        "pro": "RTO and RPO, backup and vaults, replication and recovery sites, DR plans and tests."
+      },
+      "types": [
+        "Requirement",
+        "TechnologyProcess",
+        "SystemSoftware",
+        "Location",
+        "DataObject",
+        "BusinessProcess"
+      ],
+      "feed": [
+        "Requirement",
+        "TechnologyProcess",
+        "SystemSoftware",
+        "Location",
+        "DataObject",
+        "BusinessProcess"
+      ],
+      "items": [
+        {
+          "title": "Recovery",
+          "purpose": "Objectives and what meets them.",
+          "ask": [
+            "Which service must come back first?"
+          ],
+          "good": "Every recovery objective states RTO and RPO and is met by backup or replication; every plan is tested.",
+          "surface": "diagram",
+          "types": [
+            "Requirement",
+            "TechnologyProcess",
+            "SystemSoftware",
+            "Location",
+            "DataObject",
+            "BusinessProcess"
+          ],
+          "ref": "4.1"
+        }
+      ],
+      "number": 4
+    },
+    {
+      "id": "decisions",
+      "number": 5,
+      "title": "Design decisions",
+      "level": "L1 to L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "What did we choose, why, and what else did we look at?",
+        "pro": "Decision register: decision, justification, implication, alternatives and the requirements it meets."
+      },
+      "types": [
+        "Assessment",
+        "Principle"
+      ],
+      "items": [
+        {
+          "ref": "5.1",
+          "title": "Decision register",
+          "purpose": "Every operations choice, traceable to a service level or recovery objective.",
+          "ask": [
+            "Which requirement does this decision meet?"
+          ],
+          "good": "Every decision meets a requirement and names an alternative.",
+          "types": [
+            "Assessment",
+            "Principle"
+          ],
+          "fields": [
+            {
+              "key": "justification",
+              "label": "justification"
+            },
+            {
+              "key": "implication",
+              "label": "implication"
+            }
+          ],
+          "surface": "decisions"
+        }
+      ]
+    }
+  ]
+}

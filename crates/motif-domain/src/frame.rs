@@ -9,6 +9,8 @@ use motif_model::{Model, Property};
 pub const LANGUAGE: &str = "motif:language";
 pub const DOMAINS: &str = "motif:domains";
 pub const VENDORS: &str = "motif:vendors";
+/// Control catalogues the design is held to (`cis-v8,cyber-essentials`).
+pub const CONTROLS: &str = "motif:controls";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Frame {
@@ -18,6 +20,8 @@ pub struct Frame {
     pub domains: Vec<String>,
     /// Symbol set ids, such as `cisco`.
     pub vendors: Vec<String>,
+    /// Control catalogue ids, such as `cis-v8` ([`crate::controls`]).
+    pub controls: Vec<String>,
 }
 
 impl Default for Frame {
@@ -26,6 +30,7 @@ impl Default for Frame {
             language: "archimate".into(),
             domains: vec![],
             vendors: vec![],
+            controls: vec![],
         }
     }
 }
@@ -60,6 +65,7 @@ impl Frame {
                 .to_string(),
             domains: list(get(p, DOMAINS)),
             vendors: list(get(p, VENDORS)),
+            controls: list(get(p, CONTROLS)),
         }
     }
 
@@ -68,7 +74,7 @@ impl Frame {
     pub fn write(&self, meta: &ModelMeta) -> ModelMeta {
         let mut m = meta.clone();
         m.properties
-            .retain(|p| p.key != LANGUAGE && p.key != DOMAINS && p.key != VENDORS);
+            .retain(|p| ![LANGUAGE, DOMAINS, VENDORS, CONTROLS].contains(&p.key.as_str()));
         let mut put = |key: &str, value: String| {
             if !value.is_empty() {
                 m.properties.push(Property {
@@ -80,6 +86,7 @@ impl Frame {
         put(LANGUAGE, self.language.clone());
         put(DOMAINS, self.domains.join(","));
         put(VENDORS, self.vendors.join(","));
+        put(CONTROLS, self.controls.join(","));
         m
     }
 
@@ -108,6 +115,23 @@ impl Frame {
     pub fn toggle_vendor(&mut self, id: &str) {
         toggle(&mut self.vendors, id);
     }
+
+    pub fn has_controls(&self, id: &str) -> bool {
+        self.controls.iter().any(|d| d == id)
+    }
+
+    /// Hold the design to a control catalogue, or stop.
+    pub fn toggle_controls(&mut self, id: &str) {
+        toggle(&mut self.controls, id);
+    }
+
+    /// The frame's control catalogues that Motif knows.
+    pub fn catalogues(&self) -> Vec<&'static crate::controls::Catalogue> {
+        self.controls
+            .iter()
+            .filter_map(|c| crate::controls::catalogue(c))
+            .collect()
+    }
 }
 
 fn toggle(list: &mut Vec<String>, id: &str) {
@@ -129,6 +153,7 @@ mod tests {
         let mut f = Frame::default();
         f.toggle_domain("net");
         f.toggle_vendor("cisco");
+        f.toggle_controls("cis-v8");
         let m = f.write(&meta);
         assert_eq!(Frame::from_meta(&m), f);
         f.toggle_vendor("cisco");

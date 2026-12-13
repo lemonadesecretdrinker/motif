@@ -16,7 +16,7 @@ fn model() -> Model {
 #[test]
 fn catalogue_has_every_scope_and_the_hld_works() {
     let c = catalogue();
-    assert_eq!(c.scopes.len(), 31);
+    assert_eq!(c.scopes.len(), 38);
     assert_eq!(c.families.len(), 3);
     for s in &c.scopes {
         assert!(c.families.iter().any(|f| f.id == s.family), "{}", s.id);
@@ -1145,5 +1145,46 @@ fn an_ai_design_draws_its_views_for_the_agentic_domain() {
     ] {
         let v = design::section_view(&m, &a, section).unwrap_or_else(|| panic!("{section}"));
         assert_eq!(motif_domain::palette::domain_view(v).unwrap().1.id, vp);
+    }
+}
+
+#[test]
+fn domain_outputs_draw_each_section_for_its_domain_viewpoint() {
+    let a = actor();
+    for id in [
+        "sec-design",
+        "data-design",
+        "ml-design",
+        "app-design",
+        "devsecops-design",
+        "ops-design",
+        "control-statement",
+    ] {
+        let pack = scope_pack(id).unwrap();
+        let mut m = Model::new(std::sync::Arc::new(motif_archimate::registry()));
+        let t: Vec<String> = pack.triggers.iter().map(|t| t.id.clone()).collect();
+        m.apply(&a, design::start(&m, &a, &pack, "Sample", "", &t))
+            .unwrap();
+        let frame = motif_domain::frame::Frame::read(&m);
+        assert_eq!(frame.domains, pack.domains, "{id}");
+        let mut drawn = 0;
+        for s in pack.sections.iter().filter(|s| s.view.is_some()) {
+            let want = s.view.as_deref().unwrap();
+            let v = design::section_view(&m, &a, &s.id)
+                .unwrap_or_else(|| panic!("{id}: {} has no view", s.id));
+            let (d, vp) = motif_domain::palette::domain_view(v).unwrap();
+            assert_eq!(format!("{}:{}", d.id, vp.id), want, "{id}: {}", s.id);
+            // Each viewpoint's kinds are drawable in the section's types.
+            for k in &vp.kinds {
+                let kind = d.kind(k).unwrap();
+                assert!(
+                    s.types.contains(&kind.archimate),
+                    "{id}: {} cannot hold {k}",
+                    s.id
+                );
+            }
+            drawn += 1;
+        }
+        assert!(drawn >= 2, "{id}");
     }
 }

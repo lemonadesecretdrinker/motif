@@ -1,0 +1,1251 @@
+{
+  "id": "sec",
+  "name": "Security and identity",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "Zero trust, identity and access, keys and secrets, threat models (STRIDE) and data labels (ZTDF), as typed ArchiMate elements. Threats and mitigations follow the ArchiMate risk and security overlay. Motif's own reading of NIST SP 800-207 and common practice.",
+  "kinds": [
+    {
+      "id": "IdentityProvider",
+      "name": "Identity provider",
+      "group": "Identity",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Identity Provider",
+      "core": "core:Component",
+      "meaning": "Signs people and workloads in and issues the tokens other systems trust.",
+      "words": [
+        "identity provider",
+        "idp",
+        "entra id",
+        "entra",
+        "okta",
+        "keycloak",
+        "auth0",
+        "ping identity",
+        "active directory federation",
+        "cognito"
+      ]
+    },
+    {
+      "id": "Directory",
+      "name": "Directory",
+      "group": "Identity",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Directory",
+      "core": "core:Component",
+      "meaning": "Holds the accounts, groups and attributes identities are read from.",
+      "words": [
+        "directory",
+        "active directory",
+        "ldap",
+        "entra domain services"
+      ]
+    },
+    {
+      "id": "Authentication",
+      "name": "Sign-in",
+      "group": "Identity",
+      "archimate": "ApplicationService",
+      "specialisation": "Sign-in",
+      "core": "core:Service",
+      "meaning": "Proving who someone or something is.",
+      "words": [
+        "single sign on",
+        "sso",
+        "sign in",
+        "authentication"
+      ]
+    },
+    {
+      "id": "Mfa",
+      "name": "Multi-factor sign-in",
+      "parent": "Authentication",
+      "group": "Identity",
+      "archimate": "ApplicationService",
+      "specialisation": "Multi-factor Sign-in",
+      "core": "core:Service",
+      "meaning": "Sign-in that needs a second factor.",
+      "words": [
+        "mfa",
+        "multi factor authentication",
+        "multifactor authentication",
+        "duo"
+      ]
+    },
+    {
+      "id": "AccessRole",
+      "name": "Access role",
+      "group": "Identity",
+      "archimate": "BusinessRole",
+      "specialisation": "Access Role",
+      "core": "core:Role",
+      "meaning": "A set of rights given to people or workloads (RBAC).",
+      "words": [
+        "access role",
+        "rbac role",
+        "entitlement"
+      ]
+    },
+    {
+      "id": "WorkloadIdentity",
+      "name": "Workload identity",
+      "group": "Identity",
+      "archimate": "DataObject",
+      "specialisation": "Workload Identity",
+      "core": "core:Information",
+      "meaning": "The identity a service or job signs in with, such as a managed identity or SPIFFE ID.",
+      "words": [
+        "workload identity",
+        "managed identity",
+        "service principal",
+        "spiffe"
+      ]
+    },
+    {
+      "id": "PrivilegedAccess",
+      "name": "Privileged access",
+      "group": "Identity",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Privileged Access",
+      "core": "core:Component",
+      "meaning": "Gives admins short-lived, recorded access to systems (PAM).",
+      "words": [
+        "privileged access",
+        "pam",
+        "cyberark",
+        "boundary",
+        "just in time access",
+        "privileged identity management"
+      ]
+    },
+    {
+      "id": "AccessReview",
+      "name": "Access review",
+      "group": "Identity",
+      "archimate": "BusinessProcess",
+      "specialisation": "Access Review",
+      "core": "core:Process",
+      "meaning": "Checks, on a schedule, that people still need the rights they have.",
+      "words": [
+        "access review",
+        "recertification"
+      ]
+    },
+    {
+      "id": "PolicyDecisionPoint",
+      "name": "Policy decision point",
+      "group": "Zero trust",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Policy Decision Point",
+      "core": "core:Component",
+      "meaning": "Decides, for each request, whether it is allowed (zero trust).",
+      "words": [
+        "policy decision point",
+        "pdp",
+        "conditional access"
+      ]
+    },
+    {
+      "id": "PolicyEnforcementPoint",
+      "name": "Policy enforcement point",
+      "group": "Zero trust",
+      "archimate": "Node",
+      "specialisation": "Policy Enforcement Point",
+      "core": "core:Node",
+      "meaning": "Lets a request through only when the decision point allows it (zero trust proxy, ZTNA).",
+      "words": [
+        "policy enforcement point",
+        "pep",
+        "ztna",
+        "zero trust proxy",
+        "identity aware proxy",
+        "entra private access",
+        "global secure access",
+        "verified access"
+      ]
+    },
+    {
+      "id": "DevicePosture",
+      "name": "Device trust",
+      "group": "Zero trust",
+      "archimate": "ApplicationService",
+      "specialisation": "Device Trust",
+      "core": "core:Service",
+      "meaning": "Tells the decision point how healthy and managed a device is.",
+      "words": [
+        "device posture",
+        "device trust",
+        "intune",
+        "mdm"
+      ]
+    },
+    {
+      "id": "AccessPolicy",
+      "name": "Access policy",
+      "group": "Zero trust",
+      "archimate": "Constraint",
+      "specialisation": "Access Policy",
+      "core": "core:Constraint",
+      "meaning": "Who or what may do which action on which resource, under which conditions.",
+      "words": [
+        "access policy",
+        "authorization policy",
+        "conditional access policy"
+      ]
+    },
+    {
+      "id": "KeyManagement",
+      "name": "Key management",
+      "group": "Keys and secrets",
+      "archimate": "SystemSoftware",
+      "specialisation": "Key Management",
+      "core": "core:Component",
+      "meaning": "Makes, stores and rotates encryption keys (KMS).",
+      "words": [
+        "key management",
+        "kms",
+        "key vault",
+        "cloud kms",
+        "key management service"
+      ]
+    },
+    {
+      "id": "Hsm",
+      "name": "Hardware security module",
+      "group": "Keys and secrets",
+      "archimate": "Device",
+      "specialisation": "HSM",
+      "core": "core:Equipment",
+      "meaning": "Tamper-resistant hardware that keeps keys.",
+      "words": [
+        "hsm",
+        "hardware security module",
+        "cloudhsm"
+      ]
+    },
+    {
+      "id": "Secret",
+      "name": "Secret",
+      "group": "Keys and secrets",
+      "archimate": "DataObject",
+      "specialisation": "Secret",
+      "core": "core:Information",
+      "meaning": "A password, token or key a workload needs.",
+      "words": [
+        "secret",
+        "api key",
+        "password"
+      ]
+    },
+    {
+      "id": "Certificate",
+      "name": "Certificate",
+      "group": "Keys and secrets",
+      "archimate": "DataObject",
+      "specialisation": "Certificate",
+      "core": "core:Information",
+      "meaning": "Proves a service's identity and lets traffic be encrypted (TLS).",
+      "words": [
+        "certificate",
+        "tls certificate",
+        "x.509"
+      ]
+    },
+    {
+      "id": "CertificateAuthority",
+      "name": "Certificate authority",
+      "group": "Keys and secrets",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Certificate Authority",
+      "core": "core:Component",
+      "meaning": "Issues and revokes certificates (PKI).",
+      "words": [
+        "certificate authority",
+        "pki",
+        "ca",
+        "venafi",
+        "cert manager"
+      ]
+    },
+    {
+      "id": "Encryption",
+      "name": "Encryption",
+      "group": "Keys and secrets",
+      "archimate": "TechnologyFunction",
+      "specialisation": "Encryption",
+      "core": "core:Function",
+      "meaning": "Encrypting data at rest or in transit.",
+      "words": [
+        "encryption",
+        "encryption at rest",
+        "encryption in transit",
+        "tls"
+      ]
+    },
+    {
+      "id": "TrustBoundary",
+      "name": "Trust boundary",
+      "group": "Threat model",
+      "archimate": "Grouping",
+      "specialisation": "Trust Boundary",
+      "core": "core:Grouping",
+      "meaning": "A line where the level of trust changes; data that crosses it is checked.",
+      "words": [
+        "trust boundary"
+      ]
+    },
+    {
+      "id": "ThreatActor",
+      "name": "Threat actor",
+      "group": "Threat model",
+      "archimate": "BusinessActor",
+      "specialisation": "Threat Actor",
+      "core": "core:Party",
+      "meaning": "Someone who might attack the system.",
+      "words": [
+        "threat actor",
+        "attacker",
+        "adversary"
+      ]
+    },
+    {
+      "id": "Threat",
+      "name": "Threat",
+      "group": "Threat model",
+      "archimate": "Assessment",
+      "specialisation": "Threat",
+      "core": "core:Risk",
+      "meaning": "Something that could go wrong, by STRIDE category (spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege).",
+      "words": [
+        "threat",
+        "stride",
+        "spoofing",
+        "tampering",
+        "elevation of privilege"
+      ]
+    },
+    {
+      "id": "Vulnerability",
+      "name": "Vulnerability",
+      "group": "Threat model",
+      "archimate": "Assessment",
+      "specialisation": "Vulnerability",
+      "core": "core:Assessment",
+      "meaning": "A weakness a threat could use.",
+      "words": [
+        "vulnerability",
+        "weakness",
+        "cve"
+      ]
+    },
+    {
+      "id": "Risk",
+      "name": "Security risk",
+      "group": "Threat model",
+      "archimate": "Assessment",
+      "specialisation": "Security Risk",
+      "core": "core:Risk",
+      "meaning": "How likely and how bad a threat would be.",
+      "words": [
+        "security risk",
+        "cyber risk"
+      ]
+    },
+    {
+      "id": "Mitigation",
+      "name": "Mitigation",
+      "group": "Threat model",
+      "archimate": "Requirement",
+      "specialisation": "Mitigation",
+      "core": "core:Requirement",
+      "meaning": "What lowers a threat or risk; something in the design must realise it.",
+      "words": [
+        "mitigation",
+        "countermeasure",
+        "security control"
+      ]
+    },
+    {
+      "id": "SensitivityLabel",
+      "name": "Sensitivity label",
+      "group": "Data labels",
+      "archimate": "Constraint",
+      "specialisation": "Sensitivity Label",
+      "core": "core:Constraint",
+      "meaning": "How sensitive data is and who may see it (for example OFFICIAL, SECRET, releasable to).",
+      "words": [
+        "sensitivity label",
+        "security label",
+        "classification label",
+        "marking"
+      ]
+    },
+    {
+      "id": "ProtectedObject",
+      "name": "Trusted data object",
+      "group": "Data labels",
+      "archimate": "DataObject",
+      "specialisation": "Trusted Data Object",
+      "core": "core:Information",
+      "meaning": "Data wrapped with its label and encrypted so only allowed parties can open it (ZTDF).",
+      "words": [
+        "ztdf",
+        "trusted data object",
+        "zero trust data format",
+        "protected object"
+      ]
+    },
+    {
+      "id": "KeyAccessServer",
+      "name": "Key access server",
+      "group": "Data labels",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Key Access Server",
+      "core": "core:Component",
+      "meaning": "Releases the key for a trusted data object only to those its policy allows.",
+      "words": [
+        "key access server",
+        "kas"
+      ]
+    },
+    {
+      "id": "SecurityMonitoring",
+      "name": "Security monitoring",
+      "group": "Threat model",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Security Monitoring",
+      "core": "core:Component",
+      "meaning": "Collects security events and raises alerts (SIEM, SOC tooling).",
+      "words": [
+        "siem",
+        "security monitoring",
+        "sentinel",
+        "soc",
+        "xdr",
+        "splunk",
+        "security hub",
+        "guard duty",
+        "guardduty",
+        "defender for cloud"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "IdentityProvider"
+      ],
+      "to": [
+        "Authentication"
+      ],
+      "verb": "provides",
+      "relationship": "Realization",
+      "why": "The sign-in it offers."
+    },
+    {
+      "from": [
+        "Authentication"
+      ],
+      "to": [
+        "archimate:ApplicationComponent",
+        "archimate:ApplicationService"
+      ],
+      "verb": "signs in to",
+      "relationship": "Serving",
+      "why": "What people or services sign in to."
+    },
+    {
+      "from": [
+        "Directory"
+      ],
+      "to": [
+        "IdentityProvider"
+      ],
+      "verb": "supplies accounts to",
+      "relationship": "Serving",
+      "why": "Where the identity provider reads accounts and groups."
+    },
+    {
+      "from": [
+        "IdentityProvider"
+      ],
+      "to": [
+        "WorkloadIdentity",
+        "Certificate"
+      ],
+      "verb": "issues",
+      "relationship": "Access",
+      "why": "The identities and credentials it hands out."
+    },
+    {
+      "from": [
+        "WorkloadIdentity"
+      ],
+      "to": [
+        "archimate:ApplicationComponent",
+        "archimate:SystemSoftware",
+        "archimate:Node"
+      ],
+      "verb": "identifies",
+      "relationship": "Association",
+      "kind": "Identifies",
+      "why": "The workload that signs in as it."
+    },
+    {
+      "from": [
+        "AccessRole"
+      ],
+      "to": [
+        "archimate:ApplicationComponent",
+        "archimate:DataObject",
+        "archimate:Node",
+        "archimate:SystemSoftware"
+      ],
+      "verb": "is entitled to",
+      "relationship": "Association",
+      "kind": "Entitled",
+      "why": "What the role may use."
+    },
+    {
+      "from": [
+        "IdentityProvider",
+        "Directory"
+      ],
+      "to": [
+        "AccessRole"
+      ],
+      "verb": "assigns",
+      "relationship": "Association",
+      "kind": "Assigns",
+      "why": "Where the role is held and given."
+    },
+    {
+      "from": [
+        "AccessReview"
+      ],
+      "to": [
+        "AccessRole"
+      ],
+      "verb": "reviews",
+      "relationship": "Association",
+      "kind": "Reviews",
+      "why": "The rights it checks."
+    },
+    {
+      "from": [
+        "PrivilegedAccess"
+      ],
+      "to": [
+        "archimate:ApplicationComponent",
+        "archimate:SystemSoftware",
+        "archimate:Node"
+      ],
+      "verb": "brokers admin access to",
+      "relationship": "Association",
+      "kind": "Brokers",
+      "why": "Systems admins reach only through it."
+    },
+    {
+      "from": [
+        "PolicyDecisionPoint"
+      ],
+      "to": [
+        "PolicyEnforcementPoint"
+      ],
+      "verb": "decides for",
+      "relationship": "Serving",
+      "why": "The enforcement point that asks it."
+    },
+    {
+      "from": [
+        "PolicyDecisionPoint"
+      ],
+      "to": [
+        "AccessPolicy"
+      ],
+      "verb": "applies",
+      "relationship": "Realization",
+      "why": "The policy it decides by."
+    },
+    {
+      "from": [
+        "DevicePosture",
+        "Authentication"
+      ],
+      "to": [
+        "PolicyDecisionPoint"
+      ],
+      "verb": "informs",
+      "relationship": "Serving",
+      "why": "Signals the decision uses."
+    },
+    {
+      "from": [
+        "PolicyEnforcementPoint"
+      ],
+      "to": [
+        "archimate:ApplicationComponent",
+        "archimate:SystemSoftware",
+        "archimate:Node",
+        "archimate:ApplicationInterface",
+        "archimate:TechnologyInterface"
+      ],
+      "verb": "guards",
+      "relationship": "Association",
+      "kind": "Guards",
+      "why": "What can only be reached through it."
+    },
+    {
+      "from": [
+        "AccessPolicy"
+      ],
+      "to": [
+        "archimate:ApplicationComponent",
+        "archimate:SystemSoftware",
+        "archimate:Node",
+        "archimate:DataObject"
+      ],
+      "verb": "governs",
+      "relationship": "Association",
+      "kind": "Governs",
+      "why": "The resource the policy is about."
+    },
+    {
+      "from": [
+        "KeyManagement"
+      ],
+      "to": [
+        "Encryption"
+      ],
+      "verb": "keys",
+      "relationship": "Serving",
+      "why": "Where the encryption keys come from."
+    },
+    {
+      "from": [
+        "Hsm"
+      ],
+      "to": [
+        "KeyManagement"
+      ],
+      "verb": "holds keys for",
+      "relationship": "Assignment",
+      "why": "The hardware under the key service."
+    },
+    {
+      "from": [
+        "Encryption"
+      ],
+      "to": [
+        "archimate:DataObject",
+        "archimate:Artifact",
+        "archimate:CommunicationNetwork",
+        "archimate:Path"
+      ],
+      "verb": "protects",
+      "relationship": "Association",
+      "kind": "Protects",
+      "why": "What is encrypted."
+    },
+    {
+      "from": [
+        "platform:SecretsStore",
+        "KeyManagement"
+      ],
+      "to": [
+        "Secret"
+      ],
+      "verb": "holds",
+      "relationship": "Association",
+      "kind": "Holds",
+      "why": "Where the secret is kept."
+    },
+    {
+      "from": [
+        "archimate:ApplicationComponent",
+        "archimate:SystemSoftware",
+        "archimate:Node"
+      ],
+      "to": [
+        "Secret",
+        "Certificate"
+      ],
+      "verb": "reads",
+      "relationship": "Association",
+      "kind": "Reads",
+      "why": "Who uses the secret."
+    },
+    {
+      "from": [
+        "CertificateAuthority"
+      ],
+      "to": [
+        "Certificate"
+      ],
+      "verb": "issues",
+      "relationship": "Access",
+      "why": "Who signed the certificate."
+    },
+    {
+      "from": [
+        "TrustBoundary"
+      ],
+      "to": [
+        "archimate:ApplicationComponent",
+        "archimate:SystemSoftware",
+        "archimate:Node",
+        "archimate:Device",
+        "archimate:DataObject",
+        "archimate:Artifact",
+        "archimate:BusinessProcess",
+        "archimate:ApplicationService",
+        "archimate:TechnologyService",
+        "archimate:CommunicationNetwork",
+        "archimate:BusinessActor"
+      ],
+      "verb": "contains",
+      "relationship": "Aggregation",
+      "why": "What sits inside the boundary."
+    },
+    {
+      "from": [
+        "ThreatActor"
+      ],
+      "to": [
+        "Threat"
+      ],
+      "verb": "poses",
+      "relationship": "Association",
+      "kind": "Poses",
+      "why": "Who might carry the threat out."
+    },
+    {
+      "from": [
+        "Threat"
+      ],
+      "to": [
+        "archimate:ApplicationComponent",
+        "archimate:SystemSoftware",
+        "archimate:Node",
+        "archimate:Device",
+        "archimate:DataObject",
+        "archimate:Artifact",
+        "archimate:BusinessProcess",
+        "archimate:ApplicationService",
+        "archimate:TechnologyService",
+        "archimate:CommunicationNetwork",
+        "TrustBoundary"
+      ],
+      "verb": "threatens",
+      "relationship": "Association",
+      "kind": "Threatens",
+      "why": "What the threat is against."
+    },
+    {
+      "from": [
+        "Threat"
+      ],
+      "to": [
+        "Vulnerability"
+      ],
+      "verb": "exploits",
+      "relationship": "Association",
+      "kind": "Exploits",
+      "why": "The weakness it would use."
+    },
+    {
+      "from": [
+        "Vulnerability"
+      ],
+      "to": [
+        "archimate:ApplicationComponent",
+        "archimate:SystemSoftware",
+        "archimate:Node",
+        "archimate:Device",
+        "archimate:DataObject",
+        "archimate:Artifact",
+        "archimate:BusinessProcess",
+        "archimate:ApplicationService",
+        "archimate:TechnologyService",
+        "archimate:CommunicationNetwork"
+      ],
+      "verb": "affects",
+      "relationship": "Association",
+      "kind": "Affects",
+      "why": "Where the weakness is."
+    },
+    {
+      "from": [
+        "Threat",
+        "Vulnerability"
+      ],
+      "to": [
+        "Risk"
+      ],
+      "verb": "raises",
+      "relationship": "Influence",
+      "why": "The risk it leads to."
+    },
+    {
+      "from": [
+        "Mitigation"
+      ],
+      "to": [
+        "Threat",
+        "Risk",
+        "Vulnerability"
+      ],
+      "verb": "lowers",
+      "relationship": "Influence",
+      "why": "What the mitigation reduces."
+    },
+    {
+      "from": [
+        "archimate:ApplicationComponent",
+        "archimate:ApplicationService",
+        "archimate:ApplicationProcess",
+        "archimate:ApplicationFunction",
+        "archimate:SystemSoftware",
+        "archimate:Node",
+        "archimate:Device",
+        "archimate:TechnologyService",
+        "archimate:TechnologyFunction",
+        "archimate:CommunicationNetwork",
+        "archimate:BusinessProcess",
+        "archimate:Artifact",
+        "archimate:DataObject"
+      ],
+      "to": [
+        "Mitigation"
+      ],
+      "verb": "realises",
+      "relationship": "Realization",
+      "why": "The part of the design that puts the mitigation in place."
+    },
+    {
+      "from": [
+        "SensitivityLabel"
+      ],
+      "to": [
+        "archimate:DataObject",
+        "archimate:Artifact"
+      ],
+      "verb": "labels",
+      "relationship": "Association",
+      "kind": "Labels",
+      "why": "The data the label is on."
+    },
+    {
+      "from": [
+        "KeyAccessServer"
+      ],
+      "to": [
+        "ProtectedObject"
+      ],
+      "verb": "releases keys for",
+      "relationship": "Association",
+      "kind": "KeyAccess",
+      "why": "The objects whose keys it guards."
+    },
+    {
+      "from": [
+        "KeyManagement"
+      ],
+      "to": [
+        "KeyAccessServer"
+      ],
+      "verb": "backs",
+      "relationship": "Serving",
+      "why": "Where the key access server keeps its keys."
+    },
+    {
+      "from": [
+        "SecurityMonitoring"
+      ],
+      "to": [
+        "archimate:ApplicationComponent",
+        "archimate:SystemSoftware",
+        "archimate:Node",
+        "archimate:ApplicationComponent",
+        "IdentityProvider"
+      ],
+      "verb": "watches",
+      "relationship": "Association",
+      "kind": "Watches",
+      "why": "Where its events come from."
+    }
+  ],
+  "refuse": [
+    {
+      "from": [
+        "Secret"
+      ],
+      "to": [
+        "archimate:BusinessActor",
+        "archimate:BusinessRole"
+      ],
+      "why": "Secrets belong to workloads; people sign in through the identity provider.",
+      "instead": "Give the person an access role and sign them in with the identity provider."
+    },
+    {
+      "from": [
+        "Hsm"
+      ],
+      "to": [
+        "archimate:ApplicationComponent"
+      ],
+      "why": "Applications reach keys through the key management service, not the HSM.",
+      "instead": "Join the application to the key management service."
+    },
+    {
+      "from": [
+        "ThreatActor"
+      ],
+      "to": [
+        "Mitigation"
+      ],
+      "why": "A mitigation acts on the threat, not the actor.",
+      "instead": "Relate the mitigation to the threat it lowers."
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "identity",
+      "name": "Identity and access",
+      "concern": "Who and what signs in, with which rights, and who checks them.",
+      "kinds": [
+        "IdentityProvider",
+        "Directory",
+        "Authentication",
+        "Mfa",
+        "AccessRole",
+        "WorkloadIdentity",
+        "PrivilegedAccess",
+        "AccessReview"
+      ]
+    },
+    {
+      "id": "zerotrust",
+      "name": "Zero trust",
+      "concern": "How every request is decided and enforced, whatever network it comes from.",
+      "kinds": [
+        "PolicyDecisionPoint",
+        "PolicyEnforcementPoint",
+        "DevicePosture",
+        "AccessPolicy",
+        "IdentityProvider",
+        "Authentication",
+        "WorkloadIdentity"
+      ]
+    },
+    {
+      "id": "keys",
+      "name": "Keys and secrets",
+      "concern": "Where keys, secrets and certificates live and what they protect.",
+      "kinds": [
+        "KeyManagement",
+        "Hsm",
+        "Secret",
+        "Certificate",
+        "CertificateAuthority",
+        "Encryption",
+        "WorkloadIdentity"
+      ]
+    },
+    {
+      "id": "threats",
+      "name": "Threat model",
+      "concern": "What could go wrong across each trust boundary, and what stops it (STRIDE).",
+      "kinds": [
+        "TrustBoundary",
+        "ThreatActor",
+        "Threat",
+        "Vulnerability",
+        "Risk",
+        "Mitigation",
+        "SecurityMonitoring"
+      ]
+    },
+    {
+      "id": "labels",
+      "name": "Data labels",
+      "concern": "How sensitive data is marked and how only allowed parties open it (ZTDF).",
+      "kinds": [
+        "SensitivityLabel",
+        "ProtectedObject",
+        "KeyAccessServer",
+        "KeyManagement",
+        "AccessPolicy"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "sec",
+    "name": "Security and identity",
+    "version": "0.1",
+    "description": "Security and identity design rules: Motif's own reading of zero trust (NIST SP 800-207) and threat modelling practice.",
+    "rules": [
+      {
+        "id": "sec.idp-mfa",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Identity providers offer multi-factor sign-in",
+        "title": "The identity provider \"{name}\" offers no multi-factor sign-in",
+        "for": {
+          "kind": [
+            "sec:IdentityProvider"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "sec:Mfa"
+            ]
+          }
+        },
+        "why": "Passwords alone are the commonest way in.",
+        "fix": "Relate the multi-factor sign-in it provides."
+      },
+      {
+        "id": "sec.pep-pdp",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Enforcement points ask a decision point",
+        "title": "The enforcement point \"{name}\" has no decision point",
+        "for": {
+          "kind": [
+            "sec:PolicyEnforcementPoint"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "sec:PolicyDecisionPoint"
+            ]
+          }
+        },
+        "why": "Zero trust decides each request on policy; an enforcement point with no decision point is just a gate.",
+        "fix": "Relate the policy decision point it asks."
+      },
+      {
+        "id": "sec.pdp-policy",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Decision points apply a policy",
+        "title": "The decision point \"{name}\" applies no policy",
+        "for": {
+          "kind": [
+            "sec:PolicyDecisionPoint"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "sec:AccessPolicy"
+            ]
+          }
+        },
+        "why": "A decision is only as good as the policy written down for it.",
+        "fix": "Relate the access policy it applies."
+      },
+      {
+        "id": "sec.role-reviewed",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Access roles are reviewed",
+        "title": "Nobody reviews the access role \"{name}\"",
+        "for": {
+          "kind": [
+            "sec:AccessRole"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "sec:AccessReview"
+            ]
+          }
+        },
+        "why": "Rights pile up unless someone takes them away.",
+        "fix": "Relate the access review that checks it."
+      },
+      {
+        "id": "sec.secret-stored",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Secrets are kept in a secrets store",
+        "title": "The secret \"{name}\" is kept nowhere",
+        "for": {
+          "kind": [
+            "sec:Secret"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "platform:SecretsStore",
+              "sec:KeyManagement",
+              "cloud:KeyVault",
+              "kube:Secret"
+            ]
+          }
+        },
+        "why": "Secrets in code or config files leak.",
+        "fix": "Relate the secrets store or key service that holds it."
+      },
+      {
+        "id": "sec.cert-issuer",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Certificates say who issues them",
+        "title": "The certificate \"{name}\" has no issuer",
+        "for": {
+          "kind": [
+            "sec:Certificate"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "sec:CertificateAuthority",
+              "sec:IdentityProvider"
+            ]
+          }
+        },
+        "why": "Someone must renew and revoke it.",
+        "fix": "Relate the certificate authority that issues it."
+      },
+      {
+        "id": "sec.threat-mitigated",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every threat is mitigated or accepted",
+        "title": "The threat \"{name}\" has no mitigation",
+        "for": {
+          "kind": [
+            "sec:Threat"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "sec:Mitigation",
+              "comply:RiskAcceptance"
+            ]
+          }
+        },
+        "why": "A threat with no answer is an open door.",
+        "fix": "Relate the mitigation that lowers it, or record the accepted risk."
+      },
+      {
+        "id": "sec.threat-target",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every threat says what it threatens",
+        "title": "The threat \"{name}\" threatens nothing in the model",
+        "for": {
+          "kind": [
+            "sec:Threat"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Association"
+          ],
+          "direction": "out"
+        },
+        "why": "A threat must name what it is against to be tested.",
+        "fix": "Relate the element, data or boundary it threatens."
+      },
+      {
+        "id": "sec.mitigation-realised",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every mitigation is put in place",
+        "title": "Nothing in the design realises the mitigation \"{name}\"",
+        "for": {
+          "kind": [
+            "sec:Mitigation"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Realization"
+          ],
+          "direction": "in"
+        },
+        "why": "A mitigation only counts when something in the design does it.",
+        "fix": "Relate the component, service or process that realises it."
+      },
+      {
+        "id": "sec.boundary-guarded",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Trust boundaries are guarded",
+        "title": "Nothing guards the trust boundary \"{name}\"",
+        "for": {
+          "kind": [
+            "sec:TrustBoundary"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "sec:PolicyEnforcementPoint",
+              "netsec:Firewall",
+              "netsec:Waf",
+              "netsec:Proxy",
+              "net:Firewall",
+              "cloud:Firewall",
+              "kube:NetworkPolicy"
+            ]
+          }
+        },
+        "why": "Data that crosses a boundary should be checked.",
+        "fix": "Relate the enforcement point or firewall that guards it."
+      },
+      {
+        "id": "sec.object-labelled",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Trusted data objects carry a label",
+        "title": "The trusted data object \"{name}\" has no sensitivity label",
+        "for": {
+          "kind": [
+            "sec:ProtectedObject"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "sec:SensitivityLabel"
+            ]
+          }
+        },
+        "why": "The label decides who may open it.",
+        "fix": "Relate its sensitivity label."
+      },
+      {
+        "id": "sec.object-kas",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Trusted data objects say who releases their keys",
+        "title": "No key access server guards \"{name}\"",
+        "for": {
+          "kind": [
+            "sec:ProtectedObject"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "sec:KeyAccessServer"
+            ]
+          }
+        },
+        "why": "Without a key access server nobody can open it, or anyone can.",
+        "fix": "Relate the key access server."
+      }
+    ]
+  }
+}

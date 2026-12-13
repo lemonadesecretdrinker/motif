@@ -1,0 +1,252 @@
+{
+  "id": "devsecops-design",
+  "name": "Secure delivery design",
+  "short": "DevSecOps",
+  "method": "Motif DevSecOps design method on the TARS level ladder: secure pipeline, supply chain and delivery",
+  "levels": "L2 to L3",
+  "summary": "The steps every change goes through: builds and security scans, policy checks and approvals; what is built, what it contains, who signed it and where it is kept; and the repositories, pipelines and environments it moves through. Elements are DevSecOps and Platform engineering domain kinds on ArchiMate.",
+  "domains": [
+    "devsec",
+    "platform"
+  ],
+  "triggers": [
+    {
+      "id": "new-pipeline",
+      "text": "New pipelines or a new platform",
+      "depth": 2
+    },
+    {
+      "id": "regulated",
+      "text": "Regulated or high-assurance software (SLSA 3, SSDF)",
+      "depth": 3
+    },
+    {
+      "id": "change",
+      "text": "Change an existing pipeline",
+      "depth": 1
+    }
+  ],
+  "depths": [
+    {
+      "depth": 1,
+      "name": "P1 Change note",
+      "effort": "About a day"
+    },
+    {
+      "depth": 2,
+      "name": "P2 Standard design",
+      "effort": "About a week"
+    },
+    {
+      "depth": 3,
+      "name": "P3 Full design",
+      "effort": "About three weeks"
+    }
+  ],
+  "sections": [
+    {
+      "id": "scope",
+      "number": 1,
+      "title": "Scope and requirements",
+      "level": "L0 to L1",
+      "surface": "prose",
+      "ask": {
+        "guided": "What is built and shipped, and how sure must we be of it?",
+        "pro": "Products and repositories in scope, environments, release cadence, supply-chain requirements (SLSA level, SBOM), constraints."
+      },
+      "types": [
+        "Requirement",
+        "Constraint",
+        "Assessment",
+        "Location"
+      ],
+      "feed": [
+        "Requirement",
+        "Constraint"
+      ],
+      "items": [
+        {
+          "ref": "1.1",
+          "title": "Scope",
+          "purpose": "What is in and out of scope.",
+          "ask": [
+            "Which repositories and products are in scope?"
+          ],
+          "good": "Every site and workload group in scope is named; what is out is said."
+        },
+        {
+          "ref": "1.2",
+          "title": "Requirements",
+          "purpose": "What the platform must do, with priority and design quality.",
+          "ask": [
+            "What must be true before anything reaches production?"
+          ],
+          "good": "Every requirement has a priority and a quality: availability, manageability, performance, recoverability or security."
+        }
+      ]
+    },
+    {
+      "id": "pipeline",
+      "title": "Secure pipeline",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "devsec:pipeline",
+      "ask": {
+        "guided": "What does every change go through?",
+        "pro": "Build steps, SAST, SCA, secret, image and IaC scans, DAST, policy checks, approvals."
+      },
+      "types": [
+        "TechnologyProcess",
+        "SystemSoftware",
+        "BusinessProcess"
+      ],
+      "feed": [
+        "TechnologyProcess",
+        "SystemSoftware",
+        "BusinessProcess"
+      ],
+      "items": [
+        {
+          "title": "Pipeline",
+          "purpose": "The steps and the tools that run them.",
+          "ask": [
+            "Which scan findings must stop a release?"
+          ],
+          "good": "Every pipeline scans what it builds; every scan names its tool.",
+          "surface": "diagram",
+          "types": [
+            "TechnologyProcess",
+            "SystemSoftware",
+            "BusinessProcess"
+          ],
+          "ref": "2.1"
+        }
+      ],
+      "number": 2
+    },
+    {
+      "id": "supplychain",
+      "title": "Supply chain",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "devsec:supplychain",
+      "ask": {
+        "guided": "What is shipped, what is in it and who vouches for it?",
+        "pro": "Artifacts and images, SBOMs, signatures and provenance, registries, admission policy."
+      },
+      "types": [
+        "TechnologyProcess",
+        "Artifact",
+        "SystemSoftware"
+      ],
+      "feed": [
+        "TechnologyProcess",
+        "Artifact",
+        "SystemSoftware"
+      ],
+      "items": [
+        {
+          "title": "Artifacts",
+          "purpose": "What is built and how it is trusted.",
+          "ask": [
+            "Where is a signature checked before something runs?"
+          ],
+          "good": "Every artifact has an SBOM and a signature, is stored in a registry and checked at deploy.",
+          "surface": "diagram",
+          "types": [
+            "Artifact",
+            "SystemSoftware"
+          ],
+          "ref": "3.1"
+        }
+      ],
+      "number": 3
+    },
+    {
+      "id": "delivery",
+      "title": "Delivery",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "platform:delivery",
+      "ask": {
+        "guided": "How does code become running software?",
+        "pro": "Repositories, pipelines, infrastructure code, environments, secrets, policy as code."
+      },
+      "types": [
+        "Grouping",
+        "Artifact",
+        "TechnologyProcess",
+        "SystemSoftware",
+        "Constraint"
+      ],
+      "feed": [
+        "Grouping",
+        "Artifact",
+        "TechnologyProcess",
+        "SystemSoftware",
+        "Constraint"
+      ],
+      "items": [
+        {
+          "title": "Delivery",
+          "purpose": "From repository to environment.",
+          "ask": [
+            "Who may change production, and how?"
+          ],
+          "good": "Every environment is reached only through a pipeline.",
+          "surface": "diagram",
+          "types": [
+            "Grouping",
+            "Artifact",
+            "TechnologyProcess",
+            "Constraint",
+            "SystemSoftware"
+          ],
+          "ref": "4.1"
+        }
+      ],
+      "number": 4
+    },
+    {
+      "id": "decisions",
+      "number": 5,
+      "title": "Design decisions",
+      "level": "L1 to L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "What did we choose, why, and what else did we look at?",
+        "pro": "Decision register: decision, justification, implication, alternatives and the requirements it meets."
+      },
+      "types": [
+        "Assessment",
+        "Principle"
+      ],
+      "items": [
+        {
+          "ref": "5.1",
+          "title": "Decision register",
+          "purpose": "Every delivery choice, traceable to a requirement.",
+          "ask": [
+            "Which requirement does this decision meet?"
+          ],
+          "good": "Every decision meets a requirement and names an alternative.",
+          "types": [
+            "Assessment",
+            "Principle"
+          ],
+          "fields": [
+            {
+              "key": "justification",
+              "label": "justification"
+            },
+            {
+              "key": "implication",
+              "label": "implication"
+            }
+          ],
+          "surface": "decisions"
+        }
+      ]
+    }
+  ]
+}

@@ -27,6 +27,7 @@ use objc2_foundation::{ns_string, NSPoint, NSString};
 /// Tags in the Design menu.
 pub(super) const FRAME: isize = 1;
 pub(super) const TEST: isize = 2;
+pub(super) const MAP_CONTROLS: isize = 3;
 
 /// The Design menu: the frame, patterns, frameworks and tests.
 pub(super) fn menu_item(mtm: objc2::MainThreadMarker, delegate: &Delegate) -> Retained<NSMenuItem> {
@@ -63,6 +64,12 @@ pub(super) fn menu_item(mtm: objc2::MainThreadMarker, delegate: &Delegate) -> Re
     holder.setSubmenu(Some(&frameworks));
     menu.addItem(&holder);
     menu.addItem(&NSMenuItem::separatorItem(mtm));
+    menu.addItem(&item(
+        "Map Controls into Model",
+        Some(sel!(designAction:)),
+        "",
+        MAP_CONTROLS,
+    ));
     menu.addItem(&item("Test Model", Some(sel!(designAction:)), "t", TEST));
     let generate = item("Generate\u{2026} (coming later)", None, "", 0);
     generate.setEnabled(false);
@@ -78,6 +85,7 @@ impl Delegate {
         match tag {
             FRAME => self.frame_sheet(),
             TEST => self.run_tests(),
+            MAP_CONTROLS => self.map_controls(),
             _ => {}
         }
     }
@@ -107,7 +115,7 @@ impl Delegate {
         self.refresh_guide();
     }
 
-    /// Ask which domains and vendors the design uses.
+    /// Ask which domains, vendors and control catalogues the design uses.
     fn frame_sheet(&self) {
         if self.ivars().doc.borrow().is_none() {
             return;
@@ -116,71 +124,110 @@ impl Delegate {
         let mtm = self.mtm();
         let domains = motif_domain::builtin();
         let vendors = motif_infra::icons::Icons::sets();
-        let rows = domains.len() + vendors.len() + 2;
+        let catalogues = motif_domain::controls::catalogues();
+        // Two columns of check boxes under each heading.
+        let half = |n: usize| n.div_ceil(2);
+        let rows = half(domains.len()) + half(vendors.len()) + half(catalogues.len()) + 3;
+        let (width, col) = (560.0, 280.0);
         let height = rows as f64 * 24.0 + 8.0;
-        let view = NSView::initWithFrame(NSView::alloc(mtm), super::rect(0.0, 0.0, 360.0, height));
+        let view = NSView::initWithFrame(NSView::alloc(mtm), super::rect(0.0, 0.0, width, height));
         let mut y = height - 24.0;
         let label = |text: &str, y: &mut f64| {
             let l = objc2_app_kit::NSTextField::labelWithString(&NSString::from_str(text), mtm);
-            l.setFrame(super::rect(0.0, *y, 360.0, 20.0));
+            l.setFrame(super::rect(0.0, *y, width, 20.0));
             view.addSubview(&l);
             *y -= 24.0;
         };
+        // (0 domain, 1 vendor, 2 controls), id, box
+        let mut boxes: Vec<(u8, String, Retained<NSButton>)> = vec![];
+        let mut column = |what: u8, items: Vec<(String, String, String, bool)>, y: &mut f64| {
+            let n = half(items.len());
+            for (i, (id, title, tip, on)) in items.into_iter().enumerate() {
+                let b = unsafe {
+                    NSButton::checkboxWithTitle_target_action(
+                        &NSString::from_str(&title),
+                        None,
+                        None,
+                        mtm,
+                    )
+                };
+                let (x, row) = if i < n {
+                    (12.0, i)
+                } else {
+                    (12.0 + col, i - n)
+                };
+                b.setFrame(super::rect(x, *y - row as f64 * 24.0, col - 16.0, 20.0));
+                b.setToolTip(Some(&NSString::from_str(&tip)));
+                b.setState(if on {
+                    NSControlStateValueOn
+                } else {
+                    NSControlStateValueOff
+                });
+                view.addSubview(&b);
+                boxes.push((what, id, b));
+            }
+            *y -= n as f64 * 24.0;
+        };
         label("Domains: their kinds, joins and tests", &mut y);
-        let mut boxes = vec![];
-        for d in domains {
-            let b = unsafe {
-                NSButton::checkboxWithTitle_target_action(
-                    &NSString::from_str(&format!("{}: {}", d.name, short(&d.description))),
-                    None,
-                    None,
-                    mtm,
-                )
-            };
-            b.setFrame(super::rect(12.0, y, 348.0, 20.0));
-            b.setState(if frame.has_domain(&d.id) {
-                NSControlStateValueOn
-            } else {
-                NSControlStateValueOff
-            });
-            view.addSubview(&b);
-            boxes.push((true, d.id.clone(), b));
-            y -= 24.0;
-        }
-        label("Vendors: their products and symbols", &mut y);
-        for v in &vendors {
-            let typed: Vec<&str> = motif_domain::symbols::domains_for(&v.id)
+        column(
+            0,
+            domains
                 .iter()
-                .filter_map(|d| motif_domain::domain(d))
-                .map(|d| d.name.as_str())
-                .collect();
-            let title = if typed.is_empty() {
-                v.name.clone()
-            } else {
-                format!("{} (typed to {})", v.name, typed.join(", "))
-            };
-            let b = unsafe {
-                NSButton::checkboxWithTitle_target_action(
-                    &NSString::from_str(&title),
-                    None,
-                    None,
-                    mtm,
-                )
-            };
-            b.setFrame(super::rect(12.0, y, 348.0, 20.0));
-            b.setState(if frame.has_vendor(&v.id) {
-                NSControlStateValueOn
-            } else {
-                NSControlStateValueOff
-            });
-            view.addSubview(&b);
-            boxes.push((false, v.id.clone(), b));
-            y -= 24.0;
-        }
+                .map(|d| {
+                    (
+                        d.id.clone(),
+                        d.name.clone(),
+                        short(&d.description),
+                        frame.has_domain(&d.id),
+                    )
+                })
+                .collect(),
+            &mut y,
+        );
+        label("Vendors: their products and symbols", &mut y);
+        column(
+            1,
+            vendors
+                .iter()
+                .map(|v| {
+                    let typed: Vec<&str> = motif_domain::symbols::domains_for(&v.id)
+                        .iter()
+                        .filter_map(|d| motif_domain::domain(d))
+                        .map(|d| d.name.as_str())
+                        .collect();
+                    let tip = if typed.is_empty() {
+                        v.description.clone()
+                    } else {
+                        format!("Typed to {}", typed.join(", "))
+                    };
+                    (v.id.clone(), v.name.clone(), tip, frame.has_vendor(&v.id))
+                })
+                .collect(),
+            &mut y,
+        );
+        label(
+            "Controls: the frameworks the tests hold the design to",
+            &mut y,
+        );
+        column(
+            2,
+            catalogues
+                .iter()
+                .map(|c| {
+                    (
+                        c.id.clone(),
+                        c.name.clone(),
+                        format!("{} ({} controls)", c.version, c.controls.len()),
+                        frame.has_controls(&c.id),
+                    )
+                })
+                .collect(),
+            &mut y,
+        );
         let alert = NSAlert::new(mtm);
         alert.setMessageText(ns_string!("Design frame"));
         alert.setInformativeText(&NSString::from_str(&format!(
-            "The model's language is {}. A domain gives the palette its kinds, the connect menu its joins and the tests their rules. A vendor's symbols draw those kinds; the meaning stays the same.",
+            "The model's language is {}. A domain gives the palette its kinds, the connect menu its joins and the tests their rules. A vendor's symbols draw those kinds; the meaning stays the same. Each control framework adds a test per control.",
             if frame.language == "archimate" { "ArchiMate" } else { &frame.language }
         )));
         alert.setAccessoryView(Some(&view));
@@ -191,18 +238,49 @@ impl Delegate {
         }
         frame.domains.clear();
         frame.vendors.clear();
-        for (domain, id, b) in boxes {
+        frame.controls.clear();
+        for (what, id, b) in boxes {
             if b.state() == NSControlStateValueOn {
-                if domain {
-                    frame.domains.push(id);
-                } else {
-                    frame.vendors.push(id);
+                match what {
+                    0 => frame.domains.push(id),
+                    1 => frame.vendors.push(id),
+                    _ => frame.controls.push(id),
                 }
             }
         }
         self.set_frame(&frame);
         // A vendor turned on draws the open view's kinds with its symbols.
         self.use_frame_vendors();
+    }
+
+    /// Map the frame's control catalogues into the model (a control for
+    /// each, joined from whatever can implement it), as one undo step,
+    /// then run the tests.
+    fn map_controls(&self) {
+        let frame = self.frame();
+        if frame.catalogues().is_empty() {
+            self.alert(
+                "No control framework",
+                "Choose the frameworks the design is held to in Design > Design Frame first.",
+            );
+            return;
+        }
+        let mut changed = false;
+        for cat in frame.catalogues() {
+            let cmds = {
+                let doc = self.ivars().doc.borrow();
+                let Some(doc) = doc.as_ref() else { return };
+                motif_domain::controls::map(doc.model(), &actor(), cat)
+            };
+            if !cmds.is_empty() {
+                self.apply_edit(cmds, None);
+                changed = true;
+            }
+        }
+        if changed {
+            self.refresh_guide();
+        }
+        self.run_tests();
     }
 
     /// Turn the frame's vendor symbol sets on for the open view.
@@ -685,6 +763,8 @@ impl Delegate {
     /// `MOTIF_ADD_KIND="Router;CoreSwitch"` places those kinds in a row;
     /// `MOTIF_JOIN="AS1>CS1:uplinks to"` joins two named elements with
     /// the offer whose verb starts so; `MOTIF_TEST=1` runs the tests.
+    /// `MOTIF_FRAME` may name control catalogues too (`cis-v8`);
+    /// `MOTIF_MAP_CONTROLS=1` maps them before the tests.
     pub(super) fn scripted_domain(&self) {
         if let Ok(spec) = std::env::var("MOTIF_FRAME") {
             let mut f = self.frame();
@@ -692,6 +772,10 @@ impl Delegate {
                 if motif_domain::domain(id).is_some() {
                     if !f.has_domain(id) {
                         f.toggle_domain(id);
+                    }
+                } else if motif_domain::controls::catalogue(id).is_some() {
+                    if !f.has_controls(id) {
+                        f.toggle_controls(id);
                     }
                 } else if !f.has_vendor(id) {
                     f.toggle_vendor(id);
@@ -741,7 +825,9 @@ impl Delegate {
                 self.scripted_join(a.trim(), b.trim(), verb.trim());
             }
         }
-        if std::env::var_os("MOTIF_TEST").is_some() {
+        if std::env::var_os("MOTIF_MAP_CONTROLS").is_some() {
+            self.map_controls();
+        } else if std::env::var_os("MOTIF_TEST").is_some() {
             self.run_tests();
         }
     }

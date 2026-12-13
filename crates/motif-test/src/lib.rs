@@ -240,6 +240,7 @@ pub fn run(model: &Model, actor: &Actor, options: &Options) -> Report {
     }
     builtin::domain(&mut run);
     builtin::completeness(&mut run);
+    builtin::controls(&mut run);
     builtin::fit(&mut run);
     let mut report = run.report;
     report

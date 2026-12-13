@@ -112,6 +112,20 @@ enum Command {
         #[arg(long)]
         out: Option<PathBuf>,
     },
+    /// Control catalogues (NIST SP 800-53, ISO/IEC 27001, CIS Controls,
+    /// Cyber Essentials): list them, show a model's coverage, or map one
+    /// into a model so the model tests check every control.
+    Controls {
+        /// list, coverage or map.
+        action: String,
+        /// The model (coverage, map).
+        model: Option<PathBuf>,
+        /// The catalogue id (map; coverage defaults to the frame's).
+        catalogue: Option<String>,
+        /// map: also hold the design to it in the design frame.
+        #[arg(long)]
+        hold: bool,
+    },
     /// Read an Archi .archimate file into a Motif folder.
     Import {
         archimate: PathBuf,
@@ -492,6 +506,105 @@ pub(crate) fn registry() -> Arc<motif_meta::Registry> {
 fn is_graffle(path: &Path) -> bool {
     path.extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("graffle") || e.eq_ignore_ascii_case("gstencil"))
+}
+
+/// `motif controls`.
+fn controls(action: &str, model: Option<&Path>, catalogue: Option<&str>, hold: bool) -> Result<()> {
+    use motif_domain::controls::{self, Status};
+    let pick = |id: &str| {
+        controls::catalogue(id).ok_or_else(|| {
+            let ids: Vec<&str> = controls::catalogues()
+                .iter()
+                .map(|c| c.id.as_str())
+                .collect();
+            format!("no control catalogue `{id}` (there are {})", ids.join(", "))
+        })
+    };
+    if action == "list" {
+        match catalogue.or(model.and_then(|m| m.to_str())) {
+            Some(id) => {
+                let cat = pick(id)?;
+                println!("{} ({})\n{}\n", cat.name, cat.version, cat.licence);
+                for c in &cat.controls {
+                    println!("{:8} {:45} {}", c.id, c.name, c.covered_by.join(" "));
+                }
+            }
+            None => {
+                for c in controls::catalogues() {
+                    println!(
+                        "{:18} {:4} controls  {} ({})",
+                        c.id,
+                        c.controls.len(),
+                        c.name,
+                        c.version
+                    );
+                }
+            }
+        }
+        return Ok(());
+    }
+    let path = model.ok_or("give the model")?;
+    let mut m = load(path, false)?;
+    let a = actor();
+    let frame = motif_domain::frame::Frame::read(&m);
+    let cats: Vec<&controls::Catalogue> = match catalogue {
+        Some(id) => vec![pick(id)?],
+        None => frame.catalogues(),
+    };
+    if cats.is_empty() {
+        return Err("the design frame names no control catalogue: give one".into());
+    }
+    match action {
+        "coverage" => {
+            for cat in cats {
+                let cov = controls::coverage(&m, &a, cat);
+                let done = cov
+                    .iter()
+                    .filter(|c| matches!(c.status, Status::Implemented(_) | Status::Waived(_)))
+                    .count();
+                println!("{}: {done} of {} controls met", cat.name, cov.len());
+                for c in cov {
+                    let says = match &c.status {
+                        Status::Implemented(by) => format!("met by {} element(s)", by.len()),
+                        Status::Waived(_) => "waived".into(),
+                        Status::Unimplemented(_) => "mapped, nothing implements it".into(),
+                        Status::Candidates(by) => {
+                            format!("not mapped; {} element(s) could", by.len())
+                        }
+                        Status::Uncovered => "nothing covers it".into(),
+                    };
+                    println!("  {:8} {:45} {says}", c.control.id, c.control.name);
+                }
+            }
+        }
+        "map" => {
+            for cat in cats {
+                let cmds = controls::map(&m, &a, cat);
+                let n = cmds.len();
+                m.apply(&a, cmds).map_err(|e| e.to_string())?;
+                println!("{}: {n} change(s)", cat.name);
+                if hold {
+                    let mut f = motif_domain::frame::Frame::read(&m);
+                    if !f.has_controls(&cat.id) {
+                        f.toggle_controls(&cat.id);
+                        let meta = f.write(m.meta());
+                        m.apply(&a, vec![motif_model::Command::SetMeta(Box::new(meta))])
+                            .map_err(|e| e.to_string())?;
+                    }
+                }
+            }
+            if path.is_dir() {
+                motif_format::Store::default()
+                    .save(&m, &a, path)
+                    .map_err(|e| format!("{}: {e}", path.display()))?;
+            } else {
+                let bytes = motif_archi::export(&m, &a).map_err(|e| e.to_string())?;
+                std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+            }
+        }
+        other => return Err(format!("`{other}`: say list, coverage or map")),
+    }
+    Ok(())
 }
 
 /// `motif test`: run the model tests and report.
@@ -1142,6 +1255,12 @@ fn run(cli: Cli) -> Result<()> {
                 );
             }
         }
+        Command::Controls {
+            action,
+            model,
+            catalogue,
+            hold,
+        } => controls(&action, model.as_deref(), catalogue.as_deref(), hold)?,
         Command::Contain { folder, views } => {
             if !folder.is_dir() {
                 return Err(format!(

@@ -24,6 +24,7 @@
 //! - [`symbols`]: vendor symbols typed to domain kinds.
 
 pub mod connect;
+pub mod controls;
 pub mod frame;
 pub mod palette;
 pub mod symbols;
@@ -142,6 +143,16 @@ pub fn builtin() -> &'static [Domain] {
             include_str!("../domains/cloud.json"),
             include_str!("../domains/platform.json"),
             include_str!("../domains/agent.json"),
+            include_str!("../domains/sec.json"),
+            include_str!("../domains/netsec.json"),
+            include_str!("../domains/data.json"),
+            include_str!("../domains/dgov.json"),
+            include_str!("../domains/bi.json"),
+            include_str!("../domains/mlops.json"),
+            include_str!("../domains/integ.json"),
+            include_str!("../domains/devsec.json"),
+            include_str!("../domains/obs.json"),
+            include_str!("../domains/comply.json"),
         ]
         .into_iter()
         .map(|t| serde_json::from_str(t).expect("built-in domains are valid"))

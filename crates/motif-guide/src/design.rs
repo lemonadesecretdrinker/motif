@@ -663,11 +663,38 @@ pub fn sections<'a>(
             }
         })
         .collect();
-    for s in out
+    // A section drawn for a domain viewpoint is home to that viewpoint's
+    // kinds: an element of such a kind goes to the first owed section
+    // whose viewpoint shows it, not merely the first whose types fit.
+    type Home = Option<(&'static str, Vec<String>)>;
+    let homes: Vec<(bool, Vec<String>, Home)> = out
+        .iter()
+        .map(|s| {
+            let vp = s.plan.def.view.as_deref().and_then(|v| {
+                let (d, id) = v.split_once(':')?;
+                let dom = motif_domain::domain(d)?;
+                Some((dom.id.as_str(), dom.viewpoint(id)?.kinds.clone()))
+            });
+            (s.plan.owed(), s.plan.def.feed.clone(), vp)
+        })
+        .collect();
+    let shows = |vp: &Home, c: &Concept| -> bool {
+        let Some((d, kinds)) = vp else { return false };
+        motif_domain::kind_of(c)
+            .is_some_and(|(dd, k)| dd.id == *d && kinds.iter().any(|x| dd.is_a(&k.id, x)))
+    };
+    let has_home = |c: &Concept| -> bool {
+        homes.iter().any(|(owed, feed, vp)| {
+            *owed && feed.iter().any(|t| t == c.ty.local_name()) && shows(vp, c)
+        })
+    };
+    for (i, s) in out
         .iter_mut()
-        .filter(|s| s.plan.owed() && !s.plan.def.feed.is_empty())
+        .enumerate()
+        .filter(|(_, s)| s.plan.owed() && !s.plan.def.feed.is_empty())
     {
         let feed = &s.plan.def.feed;
+        let vp = &homes[i].2;
         let fed: Vec<&'a Concept> = model
             .visible(actor)
             .filter(|c| {
@@ -675,6 +702,7 @@ pub fn sections<'a>(
                     && !placed.contains(&c.id)
                     && feed.iter().any(|t| t == c.ty.local_name())
                     && within.as_ref().map_or(true, |w| w.contains(&c.id))
+                    && (shows(vp, c) || !has_home(c))
             })
             .collect();
         for c in fed {

@@ -100,6 +100,13 @@ pub fn between(model: &Model, first: &Concept, second: &Concept) -> Answer {
     let Some(&d) = domains.first() else {
         return Answer::Language;
     };
+    // The design frame's other domains are heard too: lineage between two
+    // data engineering tables is the data governance domain's word.
+    for f in crate::frame::Frame::read(model).domains() {
+        if !domains.iter().any(|x| x.id == f.id) {
+            domains.push(f);
+        }
+    }
     // A refusal is a statement about the pair, whichever way it is drawn,
     // and wins over broader joins (a device connects to a device, but an
     // access point does not join a router).
@@ -249,6 +256,29 @@ mod tests {
         let (cmds, id) = crate::create(m, d, d.kind(kind).unwrap(), name);
         m.apply(&Actor::person("t"), cmds).unwrap();
         m.get(&Actor::person("t"), &id).unwrap().clone()
+    }
+
+    #[test]
+    fn the_frame_s_domains_have_their_say() {
+        let a = Actor::person("t");
+        let mut m = Model::new(Arc::new(motif_archimate::registry()));
+        let data = crate::domain("data").unwrap();
+        let mut table = |name: &str| {
+            let (cmds, id) = crate::create(&m, data, data.kind("Table").unwrap(), name);
+            m.apply(&a, cmds).unwrap();
+            m.get(&a, &id).unwrap().clone()
+        };
+        let (gold, bronze) = (table("gold"), table("bronze"));
+        let verbs = |m: &Model| match between(m, &gold, &bronze) {
+            Answer::Joins(o) => o.iter().map(|o| o.join.verb.clone()).collect(),
+            _ => vec![],
+        };
+        assert!(!verbs(&m).contains(&"is derived from".to_string()));
+        let mut f = crate::frame::Frame::read(&m);
+        f.toggle_domain("dgov");
+        m.apply(&a, vec![Command::SetMeta(Box::new(f.write(m.meta())))])
+            .unwrap();
+        assert!(verbs(&m).contains(&"is derived from".to_string()));
     }
 
     #[test]

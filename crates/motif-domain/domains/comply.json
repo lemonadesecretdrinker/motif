@@ -1,0 +1,375 @@
+{
+  "id": "comply",
+  "name": "Compliance",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "Control frameworks and their controls mapped onto the design: what implements each control, who owns it, what proves it, and accepted exceptions. The design frame names the catalogues (NIST SP 800-53, ISO/IEC 27001 Annex A, CIS Controls, Cyber Essentials) and the model tests flag every control nothing covers.",
+  "kinds": [
+    {
+      "id": "ControlFramework",
+      "name": "Control framework",
+      "group": "Controls",
+      "archimate": "Grouping",
+      "specialisation": "Control Framework",
+      "core": "core:Grouping",
+      "meaning": "A published set of controls the design is held to (NIST SP 800-53, ISO/IEC 27001, CIS Controls, Cyber Essentials).",
+      "words": [
+        "control framework",
+        "framework",
+        "standard"
+      ]
+    },
+    {
+      "id": "Control",
+      "name": "Control",
+      "group": "Controls",
+      "archimate": "Requirement",
+      "specialisation": "Control",
+      "core": "core:Requirement",
+      "meaning": "One control from a framework; the design must implement it. comply:control names it, such as cis-v8:CIS.3.",
+      "words": [
+        "control"
+      ]
+    },
+    {
+      "id": "ControlObjective",
+      "name": "Control objective",
+      "group": "Controls",
+      "archimate": "Goal",
+      "specialisation": "Control Objective",
+      "core": "core:Goal",
+      "meaning": "What a group of controls is for.",
+      "words": [
+        "control objective"
+      ]
+    },
+    {
+      "id": "SecurityPolicy",
+      "name": "Security policy",
+      "group": "Controls",
+      "archimate": "Principle",
+      "specialisation": "Security Policy",
+      "core": "core:Principle",
+      "meaning": "An organisation's rule that controls put into effect.",
+      "words": [
+        "security policy",
+        "information security policy",
+        "policy"
+      ]
+    },
+    {
+      "id": "ControlOwner",
+      "name": "Control owner",
+      "group": "Assurance",
+      "archimate": "BusinessRole",
+      "specialisation": "Control Owner",
+      "core": "core:Role",
+      "meaning": "Answers for a control working.",
+      "words": [
+        "control owner"
+      ]
+    },
+    {
+      "id": "Evidence",
+      "name": "Evidence",
+      "group": "Assurance",
+      "archimate": "DataObject",
+      "specialisation": "Evidence",
+      "core": "core:Information",
+      "meaning": "What shows a control works: a report, a config, a test result.",
+      "words": [
+        "evidence"
+      ]
+    },
+    {
+      "id": "ControlAudit",
+      "name": "Control audit",
+      "group": "Assurance",
+      "archimate": "BusinessProcess",
+      "specialisation": "Control Audit",
+      "core": "core:Process",
+      "meaning": "Checks controls and collects evidence (internal audit, certification).",
+      "words": [
+        "audit",
+        "control audit",
+        "certification audit"
+      ]
+    },
+    {
+      "id": "RiskAcceptance",
+      "name": "Risk acceptance",
+      "group": "Assurance",
+      "archimate": "Assessment",
+      "specialisation": "Risk Acceptance",
+      "core": "core:Assessment",
+      "meaning": "A recorded decision to live with a control not being met, until a date.",
+      "words": [
+        "risk acceptance",
+        "exception",
+        "waiver"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "ControlFramework"
+      ],
+      "to": [
+        "Control",
+        "ControlObjective"
+      ],
+      "verb": "includes",
+      "relationship": "Aggregation",
+      "why": "The controls in the framework."
+    },
+    {
+      "from": [
+        "Control"
+      ],
+      "to": [
+        "ControlObjective"
+      ],
+      "verb": "meets",
+      "relationship": "Realization",
+      "why": "The objective the control serves."
+    },
+    {
+      "from": [
+        "Control"
+      ],
+      "to": [
+        "SecurityPolicy"
+      ],
+      "verb": "puts into effect",
+      "relationship": "Realization",
+      "why": "The policy the control carries out."
+    },
+    {
+      "from": [
+        "archimate:ApplicationComponent",
+        "archimate:ApplicationService",
+        "archimate:ApplicationProcess",
+        "archimate:ApplicationFunction",
+        "archimate:ApplicationInterface",
+        "archimate:SystemSoftware",
+        "archimate:Node",
+        "archimate:Device",
+        "archimate:TechnologyService",
+        "archimate:TechnologyProcess",
+        "archimate:TechnologyFunction",
+        "archimate:TechnologyInterface",
+        "archimate:CommunicationNetwork",
+        "archimate:Artifact",
+        "archimate:DataObject",
+        "archimate:BusinessProcess",
+        "archimate:BusinessFunction",
+        "archimate:BusinessService",
+        "archimate:BusinessRole",
+        "archimate:BusinessObject",
+        "archimate:Grouping"
+      ],
+      "to": [
+        "Control"
+      ],
+      "verb": "implements",
+      "relationship": "Realization",
+      "why": "The part of the design that does what the control asks."
+    },
+    {
+      "from": [
+        "Evidence"
+      ],
+      "to": [
+        "Control"
+      ],
+      "verb": "shows",
+      "relationship": "Association",
+      "kind": "Evidences",
+      "why": "The control it proves."
+    },
+    {
+      "from": [
+        "ControlAudit"
+      ],
+      "to": [
+        "Control"
+      ],
+      "verb": "checks",
+      "relationship": "Association",
+      "kind": "Audits",
+      "why": "The controls it audits."
+    },
+    {
+      "from": [
+        "ControlAudit"
+      ],
+      "to": [
+        "Evidence"
+      ],
+      "verb": "collects",
+      "relationship": "Access",
+      "why": "The evidence it gathers."
+    },
+    {
+      "from": [
+        "ControlOwner"
+      ],
+      "to": [
+        "Control"
+      ],
+      "verb": "owns",
+      "relationship": "Association",
+      "kind": "Owns",
+      "why": "Who answers for the control."
+    },
+    {
+      "from": [
+        "RiskAcceptance"
+      ],
+      "to": [
+        "Control"
+      ],
+      "verb": "waives",
+      "relationship": "Association",
+      "kind": "Waives",
+      "why": "The control not met, for now."
+    }
+  ],
+  "refuse": [
+    {
+      "from": [
+        "Evidence"
+      ],
+      "to": [
+        "ControlObjective"
+      ],
+      "why": "Evidence shows a control works; objectives are met through controls.",
+      "instead": "Relate the evidence to the control."
+    },
+    {
+      "from": [
+        "ControlOwner"
+      ],
+      "to": [
+        "ControlFramework"
+      ],
+      "why": "People own controls, not whole frameworks.",
+      "instead": "Make the person owner of each control they answer for."
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "coverage",
+      "name": "Control coverage",
+      "concern": "Which controls the design is held to and what in the design implements each.",
+      "kinds": [
+        "ControlFramework",
+        "Control",
+        "ControlObjective",
+        "SecurityPolicy",
+        "RiskAcceptance"
+      ]
+    },
+    {
+      "id": "assurance",
+      "name": "Assurance",
+      "concern": "Who owns each control and what proves it works.",
+      "kinds": [
+        "Control",
+        "ControlOwner",
+        "Evidence",
+        "ControlAudit",
+        "RiskAcceptance"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "comply",
+    "name": "Compliance",
+    "version": "0.1",
+    "description": "Compliance rules for mapped controls. Each framework's own controls are tested by the control catalogues the design frame names.",
+    "rules": [
+      {
+        "id": "comply.control-owned",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Controls have an owner",
+        "title": "The control \"{name}\" has no owner",
+        "for": {
+          "kind": [
+            "comply:Control"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "comply:ControlOwner"
+            ]
+          }
+        },
+        "why": "Controls nobody owns stop working unnoticed.",
+        "fix": "Relate its control owner."
+      },
+      {
+        "id": "comply.control-evidenced",
+        "layer": "domain",
+        "severity": "note",
+        "summary": "Controls have evidence",
+        "title": "The control \"{name}\" has no evidence",
+        "for": {
+          "kind": [
+            "comply:Control"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "comply:Evidence"
+            ]
+          }
+        },
+        "why": "An auditor will ask what proves it works.",
+        "fix": "Relate the evidence."
+      },
+      {
+        "id": "comply.acceptance-expires",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Risk acceptances end",
+        "title": "The risk acceptance \"{name}\" has no end date",
+        "for": {
+          "kind": [
+            "comply:RiskAcceptance"
+          ]
+        },
+        "properties": [
+          "comply:expires"
+        ],
+        "why": "Accepted risks should be looked at again.",
+        "fix": "State comply:expires."
+      },
+      {
+        "id": "comply.objective-met",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Control objectives have controls",
+        "title": "No control meets the objective \"{name}\"",
+        "for": {
+          "kind": [
+            "comply:ControlObjective"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "comply:Control"
+            ]
+          }
+        },
+        "why": "An objective with no control is unprotected.",
+        "fix": "Relate the controls that meet it."
+      }
+    ]
+  }
+}

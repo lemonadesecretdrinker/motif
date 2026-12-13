@@ -16,8 +16,13 @@ pub fn domains_for(set: &str) -> &'static [&'static str] {
         "cisco" => &["net"],
         "vmware" => &["vmw"],
         "kubernetes" | "redhat" => &["kube"],
-        "aws" | "azure" => &["cloud"],
-        "hashicorp" => &["platform"],
+        "aws" | "azure" => &[
+            "cloud", "sec", "netsec", "data", "dgov", "bi", "mlops", "integ", "devsec", "obs",
+        ],
+        "brands" => &[
+            "sec", "netsec", "data", "dgov", "bi", "mlops", "integ", "devsec", "obs", "agent",
+        ],
+        "hashicorp" => &["platform", "sec"],
         "agentic" => &["agent"],
         _ => &[],
     }
@@ -27,7 +32,12 @@ pub fn domains_for(set: &str) -> &'static [&'static str] {
 /// whose words fit its caption best (the longest word wins, so "access
 /// switch" beats "switch").
 pub fn kind_for(set: &str, icon: &Icon) -> Option<(&'static Domain, &'static Kind)> {
-    for d in domains_for(set).iter().filter_map(|d| crate::domain(d)) {
+    let domains: Vec<&'static Domain> = domains_for(set)
+        .iter()
+        .filter_map(|d| crate::domain(d))
+        .collect();
+    // A kind the icon names outright wins, in the set's domain order.
+    for d in &domains {
         if let Some(k) = icon.also.iter().find_map(|a| {
             a.strip_prefix(&format!("{}:", d.id))
                 .and_then(|k| d.kind(k))
@@ -36,33 +46,37 @@ pub fn kind_for(set: &str, icon: &Icon) -> Option<(&'static Domain, &'static Kin
         }) {
             return Some((d, k));
         }
-        let words: String = format!("{} {}", icon.caption, icon.specialisation)
-            .to_lowercase()
-            .chars()
-            .map(|c| {
-                if c.is_alphanumeric() || c == '.' {
-                    c
-                } else {
-                    ' '
+    }
+    let words: String = format!("{} {}", icon.caption, icon.specialisation)
+        .to_lowercase()
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || c == '.' {
+                c
+            } else {
+                ' '
+            }
+        })
+        .collect();
+    let text = format!(
+        " {} ",
+        words.split_whitespace().collect::<Vec<_>>().join(" ")
+    );
+    // Else the longest word of any of the set's domains; on a tie the
+    // earlier domain (the set's own) wins.
+    let mut best: Option<(&'static Domain, &'static Kind, usize)> = None;
+    for d in &domains {
+        for k in d.kinds.iter().filter(|k| !k.is_abstract) {
+            for w in &k.words {
+                if text.contains(&format!(" {w} "))
+                    && !matches!(best, Some((_, _, n)) if n >= w.len())
+                {
+                    best = Some((d, k, w.len()));
                 }
-            })
-            .collect();
-        let text = format!(
-            " {} ",
-            words.split_whitespace().collect::<Vec<_>>().join(" ")
-        );
-        let best = d
-            .kinds
-            .iter()
-            .filter(|k| !k.is_abstract)
-            .flat_map(|k| k.words.iter().map(move |w| (k, w)))
-            .filter(|(_, w)| text.contains(&format!(" {w} ")))
-            .max_by_key(|(_, w)| w.len());
-        if let Some((k, _)) = best {
-            return Some((d, k));
+            }
         }
     }
-    None
+    best.map(|(d, k, _)| (d, k))
 }
 
 /// The symbol a vendor set draws a kind with: the icon named like the kind
@@ -238,6 +252,40 @@ mod tests {
                 .collect();
             eprintln!("{set}: {} of {}: {typed:?}", typed.len(), icons.icons.len());
             assert!(typed.len() >= at_least, "{set}");
+        }
+    }
+
+    #[test]
+    fn product_symbols_are_typed_to_the_new_domains() {
+        let typed = |set: &str, caption: &str| -> String {
+            let icons = Icons::set(set).unwrap();
+            let i = icons
+                .icons
+                .iter()
+                .find(|i| i.caption == caption)
+                .unwrap_or_else(|| panic!("{set}: no {caption}"));
+            kind_for(set, i)
+                .map(|(d, k)| format!("{}:{}", d.id, k.id))
+                .unwrap_or_default()
+        };
+        for (set, caption, want) in [
+            ("brands", "Okta", "sec:IdentityProvider"),
+            ("brands", "Duo", "sec:Mfa"),
+            ("brands", "Apache Kafka", "data:StreamingPlatform"),
+            ("brands", "Prometheus", "obs:MetricsStore"),
+            ("brands", "Open Policy Agent", "devsec:PolicyEngine"),
+            ("brands", "JFrog Artifactory", "devsec:ArtifactRegistry"),
+            ("azure", "Private Endpoint", "netsec:PrivateEndpoint"),
+            ("azure", "Azure Machine Learning", "mlops:MlPlatform"),
+            ("azure", "Conditional Access", "sec:PolicyDecisionPoint"),
+            ("azure", "Azure Sentinel", "sec:SecurityMonitoring"),
+            ("aws", "AWS Backup", "obs:BackupVault"),
+            ("aws", "Amazon Sage Maker", "mlops:MlPlatform"),
+            ("aws", "AWS Glue Data Catalog", "dgov:DataCatalogue"),
+            // A cloud product the cloud domain already names stays there.
+            ("aws", "AWS Key Management Service", "cloud:KeyVault"),
+        ] {
+            assert_eq!(typed(set, caption), want, "{set}: {caption}");
         }
     }
 }

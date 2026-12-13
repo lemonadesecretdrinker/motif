@@ -1,0 +1,544 @@
+{
+  "id": "sec-design",
+  "name": "Security architecture",
+  "short": "Security",
+  "method": "Motif security architecture method on the TARS level ladder: identity, zero trust, keys, threat model, segmentation, data labels and control coverage",
+  "levels": "L1 to L3",
+  "summary": "Who and what signs in and with which rights; how each request is decided (zero trust); where keys, secrets and certificates live; the threat model across trust boundaries (STRIDE); network zones, firewalls and edge protection; labels on sensitive data (ZTDF); and which controls of the chosen frameworks the design meets. Elements are Security, Network security and Compliance domain kinds on ArchiMate.",
+  "domains": [
+    "sec",
+    "netsec",
+    "comply"
+  ],
+  "triggers": [
+    {
+      "id": "new-system",
+      "text": "A new system or service",
+      "depth": 2
+    },
+    {
+      "id": "internet",
+      "text": "Reached from the internet",
+      "depth": 2
+    },
+    {
+      "id": "sensitive",
+      "text": "Handles sensitive, personal or classified data",
+      "depth": 3
+    },
+    {
+      "id": "labelled",
+      "text": "Data shared across organisations with labels (ZTDF)",
+      "depth": 3
+    },
+    {
+      "id": "change",
+      "text": "Change to an existing system's security",
+      "depth": 1
+    }
+  ],
+  "depths": [
+    {
+      "depth": 1,
+      "name": "S1 Change note",
+      "effort": "About a day"
+    },
+    {
+      "depth": 2,
+      "name": "S2 Standard design",
+      "effort": "About a week"
+    },
+    {
+      "depth": 3,
+      "name": "S3 Full design",
+      "effort": "About three weeks"
+    }
+  ],
+  "sections": [
+    {
+      "id": "scope",
+      "number": 1,
+      "title": "Scope and requirements",
+      "level": "L0 to L1",
+      "surface": "prose",
+      "ask": {
+        "guided": "What must be protected, from whom, and how sure must we be?",
+        "pro": "Assets and data in scope, users and systems, threat actors, risk appetite, regulations and control frameworks, constraints and assumptions."
+      },
+      "types": [
+        "Requirement",
+        "Constraint",
+        "Assessment",
+        "Location"
+      ],
+      "feed": [
+        "Requirement",
+        "Constraint"
+      ],
+      "items": [
+        {
+          "ref": "1.1",
+          "title": "Scope",
+          "purpose": "What is in and out of scope.",
+          "ask": [
+            "Which systems, data and people are in scope?"
+          ],
+          "good": "Every site and workload group in scope is named; what is out is said."
+        },
+        {
+          "ref": "1.2",
+          "title": "Requirements",
+          "purpose": "What the platform must do, with priority and design quality.",
+          "ask": [
+            "Which frameworks or regulations must the design meet?"
+          ],
+          "good": "Every requirement has a priority and a quality: availability, manageability, performance, recoverability or security."
+        }
+      ]
+    },
+    {
+      "id": "identity",
+      "title": "Identity and access",
+      "level": "L2 to L3",
+      "surface": "diagram",
+      "view": "sec:identity",
+      "ask": {
+        "guided": "Who and what signs in, and what may each do?",
+        "pro": "Identity providers and directories, sign-in and MFA, roles and least privilege, workload identities, privileged access, access reviews."
+      },
+      "types": [
+        "ApplicationComponent",
+        "ApplicationService",
+        "BusinessRole",
+        "DataObject",
+        "BusinessProcess"
+      ],
+      "feed": [
+        "ApplicationComponent",
+        "ApplicationService",
+        "BusinessRole",
+        "DataObject",
+        "BusinessProcess"
+      ],
+      "items": [
+        {
+          "title": "People",
+          "purpose": "How people sign in and what they may reach.",
+          "ask": [
+            "Which roles need admin rights, and how is that access granted?"
+          ],
+          "good": "Every role says what it may use; admins go through privileged access.",
+          "surface": "diagram",
+          "types": [
+            "ApplicationComponent",
+            "ApplicationService",
+            "BusinessRole",
+            "BusinessProcess"
+          ],
+          "ref": "2.1"
+        },
+        {
+          "title": "Workloads",
+          "purpose": "How services prove who they are.",
+          "ask": [
+            "Which services call which, and with what identity?"
+          ],
+          "good": "Every service has its own workload identity; no shared accounts.",
+          "surface": "diagram",
+          "types": [
+            "ApplicationComponent",
+            "DataObject"
+          ],
+          "ref": "2.2"
+        }
+      ],
+      "number": 2
+    },
+    {
+      "id": "zerotrust",
+      "title": "Zero trust access",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "sec:zerotrust",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A change note follows the existing access model.",
+      "ask": {
+        "guided": "How is each request decided and enforced?",
+        "pro": "Policy decision and enforcement points, signals (identity, device, location), access policies."
+      },
+      "types": [
+        "ApplicationComponent",
+        "ApplicationService",
+        "DataObject",
+        "Node",
+        "Constraint"
+      ],
+      "feed": [
+        "ApplicationComponent",
+        "ApplicationService",
+        "DataObject",
+        "Node",
+        "Constraint"
+      ],
+      "items": [
+        {
+          "title": "Decisions",
+          "purpose": "Where requests are decided and on what policy.",
+          "ask": [
+            "What must be true before a request is allowed?"
+          ],
+          "good": "Every enforcement point asks a decision point that applies a written policy.",
+          "surface": "diagram",
+          "types": [
+            "ApplicationComponent",
+            "Node",
+            "ApplicationService",
+            "Constraint"
+          ],
+          "ref": "3.1"
+        }
+      ],
+      "number": 3
+    },
+    {
+      "id": "keys",
+      "title": "Keys, secrets and certificates",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "sec:keys",
+      "ask": {
+        "guided": "Where do keys and secrets live, and what do they protect?",
+        "pro": "Key management and HSMs, secrets stores, certificates and PKI, encryption at rest and in transit."
+      },
+      "types": [
+        "DataObject",
+        "SystemSoftware",
+        "Device",
+        "ApplicationComponent",
+        "TechnologyFunction"
+      ],
+      "feed": [
+        "DataObject",
+        "SystemSoftware",
+        "Device",
+        "ApplicationComponent",
+        "TechnologyFunction"
+      ],
+      "items": [
+        {
+          "title": "Keys and secrets",
+          "purpose": "Where each secret and key is kept and who reads it.",
+          "ask": [
+            "Who can read each secret, and how is it rotated?"
+          ],
+          "good": "Every secret is held in a store; every certificate has an issuer.",
+          "surface": "diagram",
+          "types": [
+            "SystemSoftware",
+            "Device",
+            "DataObject",
+            "ApplicationComponent",
+            "TechnologyFunction"
+          ],
+          "ref": "4.1"
+        }
+      ],
+      "number": 4
+    },
+    {
+      "id": "threats",
+      "title": "Threat model",
+      "level": "L2 to L3",
+      "surface": "diagram",
+      "view": "sec:threats",
+      "ask": {
+        "guided": "What could go wrong at each boundary, and what stops it?",
+        "pro": "Trust boundaries, threat actors, STRIDE threats, vulnerabilities, risks and mitigations realised by the design."
+      },
+      "types": [
+        "Grouping",
+        "BusinessActor",
+        "Assessment",
+        "Requirement",
+        "ApplicationComponent"
+      ],
+      "feed": [
+        "Grouping",
+        "BusinessActor",
+        "Assessment",
+        "Requirement",
+        "ApplicationComponent"
+      ],
+      "items": [
+        {
+          "title": "Boundaries and threats",
+          "purpose": "Each trust boundary and what threatens it.",
+          "ask": [
+            "Where does data cross from less trusted to more trusted?"
+          ],
+          "good": "Every threat names what it threatens and has a mitigation or an accepted risk.",
+          "surface": "diagram",
+          "types": [
+            "Grouping",
+            "BusinessActor",
+            "Assessment"
+          ],
+          "ref": "5.1"
+        },
+        {
+          "title": "Mitigations",
+          "purpose": "What lowers each threat, and what in the design does it.",
+          "ask": [
+            "Which mitigation is weakest?"
+          ],
+          "good": "Every mitigation is realised by something in the design.",
+          "surface": "diagram",
+          "types": [
+            "Requirement",
+            "ApplicationComponent"
+          ],
+          "ref": "5.2"
+        }
+      ],
+      "number": 5
+    },
+    {
+      "id": "segmentation",
+      "title": "Network segmentation",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "netsec:segmentation",
+      "ask": {
+        "guided": "Which zones are there, and which flows between them are allowed?",
+        "pro": "Security zones and segments, firewalls and their policies, rules with ports and reasons, bastions, IDS/IPS."
+      },
+      "types": [
+        "Grouping",
+        "CommunicationNetwork",
+        "Node",
+        "Constraint"
+      ],
+      "feed": [
+        "Grouping",
+        "CommunicationNetwork",
+        "Node",
+        "Constraint"
+      ],
+      "items": [
+        {
+          "title": "Zones and flows",
+          "purpose": "Each zone, what sits in it and what may reach what.",
+          "ask": [
+            "Which zone holds the most sensitive data?"
+          ],
+          "good": "Every zone is guarded; every rule states its ports and reason.",
+          "surface": "diagram",
+          "types": [
+            "Grouping",
+            "CommunicationNetwork",
+            "Node",
+            "Constraint"
+          ],
+          "ref": "6.1"
+        }
+      ],
+      "number": 6
+    },
+    {
+      "id": "edge",
+      "title": "Edge protection",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "netsec:edge",
+      "owed": {
+        "trigger": "internet"
+      },
+      "not_owed": "Nothing is reached from the internet.",
+      "ask": {
+        "guided": "What stands between the internet and the services?",
+        "pro": "WAF, DDoS protection, egress proxies, private endpoints for platform services."
+      },
+      "types": [
+        "Grouping",
+        "Node",
+        "TechnologyService",
+        "TechnologyInterface"
+      ],
+      "feed": [
+        "Grouping",
+        "Node",
+        "TechnologyService",
+        "TechnologyInterface"
+      ],
+      "items": [
+        {
+          "title": "Edge",
+          "purpose": "Inbound and outbound protection.",
+          "ask": [
+            "Which services are reachable from the internet?"
+          ],
+          "good": "Every internet-facing service sits behind a WAF; platform services are reached privately.",
+          "surface": "diagram",
+          "types": [
+            "Node",
+            "TechnologyService",
+            "TechnologyInterface"
+          ],
+          "ref": "7.1"
+        }
+      ],
+      "number": 7
+    },
+    {
+      "id": "labels",
+      "title": "Data labels",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "sec:labels",
+      "owed": {
+        "trigger": "labelled"
+      },
+      "not_owed": "No data is shared with labels.",
+      "ask": {
+        "guided": "How is sensitive data marked, and who may open it?",
+        "pro": "Sensitivity labels, trusted data objects (ZTDF), key access servers and their policies."
+      },
+      "types": [
+        "Constraint",
+        "SystemSoftware",
+        "DataObject",
+        "ApplicationComponent"
+      ],
+      "feed": [
+        "Constraint",
+        "SystemSoftware",
+        "DataObject",
+        "ApplicationComponent"
+      ],
+      "items": [
+        {
+          "title": "Labels",
+          "purpose": "Labels and how objects are protected.",
+          "ask": [
+            "Who outside the organisation may open which data?"
+          ],
+          "good": "Every trusted data object carries a label and a key access server.",
+          "surface": "diagram",
+          "types": [
+            "Constraint",
+            "DataObject",
+            "ApplicationComponent"
+          ],
+          "ref": "8.1"
+        }
+      ],
+      "number": 8
+    },
+    {
+      "id": "controls",
+      "title": "Control coverage",
+      "level": "L2",
+      "surface": "diagram",
+      "view": "comply:coverage",
+      "ask": {
+        "guided": "Which controls must the design meet, and what meets each?",
+        "pro": "Control frameworks held to, controls mapped to what implements them, accepted risks with end dates."
+      },
+      "types": [
+        "Grouping",
+        "Requirement",
+        "Goal",
+        "Principle",
+        "Assessment"
+      ],
+      "feed": [
+        "Grouping",
+        "Requirement",
+        "Goal",
+        "Principle",
+        "Assessment"
+      ],
+      "items": [
+        {
+          "title": "Controls",
+          "purpose": "Each control and what in the design implements it.",
+          "ask": [
+            "Which framework controls cannot be shown in a model?"
+          ],
+          "good": "Every control is implemented or has an accepted risk.",
+          "surface": "diagram",
+          "types": [
+            "Grouping",
+            "Requirement",
+            "Goal",
+            "Assessment"
+          ],
+          "ref": "9.1"
+        }
+      ],
+      "number": 9
+    },
+    {
+      "id": "decisions",
+      "number": 10,
+      "title": "Design decisions",
+      "level": "L1 to L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "What did we choose, why, and what else did we look at?",
+        "pro": "Decision register: decision, justification, implication, alternatives and the requirements it meets."
+      },
+      "types": [
+        "Assessment",
+        "Principle"
+      ],
+      "items": [
+        {
+          "ref": "10.1",
+          "title": "Decision register",
+          "purpose": "Every security choice, traceable to a threat, a control or a requirement.",
+          "ask": [
+            "Which requirement does this decision meet?"
+          ],
+          "good": "Every decision meets a requirement and names an alternative.",
+          "types": [
+            "Assessment",
+            "Principle"
+          ],
+          "fields": [
+            {
+              "key": "justification",
+              "label": "justification"
+            },
+            {
+              "key": "implication",
+              "label": "implication"
+            }
+          ],
+          "surface": "decisions"
+        }
+      ]
+    },
+    {
+      "id": "operations",
+      "title": "Operating securely",
+      "level": "L3",
+      "surface": "prose",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A change note follows the existing security operations.",
+      "ask": {
+        "guided": "How is security watched and kept up?",
+        "pro": "Security monitoring, incident response, vulnerability management, access reviews, key rotation."
+      },
+      "types": [
+        "BusinessProcess",
+        "ApplicationComponent"
+      ],
+      "number": 11
+    }
+  ]
+}

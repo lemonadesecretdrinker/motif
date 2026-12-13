@@ -1,0 +1,286 @@
+{
+  "id": "ml-design",
+  "name": "ML solution design",
+  "short": "ML",
+  "method": "Motif MLOps design method on the TARS level ladder: features, model lifecycle, serving and monitoring",
+  "levels": "L2 to L3",
+  "summary": "The features and the data they come from; how models are trained, tracked, reviewed and registered; where they are served or run in batch; and how they are watched for drift. Elements are ML and MLOps domain kinds on ArchiMate, with data from the Data engineering domain.",
+  "domains": [
+    "mlops",
+    "data",
+    "dgov"
+  ],
+  "triggers": [
+    {
+      "id": "new-model",
+      "text": "A new model in production",
+      "depth": 2
+    },
+    {
+      "id": "people",
+      "text": "Decisions about people (credit, health, hiring)",
+      "depth": 3
+    },
+    {
+      "id": "realtime",
+      "text": "Predictions in real time",
+      "depth": 2
+    },
+    {
+      "id": "change",
+      "text": "Retrain or change an existing model",
+      "depth": 1
+    }
+  ],
+  "depths": [
+    {
+      "depth": 1,
+      "name": "M1 Change note",
+      "effort": "About a day"
+    },
+    {
+      "depth": 2,
+      "name": "M2 Standard design",
+      "effort": "About a week"
+    },
+    {
+      "depth": 3,
+      "name": "M3 Full design",
+      "effort": "About three weeks"
+    }
+  ],
+  "sections": [
+    {
+      "id": "scope",
+      "number": 1,
+      "title": "Scope and requirements",
+      "level": "L0 to L1",
+      "surface": "prose",
+      "ask": {
+        "guided": "What should the model predict, for whom, and how good must it be?",
+        "pro": "Use case and decision supported, users, success measures, risk level, data limits, constraints and assumptions."
+      },
+      "types": [
+        "Requirement",
+        "Constraint",
+        "Assessment",
+        "Location"
+      ],
+      "feed": [
+        "Requirement",
+        "Constraint"
+      ],
+      "items": [
+        {
+          "ref": "1.1",
+          "title": "Scope",
+          "purpose": "What is in and out of scope.",
+          "ask": [
+            "Which decision does the model help with, and who makes it?"
+          ],
+          "good": "Every site and workload group in scope is named; what is out is said."
+        },
+        {
+          "ref": "1.2",
+          "title": "Requirements",
+          "purpose": "What the platform must do, with priority and design quality.",
+          "ask": [
+            "How accurate must it be, and what happens when it is wrong?"
+          ],
+          "good": "Every requirement has a priority and a quality: availability, manageability, performance, recoverability or security."
+        }
+      ]
+    },
+    {
+      "id": "features",
+      "title": "Features and data",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "mlops:features",
+      "ask": {
+        "guided": "What does the model learn from?",
+        "pro": "Feature store and features, training data and labels, the tables they come from."
+      },
+      "types": [
+        "SystemSoftware",
+        "DataObject"
+      ],
+      "feed": [
+        "SystemSoftware",
+        "DataObject"
+      ],
+      "items": [
+        {
+          "title": "Features",
+          "purpose": "Each feature and its source.",
+          "ask": [
+            "Which features could carry bias?"
+          ],
+          "good": "Every feature names the data it is computed from.",
+          "surface": "diagram",
+          "types": [
+            "SystemSoftware",
+            "DataObject"
+          ],
+          "ref": "2.1"
+        }
+      ],
+      "number": 2
+    },
+    {
+      "id": "lifecycle",
+      "title": "Model lifecycle",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "mlops:lifecycle",
+      "ask": {
+        "guided": "How is the model trained, checked and released?",
+        "pro": "Training pipeline, experiment tracking, model card, review, registry and stages."
+      },
+      "types": [
+        "DataObject",
+        "ApplicationProcess",
+        "ApplicationComponent",
+        "SystemSoftware",
+        "Artifact",
+        "BusinessProcess"
+      ],
+      "feed": [
+        "DataObject",
+        "ApplicationProcess",
+        "ApplicationComponent",
+        "SystemSoftware",
+        "Artifact",
+        "BusinessProcess"
+      ],
+      "items": [
+        {
+          "title": "Training and release",
+          "purpose": "From data to a registered, reviewed model.",
+          "ask": [
+            "Who approves a model before it is used?"
+          ],
+          "good": "Every model has a training pipeline, a card, a review and a registry entry.",
+          "surface": "diagram",
+          "types": [
+            "ApplicationProcess",
+            "ApplicationComponent",
+            "SystemSoftware",
+            "Artifact",
+            "DataObject",
+            "BusinessProcess"
+          ],
+          "ref": "3.1"
+        }
+      ],
+      "number": 3
+    },
+    {
+      "id": "serving",
+      "title": "Serving and monitoring",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "mlops:serving",
+      "ask": {
+        "guided": "Where is the model called, and how is it watched?",
+        "pro": "Endpoints or batch scoring, who calls them, monitoring for drift and accuracy."
+      },
+      "types": [
+        "SystemSoftware",
+        "DataObject",
+        "Artifact",
+        "ApplicationInterface",
+        "ApplicationProcess",
+        "ApplicationFunction"
+      ],
+      "feed": [
+        "SystemSoftware",
+        "DataObject",
+        "Artifact",
+        "ApplicationInterface",
+        "ApplicationProcess",
+        "ApplicationFunction"
+      ],
+      "items": [
+        {
+          "title": "Serving",
+          "purpose": "Endpoints and batch jobs and who uses them.",
+          "ask": [
+            "What happens when the model is unavailable?"
+          ],
+          "good": "Every endpoint and batch job is monitored.",
+          "surface": "diagram",
+          "types": [
+            "SystemSoftware",
+            "ApplicationInterface",
+            "ApplicationProcess",
+            "ApplicationFunction"
+          ],
+          "ref": "4.1"
+        }
+      ],
+      "number": 4
+    },
+    {
+      "id": "risk",
+      "title": "Model risk and fairness",
+      "level": "L2",
+      "surface": "prose",
+      "owed": {
+        "trigger": "people"
+      },
+      "not_owed": "The model makes no decisions about people.",
+      "ask": {
+        "guided": "Could the model harm anyone, and how would we know?",
+        "pro": "Model risk tier, fairness tests, explainability, human review, regulation (EU AI Act)."
+      },
+      "types": [
+        "Assessment",
+        "Requirement",
+        "BusinessProcess"
+      ],
+      "number": 5
+    },
+    {
+      "id": "decisions",
+      "number": 6,
+      "title": "Design decisions",
+      "level": "L1 to L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "What did we choose, why, and what else did we look at?",
+        "pro": "Decision register: decision, justification, implication, alternatives and the requirements it meets."
+      },
+      "types": [
+        "Assessment",
+        "Principle"
+      ],
+      "items": [
+        {
+          "ref": "6.1",
+          "title": "Decision register",
+          "purpose": "Every modelling choice, traceable to a requirement.",
+          "ask": [
+            "Which requirement does this decision meet?"
+          ],
+          "good": "Every decision meets a requirement and names an alternative.",
+          "types": [
+            "Assessment",
+            "Principle"
+          ],
+          "fields": [
+            {
+              "key": "justification",
+              "label": "justification"
+            },
+            {
+              "key": "implication",
+              "label": "implication"
+            }
+          ],
+          "surface": "decisions"
+        }
+      ]
+    }
+  ]
+}
