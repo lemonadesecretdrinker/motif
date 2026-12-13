@@ -2733,8 +2733,11 @@ fn set_page(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
     head("The system", x, ly);
     ly += 22.0;
     let inner = left_w - 2.0 * pad;
+    let caption = "Parts are what the system is composed of. A part can have its own Low-Level Design; it reads only what belongs to that part.";
+    let caption_s = st(11.0, Weight::Regular, theme::INK3).wrapped();
+    let caption_h = draw::measure(caption, inner, caption_s).height;
     let rows_h = match &set.system {
-        Some((_, _, parts)) => 34.0 + parts.len() as f64 * 28.0 + 30.0,
+        Some((_, _, parts)) => pad + 28.0 + parts.len() as f64 * 28.0 + caption_h + pad + 4.0,
         None => 60.0 + set.candidates.len() as f64 * 30.0,
     };
     card(rect(x, ly, left_w, rows_h));
@@ -2793,9 +2796,9 @@ fn set_page(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
             }
             if draw_it {
                 draw::text(
-                    "Parts are what the system is composed of. A part can have its own Low-Level Design; it reads only what belongs to that part.",
-                    rect(x + pad, cy, inner, 30.0),
-                    st(11.0, Weight::Regular, theme::INK3).wrapped(),
+                    caption,
+                    rect(x + pad, cy + 4.0, inner, caption_h + 2.0),
+                    caption_s,
                 );
             }
         }
