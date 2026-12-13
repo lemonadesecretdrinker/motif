@@ -4,6 +4,9 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+motif-core.workspace = true
+motif-archimate.workspace = true
+motif-framework.workspace = true
 motif-meta.workspace = true
 motif-model.workspace = true
 motif-pack.workspace = true
@@ -14,8 +17,6 @@ serde_json.workspace = true
 
 [dev-dependencies]
 tempfile = "3"
-motif-core.workspace = true
-motif-archimate.workspace = true
 motif-c4.workspace = true
 motif-sysml.workspace = true
 motif-translate.workspace = true

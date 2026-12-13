@@ -1,0 +1,4756 @@
+{
+  "format": 1,
+  "id": "cisco",
+  "name": "Cisco network topology icons",
+  "version": "classic (PMS 3015)",
+  "description": "Cisco's network topology icons (the classic set in Cisco blue), each typed against ArchiMate, the core and, where one fits, the infrastructure language.",
+  "by_default": false,
+  "provides": [
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "100baset hub",
+      "file": "images/100baset_hub.svg",
+      "caption": "100baset hub"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "10700",
+      "file": "images/10700.svg",
+      "caption": "10700"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "10GE FCoE",
+      "file": "images/10GE_FCoE.svg",
+      "caption": "10GE FCoE"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "15200",
+      "file": "images/15200.svg",
+      "caption": "15200"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "3174 (desktop)",
+      "file": "images/3174_(desktop).svg",
+      "caption": "3174 (desktop)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "3200 mobile access router",
+      "file": "images/3200_mobile_access_router.svg",
+      "caption": "3200 mobile access router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "3x74 (floor)",
+      "file": "images/3x74_(floor).svg",
+      "caption": "3x74 (floor)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "6700 series",
+      "file": "images/6700_series.svg",
+      "caption": "6700 series"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "7500ars (7513)",
+      "file": "images/7500ars_(7513).svg",
+      "caption": "7500ars (7513)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "ACS",
+      "file": "images/ACS.svg",
+      "caption": "ACS"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "ASR 1000 Series",
+      "file": "images/ASR_1000_Series.svg",
+      "caption": "ASR 1000 Series"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "AXP",
+      "file": "images/AXP.svg",
+      "caption": "AXP"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "CUBE",
+      "file": "images/CUBE.svg",
+      "caption": "CUBE"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ground terminal",
+      "file": "images/Ground_terminal.svg",
+      "caption": "Ground terminal"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "MSE",
+      "file": "images/MSE.svg",
+      "caption": "MSE"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "MXE",
+      "file": "images/MXE.svg",
+      "caption": "MXE"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mediator",
+      "file": "images/Mediator.svg",
+      "caption": "Mediator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "NCE",
+      "file": "images/NCE.svg",
+      "caption": "NCE"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "NCE router",
+      "file": "images/NCE_router.svg",
+      "caption": "NCE router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Nexus 1000",
+      "file": "images/Nexus_1000.svg",
+      "caption": "Nexus 1000"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Nexus 2000",
+      "file": "images/Nexus_2000.svg",
+      "caption": "Nexus 2000"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Nexus 5000",
+      "file": "images/Nexus_5000.svg",
+      "caption": "Nexus 5000"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Nexus 5000 Virtual",
+      "file": "images/Nexus_5000_Virtual.svg",
+      "caption": "Nexus 5000 Virtual"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Nexus 7000",
+      "file": "images/Nexus_7000.svg",
+      "caption": "Nexus 7000"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "RF modem",
+      "file": "images/RF_modem.svg",
+      "caption": "RF modem"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Service Module",
+      "file": "images/Service_Module.svg",
+      "caption": "Service Module"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Service router",
+      "file": "images/Service_router.svg",
+      "caption": "Service router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Services",
+      "file": "images/Services.svg",
+      "caption": "Services"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Set top box",
+      "file": "images/Set_top_box.svg",
+      "caption": "Set top box"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Space router",
+      "file": "images/Space_router.svg",
+      "caption": "Space router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "TP MCU",
+      "file": "images/TP_MCU.svg",
+      "caption": "TP MCU"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "VSD",
+      "file": "images/VSD.svg",
+      "caption": "VSD"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "VSS",
+      "file": "images/VSS.svg",
+      "caption": "VSS"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Access gateway",
+      "file": "images/access_gateway.svg",
+      "caption": "Access gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Accesspoint",
+      "file": "images/accesspoint.svg",
+      "caption": "Accesspoint"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ace",
+      "file": "images/ace.svg",
+      "caption": "Ace"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Adm",
+      "file": "images/adm.svg",
+      "caption": "Adm"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Androgenous person",
+      "file": "images/androgenous_person.svg",
+      "caption": "Androgenous person"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "specialisation": "Antenna",
+      "file": "images/antenna.svg",
+      "caption": "Antenna"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Asic processor",
+      "file": "images/asic_processor.svg",
+      "caption": "Asic processor"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ata",
+      "file": "images/ata.svg",
+      "caption": "Ata"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Atm 3800",
+      "file": "images/atm_3800.svg",
+      "caption": "Atm 3800"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Atm fast gigabit etherswitch",
+      "file": "images/atm_fast_gigabit_etherswitch.svg",
+      "caption": "Atm fast gigabit etherswitch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Atm router",
+      "file": "images/atm_router.svg",
+      "caption": "Atm router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Atm switch",
+      "file": "images/atm_switch.svg",
+      "caption": "Atm switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Atm tag switch router",
+      "file": "images/atm_tag_switch_router.svg",
+      "caption": "Atm tag switch router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Avs",
+      "file": "images/avs.svg",
+      "caption": "Avs"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Bbfw",
+      "file": "images/bbfw.svg",
+      "caption": "Bbfw"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Bbfw media",
+      "file": "images/bbfw_media.svg",
+      "caption": "Bbfw media"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Bbsm",
+      "file": "images/bbsm.svg",
+      "caption": "Bbsm"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Branch office",
+      "file": "images/branch_office.svg",
+      "caption": "Branch office"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Breakout box",
+      "file": "images/breakout_box.svg",
+      "caption": "Breakout box"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Bridge",
+      "file": "images/bridge.svg",
+      "caption": "Bridge"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Broadband router",
+      "file": "images/broadband_router.svg",
+      "caption": "Broadband router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Bts 10200",
+      "file": "images/bts_10200.svg",
+      "caption": "Bts 10200"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Cable modem",
+      "file": "images/cable_modem.svg",
+      "caption": "Cable modem"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Callmanager",
+      "file": "images/callmanager.svg",
+      "caption": "Callmanager"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "specialisation": "Car",
+      "file": "images/car.svg",
+      "caption": "Car"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Car (1)",
+      "file": "images/car_(1).svg",
+      "caption": "Car (1)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Carrier routing system",
+      "file": "images/carrier_routing_system.svg",
+      "caption": "Carrier routing system"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "specialisation": "Cddi fddi",
+      "file": "images/cddi-fddi.svg",
+      "caption": "Cddi fddi"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Cdm",
+      "file": "images/cdm.svg",
+      "caption": "Cdm"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Cellular phone",
+      "file": "images/cellular_phone.svg",
+      "caption": "Cellular phone"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Centri firewall",
+      "file": "images/centri_firewall.svg",
+      "caption": "Centri firewall"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Cisco 1000",
+      "file": "images/cisco_1000.svg",
+      "caption": "Cisco 1000"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Cisco asa 5500",
+      "file": "images/cisco_asa_5500.svg",
+      "caption": "Cisco asa 5500"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Cisco ca",
+      "file": "images/cisco_ca.svg",
+      "caption": "Cisco ca"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Cisco file engine",
+      "file": "images/cisco_file_engine.svg",
+      "caption": "Cisco file engine"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Cisco hub",
+      "file": "images/cisco_hub.svg",
+      "caption": "Cisco hub"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Cisco unified presence server",
+      "file": "images/cisco_unified_presence_server.svg",
+      "caption": "Cisco unified presence server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Cisco unityexpress",
+      "file": "images/cisco_unityexpress.svg",
+      "caption": "Cisco unityexpress"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ciscosecurity",
+      "file": "images/ciscosecurity.svg",
+      "caption": "Ciscosecurity"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Ciscoworks",
+      "file": "images/ciscoworks.svg",
+      "caption": "Ciscoworks"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Class 4 5 switch",
+      "file": "images/class_4_5_switch.svg",
+      "caption": "Class 4 5 switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "specialisation": "Cloud",
+      "file": "images/cloud.svg",
+      "caption": "Cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Communications server",
+      "file": "images/communications_server.svg",
+      "caption": "Communications server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Contact center",
+      "file": "images/contact_center.svg",
+      "caption": "Contact center"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Content engine (cache director)",
+      "file": "images/content_engine_(cache_director).svg",
+      "caption": "Content engine (cache director)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Content service router",
+      "file": "images/content_service_router.svg",
+      "caption": "Content service router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Content service switch 1100",
+      "file": "images/content_service_switch_1100.svg",
+      "caption": "Content service switch 1100"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Content switch",
+      "file": "images/content_switch.svg",
+      "caption": "Content switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Content switch module",
+      "file": "images/content_switch_module.svg",
+      "caption": "Content switch module"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Content transformation engine (cte)",
+      "file": "images/content_transformation_engine_(cte).svg",
+      "caption": "Content transformation engine (cte)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Cs mars",
+      "file": "images/cs-mars.svg",
+      "caption": "Cs mars"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Csm s",
+      "file": "images/csm-s.svg",
+      "caption": "Csm s"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Csu dsu",
+      "file": "images/csu_dsu.svg",
+      "caption": "Csu dsu"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Detector",
+      "file": "images/detector.svg",
+      "caption": "Detector"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Director class fibre channel director",
+      "file": "images/director-class_fibre_channel_director.svg",
+      "caption": "Director class fibre channel director"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Directory server",
+      "file": "images/directory_server.svg",
+      "caption": "Directory server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Diskette",
+      "file": "images/diskette.svg",
+      "caption": "Diskette"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Distributed director",
+      "file": "images/distributed_director.svg",
+      "caption": "Distributed director"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Dpt",
+      "file": "images/dpt.svg",
+      "caption": "Dpt"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Dslam",
+      "file": "images/dslam.svg",
+      "caption": "Dslam"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Dual mode ap",
+      "file": "images/dual_mode_ap.svg",
+      "caption": "Dual mode ap"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Dwdm filter",
+      "file": "images/dwdm_filter.svg",
+      "caption": "Dwdm filter"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "End office",
+      "file": "images/end_office.svg",
+      "caption": "End office"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Fax",
+      "file": "images/fax.svg",
+      "caption": "Fax"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Fc storage",
+      "file": "images/fc_storage.svg",
+      "caption": "Fc storage"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "specialisation": "Fddi ring",
+      "file": "images/fddi_ring.svg",
+      "caption": "Fddi ring"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Fibre channel disk subsystem",
+      "file": "images/fibre_channel_disk_subsystem.svg",
+      "caption": "Fibre channel disk subsystem"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Fibre channel fabric switch",
+      "file": "images/fibre_channel_fabric_switch.svg",
+      "caption": "Fibre channel fabric switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "File cabinet",
+      "file": "images/file_cabinet.svg",
+      "caption": "File cabinet"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "File server",
+      "file": "images/file_server.svg",
+      "caption": "File server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Fileserver",
+      "file": "images/fileserver.svg",
+      "caption": "Fileserver"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Firewall",
+      "file": "images/firewall.svg",
+      "caption": "Firewall"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Firewall service module (fwsm)",
+      "file": "images/firewall_service_module_(fwsm).svg",
+      "caption": "Firewall service module (fwsm)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Front end processor",
+      "file": "images/front_end_processor.svg",
+      "caption": "Front end processor"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Gatekeeper",
+      "file": "images/gatekeeper.svg",
+      "caption": "Gatekeeper"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "General applicance",
+      "file": "images/general_applicance.svg",
+      "caption": "General applicance"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Generic building",
+      "file": "images/generic_building.svg",
+      "caption": "Generic building"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Generic gateway",
+      "file": "images/generic_gateway.svg",
+      "caption": "Generic gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Generic processor",
+      "file": "images/generic_processor.svg",
+      "caption": "Generic processor"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Generic softswitch",
+      "file": "images/generic_softswitch.svg",
+      "caption": "Generic softswitch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Gigabit switch atm tag router",
+      "file": "images/gigabit_switch_atm_tag_router.svg",
+      "caption": "Gigabit switch atm tag router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Government building",
+      "file": "images/government_building.svg",
+      "caption": "Government building"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Guard",
+      "file": "images/guard.svg",
+      "caption": "Guard"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "specialisation": "H.323",
+      "file": "images/h.323.svg",
+      "caption": "H.323"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Handheld",
+      "file": "images/handheld.svg",
+      "caption": "Handheld"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Hootphone",
+      "file": "images/hootphone.svg",
+      "caption": "Hootphone"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Host",
+      "file": "images/host.svg",
+      "caption": "Host"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Hp mini",
+      "file": "images/hp_mini.svg",
+      "caption": "Hp mini"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Hub",
+      "file": "images/hub.svg",
+      "caption": "Hub"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Iad router",
+      "file": "images/iad_router.svg",
+      "caption": "Iad router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ibm mainframe",
+      "file": "images/ibm_mainframe.svg",
+      "caption": "Ibm mainframe"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ibm mini as400",
+      "file": "images/ibm_mini_as400.svg",
+      "caption": "Ibm mini as400"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ibm tower",
+      "file": "images/ibm_tower.svg",
+      "caption": "Ibm tower"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Icm",
+      "file": "images/icm.svg",
+      "caption": "Icm"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Ics",
+      "file": "images/ics.svg",
+      "caption": "Ics"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Intelliswitch stack",
+      "file": "images/intelliswitch_stack.svg",
+      "caption": "Intelliswitch stack"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "specialisation": "Internet streamer",
+      "file": "images/internet_streamer.svg",
+      "caption": "Internet streamer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ios firewall",
+      "file": "images/ios_firewall.svg",
+      "caption": "Ios firewall"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ios slb",
+      "file": "images/ios_slb.svg",
+      "caption": "Ios slb"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "specialisation": "Ip",
+      "file": "images/ip.svg",
+      "caption": "Ip"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ip communicator",
+      "file": "images/ip_communicator.svg",
+      "caption": "Ip communicator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ip dsl",
+      "file": "images/ip_dsl.svg",
+      "caption": "Ip dsl"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "specialisation": "Ip phone",
+      "file": "images/ip_phone.svg",
+      "caption": "Ip phone"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ip telephony router",
+      "file": "images/ip_telephony_router.svg",
+      "caption": "Ip telephony router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Iptc",
+      "file": "images/iptc.svg",
+      "caption": "Iptc"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Iptv content manager",
+      "file": "images/iptv_content_manager.svg",
+      "caption": "Iptv content manager"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Iptv server",
+      "file": "images/iptv_server.svg",
+      "caption": "Iptv server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Iscsi router",
+      "file": "images/iscsi_router.svg",
+      "caption": "Iscsi router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Isdn switch",
+      "file": "images/isdn_switch.svg",
+      "caption": "Isdn switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Itp",
+      "file": "images/itp.svg",
+      "caption": "Itp"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Jbod",
+      "file": "images/jbod.svg",
+      "caption": "Jbod"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Key",
+      "file": "images/key.svg",
+      "caption": "Key"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Keys",
+      "file": "images/keys.svg",
+      "caption": "Keys"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Lan to lan",
+      "file": "images/lan_to_lan.svg",
+      "caption": "Lan to lan"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Laptop",
+      "file": "images/laptop.svg",
+      "caption": "Laptop"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Layer 2 remote switch",
+      "file": "images/layer_2_remote_switch.svg",
+      "caption": "Layer 2 remote switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Layer 3 switch",
+      "file": "images/layer_3_switch.svg",
+      "caption": "Layer 3 switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Lightweight ap",
+      "file": "images/lightweight_ap.svg",
+      "caption": "Lightweight ap"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Localdirector",
+      "file": "images/localdirector.svg",
+      "caption": "Localdirector"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Lock",
+      "file": "images/lock.svg",
+      "caption": "Lock"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Longreach cpe",
+      "file": "images/longreach_cpe.svg",
+      "caption": "Longreach cpe"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mac woman",
+      "file": "images/mac_woman.svg",
+      "caption": "Mac woman"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Macintosh",
+      "file": "images/macintosh.svg",
+      "caption": "Macintosh"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "Man woman",
+      "file": "images/man_woman.svg",
+      "caption": "Man woman"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mas gateway",
+      "file": "images/mas_gateway.svg",
+      "caption": "Mas gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mau",
+      "file": "images/mau.svg",
+      "caption": "Mau"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mcu",
+      "file": "images/mcu.svg",
+      "caption": "Mcu"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mdu",
+      "file": "images/mdu.svg",
+      "caption": "Mdu"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Me 1100",
+      "file": "images/me_1100.svg",
+      "caption": "Me 1100"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Meetingplace",
+      "file": "images/meetingplace.svg",
+      "caption": "Meetingplace"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mesh ap",
+      "file": "images/mesh_ap.svg",
+      "caption": "Mesh ap"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Metro 1500",
+      "file": "images/metro_1500.svg",
+      "caption": "Metro 1500"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mgx 8000 multiservice switch",
+      "file": "images/mgx_8000_multiservice_switch.svg",
+      "caption": "Mgx 8000 multiservice switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Microphone",
+      "file": "images/microphone.svg",
+      "caption": "Microphone"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "specialisation": "Microwebserver",
+      "file": "images/microwebserver.svg",
+      "caption": "Microwebserver"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mini vax",
+      "file": "images/mini_vax.svg",
+      "caption": "Mini vax"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mobile access ip phone",
+      "file": "images/mobile_access_ip_phone.svg",
+      "caption": "Mobile access ip phone"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mobile access router",
+      "file": "images/mobile_access_router.svg",
+      "caption": "Mobile access router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mobile streamer",
+      "file": "images/mobile_streamer.svg",
+      "caption": "Mobile streamer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Modem",
+      "file": "images/modem.svg",
+      "caption": "Modem"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Moh server",
+      "file": "images/moh_server.svg",
+      "caption": "Moh server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mulitswitch device",
+      "file": "images/mulitswitch_device.svg",
+      "caption": "Mulitswitch device"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Multi fabric server switch",
+      "file": "images/multi-fabric_server_switch.svg",
+      "caption": "Multi fabric server switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Multilayer remote switch",
+      "file": "images/multilayer_remote_switch.svg",
+      "caption": "Multilayer remote switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mux",
+      "file": "images/mux.svg",
+      "caption": "Mux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Nac appliance",
+      "file": "images/nac_appliance.svg",
+      "caption": "Nac appliance"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Netflow router",
+      "file": "images/netflow_router.svg",
+      "caption": "Netflow router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Netranger",
+      "file": "images/netranger.svg",
+      "caption": "Netranger"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Netsonar",
+      "file": "images/netsonar.svg",
+      "caption": "Netsonar"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Network management",
+      "file": "images/network_management.svg",
+      "caption": "Network management"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Octel",
+      "file": "images/octel.svg",
+      "caption": "Octel"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ons15500",
+      "file": "images/ons15500.svg",
+      "caption": "Ons15500"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Optical amplifier",
+      "file": "images/optical_amplifier.svg",
+      "caption": "Optical amplifier"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Optical services router",
+      "file": "images/optical_services_router.svg",
+      "caption": "Optical services router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Optical transport",
+      "file": "images/optical_transport.svg",
+      "caption": "Optical transport"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Pad",
+      "file": "images/pad.svg",
+      "caption": "Pad"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Pad x.28",
+      "file": "images/pad_x.28.svg",
+      "caption": "Pad x.28"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Page icon",
+      "file": "images/page_icon.svg",
+      "caption": "Page icon"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Pbx",
+      "file": "images/pbx.svg",
+      "caption": "Pbx"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Pbx switch",
+      "file": "images/pbx_switch.svg",
+      "caption": "Pbx switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Pc",
+      "file": "images/pc.svg",
+      "caption": "Pc"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Pc adapter card",
+      "file": "images/pc_adapter_card.svg",
+      "caption": "Pc adapter card"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Pc man",
+      "file": "images/pc_man.svg",
+      "caption": "Pc man"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Pc routercard",
+      "file": "images/pc_routercard.svg",
+      "caption": "Pc routercard"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Pc software",
+      "file": "images/pc_software.svg",
+      "caption": "Pc software"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Pc video",
+      "file": "images/pc_video.svg",
+      "caption": "Pc video"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Pda",
+      "file": "images/pda.svg",
+      "caption": "Pda"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Phone",
+      "file": "images/phone.svg",
+      "caption": "Phone"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Phone fax",
+      "file": "images/phone_fax.svg",
+      "caption": "Phone fax"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Pix firewall",
+      "file": "images/pix_firewall.svg",
+      "caption": "Pix firewall"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Pmc",
+      "file": "images/pmc.svg",
+      "caption": "Pmc"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Printer",
+      "file": "images/printer.svg",
+      "caption": "Printer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Programmable switch",
+      "file": "images/programmable_switch.svg",
+      "caption": "Programmable switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "specialisation": "Protocol translator",
+      "file": "images/protocol_translator.svg",
+      "caption": "Protocol translator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Pxf",
+      "file": "images/pxf.svg",
+      "caption": "Pxf"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "specialisation": "Radio tower",
+      "file": "images/radio_tower.svg",
+      "caption": "Radio tower"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ratemux",
+      "file": "images/ratemux.svg",
+      "caption": "Ratemux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Relational database",
+      "file": "images/relational_database.svg",
+      "caption": "Relational database"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Repeater",
+      "file": "images/repeater.svg",
+      "caption": "Repeater"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Route switch processor",
+      "file": "images/route_switch_processor.svg",
+      "caption": "Route switch processor"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Router",
+      "file": "images/router.svg",
+      "caption": "Router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Router firewall",
+      "file": "images/router_firewall.svg",
+      "caption": "Router firewall"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Router with silicon switch",
+      "file": "images/router_with_silicon_switch.svg",
+      "caption": "Router with silicon switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Routerin building",
+      "file": "images/routerin_building.svg",
+      "caption": "Routerin building"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Rpsrps",
+      "file": "images/rpsrps.svg",
+      "caption": "Rpsrps"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "Running man",
+      "file": "images/running_man.svg",
+      "caption": "Running man"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Safeharbor icon",
+      "file": "images/safeharbor_icon.svg",
+      "caption": "Safeharbor icon"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Sattelite",
+      "file": "images/sattelite.svg",
+      "caption": "Sattelite"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Sattelite dish",
+      "file": "images/sattelite_dish.svg",
+      "caption": "Sattelite dish"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Scanner",
+      "file": "images/scanner.svg",
+      "caption": "Scanner"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Server switch",
+      "file": "images/server_switch.svg",
+      "caption": "Server switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Server with router",
+      "file": "images/server_with_router.svg",
+      "caption": "Server with router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Service control",
+      "file": "images/service_control.svg",
+      "caption": "Service control"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Simulitlayer switch",
+      "file": "images/simulitlayer_switch.svg",
+      "caption": "Simulitlayer switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "specialisation": "Sip proxy werver",
+      "file": "images/sip_proxy_werver.svg",
+      "caption": "Sip proxy werver"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "Sitting woman",
+      "file": "images/sitting_woman.svg",
+      "caption": "Sitting woman"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Small business",
+      "file": "images/small_business.svg",
+      "caption": "Small business"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Small hub",
+      "file": "images/small_hub.svg",
+      "caption": "Small hub"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Softphone",
+      "file": "images/softphone.svg",
+      "caption": "Softphone"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Softswitch pgw mgc",
+      "file": "images/softswitch_pgw_mgc.svg",
+      "caption": "Softswitch pgw mgc"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Software based server",
+      "file": "images/software_based_server.svg",
+      "caption": "Software based server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Speaker",
+      "file": "images/speaker.svg",
+      "caption": "Speaker"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ssc",
+      "file": "images/ssc.svg",
+      "caption": "Ssc"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ssl terminator",
+      "file": "images/ssl_terminator.svg",
+      "caption": "Ssl terminator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Standard host",
+      "file": "images/standard_host.svg",
+      "caption": "Standard host"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "Standing man",
+      "file": "images/standing_man.svg",
+      "caption": "Standing man"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "Standing woman",
+      "file": "images/standing_woman.svg",
+      "caption": "Standing woman"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Stb",
+      "file": "images/stb.svg",
+      "caption": "Stb"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Storage router",
+      "file": "images/storage_router.svg",
+      "caption": "Storage router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Storage server",
+      "file": "images/storage_server.svg",
+      "caption": "Storage server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Stp",
+      "file": "images/stp.svg",
+      "caption": "Stp"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Streamer",
+      "file": "images/streamer.svg",
+      "caption": "Streamer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Sun workstation",
+      "file": "images/sun_workstation.svg",
+      "caption": "Sun workstation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Supercomputer",
+      "file": "images/supercomputer.svg",
+      "caption": "Supercomputer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "System controller",
+      "file": "images/system_controller.svg",
+      "caption": "System controller"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Tablet",
+      "file": "images/tablet.svg",
+      "caption": "Tablet"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Tape array",
+      "file": "images/tape_array.svg",
+      "caption": "Tape array"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Tdm router",
+      "file": "images/tdm_router.svg",
+      "caption": "Tdm router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Telecommuter house",
+      "file": "images/telecommuter_house.svg",
+      "caption": "Telecommuter house"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Telecommuter house pc",
+      "file": "images/telecommuter_house_pc.svg",
+      "caption": "Telecommuter house pc"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Telecommuter icon",
+      "file": "images/telecommuter_icon.svg",
+      "caption": "Telecommuter icon"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Terminal",
+      "file": "images/terminal.svg",
+      "caption": "Terminal"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Token",
+      "file": "images/token.svg",
+      "caption": "Token"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Transpath",
+      "file": "images/transpath.svg",
+      "caption": "Transpath"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "specialisation": "Truck",
+      "file": "images/truck.svg",
+      "caption": "Truck"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Turret",
+      "file": "images/turret.svg",
+      "caption": "Turret"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Tv",
+      "file": "images/tv.svg",
+      "caption": "Tv"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ubr910",
+      "file": "images/ubr910.svg",
+      "caption": "Ubr910"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Umg series",
+      "file": "images/umg_series.svg",
+      "caption": "Umg series"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Unity server",
+      "file": "images/unity_server.svg",
+      "caption": "Unity server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Universal gateway",
+      "file": "images/universal_gateway.svg",
+      "caption": "Universal gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "University",
+      "file": "images/university.svg",
+      "caption": "University"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Upc",
+      "file": "images/upc.svg",
+      "caption": "Upc"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ups",
+      "file": "images/ups.svg",
+      "caption": "Ups"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Vault",
+      "file": "images/vault.svg",
+      "caption": "Vault"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Video camera",
+      "file": "images/video_camera.svg",
+      "caption": "Video camera"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Vip",
+      "file": "images/vip.svg",
+      "caption": "Vip"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Virtual layer switch",
+      "file": "images/virtual_layer_switch.svg",
+      "caption": "Virtual layer switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Virtual switch controller (vsc3000)",
+      "file": "images/virtual_switch_controller_(vsc3000).svg",
+      "caption": "Virtual switch controller (vsc3000)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Voice atm switch",
+      "file": "images/voice_atm_switch.svg",
+      "caption": "Voice atm switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Voice commserver",
+      "file": "images/voice_commserver.svg",
+      "caption": "Voice commserver"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Voice router",
+      "file": "images/voice_router.svg",
+      "caption": "Voice router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Voice switch",
+      "file": "images/voice_switch.svg",
+      "caption": "Voice switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Vpn concentrator",
+      "file": "images/vpn_concentrator.svg",
+      "caption": "Vpn concentrator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Vpn gateway",
+      "file": "images/vpn_gateway.svg",
+      "caption": "Vpn gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Wae",
+      "file": "images/wae.svg",
+      "caption": "Wae"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Wavelength router",
+      "file": "images/wavelength_router.svg",
+      "caption": "Wavelength router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Web browser",
+      "file": "images/web_browser.svg",
+      "caption": "Web browser"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Web cluster",
+      "file": "images/web_cluster.svg",
+      "caption": "Web cluster"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Wi fi tag",
+      "file": "images/wi-fi_tag.svg",
+      "caption": "Wi fi tag"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Wireless",
+      "file": "images/wireless.svg",
+      "caption": "Wireless"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Wireless bridge",
+      "file": "images/wireless_bridge.svg",
+      "caption": "Wireless bridge"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Wireless location appliance",
+      "file": "images/wireless_location_appliance.svg",
+      "caption": "Wireless location appliance"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Wireless router",
+      "file": "images/wireless_router.svg",
+      "caption": "Wireless router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Wireless transport",
+      "file": "images/wireless_transport.svg",
+      "caption": "Wireless transport"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Wism",
+      "file": "images/wism.svg",
+      "caption": "Wism"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Wlan controller",
+      "file": "images/wlan_controller.svg",
+      "caption": "Wlan controller"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Workgroup director",
+      "file": "images/workgroup_director.svg",
+      "caption": "Workgroup director"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Workgroup switch",
+      "file": "images/workgroup_switch.svg",
+      "caption": "Workgroup switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Workstation",
+      "file": "images/workstation.svg",
+      "caption": "Workstation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Www server",
+      "file": "images/www_server.svg",
+      "caption": "Www server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "100baset hub"
+      ],
+      "file": "images/100baset_hub.svg",
+      "caption": "100baset hub"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "10700"
+      ],
+      "file": "images/10700.svg",
+      "caption": "10700"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "10ge fcoe"
+      ],
+      "file": "images/10GE_FCoE.svg",
+      "caption": "10GE FCoE"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "15200"
+      ],
+      "file": "images/15200.svg",
+      "caption": "15200"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "3174 (desktop)"
+      ],
+      "file": "images/3174_(desktop).svg",
+      "caption": "3174 (desktop)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "3200 mobile access router"
+      ],
+      "file": "images/3200_mobile_access_router.svg",
+      "caption": "3200 mobile access router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "3x74 (floor)"
+      ],
+      "file": "images/3x74_(floor).svg",
+      "caption": "3x74 (floor)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "6700 series"
+      ],
+      "file": "images/6700_series.svg",
+      "caption": "6700 series"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "7500ars (7513)"
+      ],
+      "file": "images/7500ars_(7513).svg",
+      "caption": "7500ars (7513)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "acs"
+      ],
+      "file": "images/ACS.svg",
+      "caption": "ACS"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "asr 1000 series"
+      ],
+      "file": "images/ASR_1000_Series.svg",
+      "caption": "ASR 1000 Series"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "axp"
+      ],
+      "file": "images/AXP.svg",
+      "caption": "AXP"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "cube"
+      ],
+      "file": "images/CUBE.svg",
+      "caption": "CUBE"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ground terminal"
+      ],
+      "file": "images/Ground_terminal.svg",
+      "caption": "Ground terminal"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mse"
+      ],
+      "file": "images/MSE.svg",
+      "caption": "MSE"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mxe"
+      ],
+      "file": "images/MXE.svg",
+      "caption": "MXE"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mediator"
+      ],
+      "file": "images/Mediator.svg",
+      "caption": "Mediator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "nce"
+      ],
+      "file": "images/NCE.svg",
+      "caption": "NCE"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "nce router"
+      ],
+      "file": "images/NCE_router.svg",
+      "caption": "NCE router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "nexus 1000"
+      ],
+      "file": "images/Nexus_1000.svg",
+      "caption": "Nexus 1000"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "nexus 2000"
+      ],
+      "file": "images/Nexus_2000.svg",
+      "caption": "Nexus 2000"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "nexus 5000"
+      ],
+      "file": "images/Nexus_5000.svg",
+      "caption": "Nexus 5000"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "nexus 5000 virtual"
+      ],
+      "file": "images/Nexus_5000_Virtual.svg",
+      "caption": "Nexus 5000 Virtual"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "nexus 7000"
+      ],
+      "file": "images/Nexus_7000.svg",
+      "caption": "Nexus 7000"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "rf modem"
+      ],
+      "file": "images/RF_modem.svg",
+      "caption": "RF modem"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "service module"
+      ],
+      "file": "images/Service_Module.svg",
+      "caption": "Service Module"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "service router"
+      ],
+      "file": "images/Service_router.svg",
+      "caption": "Service router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "services"
+      ],
+      "file": "images/Services.svg",
+      "caption": "Services"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "set top box"
+      ],
+      "file": "images/Set_top_box.svg",
+      "caption": "Set top box"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "space router"
+      ],
+      "file": "images/Space_router.svg",
+      "caption": "Space router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "tp mcu"
+      ],
+      "file": "images/TP_MCU.svg",
+      "caption": "TP MCU"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "vsd"
+      ],
+      "file": "images/VSD.svg",
+      "caption": "VSD"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "vss"
+      ],
+      "file": "images/VSS.svg",
+      "caption": "VSS"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "access gateway"
+      ],
+      "file": "images/access_gateway.svg",
+      "caption": "Access gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "accesspoint"
+      ],
+      "file": "images/accesspoint.svg",
+      "caption": "Accesspoint"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ace"
+      ],
+      "file": "images/ace.svg",
+      "caption": "Ace"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "adm"
+      ],
+      "file": "images/adm.svg",
+      "caption": "Adm"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "androgenous person"
+      ],
+      "file": "images/androgenous_person.svg",
+      "caption": "Androgenous person"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "name_has": [
+        "antenna"
+      ],
+      "file": "images/antenna.svg",
+      "caption": "Antenna"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "asic processor"
+      ],
+      "file": "images/asic_processor.svg",
+      "caption": "Asic processor"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ata"
+      ],
+      "file": "images/ata.svg",
+      "caption": "Ata"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "atm 3800"
+      ],
+      "file": "images/atm_3800.svg",
+      "caption": "Atm 3800"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "atm fast gigabit etherswitch"
+      ],
+      "file": "images/atm_fast_gigabit_etherswitch.svg",
+      "caption": "Atm fast gigabit etherswitch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "atm router"
+      ],
+      "file": "images/atm_router.svg",
+      "caption": "Atm router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "atm switch"
+      ],
+      "file": "images/atm_switch.svg",
+      "caption": "Atm switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "atm tag switch router"
+      ],
+      "file": "images/atm_tag_switch_router.svg",
+      "caption": "Atm tag switch router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "avs"
+      ],
+      "file": "images/avs.svg",
+      "caption": "Avs"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "bbfw"
+      ],
+      "file": "images/bbfw.svg",
+      "caption": "Bbfw"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "bbfw media"
+      ],
+      "file": "images/bbfw_media.svg",
+      "caption": "Bbfw media"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "bbsm"
+      ],
+      "file": "images/bbsm.svg",
+      "caption": "Bbsm"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "branch office"
+      ],
+      "file": "images/branch_office.svg",
+      "caption": "Branch office"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "breakout box"
+      ],
+      "file": "images/breakout_box.svg",
+      "caption": "Breakout box"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "bridge"
+      ],
+      "file": "images/bridge.svg",
+      "caption": "Bridge"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "broadband router"
+      ],
+      "file": "images/broadband_router.svg",
+      "caption": "Broadband router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "bts 10200"
+      ],
+      "file": "images/bts_10200.svg",
+      "caption": "Bts 10200"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "cable modem"
+      ],
+      "file": "images/cable_modem.svg",
+      "caption": "Cable modem"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "callmanager"
+      ],
+      "file": "images/callmanager.svg",
+      "caption": "Callmanager"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "name_has": [
+        "car"
+      ],
+      "file": "images/car.svg",
+      "caption": "Car"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "car (1)"
+      ],
+      "file": "images/car_(1).svg",
+      "caption": "Car (1)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "carrier routing system"
+      ],
+      "file": "images/carrier_routing_system.svg",
+      "caption": "Carrier routing system"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "name_has": [
+        "cddi fddi"
+      ],
+      "file": "images/cddi-fddi.svg",
+      "caption": "Cddi fddi"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "cdm"
+      ],
+      "file": "images/cdm.svg",
+      "caption": "Cdm"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "cellular phone"
+      ],
+      "file": "images/cellular_phone.svg",
+      "caption": "Cellular phone"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "centri firewall"
+      ],
+      "file": "images/centri_firewall.svg",
+      "caption": "Centri firewall"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "cisco 1000"
+      ],
+      "file": "images/cisco_1000.svg",
+      "caption": "Cisco 1000"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "cisco asa 5500"
+      ],
+      "file": "images/cisco_asa_5500.svg",
+      "caption": "Cisco asa 5500"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "cisco ca"
+      ],
+      "file": "images/cisco_ca.svg",
+      "caption": "Cisco ca"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "cisco file engine"
+      ],
+      "file": "images/cisco_file_engine.svg",
+      "caption": "Cisco file engine"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "cisco hub"
+      ],
+      "file": "images/cisco_hub.svg",
+      "caption": "Cisco hub"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "cisco unified presence server"
+      ],
+      "file": "images/cisco_unified_presence_server.svg",
+      "caption": "Cisco unified presence server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "cisco unityexpress"
+      ],
+      "file": "images/cisco_unityexpress.svg",
+      "caption": "Cisco unityexpress"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ciscosecurity"
+      ],
+      "file": "images/ciscosecurity.svg",
+      "caption": "Ciscosecurity"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "ciscoworks"
+      ],
+      "file": "images/ciscoworks.svg",
+      "caption": "Ciscoworks"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "class 4 5 switch"
+      ],
+      "file": "images/class_4_5_switch.svg",
+      "caption": "Class 4 5 switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "name_has": [
+        "cloud"
+      ],
+      "file": "images/cloud.svg",
+      "caption": "Cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "communications server"
+      ],
+      "file": "images/communications_server.svg",
+      "caption": "Communications server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "contact center"
+      ],
+      "file": "images/contact_center.svg",
+      "caption": "Contact center"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "content engine (cache director)"
+      ],
+      "file": "images/content_engine_(cache_director).svg",
+      "caption": "Content engine (cache director)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "content service router"
+      ],
+      "file": "images/content_service_router.svg",
+      "caption": "Content service router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "content service switch 1100"
+      ],
+      "file": "images/content_service_switch_1100.svg",
+      "caption": "Content service switch 1100"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "content switch"
+      ],
+      "file": "images/content_switch.svg",
+      "caption": "Content switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "content switch module"
+      ],
+      "file": "images/content_switch_module.svg",
+      "caption": "Content switch module"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "content transformation engine (cte)"
+      ],
+      "file": "images/content_transformation_engine_(cte).svg",
+      "caption": "Content transformation engine (cte)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "cs mars"
+      ],
+      "file": "images/cs-mars.svg",
+      "caption": "Cs mars"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "csm s"
+      ],
+      "file": "images/csm-s.svg",
+      "caption": "Csm s"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "csu dsu"
+      ],
+      "file": "images/csu_dsu.svg",
+      "caption": "Csu dsu"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "detector"
+      ],
+      "file": "images/detector.svg",
+      "caption": "Detector"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "director class fibre channel director"
+      ],
+      "file": "images/director-class_fibre_channel_director.svg",
+      "caption": "Director class fibre channel director"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "directory server"
+      ],
+      "file": "images/directory_server.svg",
+      "caption": "Directory server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "diskette"
+      ],
+      "file": "images/diskette.svg",
+      "caption": "Diskette"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "distributed director"
+      ],
+      "file": "images/distributed_director.svg",
+      "caption": "Distributed director"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "dpt"
+      ],
+      "file": "images/dpt.svg",
+      "caption": "Dpt"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "dslam"
+      ],
+      "file": "images/dslam.svg",
+      "caption": "Dslam"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "dual mode ap"
+      ],
+      "file": "images/dual_mode_ap.svg",
+      "caption": "Dual mode ap"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "dwdm filter"
+      ],
+      "file": "images/dwdm_filter.svg",
+      "caption": "Dwdm filter"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "end office"
+      ],
+      "file": "images/end_office.svg",
+      "caption": "End office"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "fax"
+      ],
+      "file": "images/fax.svg",
+      "caption": "Fax"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "fc storage"
+      ],
+      "file": "images/fc_storage.svg",
+      "caption": "Fc storage"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "name_has": [
+        "fddi ring"
+      ],
+      "file": "images/fddi_ring.svg",
+      "caption": "Fddi ring"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "fibre channel disk subsystem"
+      ],
+      "file": "images/fibre_channel_disk_subsystem.svg",
+      "caption": "Fibre channel disk subsystem"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "fibre channel fabric switch"
+      ],
+      "file": "images/fibre_channel_fabric_switch.svg",
+      "caption": "Fibre channel fabric switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "file cabinet"
+      ],
+      "file": "images/file_cabinet.svg",
+      "caption": "File cabinet"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "file server"
+      ],
+      "file": "images/file_server.svg",
+      "caption": "File server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "fileserver"
+      ],
+      "file": "images/fileserver.svg",
+      "caption": "Fileserver"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "firewall"
+      ],
+      "file": "images/firewall.svg",
+      "caption": "Firewall"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "firewall service module (fwsm)"
+      ],
+      "file": "images/firewall_service_module_(fwsm).svg",
+      "caption": "Firewall service module (fwsm)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "front end processor"
+      ],
+      "file": "images/front_end_processor.svg",
+      "caption": "Front end processor"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "gatekeeper"
+      ],
+      "file": "images/gatekeeper.svg",
+      "caption": "Gatekeeper"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "general applicance"
+      ],
+      "file": "images/general_applicance.svg",
+      "caption": "General applicance"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "generic building"
+      ],
+      "file": "images/generic_building.svg",
+      "caption": "Generic building"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "generic gateway"
+      ],
+      "file": "images/generic_gateway.svg",
+      "caption": "Generic gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "generic processor"
+      ],
+      "file": "images/generic_processor.svg",
+      "caption": "Generic processor"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "generic softswitch"
+      ],
+      "file": "images/generic_softswitch.svg",
+      "caption": "Generic softswitch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "gigabit switch atm tag router"
+      ],
+      "file": "images/gigabit_switch_atm_tag_router.svg",
+      "caption": "Gigabit switch atm tag router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "government building"
+      ],
+      "file": "images/government_building.svg",
+      "caption": "Government building"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "guard"
+      ],
+      "file": "images/guard.svg",
+      "caption": "Guard"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "name_has": [
+        "h.323"
+      ],
+      "file": "images/h.323.svg",
+      "caption": "H.323"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "handheld"
+      ],
+      "file": "images/handheld.svg",
+      "caption": "Handheld"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "hootphone"
+      ],
+      "file": "images/hootphone.svg",
+      "caption": "Hootphone"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "host"
+      ],
+      "file": "images/host.svg",
+      "caption": "Host"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "hp mini"
+      ],
+      "file": "images/hp_mini.svg",
+      "caption": "Hp mini"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "hub"
+      ],
+      "file": "images/hub.svg",
+      "caption": "Hub"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "iad router"
+      ],
+      "file": "images/iad_router.svg",
+      "caption": "Iad router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ibm mainframe"
+      ],
+      "file": "images/ibm_mainframe.svg",
+      "caption": "Ibm mainframe"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ibm mini as400"
+      ],
+      "file": "images/ibm_mini_as400.svg",
+      "caption": "Ibm mini as400"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ibm tower"
+      ],
+      "file": "images/ibm_tower.svg",
+      "caption": "Ibm tower"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "icm"
+      ],
+      "file": "images/icm.svg",
+      "caption": "Icm"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "ics"
+      ],
+      "file": "images/ics.svg",
+      "caption": "Ics"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "intelliswitch stack"
+      ],
+      "file": "images/intelliswitch_stack.svg",
+      "caption": "Intelliswitch stack"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "name_has": [
+        "internet streamer"
+      ],
+      "file": "images/internet_streamer.svg",
+      "caption": "Internet streamer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ios firewall"
+      ],
+      "file": "images/ios_firewall.svg",
+      "caption": "Ios firewall"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ios slb"
+      ],
+      "file": "images/ios_slb.svg",
+      "caption": "Ios slb"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "name_has": [
+        "ip"
+      ],
+      "file": "images/ip.svg",
+      "caption": "Ip"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ip communicator"
+      ],
+      "file": "images/ip_communicator.svg",
+      "caption": "Ip communicator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ip dsl"
+      ],
+      "file": "images/ip_dsl.svg",
+      "caption": "Ip dsl"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "name_has": [
+        "ip phone"
+      ],
+      "file": "images/ip_phone.svg",
+      "caption": "Ip phone"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ip telephony router"
+      ],
+      "file": "images/ip_telephony_router.svg",
+      "caption": "Ip telephony router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "iptc"
+      ],
+      "file": "images/iptc.svg",
+      "caption": "Iptc"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "iptv content manager"
+      ],
+      "file": "images/iptv_content_manager.svg",
+      "caption": "Iptv content manager"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "iptv server"
+      ],
+      "file": "images/iptv_server.svg",
+      "caption": "Iptv server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "iscsi router"
+      ],
+      "file": "images/iscsi_router.svg",
+      "caption": "Iscsi router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "isdn switch"
+      ],
+      "file": "images/isdn_switch.svg",
+      "caption": "Isdn switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "itp"
+      ],
+      "file": "images/itp.svg",
+      "caption": "Itp"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "jbod"
+      ],
+      "file": "images/jbod.svg",
+      "caption": "Jbod"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "key"
+      ],
+      "file": "images/key.svg",
+      "caption": "Key"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "keys"
+      ],
+      "file": "images/keys.svg",
+      "caption": "Keys"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "lan to lan"
+      ],
+      "file": "images/lan_to_lan.svg",
+      "caption": "Lan to lan"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "laptop"
+      ],
+      "file": "images/laptop.svg",
+      "caption": "Laptop"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "layer 2 remote switch"
+      ],
+      "file": "images/layer_2_remote_switch.svg",
+      "caption": "Layer 2 remote switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "layer 3 switch"
+      ],
+      "file": "images/layer_3_switch.svg",
+      "caption": "Layer 3 switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "lightweight ap"
+      ],
+      "file": "images/lightweight_ap.svg",
+      "caption": "Lightweight ap"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "localdirector"
+      ],
+      "file": "images/localdirector.svg",
+      "caption": "Localdirector"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "lock"
+      ],
+      "file": "images/lock.svg",
+      "caption": "Lock"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "longreach cpe"
+      ],
+      "file": "images/longreach_cpe.svg",
+      "caption": "Longreach cpe"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mac woman"
+      ],
+      "file": "images/mac_woman.svg",
+      "caption": "Mac woman"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "macintosh"
+      ],
+      "file": "images/macintosh.svg",
+      "caption": "Macintosh"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "man woman"
+      ],
+      "file": "images/man_woman.svg",
+      "caption": "Man woman"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mas gateway"
+      ],
+      "file": "images/mas_gateway.svg",
+      "caption": "Mas gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mau"
+      ],
+      "file": "images/mau.svg",
+      "caption": "Mau"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mcu"
+      ],
+      "file": "images/mcu.svg",
+      "caption": "Mcu"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mdu"
+      ],
+      "file": "images/mdu.svg",
+      "caption": "Mdu"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "me 1100"
+      ],
+      "file": "images/me_1100.svg",
+      "caption": "Me 1100"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "meetingplace"
+      ],
+      "file": "images/meetingplace.svg",
+      "caption": "Meetingplace"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mesh ap"
+      ],
+      "file": "images/mesh_ap.svg",
+      "caption": "Mesh ap"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "metro 1500"
+      ],
+      "file": "images/metro_1500.svg",
+      "caption": "Metro 1500"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mgx 8000 multiservice switch"
+      ],
+      "file": "images/mgx_8000_multiservice_switch.svg",
+      "caption": "Mgx 8000 multiservice switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "microphone"
+      ],
+      "file": "images/microphone.svg",
+      "caption": "Microphone"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "name_has": [
+        "microwebserver"
+      ],
+      "file": "images/microwebserver.svg",
+      "caption": "Microwebserver"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mini vax"
+      ],
+      "file": "images/mini_vax.svg",
+      "caption": "Mini vax"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mobile access ip phone"
+      ],
+      "file": "images/mobile_access_ip_phone.svg",
+      "caption": "Mobile access ip phone"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mobile access router"
+      ],
+      "file": "images/mobile_access_router.svg",
+      "caption": "Mobile access router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mobile streamer"
+      ],
+      "file": "images/mobile_streamer.svg",
+      "caption": "Mobile streamer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "modem"
+      ],
+      "file": "images/modem.svg",
+      "caption": "Modem"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "moh server"
+      ],
+      "file": "images/moh_server.svg",
+      "caption": "Moh server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mulitswitch device"
+      ],
+      "file": "images/mulitswitch_device.svg",
+      "caption": "Mulitswitch device"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "multi fabric server switch"
+      ],
+      "file": "images/multi-fabric_server_switch.svg",
+      "caption": "Multi fabric server switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "multilayer remote switch"
+      ],
+      "file": "images/multilayer_remote_switch.svg",
+      "caption": "Multilayer remote switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mux"
+      ],
+      "file": "images/mux.svg",
+      "caption": "Mux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "nac appliance"
+      ],
+      "file": "images/nac_appliance.svg",
+      "caption": "Nac appliance"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "netflow router"
+      ],
+      "file": "images/netflow_router.svg",
+      "caption": "Netflow router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "netranger"
+      ],
+      "file": "images/netranger.svg",
+      "caption": "Netranger"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "netsonar"
+      ],
+      "file": "images/netsonar.svg",
+      "caption": "Netsonar"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "network management"
+      ],
+      "file": "images/network_management.svg",
+      "caption": "Network management"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "octel"
+      ],
+      "file": "images/octel.svg",
+      "caption": "Octel"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ons15500"
+      ],
+      "file": "images/ons15500.svg",
+      "caption": "Ons15500"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "optical amplifier"
+      ],
+      "file": "images/optical_amplifier.svg",
+      "caption": "Optical amplifier"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "optical services router"
+      ],
+      "file": "images/optical_services_router.svg",
+      "caption": "Optical services router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "optical transport"
+      ],
+      "file": "images/optical_transport.svg",
+      "caption": "Optical transport"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "pad"
+      ],
+      "file": "images/pad.svg",
+      "caption": "Pad"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "pad x.28"
+      ],
+      "file": "images/pad_x.28.svg",
+      "caption": "Pad x.28"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "page icon"
+      ],
+      "file": "images/page_icon.svg",
+      "caption": "Page icon"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "pbx"
+      ],
+      "file": "images/pbx.svg",
+      "caption": "Pbx"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "pbx switch"
+      ],
+      "file": "images/pbx_switch.svg",
+      "caption": "Pbx switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "pc"
+      ],
+      "file": "images/pc.svg",
+      "caption": "Pc"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "pc adapter card"
+      ],
+      "file": "images/pc_adapter_card.svg",
+      "caption": "Pc adapter card"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "pc man"
+      ],
+      "file": "images/pc_man.svg",
+      "caption": "Pc man"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "pc routercard"
+      ],
+      "file": "images/pc_routercard.svg",
+      "caption": "Pc routercard"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "pc software"
+      ],
+      "file": "images/pc_software.svg",
+      "caption": "Pc software"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "pc video"
+      ],
+      "file": "images/pc_video.svg",
+      "caption": "Pc video"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "pda"
+      ],
+      "file": "images/pda.svg",
+      "caption": "Pda"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "phone"
+      ],
+      "file": "images/phone.svg",
+      "caption": "Phone"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "phone fax"
+      ],
+      "file": "images/phone_fax.svg",
+      "caption": "Phone fax"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "pix firewall"
+      ],
+      "file": "images/pix_firewall.svg",
+      "caption": "Pix firewall"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "pmc"
+      ],
+      "file": "images/pmc.svg",
+      "caption": "Pmc"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "printer"
+      ],
+      "file": "images/printer.svg",
+      "caption": "Printer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "programmable switch"
+      ],
+      "file": "images/programmable_switch.svg",
+      "caption": "Programmable switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "name_has": [
+        "protocol translator"
+      ],
+      "file": "images/protocol_translator.svg",
+      "caption": "Protocol translator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "pxf"
+      ],
+      "file": "images/pxf.svg",
+      "caption": "Pxf"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "name_has": [
+        "radio tower"
+      ],
+      "file": "images/radio_tower.svg",
+      "caption": "Radio tower"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ratemux"
+      ],
+      "file": "images/ratemux.svg",
+      "caption": "Ratemux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "relational database"
+      ],
+      "file": "images/relational_database.svg",
+      "caption": "Relational database"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "repeater"
+      ],
+      "file": "images/repeater.svg",
+      "caption": "Repeater"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "route switch processor"
+      ],
+      "file": "images/route_switch_processor.svg",
+      "caption": "Route switch processor"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "router"
+      ],
+      "file": "images/router.svg",
+      "caption": "Router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "router firewall"
+      ],
+      "file": "images/router_firewall.svg",
+      "caption": "Router firewall"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "router with silicon switch"
+      ],
+      "file": "images/router_with_silicon_switch.svg",
+      "caption": "Router with silicon switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "routerin building"
+      ],
+      "file": "images/routerin_building.svg",
+      "caption": "Routerin building"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "rpsrps"
+      ],
+      "file": "images/rpsrps.svg",
+      "caption": "Rpsrps"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "running man"
+      ],
+      "file": "images/running_man.svg",
+      "caption": "Running man"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "safeharbor icon"
+      ],
+      "file": "images/safeharbor_icon.svg",
+      "caption": "Safeharbor icon"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "sattelite"
+      ],
+      "file": "images/sattelite.svg",
+      "caption": "Sattelite"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "sattelite dish"
+      ],
+      "file": "images/sattelite_dish.svg",
+      "caption": "Sattelite dish"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "scanner"
+      ],
+      "file": "images/scanner.svg",
+      "caption": "Scanner"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "server switch"
+      ],
+      "file": "images/server_switch.svg",
+      "caption": "Server switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "server with router"
+      ],
+      "file": "images/server_with_router.svg",
+      "caption": "Server with router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "service control"
+      ],
+      "file": "images/service_control.svg",
+      "caption": "Service control"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "simulitlayer switch"
+      ],
+      "file": "images/simulitlayer_switch.svg",
+      "caption": "Simulitlayer switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "name_has": [
+        "sip proxy werver"
+      ],
+      "file": "images/sip_proxy_werver.svg",
+      "caption": "Sip proxy werver"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "sitting woman"
+      ],
+      "file": "images/sitting_woman.svg",
+      "caption": "Sitting woman"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "small business"
+      ],
+      "file": "images/small_business.svg",
+      "caption": "Small business"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "small hub"
+      ],
+      "file": "images/small_hub.svg",
+      "caption": "Small hub"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "softphone"
+      ],
+      "file": "images/softphone.svg",
+      "caption": "Softphone"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "softswitch pgw mgc"
+      ],
+      "file": "images/softswitch_pgw_mgc.svg",
+      "caption": "Softswitch pgw mgc"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "software based server"
+      ],
+      "file": "images/software_based_server.svg",
+      "caption": "Software based server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "speaker"
+      ],
+      "file": "images/speaker.svg",
+      "caption": "Speaker"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ssc"
+      ],
+      "file": "images/ssc.svg",
+      "caption": "Ssc"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ssl terminator"
+      ],
+      "file": "images/ssl_terminator.svg",
+      "caption": "Ssl terminator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "standard host"
+      ],
+      "file": "images/standard_host.svg",
+      "caption": "Standard host"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "standing man"
+      ],
+      "file": "images/standing_man.svg",
+      "caption": "Standing man"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "standing woman"
+      ],
+      "file": "images/standing_woman.svg",
+      "caption": "Standing woman"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "stb"
+      ],
+      "file": "images/stb.svg",
+      "caption": "Stb"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "storage router"
+      ],
+      "file": "images/storage_router.svg",
+      "caption": "Storage router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "storage server"
+      ],
+      "file": "images/storage_server.svg",
+      "caption": "Storage server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "stp"
+      ],
+      "file": "images/stp.svg",
+      "caption": "Stp"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "streamer"
+      ],
+      "file": "images/streamer.svg",
+      "caption": "Streamer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "sun workstation"
+      ],
+      "file": "images/sun_workstation.svg",
+      "caption": "Sun workstation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "supercomputer"
+      ],
+      "file": "images/supercomputer.svg",
+      "caption": "Supercomputer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "system controller"
+      ],
+      "file": "images/system_controller.svg",
+      "caption": "System controller"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "tablet"
+      ],
+      "file": "images/tablet.svg",
+      "caption": "Tablet"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "tape array"
+      ],
+      "file": "images/tape_array.svg",
+      "caption": "Tape array"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "tdm router"
+      ],
+      "file": "images/tdm_router.svg",
+      "caption": "Tdm router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "telecommuter house"
+      ],
+      "file": "images/telecommuter_house.svg",
+      "caption": "Telecommuter house"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "telecommuter house pc"
+      ],
+      "file": "images/telecommuter_house_pc.svg",
+      "caption": "Telecommuter house pc"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "telecommuter icon"
+      ],
+      "file": "images/telecommuter_icon.svg",
+      "caption": "Telecommuter icon"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "terminal"
+      ],
+      "file": "images/terminal.svg",
+      "caption": "Terminal"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "token"
+      ],
+      "file": "images/token.svg",
+      "caption": "Token"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "transpath"
+      ],
+      "file": "images/transpath.svg",
+      "caption": "Transpath"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "name_has": [
+        "truck"
+      ],
+      "file": "images/truck.svg",
+      "caption": "Truck"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "turret"
+      ],
+      "file": "images/turret.svg",
+      "caption": "Turret"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "tv"
+      ],
+      "file": "images/tv.svg",
+      "caption": "Tv"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ubr910"
+      ],
+      "file": "images/ubr910.svg",
+      "caption": "Ubr910"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "umg series"
+      ],
+      "file": "images/umg_series.svg",
+      "caption": "Umg series"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "unity server"
+      ],
+      "file": "images/unity_server.svg",
+      "caption": "Unity server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "universal gateway"
+      ],
+      "file": "images/universal_gateway.svg",
+      "caption": "Universal gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "university"
+      ],
+      "file": "images/university.svg",
+      "caption": "University"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "upc"
+      ],
+      "file": "images/upc.svg",
+      "caption": "Upc"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ups"
+      ],
+      "file": "images/ups.svg",
+      "caption": "Ups"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "vault"
+      ],
+      "file": "images/vault.svg",
+      "caption": "Vault"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "video camera"
+      ],
+      "file": "images/video_camera.svg",
+      "caption": "Video camera"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "vip"
+      ],
+      "file": "images/vip.svg",
+      "caption": "Vip"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "virtual layer switch"
+      ],
+      "file": "images/virtual_layer_switch.svg",
+      "caption": "Virtual layer switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "virtual switch controller (vsc3000)"
+      ],
+      "file": "images/virtual_switch_controller_(vsc3000).svg",
+      "caption": "Virtual switch controller (vsc3000)"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "voice atm switch"
+      ],
+      "file": "images/voice_atm_switch.svg",
+      "caption": "Voice atm switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "voice commserver"
+      ],
+      "file": "images/voice_commserver.svg",
+      "caption": "Voice commserver"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "voice router"
+      ],
+      "file": "images/voice_router.svg",
+      "caption": "Voice router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "voice switch"
+      ],
+      "file": "images/voice_switch.svg",
+      "caption": "Voice switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "vpn concentrator"
+      ],
+      "file": "images/vpn_concentrator.svg",
+      "caption": "Vpn concentrator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "vpn gateway"
+      ],
+      "file": "images/vpn_gateway.svg",
+      "caption": "Vpn gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "wae"
+      ],
+      "file": "images/wae.svg",
+      "caption": "Wae"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "wavelength router"
+      ],
+      "file": "images/wavelength_router.svg",
+      "caption": "Wavelength router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "web browser"
+      ],
+      "file": "images/web_browser.svg",
+      "caption": "Web browser"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "web cluster"
+      ],
+      "file": "images/web_cluster.svg",
+      "caption": "Web cluster"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "wi fi tag"
+      ],
+      "file": "images/wi-fi_tag.svg",
+      "caption": "Wi fi tag"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "wireless"
+      ],
+      "file": "images/wireless.svg",
+      "caption": "Wireless"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "wireless bridge"
+      ],
+      "file": "images/wireless_bridge.svg",
+      "caption": "Wireless bridge"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "wireless location appliance"
+      ],
+      "file": "images/wireless_location_appliance.svg",
+      "caption": "Wireless location appliance"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "wireless router"
+      ],
+      "file": "images/wireless_router.svg",
+      "caption": "Wireless router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "wireless transport"
+      ],
+      "file": "images/wireless_transport.svg",
+      "caption": "Wireless transport"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "wism"
+      ],
+      "file": "images/wism.svg",
+      "caption": "Wism"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "wlan controller"
+      ],
+      "file": "images/wlan_controller.svg",
+      "caption": "Wlan controller"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "workgroup director"
+      ],
+      "file": "images/workgroup_director.svg",
+      "caption": "Workgroup director"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "workgroup switch"
+      ],
+      "file": "images/workgroup_switch.svg",
+      "caption": "Workgroup switch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "workstation"
+      ],
+      "file": "images/workstation.svg",
+      "caption": "Workstation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "www server"
+      ],
+      "file": "images/www_server.svg",
+      "caption": "Www server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:LoadBalancer",
+      "file": "images/ace.svg",
+      "caption": "Ace"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Site",
+      "file": "images/branch_office.svg",
+      "caption": "Branch office"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Segment",
+      "file": "images/cloud.svg",
+      "caption": "Cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Host",
+      "file": "images/file_server.svg",
+      "caption": "File server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Firewall",
+      "file": "images/firewall.svg",
+      "caption": "Firewall"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Gateway",
+      "file": "images/router.svg",
+      "caption": "Router"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Switch",
+      "file": "images/workgroup_switch.svg",
+      "caption": "Workgroup switch"
+    }
+  ]
+}

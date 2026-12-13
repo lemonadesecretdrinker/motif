@@ -1,0 +1,1479 @@
+{
+  "format": 1,
+  "id": "brands",
+  "name": "Linux and technology logos",
+  "version": "flight-icons 5.3.0, simple-icons 16.41.0",
+  "description": "Logos of operating systems (Linux and its distributions), platforms, databases, tools, clouds, vendors and AI products, each typed as the software, platform, service or organisation it names.",
+  "by_default": false,
+  "provides": [
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Linux",
+      "file": "images/linux.svg",
+      "caption": "Linux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Red Hat Enterprise Linux",
+      "file": "images/redhat.svg",
+      "caption": "Red Hat Enterprise Linux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Ubuntu",
+      "file": "images/ubuntu.svg",
+      "caption": "Ubuntu"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Debian",
+      "file": "images/debian.svg",
+      "caption": "Debian"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Fedora",
+      "file": "images/fedora.svg",
+      "caption": "Fedora"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "CentOS",
+      "file": "images/centos.svg",
+      "caption": "CentOS"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Rocky Linux",
+      "file": "images/rockylinux.svg",
+      "caption": "Rocky Linux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "AlmaLinux",
+      "file": "images/almalinux.svg",
+      "caption": "AlmaLinux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "SUSE Linux",
+      "file": "images/suse.svg",
+      "caption": "SUSE Linux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "openSUSE",
+      "file": "images/opensuse.svg",
+      "caption": "openSUSE"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Arch Linux",
+      "file": "images/archlinux.svg",
+      "caption": "Arch Linux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Alpine Linux",
+      "file": "images/alpinelinux.svg",
+      "caption": "Alpine Linux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Kali Linux",
+      "file": "images/kalilinux.svg",
+      "caption": "Kali Linux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Red Hat OpenShift",
+      "file": "images/redhatopenshift.svg",
+      "caption": "Red Hat OpenShift"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Kubernetes",
+      "file": "images/kubernetes.svg",
+      "caption": "Kubernetes"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "OpenStack",
+      "file": "images/openstack.svg",
+      "caption": "OpenStack"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Proxmox VE",
+      "file": "images/proxmox.svg",
+      "caption": "Proxmox VE"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Nutanix",
+      "file": "images/nutanix.svg",
+      "caption": "Nutanix"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "VMware",
+      "file": "images/vmware.svg",
+      "caption": "VMware"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Docker",
+      "file": "images/docker.svg",
+      "caption": "Docker"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Podman",
+      "file": "images/podman.svg",
+      "caption": "Podman"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "containerd",
+      "file": "images/containerd.svg",
+      "caption": "containerd"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Helm",
+      "file": "images/helm.svg",
+      "caption": "Helm"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Istio",
+      "file": "images/istio.svg",
+      "caption": "Istio"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Envoy",
+      "file": "images/envoyproxy.svg",
+      "caption": "Envoy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Cilium",
+      "file": "images/cilium.svg",
+      "caption": "Cilium"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Traefik",
+      "file": "images/traefikproxy.svg",
+      "caption": "Traefik"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Ceph",
+      "file": "images/ceph.svg",
+      "caption": "Ceph"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "MinIO",
+      "file": "images/minio.svg",
+      "caption": "MinIO"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Ansible Automation Platform",
+      "file": "images/ansible-automation-platform.svg",
+      "caption": "Ansible Automation Platform"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Ansible",
+      "file": "images/ansible.svg",
+      "caption": "Ansible"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Argo",
+      "file": "images/argo.svg",
+      "caption": "Argo"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "NGINX",
+      "file": "images/nginx.svg",
+      "caption": "NGINX"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Apache HTTP Server",
+      "file": "images/apache.svg",
+      "caption": "Apache HTTP Server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "HAProxy",
+      "file": "images/haproxy.svg",
+      "caption": "HAProxy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "PostgreSQL",
+      "file": "images/postgres.svg",
+      "caption": "PostgreSQL"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "MySQL",
+      "file": "images/mysql.svg",
+      "caption": "MySQL"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "MariaDB",
+      "file": "images/mariadb.svg",
+      "caption": "MariaDB"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "MongoDB",
+      "file": "images/mongodb.svg",
+      "caption": "MongoDB"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Redis",
+      "file": "images/redis.svg",
+      "caption": "Redis"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Apache Kafka",
+      "file": "images/apachekafka.svg",
+      "caption": "Apache Kafka"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Confluent",
+      "file": "images/confluent.svg",
+      "caption": "Confluent"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "RabbitMQ",
+      "file": "images/rabbitmq.svg",
+      "caption": "RabbitMQ"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Elasticsearch",
+      "file": "images/elasticsearch.svg",
+      "caption": "Elasticsearch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Keycloak",
+      "file": "images/keycloak.svg",
+      "caption": "Keycloak"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Prometheus",
+      "file": "images/prometheus.svg",
+      "caption": "Prometheus"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Grafana",
+      "file": "images/grafana.svg",
+      "caption": "Grafana"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Datadog",
+      "file": "images/datadog.svg",
+      "caption": "Datadog"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Splunk",
+      "file": "images/splunk.svg",
+      "caption": "Splunk"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Elastic Observability",
+      "file": "images/elastic-observability.svg",
+      "caption": "Elastic Observability"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "New Relic",
+      "file": "images/new-relic.svg",
+      "caption": "New Relic"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "PagerDuty",
+      "file": "images/pager-duty.svg",
+      "caption": "PagerDuty"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "ServiceNow",
+      "file": "images/service-now.svg",
+      "caption": "ServiceNow"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Git",
+      "file": "images/git.svg",
+      "caption": "Git"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "GitHub",
+      "file": "images/github.svg",
+      "caption": "GitHub"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "GitLab",
+      "file": "images/gitlab.svg",
+      "caption": "GitLab"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Jenkins",
+      "file": "images/jenkins.svg",
+      "caption": "Jenkins"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "JFrog Artifactory",
+      "file": "images/jfrog.svg",
+      "caption": "JFrog Artifactory"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Okta",
+      "file": "images/okta.svg",
+      "caption": "Okta"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Auth0",
+      "file": "images/auth0.svg",
+      "caption": "Auth0"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Duo",
+      "file": "images/duo.svg",
+      "caption": "Duo"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Ping Identity",
+      "file": "images/ping-identity.svg",
+      "caption": "Ping Identity"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Venafi",
+      "file": "images/venafi.svg",
+      "caption": "Venafi"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Snyk",
+      "file": "images/snyk.svg",
+      "caption": "Snyk"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Open Policy Agent",
+      "file": "images/opa.svg",
+      "caption": "Open Policy Agent"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "specialisation": "Cloudflare",
+      "file": "images/cloudflare.svg",
+      "caption": "Cloudflare"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Amazon Web Services",
+      "file": "images/aws.svg",
+      "caption": "Amazon Web Services"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Microsoft Azure",
+      "file": "images/azure.svg",
+      "caption": "Microsoft Azure"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Google Cloud",
+      "file": "images/gcp.svg",
+      "caption": "Google Cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Alibaba Cloud",
+      "file": "images/alibaba.svg",
+      "caption": "Alibaba Cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "DigitalOcean",
+      "file": "images/digital-ocean.svg",
+      "caption": "DigitalOcean"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Linode",
+      "file": "images/linode.svg",
+      "caption": "Linode"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Oracle Cloud",
+      "file": "images/oracle.svg",
+      "caption": "Oracle Cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "Cisco",
+      "file": "images/cisco.svg",
+      "caption": "Cisco"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "F5",
+      "file": "images/f5.svg",
+      "caption": "F5"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "Microsoft",
+      "file": "images/microsoft.svg",
+      "caption": "Microsoft"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "Palo Alto Networks",
+      "file": "images/paloaltonetworks.svg",
+      "caption": "Palo Alto Networks"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "Fortinet",
+      "file": "images/fortinet.svg",
+      "caption": "Fortinet"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "NetApp",
+      "file": "images/netapp.svg",
+      "caption": "NetApp"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "Dell",
+      "file": "images/dell.svg",
+      "caption": "Dell"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "HP",
+      "file": "images/hp.svg",
+      "caption": "HP"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "Lenovo",
+      "file": "images/lenovo.svg",
+      "caption": "Lenovo"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "NVIDIA",
+      "file": "images/nvidia.svg",
+      "caption": "NVIDIA"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "Anthropic",
+      "file": "images/anthropic.svg",
+      "caption": "Anthropic"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Claude",
+      "file": "images/claude.svg",
+      "caption": "Claude"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Hugging Face",
+      "file": "images/huggingface.svg",
+      "caption": "Hugging Face"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Ollama",
+      "file": "images/ollama.svg",
+      "caption": "Ollama"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "LangChain",
+      "file": "images/langchain.svg",
+      "caption": "LangChain"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "PyTorch",
+      "file": "images/pytorch.svg",
+      "caption": "PyTorch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "TensorFlow",
+      "file": "images/tensorflow.svg",
+      "caption": "TensorFlow"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "specialisation": "Model Context Protocol",
+      "file": "images/modelcontextprotocol.svg",
+      "caption": "Model Context Protocol"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "linux"
+      ],
+      "file": "images/linux.svg",
+      "caption": "Linux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "rhel",
+        "red hat enterprise linux",
+        "red hat"
+      ],
+      "file": "images/redhat.svg",
+      "caption": "Red Hat Enterprise Linux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "ubuntu"
+      ],
+      "file": "images/ubuntu.svg",
+      "caption": "Ubuntu"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "debian"
+      ],
+      "file": "images/debian.svg",
+      "caption": "Debian"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "fedora"
+      ],
+      "file": "images/fedora.svg",
+      "caption": "Fedora"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "centos"
+      ],
+      "file": "images/centos.svg",
+      "caption": "CentOS"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "rocky linux"
+      ],
+      "file": "images/rockylinux.svg",
+      "caption": "Rocky Linux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "almalinux"
+      ],
+      "file": "images/almalinux.svg",
+      "caption": "AlmaLinux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "suse",
+        "sles"
+      ],
+      "file": "images/suse.svg",
+      "caption": "SUSE Linux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "opensuse"
+      ],
+      "file": "images/opensuse.svg",
+      "caption": "openSUSE"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "arch linux"
+      ],
+      "file": "images/archlinux.svg",
+      "caption": "Arch Linux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "alpine linux"
+      ],
+      "file": "images/alpinelinux.svg",
+      "caption": "Alpine Linux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "kali linux"
+      ],
+      "file": "images/kalilinux.svg",
+      "caption": "Kali Linux"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "openshift"
+      ],
+      "file": "images/redhatopenshift.svg",
+      "caption": "Red Hat OpenShift"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "kubernetes",
+        "k8s"
+      ],
+      "file": "images/kubernetes.svg",
+      "caption": "Kubernetes"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "openstack"
+      ],
+      "file": "images/openstack.svg",
+      "caption": "OpenStack"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "proxmox"
+      ],
+      "file": "images/proxmox.svg",
+      "caption": "Proxmox VE"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "nutanix"
+      ],
+      "file": "images/nutanix.svg",
+      "caption": "Nutanix"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "vmware"
+      ],
+      "file": "images/vmware.svg",
+      "caption": "VMware"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "docker"
+      ],
+      "file": "images/docker.svg",
+      "caption": "Docker"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "podman"
+      ],
+      "file": "images/podman.svg",
+      "caption": "Podman"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "containerd"
+      ],
+      "file": "images/containerd.svg",
+      "caption": "containerd"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "helm"
+      ],
+      "file": "images/helm.svg",
+      "caption": "Helm"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "istio"
+      ],
+      "file": "images/istio.svg",
+      "caption": "Istio"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "envoy"
+      ],
+      "file": "images/envoyproxy.svg",
+      "caption": "Envoy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "cilium"
+      ],
+      "file": "images/cilium.svg",
+      "caption": "Cilium"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "traefik"
+      ],
+      "file": "images/traefikproxy.svg",
+      "caption": "Traefik"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "ceph"
+      ],
+      "file": "images/ceph.svg",
+      "caption": "Ceph"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "minio"
+      ],
+      "file": "images/minio.svg",
+      "caption": "MinIO"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "ansible automation platform",
+        "aap"
+      ],
+      "file": "images/ansible-automation-platform.svg",
+      "caption": "Ansible Automation Platform"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "ansible"
+      ],
+      "file": "images/ansible.svg",
+      "caption": "Ansible"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "argo cd",
+        "argocd",
+        "argo"
+      ],
+      "file": "images/argo.svg",
+      "caption": "Argo"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "nginx"
+      ],
+      "file": "images/nginx.svg",
+      "caption": "NGINX"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "apache"
+      ],
+      "file": "images/apache.svg",
+      "caption": "Apache HTTP Server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "haproxy"
+      ],
+      "file": "images/haproxy.svg",
+      "caption": "HAProxy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "postgres",
+        "postgresql"
+      ],
+      "file": "images/postgres.svg",
+      "caption": "PostgreSQL"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "mysql"
+      ],
+      "file": "images/mysql.svg",
+      "caption": "MySQL"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "mariadb"
+      ],
+      "file": "images/mariadb.svg",
+      "caption": "MariaDB"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "mongodb"
+      ],
+      "file": "images/mongodb.svg",
+      "caption": "MongoDB"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "redis"
+      ],
+      "file": "images/redis.svg",
+      "caption": "Redis"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "kafka"
+      ],
+      "file": "images/apachekafka.svg",
+      "caption": "Apache Kafka"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "confluent"
+      ],
+      "file": "images/confluent.svg",
+      "caption": "Confluent"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "rabbitmq"
+      ],
+      "file": "images/rabbitmq.svg",
+      "caption": "RabbitMQ"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "elasticsearch"
+      ],
+      "file": "images/elasticsearch.svg",
+      "caption": "Elasticsearch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "keycloak"
+      ],
+      "file": "images/keycloak.svg",
+      "caption": "Keycloak"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "prometheus"
+      ],
+      "file": "images/prometheus.svg",
+      "caption": "Prometheus"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "grafana"
+      ],
+      "file": "images/grafana.svg",
+      "caption": "Grafana"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "datadog"
+      ],
+      "file": "images/datadog.svg",
+      "caption": "Datadog"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "splunk"
+      ],
+      "file": "images/splunk.svg",
+      "caption": "Splunk"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "elastic observability"
+      ],
+      "file": "images/elastic-observability.svg",
+      "caption": "Elastic Observability"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "new relic"
+      ],
+      "file": "images/new-relic.svg",
+      "caption": "New Relic"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "pagerduty"
+      ],
+      "file": "images/pager-duty.svg",
+      "caption": "PagerDuty"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "servicenow"
+      ],
+      "file": "images/service-now.svg",
+      "caption": "ServiceNow"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "git"
+      ],
+      "file": "images/git.svg",
+      "caption": "Git"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "github"
+      ],
+      "file": "images/github.svg",
+      "caption": "GitHub"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "gitlab"
+      ],
+      "file": "images/gitlab.svg",
+      "caption": "GitLab"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "jenkins"
+      ],
+      "file": "images/jenkins.svg",
+      "caption": "Jenkins"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "jfrog",
+        "artifactory"
+      ],
+      "file": "images/jfrog.svg",
+      "caption": "JFrog Artifactory"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "okta"
+      ],
+      "file": "images/okta.svg",
+      "caption": "Okta"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "auth0"
+      ],
+      "file": "images/auth0.svg",
+      "caption": "Auth0"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "duo"
+      ],
+      "file": "images/duo.svg",
+      "caption": "Duo"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "ping identity"
+      ],
+      "file": "images/ping-identity.svg",
+      "caption": "Ping Identity"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "venafi"
+      ],
+      "file": "images/venafi.svg",
+      "caption": "Venafi"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "snyk"
+      ],
+      "file": "images/snyk.svg",
+      "caption": "Snyk"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "opa",
+        "open policy agent"
+      ],
+      "file": "images/opa.svg",
+      "caption": "Open Policy Agent"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "name_has": [
+        "cloudflare"
+      ],
+      "file": "images/cloudflare.svg",
+      "caption": "Cloudflare"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "aws",
+        "amazon web services"
+      ],
+      "file": "images/aws.svg",
+      "caption": "Amazon Web Services"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "azure"
+      ],
+      "file": "images/azure.svg",
+      "caption": "Microsoft Azure"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "gcp",
+        "google cloud"
+      ],
+      "file": "images/gcp.svg",
+      "caption": "Google Cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "alibaba cloud"
+      ],
+      "file": "images/alibaba.svg",
+      "caption": "Alibaba Cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "digitalocean"
+      ],
+      "file": "images/digital-ocean.svg",
+      "caption": "DigitalOcean"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "linode"
+      ],
+      "file": "images/linode.svg",
+      "caption": "Linode"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "oracle"
+      ],
+      "file": "images/oracle.svg",
+      "caption": "Oracle Cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "cisco"
+      ],
+      "file": "images/cisco.svg",
+      "caption": "Cisco"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "f5"
+      ],
+      "file": "images/f5.svg",
+      "caption": "F5"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "microsoft"
+      ],
+      "file": "images/microsoft.svg",
+      "caption": "Microsoft"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "palo alto networks"
+      ],
+      "file": "images/paloaltonetworks.svg",
+      "caption": "Palo Alto Networks"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "fortinet"
+      ],
+      "file": "images/fortinet.svg",
+      "caption": "Fortinet"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "netapp"
+      ],
+      "file": "images/netapp.svg",
+      "caption": "NetApp"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "dell"
+      ],
+      "file": "images/dell.svg",
+      "caption": "Dell"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "hp"
+      ],
+      "file": "images/hp.svg",
+      "caption": "HP"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "lenovo"
+      ],
+      "file": "images/lenovo.svg",
+      "caption": "Lenovo"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "nvidia"
+      ],
+      "file": "images/nvidia.svg",
+      "caption": "NVIDIA"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "anthropic"
+      ],
+      "file": "images/anthropic.svg",
+      "caption": "Anthropic"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "claude"
+      ],
+      "file": "images/claude.svg",
+      "caption": "Claude"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "hugging face"
+      ],
+      "file": "images/huggingface.svg",
+      "caption": "Hugging Face"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "ollama"
+      ],
+      "file": "images/ollama.svg",
+      "caption": "Ollama"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "langchain"
+      ],
+      "file": "images/langchain.svg",
+      "caption": "LangChain"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "pytorch"
+      ],
+      "file": "images/pytorch.svg",
+      "caption": "PyTorch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "tensorflow"
+      ],
+      "file": "images/tensorflow.svg",
+      "caption": "TensorFlow"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "name_has": [
+        "mcp",
+        "model context protocol"
+      ],
+      "file": "images/modelcontextprotocol.svg",
+      "caption": "Model Context Protocol"
+    }
+  ]
+}

@@ -140,6 +140,8 @@ pub fn registry(model: &Model) -> Arc<Registry> {
         motif_c4::package(),
         motif_infra::package(),
         motif_infra::vcf::package(),
+        motif_infra::k8s::package(),
+        motif_infra::ai::package(),
         motif_sysml::package(),
         motif_uml::package(),
     ] {
@@ -160,6 +162,8 @@ pub fn translator(registry: Arc<Registry>) -> Translator {
             motif_c4::mapping(),
             motif_infra::mapping(),
             motif_infra::vcf::mapping(),
+            motif_infra::k8s::mapping(),
+            motif_infra::ai::mapping(),
             motif_sysml::mapping(),
             motif_uml::mapping(),
         ],

@@ -407,7 +407,11 @@ pub fn view_section(
         .iter()
         .filter(|p| p.images().next().is_some())
     {
-        let on = view.packs.is_empty() || view.packs.iter().any(|id| id == p.id());
+        let on = if view.packs.is_empty() {
+            p.manifest.by_default
+        } else {
+            view.packs.iter().any(|id| id == p.id())
+        };
         b.push(Block::Row {
             label: p.manifest.name.clone(),
             note: if on { "On".into() } else { "Off".into() },
@@ -556,17 +560,18 @@ impl Delegate {
         let Some(mut view) = self.current_view_clone() else {
             return;
         };
-        let all: Vec<String> = self
-            .ivars()
-            .images
-            .borrow()
-            .packs()
+        let images = self.ivars().images.borrow();
+        let all: Vec<String> = images.packs().iter().map(|p| p.id().to_string()).collect();
+        let defaults: Vec<String> = images
+            .chosen(&[])
             .iter()
             .map(|p| p.id().to_string())
             .collect();
-        // An empty list means every pack; spell it out before changing it.
+        drop(images);
+        // An empty list means the packs that are on by default; spell it
+        // out before changing it.
         let mut on = if view.packs.is_empty() {
-            all.clone()
+            defaults.clone()
         } else {
             view.packs.clone()
         };
@@ -580,11 +585,11 @@ impl Delegate {
                 on.sort_by_key(|p| all.iter().position(|a| a == p).unwrap_or(usize::MAX));
             }
         }
-        view.packs = if on == all { vec![] } else { on };
+        view.packs = if on == defaults { vec![] } else { on };
         self.apply_edit(vec![Command::ReplaceView(Box::new(view))], None);
     }
 
-    fn current_view_clone(&self) -> Option<View> {
+    pub(super) fn current_view_clone(&self) -> Option<View> {
         let id = self.current_view()?;
         let doc = self.ivars().doc.borrow();
         let doc = doc.as_ref()?;

@@ -11,7 +11,10 @@
 //! graded like any other language.
 //!
 //! Vendor packs sit on top: [`vcf`] adds VMware Cloud Foundation types as
-//! specialisations. The [`catalogue`] types technology names, [`sizing`]
+//! specialisations, [`k8s`] Kubernetes and OpenShift, and [`ai`] agentic AI
+//! (agents, models, tools, MCP servers, guardrails). [`icons`] types the
+//! vendors' own diagram symbols (Cisco, VMware, Azure, AWS, Kubernetes,
+//! Red Hat, HashiCorp and more) against all of them. The [`catalogue`] types technology names, [`sizing`]
 //! checks capacity against demand, [`register`] writes the requirements,
 //! constraints, assumptions and risks register and the design decision
 //! register, and [`vcf::blueprint`] builds the VCF design blueprints as
@@ -28,12 +31,15 @@ use motif_meta::{
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+pub mod ai;
 pub mod catalogue;
 pub mod icons;
+pub mod k8s;
 pub mod register;
 pub mod scope;
 pub mod sizing;
 pub mod vcf;
+pub mod vendor;
 
 pub const PREFIX: &str = "infra";
 pub const VERSION: &str = "0.1";
@@ -606,6 +612,16 @@ pub(crate) fn mapping_for(
 }
 
 /// Find an infrastructure type by name.
+/// The infrastructure language and every vendor language on it.
+pub fn packages() -> Vec<Arc<MetamodelPackage>> {
+    vec![package(), vcf::package(), k8s::package(), ai::package()]
+}
+
+/// Mapping tables for [`packages`].
+pub fn mappings() -> Vec<MappingTable> {
+    vec![mapping(), vcf::mapping(), k8s::mapping(), ai::mapping()]
+}
+
 pub fn infra_type(name: &str) -> Option<&'static InfraType> {
     TYPES.iter().find(|t| t.name == name)
 }

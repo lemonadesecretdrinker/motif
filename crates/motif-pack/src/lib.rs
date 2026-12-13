@@ -61,7 +61,21 @@ pub struct Manifest {
     pub version: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub description: String,
+    /// Whether a view that names no packs draws from this one. Vendor
+    /// symbol sets (Cisco, Azure, AWS...) are off until a view turns them
+    /// on, so thousands of vendor pictures never take over a model's look
+    /// by words in names.
+    #[serde(default = "yes", skip_serializing_if = "is_yes")]
+    pub by_default: bool,
     pub provides: Vec<Provided>,
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn is_yes(b: &bool) -> bool {
+    *b
 }
 
 /// A property a concept must have, with this exact value.
@@ -366,7 +380,8 @@ fn inside(file: &str) -> bool {
 
 static BUILTIN: &[(&str, &str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/builtin.rs"));
 
-/// The packs that come with Motif: `everyday`, then `vmware`.
+/// The packs that come with Motif: `everyday` first, then the rest by id
+/// (the vendor symbol sets).
 pub fn builtin(registry: &Registry) -> Vec<Pack> {
     let mut ids: Vec<&str> = BUILTIN.iter().map(|(p, ..)| *p).collect();
     ids.dedup();
@@ -722,6 +737,7 @@ mod archisense {
                 id: pack.id,
                 version: pack.version,
                 description: pack.description,
+                by_default: true,
                 provides,
             },
             extra,
@@ -883,10 +899,14 @@ impl Images {
     }
 
     /// The packs a view draws from, in its order. An empty list means every
-    /// installed pack; ids that are not installed are skipped.
-    fn chosen<'s>(&'s self, view_packs: &[String]) -> Vec<&'s Pack> {
+    /// installed pack that is on by default; ids that are not installed are
+    /// skipped.
+    pub fn chosen<'s>(&'s self, view_packs: &[String]) -> Vec<&'s Pack> {
         if view_packs.is_empty() {
-            self.packs.iter().collect()
+            self.packs
+                .iter()
+                .filter(|p| p.manifest.by_default)
+                .collect()
         } else {
             view_packs.iter().filter_map(|id| self.pack(id)).collect()
         }
@@ -1258,10 +1278,9 @@ mod tests {
     fn builtin_packs_load_and_cover_every_element_type() {
         let r = motif_archimate::registry();
         let packs = builtin(&r);
-        assert_eq!(
-            packs.iter().map(Pack::id).collect::<Vec<_>>(),
-            ["everyday", "vmware"]
-        );
+        let ids: Vec<&str> = packs.iter().map(Pack::id).collect();
+        assert_eq!(ids[0], "everyday");
+        assert!(ids.contains(&"vmware") && ids.contains(&"cisco"), "{ids:?}");
         let images = Images::new(packs);
         let mut missing = vec![];
         for p in r.packages() {

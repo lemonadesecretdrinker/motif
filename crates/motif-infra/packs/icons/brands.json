@@ -1,0 +1,1078 @@
+{
+ "id": "brands",
+ "name": "Linux and technology logos",
+ "version": "flight-icons 5.3.0, simple-icons 16.41.0",
+ "description": "Logos of operating systems (Linux and its distributions), platforms, databases, tools, clouds, vendors and AI products, each typed as the software, platform, service or organisation it names.",
+ "source": "https://github.com/hashicorp/design-system (npm @hashicorp/flight-icons 5.3.0) and https://simpleicons.org (npm simple-icons 16.41.0)",
+ "licence": "Flight icons: MPL-2.0. Simple Icons: CC0-1.0. Neither grants rights in the brands: every logo is its owner's trademark (see Simple Icons' DISCLAIMER).",
+ "by_default": false,
+ "notice": "# Linux and technology logos\n\nThe pictures in `images/` are logos from two sets:\n\n- HashiCorp's Flight icons (npm `@hashicorp/flight-icons` 5.3.0), licensed MPL-2.0 (https://mozilla.org/MPL/2.0/; Copyright (c) 2021 HashiCorp, Inc): the files from `flight/`.\n- Simple Icons (npm `simple-icons` 16.41.0, https://simpleicons.org), CC0-1.0, drawn in each brand's colour: the files from `simple/`.\n\nNeither licence grants rights in the brands. Every logo is a trademark of its owner (Linux is a registered trademark of Linus Torvalds; Red Hat, OpenShift and Ansible of Red Hat, Inc.; and so on), shown here to name the product in a diagram. See Simple Icons' DISCLAIMER.md.\n\nThe typing (what each icon means in ArchiMate, the core and Motif's other languages) is `crates/motif-infra/packs/icons/brands.json`, written by `tools/icons/type_icons.py`. `pack.json` is generated from it: rebuild with\n\n    motif icons install brands <copy of the set> --into crates/motif-pack/packs\n",
+ "folder": null,
+ "note": "Only the typing lives here. `motif icons install brands <folder holding flight/ (the flight-icons package) and simple/ (the simple-icons package)>` writes the pictures.",
+ "icons": [
+  {
+   "file": "linux",
+   "caption": "Linux",
+   "archimate": "SystemSoftware",
+   "specialisation": "Linux",
+   "words": [
+    "linux"
+   ],
+   "path": "flight/svg/linux-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "redhat",
+   "caption": "Red Hat Enterprise Linux",
+   "archimate": "SystemSoftware",
+   "specialisation": "Red Hat Enterprise Linux",
+   "words": [
+    "rhel",
+    "red hat enterprise linux",
+    "red hat"
+   ],
+   "path": "simple/icons/redhat.svg",
+   "colour": "#EE0000",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "ubuntu",
+   "caption": "Ubuntu",
+   "archimate": "SystemSoftware",
+   "specialisation": "Ubuntu",
+   "words": [
+    "ubuntu"
+   ],
+   "path": "simple/icons/ubuntu.svg",
+   "colour": "#E95420",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "debian",
+   "caption": "Debian",
+   "archimate": "SystemSoftware",
+   "specialisation": "Debian",
+   "words": [
+    "debian"
+   ],
+   "path": "simple/icons/debian.svg",
+   "colour": "#A81D33",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "fedora",
+   "caption": "Fedora",
+   "archimate": "SystemSoftware",
+   "specialisation": "Fedora",
+   "words": [
+    "fedora"
+   ],
+   "path": "simple/icons/fedora.svg",
+   "colour": "#51A2DA",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "centos",
+   "caption": "CentOS",
+   "archimate": "SystemSoftware",
+   "specialisation": "CentOS",
+   "words": [
+    "centos"
+   ],
+   "path": "simple/icons/centos.svg",
+   "colour": "#262577",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "rockylinux",
+   "caption": "Rocky Linux",
+   "archimate": "SystemSoftware",
+   "specialisation": "Rocky Linux",
+   "words": [
+    "rocky linux"
+   ],
+   "path": "simple/icons/rockylinux.svg",
+   "colour": "#10B981",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "almalinux",
+   "caption": "AlmaLinux",
+   "archimate": "SystemSoftware",
+   "specialisation": "AlmaLinux",
+   "words": [
+    "almalinux"
+   ],
+   "path": "simple/icons/almalinux.svg",
+   "colour": "#000000",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "suse",
+   "caption": "SUSE Linux",
+   "archimate": "SystemSoftware",
+   "specialisation": "SUSE Linux",
+   "words": [
+    "suse",
+    "sles"
+   ],
+   "path": "simple/icons/suse.svg",
+   "colour": "#0C322C",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "opensuse",
+   "caption": "openSUSE",
+   "archimate": "SystemSoftware",
+   "specialisation": "openSUSE",
+   "words": [
+    "opensuse"
+   ],
+   "path": "simple/icons/opensuse.svg",
+   "colour": "#73BA25",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "archlinux",
+   "caption": "Arch Linux",
+   "archimate": "SystemSoftware",
+   "specialisation": "Arch Linux",
+   "words": [
+    "arch linux"
+   ],
+   "path": "simple/icons/archlinux.svg",
+   "colour": "#1793D1",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "alpinelinux",
+   "caption": "Alpine Linux",
+   "archimate": "SystemSoftware",
+   "specialisation": "Alpine Linux",
+   "words": [
+    "alpine linux"
+   ],
+   "path": "simple/icons/alpinelinux.svg",
+   "colour": "#0D597F",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "kalilinux",
+   "caption": "Kali Linux",
+   "archimate": "SystemSoftware",
+   "specialisation": "Kali Linux",
+   "words": [
+    "kali linux"
+   ],
+   "path": "simple/icons/kalilinux.svg",
+   "colour": "#557C94",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "redhatopenshift",
+   "caption": "Red Hat OpenShift",
+   "archimate": "SystemSoftware",
+   "specialisation": "Red Hat OpenShift",
+   "words": [
+    "openshift"
+   ],
+   "path": "simple/icons/redhatopenshift.svg",
+   "colour": "#EE0000",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "kubernetes",
+   "caption": "Kubernetes",
+   "archimate": "SystemSoftware",
+   "specialisation": "Kubernetes",
+   "words": [
+    "kubernetes",
+    "k8s"
+   ],
+   "path": "flight/svg/kubernetes-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "openstack",
+   "caption": "OpenStack",
+   "archimate": "SystemSoftware",
+   "specialisation": "OpenStack",
+   "words": [
+    "openstack"
+   ],
+   "path": "flight/svg/openstack-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "proxmox",
+   "caption": "Proxmox VE",
+   "archimate": "SystemSoftware",
+   "specialisation": "Proxmox VE",
+   "words": [
+    "proxmox"
+   ],
+   "path": "simple/icons/proxmox.svg",
+   "colour": "#E57000",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "nutanix",
+   "caption": "Nutanix",
+   "archimate": "SystemSoftware",
+   "specialisation": "Nutanix",
+   "words": [
+    "nutanix"
+   ],
+   "path": "simple/icons/nutanix.svg",
+   "colour": "#024DA1",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "vmware",
+   "caption": "VMware",
+   "archimate": "BusinessActor",
+   "specialisation": "VMware",
+   "words": [
+    "vmware"
+   ],
+   "path": "flight/svg/vmware-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "docker",
+   "caption": "Docker",
+   "archimate": "SystemSoftware",
+   "specialisation": "Docker",
+   "words": [
+    "docker"
+   ],
+   "path": "flight/svg/docker-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "podman",
+   "caption": "Podman",
+   "archimate": "SystemSoftware",
+   "specialisation": "Podman",
+   "words": [
+    "podman"
+   ],
+   "path": "simple/icons/podman.svg",
+   "colour": "#892CA0",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "containerd",
+   "caption": "containerd",
+   "archimate": "SystemSoftware",
+   "specialisation": "containerd",
+   "words": [
+    "containerd"
+   ],
+   "path": "simple/icons/containerd.svg",
+   "colour": "#575757",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "helm",
+   "caption": "Helm",
+   "archimate": "SystemSoftware",
+   "specialisation": "Helm",
+   "words": [
+    "helm"
+   ],
+   "path": "flight/svg/helm-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "istio",
+   "caption": "Istio",
+   "archimate": "SystemSoftware",
+   "specialisation": "Istio",
+   "words": [
+    "istio"
+   ],
+   "path": "simple/icons/istio.svg",
+   "colour": "#466BB0",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "envoyproxy",
+   "caption": "Envoy",
+   "archimate": "SystemSoftware",
+   "specialisation": "Envoy",
+   "words": [
+    "envoy"
+   ],
+   "path": "simple/icons/envoyproxy.svg",
+   "colour": "#AC6199",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "cilium",
+   "caption": "Cilium",
+   "archimate": "SystemSoftware",
+   "specialisation": "Cilium",
+   "words": [
+    "cilium"
+   ],
+   "path": "simple/icons/cilium.svg",
+   "colour": "#F8C517",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "traefikproxy",
+   "caption": "Traefik",
+   "archimate": "SystemSoftware",
+   "specialisation": "Traefik",
+   "words": [
+    "traefik"
+   ],
+   "path": "simple/icons/traefikproxy.svg",
+   "colour": "#24A1C1",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "ceph",
+   "caption": "Ceph",
+   "archimate": "SystemSoftware",
+   "specialisation": "Ceph",
+   "words": [
+    "ceph"
+   ],
+   "path": "simple/icons/ceph.svg",
+   "colour": "#EF5C55",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "minio",
+   "caption": "MinIO",
+   "archimate": "SystemSoftware",
+   "specialisation": "MinIO",
+   "words": [
+    "minio"
+   ],
+   "path": "flight/svg/minio-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "ansible-automation-platform",
+   "caption": "Ansible Automation Platform",
+   "archimate": "SystemSoftware",
+   "specialisation": "Ansible Automation Platform",
+   "words": [
+    "ansible automation platform",
+    "aap"
+   ],
+   "path": "flight/svg/ansible-automation-platform-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "ansible",
+   "caption": "Ansible",
+   "archimate": "SystemSoftware",
+   "specialisation": "Ansible",
+   "words": [
+    "ansible"
+   ],
+   "path": "simple/icons/ansible.svg",
+   "colour": "#EE0000",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "argo",
+   "caption": "Argo",
+   "archimate": "SystemSoftware",
+   "specialisation": "Argo",
+   "words": [
+    "argo cd",
+    "argocd",
+    "argo"
+   ],
+   "path": "simple/icons/argo.svg",
+   "colour": "#EF7B4D",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "nginx",
+   "caption": "NGINX",
+   "archimate": "SystemSoftware",
+   "specialisation": "NGINX",
+   "words": [
+    "nginx"
+   ],
+   "path": "simple/icons/nginx.svg",
+   "colour": "#009639",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "apache",
+   "caption": "Apache HTTP Server",
+   "archimate": "SystemSoftware",
+   "specialisation": "Apache HTTP Server",
+   "words": [
+    "apache"
+   ],
+   "path": "simple/icons/apache.svg",
+   "colour": "#7C297D",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "haproxy",
+   "caption": "HAProxy",
+   "archimate": "SystemSoftware",
+   "specialisation": "HAProxy",
+   "words": [
+    "haproxy"
+   ],
+   "path": "simple/icons/haproxy.svg",
+   "colour": "#169BD6",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "postgres",
+   "caption": "PostgreSQL",
+   "archimate": "SystemSoftware",
+   "specialisation": "PostgreSQL",
+   "words": [
+    "postgres",
+    "postgresql"
+   ],
+   "path": "flight/svg/postgres-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "mysql",
+   "caption": "MySQL",
+   "archimate": "SystemSoftware",
+   "specialisation": "MySQL",
+   "words": [
+    "mysql"
+   ],
+   "path": "simple/icons/mysql.svg",
+   "colour": "#4479A1",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "mariadb",
+   "caption": "MariaDB",
+   "archimate": "SystemSoftware",
+   "specialisation": "MariaDB",
+   "words": [
+    "mariadb"
+   ],
+   "path": "simple/icons/mariadb.svg",
+   "colour": "#003545",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "mongodb",
+   "caption": "MongoDB",
+   "archimate": "SystemSoftware",
+   "specialisation": "MongoDB",
+   "words": [
+    "mongodb"
+   ],
+   "path": "flight/svg/mongodb-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "redis",
+   "caption": "Redis",
+   "archimate": "SystemSoftware",
+   "specialisation": "Redis",
+   "words": [
+    "redis"
+   ],
+   "path": "simple/icons/redis.svg",
+   "colour": "#FF4438",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "apachekafka",
+   "caption": "Apache Kafka",
+   "archimate": "SystemSoftware",
+   "specialisation": "Apache Kafka",
+   "words": [
+    "kafka"
+   ],
+   "path": "simple/icons/apachekafka.svg",
+   "colour": "#231F20",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "confluent",
+   "caption": "Confluent",
+   "archimate": "SystemSoftware",
+   "specialisation": "Confluent",
+   "words": [
+    "confluent"
+   ],
+   "path": "flight/svg/confluent-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "rabbitmq",
+   "caption": "RabbitMQ",
+   "archimate": "SystemSoftware",
+   "specialisation": "RabbitMQ",
+   "words": [
+    "rabbitmq"
+   ],
+   "path": "flight/svg/rabbitmq-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "elasticsearch",
+   "caption": "Elasticsearch",
+   "archimate": "SystemSoftware",
+   "specialisation": "Elasticsearch",
+   "words": [
+    "elasticsearch"
+   ],
+   "path": "simple/icons/elasticsearch.svg",
+   "colour": "#005571",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "keycloak",
+   "caption": "Keycloak",
+   "archimate": "SystemSoftware",
+   "specialisation": "Keycloak",
+   "words": [
+    "keycloak"
+   ],
+   "path": "simple/icons/keycloak.svg",
+   "colour": "#4D4D4D",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "prometheus",
+   "caption": "Prometheus",
+   "archimate": "SystemSoftware",
+   "specialisation": "Prometheus",
+   "words": [
+    "prometheus"
+   ],
+   "path": "simple/icons/prometheus.svg",
+   "colour": "#E6522C",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "grafana",
+   "caption": "Grafana",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Grafana",
+   "words": [
+    "grafana"
+   ],
+   "path": "flight/svg/grafana-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "datadog",
+   "caption": "Datadog",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Datadog",
+   "words": [
+    "datadog"
+   ],
+   "path": "flight/svg/datadog-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "splunk",
+   "caption": "Splunk",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Splunk",
+   "words": [
+    "splunk"
+   ],
+   "path": "flight/svg/splunk-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "elastic-observability",
+   "caption": "Elastic Observability",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Elastic Observability",
+   "words": [
+    "elastic observability"
+   ],
+   "path": "flight/svg/elastic-observability-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "new-relic",
+   "caption": "New Relic",
+   "archimate": "ApplicationComponent",
+   "specialisation": "New Relic",
+   "words": [
+    "new relic"
+   ],
+   "path": "flight/svg/new-relic-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "pager-duty",
+   "caption": "PagerDuty",
+   "archimate": "ApplicationComponent",
+   "specialisation": "PagerDuty",
+   "words": [
+    "pagerduty"
+   ],
+   "path": "flight/svg/pager-duty-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "service-now",
+   "caption": "ServiceNow",
+   "archimate": "ApplicationComponent",
+   "specialisation": "ServiceNow",
+   "words": [
+    "servicenow"
+   ],
+   "path": "flight/svg/service-now-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "git",
+   "caption": "Git",
+   "archimate": "SystemSoftware",
+   "specialisation": "Git",
+   "words": [
+    "git"
+   ],
+   "path": "flight/svg/git-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "github",
+   "caption": "GitHub",
+   "archimate": "ApplicationComponent",
+   "specialisation": "GitHub",
+   "words": [
+    "github"
+   ],
+   "path": "flight/svg/github-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "gitlab",
+   "caption": "GitLab",
+   "archimate": "ApplicationComponent",
+   "specialisation": "GitLab",
+   "words": [
+    "gitlab"
+   ],
+   "path": "flight/svg/gitlab-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "jenkins",
+   "caption": "Jenkins",
+   "archimate": "SystemSoftware",
+   "specialisation": "Jenkins",
+   "words": [
+    "jenkins"
+   ],
+   "path": "flight/svg/jenkins-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "jfrog",
+   "caption": "JFrog Artifactory",
+   "archimate": "SystemSoftware",
+   "specialisation": "JFrog Artifactory",
+   "words": [
+    "jfrog",
+    "artifactory"
+   ],
+   "path": "flight/svg/jfrog-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "okta",
+   "caption": "Okta",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Okta",
+   "words": [
+    "okta"
+   ],
+   "path": "flight/svg/okta-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "auth0",
+   "caption": "Auth0",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Auth0",
+   "words": [
+    "auth0"
+   ],
+   "path": "flight/svg/auth0-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "duo",
+   "caption": "Duo",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Duo",
+   "words": [
+    "duo"
+   ],
+   "path": "flight/svg/duo-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "ping-identity",
+   "caption": "Ping Identity",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Ping Identity",
+   "words": [
+    "ping identity"
+   ],
+   "path": "flight/svg/ping-identity-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "venafi",
+   "caption": "Venafi",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Venafi",
+   "words": [
+    "venafi"
+   ],
+   "path": "flight/svg/venafi-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "snyk",
+   "caption": "Snyk",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Snyk",
+   "words": [
+    "snyk"
+   ],
+   "path": "flight/svg/snyk-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "opa",
+   "caption": "Open Policy Agent",
+   "archimate": "SystemSoftware",
+   "specialisation": "Open Policy Agent",
+   "words": [
+    "opa",
+    "open policy agent"
+   ],
+   "path": "flight/svg/opa-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "cloudflare",
+   "caption": "Cloudflare",
+   "archimate": "TechnologyService",
+   "specialisation": "Cloudflare",
+   "words": [
+    "cloudflare"
+   ],
+   "path": "simple/icons/cloudflare.svg",
+   "colour": "#F38020",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "aws",
+   "caption": "Amazon Web Services",
+   "archimate": "Node",
+   "specialisation": "Amazon Web Services",
+   "words": [
+    "aws",
+    "amazon web services"
+   ],
+   "path": "flight/svg/aws-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "azure",
+   "caption": "Microsoft Azure",
+   "archimate": "Node",
+   "specialisation": "Microsoft Azure",
+   "words": [
+    "azure"
+   ],
+   "path": "flight/svg/azure-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "gcp",
+   "caption": "Google Cloud",
+   "archimate": "Node",
+   "specialisation": "Google Cloud",
+   "words": [
+    "gcp",
+    "google cloud"
+   ],
+   "path": "flight/svg/gcp-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "alibaba",
+   "caption": "Alibaba Cloud",
+   "archimate": "Node",
+   "specialisation": "Alibaba Cloud",
+   "words": [
+    "alibaba cloud"
+   ],
+   "path": "flight/svg/alibaba-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "digital-ocean",
+   "caption": "DigitalOcean",
+   "archimate": "Node",
+   "specialisation": "DigitalOcean",
+   "words": [
+    "digitalocean"
+   ],
+   "path": "flight/svg/digital-ocean-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "linode",
+   "caption": "Linode",
+   "archimate": "Node",
+   "specialisation": "Linode",
+   "words": [
+    "linode"
+   ],
+   "path": "flight/svg/linode-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "oracle",
+   "caption": "Oracle Cloud",
+   "archimate": "Node",
+   "specialisation": "Oracle Cloud",
+   "words": [
+    "oracle"
+   ],
+   "path": "flight/svg/oracle-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "cisco",
+   "caption": "Cisco",
+   "archimate": "BusinessActor",
+   "specialisation": "Cisco",
+   "words": [
+    "cisco"
+   ],
+   "path": "flight/svg/cisco-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "f5",
+   "caption": "F5",
+   "archimate": "BusinessActor",
+   "specialisation": "F5",
+   "words": [
+    "f5"
+   ],
+   "path": "flight/svg/f5-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "microsoft",
+   "caption": "Microsoft",
+   "archimate": "BusinessActor",
+   "specialisation": "Microsoft",
+   "words": [
+    "microsoft"
+   ],
+   "path": "flight/svg/microsoft-color-24.svg",
+   "group": "Flight icons"
+  },
+  {
+   "file": "paloaltonetworks",
+   "caption": "Palo Alto Networks",
+   "archimate": "BusinessActor",
+   "specialisation": "Palo Alto Networks",
+   "words": [
+    "palo alto networks"
+   ],
+   "path": "simple/icons/paloaltonetworks.svg",
+   "colour": "#F04E23",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "fortinet",
+   "caption": "Fortinet",
+   "archimate": "BusinessActor",
+   "specialisation": "Fortinet",
+   "words": [
+    "fortinet"
+   ],
+   "path": "simple/icons/fortinet.svg",
+   "colour": "#EE3124",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "netapp",
+   "caption": "NetApp",
+   "archimate": "BusinessActor",
+   "specialisation": "NetApp",
+   "words": [
+    "netapp"
+   ],
+   "path": "simple/icons/netapp.svg",
+   "colour": "#0067C5",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "dell",
+   "caption": "Dell",
+   "archimate": "BusinessActor",
+   "specialisation": "Dell",
+   "words": [
+    "dell"
+   ],
+   "path": "simple/icons/dell.svg",
+   "colour": "#007DB8",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "hp",
+   "caption": "HP",
+   "archimate": "BusinessActor",
+   "specialisation": "HP",
+   "words": [
+    "hp"
+   ],
+   "path": "simple/icons/hp.svg",
+   "colour": "#0096D6",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "lenovo",
+   "caption": "Lenovo",
+   "archimate": "BusinessActor",
+   "specialisation": "Lenovo",
+   "words": [
+    "lenovo"
+   ],
+   "path": "simple/icons/lenovo.svg",
+   "colour": "#E2231A",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "nvidia",
+   "caption": "NVIDIA",
+   "archimate": "BusinessActor",
+   "specialisation": "NVIDIA",
+   "words": [
+    "nvidia"
+   ],
+   "path": "simple/icons/nvidia.svg",
+   "colour": "#76B900",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "anthropic",
+   "caption": "Anthropic",
+   "archimate": "BusinessActor",
+   "specialisation": "Anthropic",
+   "words": [
+    "anthropic"
+   ],
+   "path": "simple/icons/anthropic.svg",
+   "colour": "#191919",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "claude",
+   "caption": "Claude",
+   "archimate": "SystemSoftware",
+   "specialisation": "Claude",
+   "words": [
+    "claude"
+   ],
+   "path": "simple/icons/claude.svg",
+   "colour": "#D97757",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "huggingface",
+   "caption": "Hugging Face",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Hugging Face",
+   "words": [
+    "hugging face"
+   ],
+   "path": "simple/icons/huggingface.svg",
+   "colour": "#FFD21E",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "ollama",
+   "caption": "Ollama",
+   "archimate": "SystemSoftware",
+   "specialisation": "Ollama",
+   "words": [
+    "ollama"
+   ],
+   "path": "simple/icons/ollama.svg",
+   "colour": "#000000",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "langchain",
+   "caption": "LangChain",
+   "archimate": "SystemSoftware",
+   "specialisation": "LangChain",
+   "words": [
+    "langchain"
+   ],
+   "path": "simple/icons/langchain.svg",
+   "colour": "#7FC8FF",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "pytorch",
+   "caption": "PyTorch",
+   "archimate": "SystemSoftware",
+   "specialisation": "PyTorch",
+   "words": [
+    "pytorch"
+   ],
+   "path": "simple/icons/pytorch.svg",
+   "colour": "#EE4C2C",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "tensorflow",
+   "caption": "TensorFlow",
+   "archimate": "SystemSoftware",
+   "specialisation": "TensorFlow",
+   "words": [
+    "tensorflow"
+   ],
+   "path": "simple/icons/tensorflow.svg",
+   "colour": "#FF6F00",
+   "group": "Simple Icons"
+  },
+  {
+   "file": "modelcontextprotocol",
+   "caption": "Model Context Protocol",
+   "archimate": "ApplicationInterface",
+   "specialisation": "Model Context Protocol",
+   "words": [
+    "mcp",
+    "model context protocol"
+   ],
+   "path": "simple/icons/modelcontextprotocol.svg",
+   "colour": "#000000",
+   "group": "Simple Icons"
+  }
+ ]
+}

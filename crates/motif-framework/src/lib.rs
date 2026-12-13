@@ -15,8 +15,9 @@
 //!
 //! [`Framework::package`] turns the viewpoints into a metamodel package, so a
 //! view can be governed by `naf:C1` and checked like an ArchiMate viewpoint.
-//! [`builtin`] holds NAF v4; [`Framework::load`] reads another pack (TOGAF,
-//! MODAF, DoDAF, UAF...) from a folder in the same format.
+//! [`builtin`] holds NAF v4 and TOGAF 10 (its catalogs, matrices and
+//! diagrams by ADM phase, Motif's own reading); [`Framework::load`] reads
+//! another pack (MODAF, DoDAF, UAF...) from a folder in the same format.
 
 pub mod sample;
 
@@ -31,6 +32,9 @@ use std::sync::Arc;
 
 /// The NAF v4 pack, built in.
 pub const NAF_V4: &str = include_str!("../packs/naf-v4.json");
+
+/// The TOGAF 10 pack, built in: Motif's reading of the TOGAF artefacts.
+pub const TOGAF_10: &str = include_str!("../packs/togaf-10.json");
 
 /// Property that records which framework concept an element is, when the
 /// specialisation alone does not say (a plain ArchiMate capability is a NAF
@@ -112,6 +116,9 @@ pub enum Form {
     Ontology,
     /// Terms with definitions, other names and where they are used.
     Dictionary,
+    /// A list of one kind of building block with its attributes (a TOGAF
+    /// catalog).
+    Catalogue,
     /// Rows against columns, a mark where a relationship joins them.
     Matrix,
     /// Elements laid out along phases and milestones.
@@ -129,6 +136,7 @@ impl Form {
             Form::Taxonomy => "taxonomy",
             Form::Ontology => "ontology",
             Form::Dictionary => "dictionary",
+            Form::Catalogue => "catalogue",
             Form::Matrix => "matrix",
             Form::Roadmap => "roadmap",
             Form::Scene => "scene",
@@ -186,7 +194,15 @@ pub struct Framework {
 
 /// The built-in framework packs.
 pub fn builtin() -> Vec<Framework> {
-    vec![naf()]
+    vec![naf(), togaf()]
+}
+
+/// TOGAF 10.
+pub fn togaf() -> Framework {
+    static TOGAF: std::sync::OnceLock<Framework> = std::sync::OnceLock::new();
+    TOGAF
+        .get_or_init(|| Framework::parse("togaf-10", TOGAF_10).expect("built-in TOGAF pack parses"))
+        .clone()
 }
 
 /// NAF v4.
@@ -522,6 +538,31 @@ mod tests {
             f.viewpoints.iter().filter(|v| v.column.is_none()).count(),
             3
         );
+    }
+
+    #[test]
+    fn togaf_pack_is_sound() {
+        let f = togaf();
+        let problems = f.check(&registry());
+        assert!(problems.is_empty(), "{problems:#?}");
+        assert_eq!(f.rows.len(), 8);
+        // Every phase has at least one artefact, and Phase D draws the
+        // infrastructure: servers, devices and networks.
+        for r in &f.rows {
+            assert!(f.viewpoints.iter().any(|v| v.row == r.code), "{}", r.code);
+        }
+        let d7 = f.viewpoint("D7").unwrap();
+        let types = f.viewpoint_types(d7);
+        for t in [
+            "Device",
+            "Node",
+            "SystemSoftware",
+            "CommunicationNetwork",
+            "Equipment",
+        ] {
+            assert!(types.contains(&TypeRef::new("archimate", t)), "{t}");
+        }
+        assert!(find_viewpoint("togaf:D7").is_some());
     }
 
     #[test]

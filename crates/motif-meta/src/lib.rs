@@ -157,6 +157,18 @@ impl RelationshipTable {
         }
     }
 
+    /// Add every rule of `other` (a language that builds on two others
+    /// takes both their rules).
+    pub fn merge(&mut self, other: &RelationshipTable) {
+        for (s, targets) in &other.rules {
+            for (t, rules) in targets {
+                for r in rules {
+                    self.allow(s.clone(), t.clone(), r.clone());
+                }
+            }
+        }
+    }
+
     pub fn rules(&self, source: &TypeRef, target: &TypeRef) -> &[RelationRule] {
         self.rules
             .get(source)

@@ -30,6 +30,7 @@ motif-naf.workspace = true
 motif-onto.workspace = true
 motif-framework.workspace = true
 serde_json.workspace = true
+motif-core.workspace = true
 clap = { version = "4", features = ["derive"] }
 
 [dev-dependencies]

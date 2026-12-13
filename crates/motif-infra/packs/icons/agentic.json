@@ -1,0 +1,375 @@
+{
+ "id": "agentic",
+ "name": "Agentic AI symbols",
+ "version": "lucide-static 1.91.0",
+ "description": "Symbols for agentic AI designs: agents, orchestrators, models, inference endpoints, AI gateways, tools, MCP servers and clients, prompts, knowledge bases, vector stores, memory, retrieval, guardrails, evaluations and human review, each typed against ArchiMate, the core and the agentic AI language.",
+ "source": "https://lucide.dev (npm lucide-static 1.91.0)",
+ "licence": "ISC (Lucide); parts MIT (Feather).",
+ "by_default": false,
+ "notice": "# Agentic AI symbols\n\nThe pictures in `images/` are icons from Lucide (npm `lucide-static` 1.91.0, https://lucide.dev), licensed ISC; some are from Feather, licensed MIT. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT); all other copyright (c) for Lucide are held by Lucide Contributors 2022.\n\nThe typing (what each icon means in ArchiMate, the core and Motif's other languages) is `crates/motif-infra/packs/icons/agentic.json`, written by `tools/icons/type_icons.py`. `pack.json` is generated from it: rebuild with\n\n    motif icons install agentic <copy of the set> --into crates/motif-pack/packs\n",
+ "note": "Only the typing lives here. `motif icons install agentic <lucide-static package>` writes the pictures.",
+ "icons": [
+  {
+   "file": "bot",
+   "caption": "AI agent",
+   "archimate": "ApplicationComponent",
+   "specialisation": "AI agent",
+   "also": [
+    "ai:Agent"
+   ],
+   "words": [
+    "agent",
+    "ai agent",
+    "assistant"
+   ],
+   "path": "icons/bot.svg"
+  },
+  {
+   "file": "workflow",
+   "caption": "Agent orchestrator",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Agent orchestrator",
+   "also": [
+    "ai:Orchestrator"
+   ],
+   "words": [
+    "orchestrator",
+    "supervisor",
+    "multi-agent"
+   ],
+   "path": "icons/workflow.svg"
+  },
+  {
+   "file": "brain-circuit",
+   "caption": "Language model",
+   "archimate": "SystemSoftware",
+   "specialisation": "Language model",
+   "also": [
+    "ai:Model"
+   ],
+   "words": [
+    "llm",
+    "language model",
+    "model",
+    "foundation model"
+   ],
+   "path": "icons/brain-circuit.svg"
+  },
+  {
+   "file": "package",
+   "caption": "Model weights",
+   "archimate": "Artifact",
+   "specialisation": "Model weights",
+   "also": [
+    "ai:ModelArtifact"
+   ],
+   "words": [
+    "weights",
+    "model file",
+    "checkpoint"
+   ],
+   "path": "icons/package.svg"
+  },
+  {
+   "file": "plug-zap",
+   "caption": "Inference endpoint",
+   "archimate": "ApplicationInterface",
+   "specialisation": "Inference endpoint",
+   "also": [
+    "ai:InferenceEndpoint"
+   ],
+   "words": [
+    "inference",
+    "endpoint",
+    "model api"
+   ],
+   "path": "icons/plug-zap.svg"
+  },
+  {
+   "file": "router",
+   "caption": "AI gateway",
+   "archimate": "Node",
+   "specialisation": "AI gateway",
+   "also": [
+    "ai:AiGateway"
+   ],
+   "words": [
+    "ai gateway",
+    "llm gateway",
+    "model router"
+   ],
+   "path": "icons/router.svg"
+  },
+  {
+   "file": "wrench",
+   "caption": "Agent tool",
+   "archimate": "ApplicationService",
+   "specialisation": "Agent tool",
+   "also": [
+    "ai:Tool"
+   ],
+   "words": [
+    "tool",
+    "function call"
+   ],
+   "path": "icons/wrench.svg"
+  },
+  {
+   "file": "plug",
+   "caption": "MCP server",
+   "archimate": "ApplicationComponent",
+   "specialisation": "MCP server",
+   "also": [
+    "ai:McpServer"
+   ],
+   "words": [
+    "mcp server",
+    "mcp"
+   ],
+   "path": "icons/plug.svg"
+  },
+  {
+   "file": "cable",
+   "caption": "MCP client",
+   "archimate": "ApplicationComponent",
+   "specialisation": "MCP client",
+   "also": [
+    "ai:McpClient"
+   ],
+   "words": [
+    "mcp client"
+   ],
+   "path": "icons/cable.svg"
+  },
+  {
+   "file": "message-square-text",
+   "caption": "Prompt",
+   "archimate": "DataObject",
+   "specialisation": "Prompt",
+   "also": [
+    "ai:Prompt"
+   ],
+   "words": [
+    "prompt",
+    "system prompt",
+    "instructions"
+   ],
+   "path": "icons/message-square-text.svg"
+  },
+  {
+   "file": "library",
+   "caption": "Knowledge base",
+   "archimate": "DataObject",
+   "specialisation": "Knowledge base",
+   "also": [
+    "ai:KnowledgeBase"
+   ],
+   "words": [
+    "knowledge base",
+    "corpus",
+    "documents"
+   ],
+   "path": "icons/library.svg"
+  },
+  {
+   "file": "database-zap",
+   "caption": "Vector store",
+   "archimate": "SystemSoftware",
+   "specialisation": "Vector store",
+   "also": [
+    "ai:VectorStore"
+   ],
+   "words": [
+    "vector store",
+    "vector database",
+    "vector db"
+   ],
+   "path": "icons/database-zap.svg"
+  },
+  {
+   "file": "binary",
+   "caption": "Embeddings",
+   "archimate": "DataObject",
+   "specialisation": "Embeddings",
+   "also": [
+    "ai:Embedding"
+   ],
+   "words": [
+    "embedding",
+    "embeddings"
+   ],
+   "path": "icons/binary.svg"
+  },
+  {
+   "file": "brain",
+   "caption": "Agent memory",
+   "archimate": "DataObject",
+   "specialisation": "Agent memory",
+   "also": [
+    "ai:Memory"
+   ],
+   "words": [
+    "memory",
+    "context"
+   ],
+   "path": "icons/brain.svg"
+  },
+  {
+   "file": "file-search",
+   "caption": "Retrieval",
+   "archimate": "ApplicationFunction",
+   "specialisation": "Retrieval",
+   "also": [
+    "ai:Retrieval"
+   ],
+   "words": [
+    "retrieval",
+    "rag",
+    "search"
+   ],
+   "path": "icons/file-search.svg"
+  },
+  {
+   "file": "list-todo",
+   "caption": "Planning",
+   "archimate": "ApplicationFunction",
+   "specialisation": "Planning",
+   "also": [
+    "ai:Planning"
+   ],
+   "words": [
+    "planning",
+    "planner"
+   ],
+   "path": "icons/list-todo.svg"
+  },
+  {
+   "file": "route",
+   "caption": "Agent workflow",
+   "archimate": "ApplicationProcess",
+   "specialisation": "Agent workflow",
+   "also": [
+    "ai:Workflow"
+   ],
+   "words": [
+    "workflow",
+    "pipeline",
+    "chain"
+   ],
+   "path": "icons/route.svg"
+  },
+  {
+   "file": "shield-check",
+   "caption": "Guardrail",
+   "archimate": "Constraint",
+   "specialisation": "Guardrail",
+   "also": [
+    "ai:Guardrail"
+   ],
+   "words": [
+    "guardrail",
+    "safety",
+    "policy check"
+   ],
+   "path": "icons/shield-check.svg"
+  },
+  {
+   "file": "scale",
+   "caption": "Evaluation",
+   "archimate": "Assessment",
+   "specialisation": "Evaluation",
+   "also": [
+    "ai:Evaluation"
+   ],
+   "words": [
+    "evaluation",
+    "eval",
+    "benchmark"
+   ],
+   "path": "icons/scale.svg"
+  },
+  {
+   "file": "user-check",
+   "caption": "Human reviewer",
+   "archimate": "BusinessRole",
+   "specialisation": "Human reviewer",
+   "also": [
+    "ai:HumanReviewer"
+   ],
+   "words": [
+    "human in the loop",
+    "reviewer",
+    "approver"
+   ],
+   "path": "icons/user-check.svg"
+  },
+  {
+   "file": "cpu",
+   "caption": "GPU",
+   "archimate": "Device",
+   "specialisation": "GPU",
+   "also": [
+    "ai:Accelerator"
+   ],
+   "words": [
+    "gpu",
+    "accelerator",
+    "tpu"
+   ],
+   "path": "icons/cpu.svg"
+  },
+  {
+   "file": "activity",
+   "caption": "AI observability",
+   "archimate": "ApplicationFunction",
+   "specialisation": "AI observability",
+   "also": [
+    "ai:Observability"
+   ],
+   "words": [
+    "tracing",
+    "observability",
+    "telemetry"
+   ],
+   "path": "icons/activity.svg"
+  },
+  {
+   "file": "sheet",
+   "caption": "Dataset",
+   "archimate": "DataObject",
+   "specialisation": "Dataset",
+   "also": [
+    "ai:Dataset"
+   ],
+   "words": [
+    "dataset",
+    "training data"
+   ],
+   "path": "icons/sheet.svg"
+  },
+  {
+   "file": "sparkles",
+   "caption": "AI capability",
+   "archimate": "Capability",
+   "specialisation": "AI capability",
+   "words": [
+    "ai",
+    "generative ai",
+    "genai"
+   ],
+   "path": "icons/sparkles.svg"
+  },
+  {
+   "file": "bot-message-square",
+   "caption": "Chat assistant",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Chat assistant",
+   "words": [
+    "chatbot",
+    "chat assistant",
+    "copilot"
+   ],
+   "path": "icons/bot-message-square.svg"
+  }
+ ]
+}

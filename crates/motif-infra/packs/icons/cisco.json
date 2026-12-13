@@ -1,0 +1,2974 @@
+{
+ "id": "cisco",
+ "name": "Cisco network topology icons",
+ "version": "classic (PMS 3015)",
+ "description": "Cisco's network topology icons (the classic set in Cisco blue), each typed against ArchiMate, the core and, where one fits, the infrastructure language.",
+ "source": "https://www.cisco.com/c/en/us/about/brand-center/network-topology-icons.html (SVG conversion of the EPS set from https://github.com/rjrivero/CiscoIcons)",
+ "licence": "Cisco: \"You may use them freely, but you may not alter them.\" No redistribution terms are stated. Bundled at the project owner's choice (2026-12-13).",
+ "by_default": false,
+ "notice": "# Cisco network topology icons\n\nThe pictures in `images/` are Cisco's network topology icons (the classic set in Cisco blue, PMS 3015), from https://www.cisco.com/c/en/us/about/brand-center/network-topology-icons.html, as SVG conversions of Cisco's EPS files made by https://github.com/rjrivero/CiscoIcons. Cisco says: \"You may use them freely, but you may not alter them.\" It gives no terms on redistribution. Each SVG was only cleaned (scripts and the document type removed) and cropped to its drawing; the drawing is unchanged. Cisco and the Cisco logo are trademarks of Cisco Systems, Inc. They are included at the project owner's choice (2026-12-13); check the terms before distributing Motif outside the team.\n\nThe typing (what each icon means in ArchiMate, the core and Motif's other languages) is `crates/motif-infra/packs/icons/cisco.json`, written by `tools/icons/type_icons.py`. `pack.json` is generated from it: rebuild with\n\n    motif icons install cisco <copy of the set> --into crates/motif-pack/packs\n",
+ "note": "Only the typing lives here. `motif icons install cisco <copy of CiscoIcons>` writes the pictures.",
+ "icons": [
+  {
+   "file": "100baset_hub",
+   "caption": "100baset hub",
+   "archimate": "Device",
+   "specialisation": "100baset hub",
+   "words": [
+    "100baset hub"
+   ],
+   "path": "Cisco/3015/svg/100baset_hub.svg"
+  },
+  {
+   "file": "10700",
+   "caption": "10700",
+   "archimate": "Device",
+   "specialisation": "10700",
+   "words": [
+    "10700"
+   ],
+   "path": "Cisco/3015/svg/10700.svg"
+  },
+  {
+   "file": "10GE_FCoE",
+   "caption": "10GE FCoE",
+   "archimate": "Device",
+   "specialisation": "10GE FCoE",
+   "words": [
+    "10ge fcoe"
+   ],
+   "path": "Cisco/3015/svg/10GE_FCoE.svg"
+  },
+  {
+   "file": "15200",
+   "caption": "15200",
+   "archimate": "Device",
+   "specialisation": "15200",
+   "words": [
+    "15200"
+   ],
+   "path": "Cisco/3015/svg/15200.svg"
+  },
+  {
+   "file": "3174_(desktop)",
+   "caption": "3174 (desktop)",
+   "archimate": "Device",
+   "specialisation": "3174 (desktop)",
+   "words": [
+    "3174 (desktop)"
+   ],
+   "path": "Cisco/3015/svg/3174_(desktop).svg"
+  },
+  {
+   "file": "3200_mobile_access_router",
+   "caption": "3200 mobile access router",
+   "archimate": "Device",
+   "specialisation": "3200 mobile access router",
+   "words": [
+    "3200 mobile access router"
+   ],
+   "path": "Cisco/3015/svg/3200_mobile_access_router.svg"
+  },
+  {
+   "file": "3x74_(floor)",
+   "caption": "3x74 (floor)",
+   "archimate": "Device",
+   "specialisation": "3x74 (floor)",
+   "words": [
+    "3x74 (floor)"
+   ],
+   "path": "Cisco/3015/svg/3x74_(floor).svg"
+  },
+  {
+   "file": "6700_series",
+   "caption": "6700 series",
+   "archimate": "Device",
+   "specialisation": "6700 series",
+   "words": [
+    "6700 series"
+   ],
+   "path": "Cisco/3015/svg/6700_series.svg"
+  },
+  {
+   "file": "7500ars_(7513)",
+   "caption": "7500ars (7513)",
+   "archimate": "Device",
+   "specialisation": "7500ars (7513)",
+   "words": [
+    "7500ars (7513)"
+   ],
+   "path": "Cisco/3015/svg/7500ars_(7513).svg"
+  },
+  {
+   "file": "ACS",
+   "caption": "ACS",
+   "archimate": "Device",
+   "specialisation": "ACS",
+   "words": [
+    "acs"
+   ],
+   "path": "Cisco/3015/svg/ACS.svg"
+  },
+  {
+   "file": "ASR_1000_Series",
+   "caption": "ASR 1000 Series",
+   "archimate": "Device",
+   "specialisation": "ASR 1000 Series",
+   "words": [
+    "asr 1000 series"
+   ],
+   "path": "Cisco/3015/svg/ASR_1000_Series.svg"
+  },
+  {
+   "file": "AXP",
+   "caption": "AXP",
+   "archimate": "Device",
+   "specialisation": "AXP",
+   "words": [
+    "axp"
+   ],
+   "path": "Cisco/3015/svg/AXP.svg"
+  },
+  {
+   "file": "CUBE",
+   "caption": "CUBE",
+   "archimate": "Device",
+   "specialisation": "CUBE",
+   "words": [
+    "cube"
+   ],
+   "path": "Cisco/3015/svg/CUBE.svg"
+  },
+  {
+   "file": "Ground_terminal",
+   "caption": "Ground terminal",
+   "archimate": "Device",
+   "specialisation": "Ground terminal",
+   "words": [
+    "ground terminal"
+   ],
+   "path": "Cisco/3015/svg/Ground_terminal.svg"
+  },
+  {
+   "file": "MSE",
+   "caption": "MSE",
+   "archimate": "Device",
+   "specialisation": "MSE",
+   "words": [
+    "mse"
+   ],
+   "path": "Cisco/3015/svg/MSE.svg"
+  },
+  {
+   "file": "MXE",
+   "caption": "MXE",
+   "archimate": "Device",
+   "specialisation": "MXE",
+   "words": [
+    "mxe"
+   ],
+   "path": "Cisco/3015/svg/MXE.svg"
+  },
+  {
+   "file": "Mediator",
+   "caption": "Mediator",
+   "archimate": "Device",
+   "specialisation": "Mediator",
+   "words": [
+    "mediator"
+   ],
+   "path": "Cisco/3015/svg/Mediator.svg"
+  },
+  {
+   "file": "NCE",
+   "caption": "NCE",
+   "archimate": "Device",
+   "specialisation": "NCE",
+   "words": [
+    "nce"
+   ],
+   "path": "Cisco/3015/svg/NCE.svg"
+  },
+  {
+   "file": "NCE_router",
+   "caption": "NCE router",
+   "archimate": "Device",
+   "specialisation": "NCE router",
+   "words": [
+    "nce router"
+   ],
+   "path": "Cisco/3015/svg/NCE_router.svg"
+  },
+  {
+   "file": "Nexus_1000",
+   "caption": "Nexus 1000",
+   "archimate": "Device",
+   "specialisation": "Nexus 1000",
+   "words": [
+    "nexus 1000"
+   ],
+   "path": "Cisco/3015/svg/Nexus_1000.svg"
+  },
+  {
+   "file": "Nexus_2000",
+   "caption": "Nexus 2000",
+   "archimate": "Device",
+   "specialisation": "Nexus 2000",
+   "words": [
+    "nexus 2000"
+   ],
+   "path": "Cisco/3015/svg/Nexus_2000.svg"
+  },
+  {
+   "file": "Nexus_5000",
+   "caption": "Nexus 5000",
+   "archimate": "Device",
+   "specialisation": "Nexus 5000",
+   "words": [
+    "nexus 5000"
+   ],
+   "path": "Cisco/3015/svg/Nexus_5000.svg"
+  },
+  {
+   "file": "Nexus_5000_Virtual",
+   "caption": "Nexus 5000 Virtual",
+   "archimate": "Device",
+   "specialisation": "Nexus 5000 Virtual",
+   "words": [
+    "nexus 5000 virtual"
+   ],
+   "path": "Cisco/3015/svg/Nexus_5000_Virtual.svg"
+  },
+  {
+   "file": "Nexus_7000",
+   "caption": "Nexus 7000",
+   "archimate": "Device",
+   "specialisation": "Nexus 7000",
+   "words": [
+    "nexus 7000"
+   ],
+   "path": "Cisco/3015/svg/Nexus_7000.svg"
+  },
+  {
+   "file": "RF_modem",
+   "caption": "RF modem",
+   "archimate": "Device",
+   "specialisation": "RF modem",
+   "words": [
+    "rf modem"
+   ],
+   "path": "Cisco/3015/svg/RF_modem.svg"
+  },
+  {
+   "file": "Service_Module",
+   "caption": "Service Module",
+   "archimate": "Device",
+   "specialisation": "Service Module",
+   "words": [
+    "service module"
+   ],
+   "path": "Cisco/3015/svg/Service_Module.svg"
+  },
+  {
+   "file": "Service_router",
+   "caption": "Service router",
+   "archimate": "Device",
+   "specialisation": "Service router",
+   "words": [
+    "service router"
+   ],
+   "path": "Cisco/3015/svg/Service_router.svg"
+  },
+  {
+   "file": "Services",
+   "caption": "Services",
+   "archimate": "Device",
+   "specialisation": "Services",
+   "words": [
+    "services"
+   ],
+   "path": "Cisco/3015/svg/Services.svg"
+  },
+  {
+   "file": "Set_top_box",
+   "caption": "Set top box",
+   "archimate": "Device",
+   "specialisation": "Set top box",
+   "words": [
+    "set top box"
+   ],
+   "path": "Cisco/3015/svg/Set_top_box.svg"
+  },
+  {
+   "file": "Space_router",
+   "caption": "Space router",
+   "archimate": "Device",
+   "specialisation": "Space router",
+   "words": [
+    "space router"
+   ],
+   "path": "Cisco/3015/svg/Space_router.svg"
+  },
+  {
+   "file": "TP_MCU",
+   "caption": "TP MCU",
+   "archimate": "Device",
+   "specialisation": "TP MCU",
+   "words": [
+    "tp mcu"
+   ],
+   "path": "Cisco/3015/svg/TP_MCU.svg"
+  },
+  {
+   "file": "VSD",
+   "caption": "VSD",
+   "archimate": "Device",
+   "specialisation": "VSD",
+   "words": [
+    "vsd"
+   ],
+   "path": "Cisco/3015/svg/VSD.svg"
+  },
+  {
+   "file": "VSS",
+   "caption": "VSS",
+   "archimate": "Device",
+   "specialisation": "VSS",
+   "words": [
+    "vss"
+   ],
+   "path": "Cisco/3015/svg/VSS.svg"
+  },
+  {
+   "file": "access_gateway",
+   "caption": "Access gateway",
+   "archimate": "Device",
+   "specialisation": "Access gateway",
+   "words": [
+    "access gateway"
+   ],
+   "path": "Cisco/3015/svg/access_gateway.svg"
+  },
+  {
+   "file": "accesspoint",
+   "caption": "Accesspoint",
+   "archimate": "Device",
+   "specialisation": "Accesspoint",
+   "words": [
+    "accesspoint"
+   ],
+   "path": "Cisco/3015/svg/accesspoint.svg"
+  },
+  {
+   "file": "ace",
+   "caption": "Ace",
+   "archimate": "Device",
+   "specialisation": "Ace",
+   "also": [
+    "infra:LoadBalancer"
+   ],
+   "words": [
+    "ace"
+   ],
+   "path": "Cisco/3015/svg/ace.svg"
+  },
+  {
+   "file": "adm",
+   "caption": "Adm",
+   "archimate": "Device",
+   "specialisation": "Adm",
+   "words": [
+    "adm"
+   ],
+   "path": "Cisco/3015/svg/adm.svg"
+  },
+  {
+   "file": "androgenous_person",
+   "caption": "Androgenous person",
+   "archimate": "Device",
+   "specialisation": "Androgenous person",
+   "words": [
+    "androgenous person"
+   ],
+   "path": "Cisco/3015/svg/androgenous_person.svg"
+  },
+  {
+   "file": "antenna",
+   "caption": "Antenna",
+   "archimate": "Equipment",
+   "specialisation": "Antenna",
+   "words": [
+    "antenna"
+   ],
+   "path": "Cisco/3015/svg/antenna.svg"
+  },
+  {
+   "file": "asic_processor",
+   "caption": "Asic processor",
+   "archimate": "Device",
+   "specialisation": "Asic processor",
+   "words": [
+    "asic processor"
+   ],
+   "path": "Cisco/3015/svg/asic_processor.svg"
+  },
+  {
+   "file": "ata",
+   "caption": "Ata",
+   "archimate": "Device",
+   "specialisation": "Ata",
+   "words": [
+    "ata"
+   ],
+   "path": "Cisco/3015/svg/ata.svg"
+  },
+  {
+   "file": "atm_3800",
+   "caption": "Atm 3800",
+   "archimate": "Device",
+   "specialisation": "Atm 3800",
+   "words": [
+    "atm 3800"
+   ],
+   "path": "Cisco/3015/svg/atm_3800.svg"
+  },
+  {
+   "file": "atm_fast_gigabit_etherswitch",
+   "caption": "Atm fast gigabit etherswitch",
+   "archimate": "Device",
+   "specialisation": "Atm fast gigabit etherswitch",
+   "words": [
+    "atm fast gigabit etherswitch"
+   ],
+   "path": "Cisco/3015/svg/atm_fast_gigabit_etherswitch.svg"
+  },
+  {
+   "file": "atm_router",
+   "caption": "Atm router",
+   "archimate": "Device",
+   "specialisation": "Atm router",
+   "words": [
+    "atm router"
+   ],
+   "path": "Cisco/3015/svg/atm_router.svg"
+  },
+  {
+   "file": "atm_switch",
+   "caption": "Atm switch",
+   "archimate": "Device",
+   "specialisation": "Atm switch",
+   "words": [
+    "atm switch"
+   ],
+   "path": "Cisco/3015/svg/atm_switch.svg"
+  },
+  {
+   "file": "atm_tag_switch_router",
+   "caption": "Atm tag switch router",
+   "archimate": "Device",
+   "specialisation": "Atm tag switch router",
+   "words": [
+    "atm tag switch router"
+   ],
+   "path": "Cisco/3015/svg/atm_tag_switch_router.svg"
+  },
+  {
+   "file": "avs",
+   "caption": "Avs",
+   "archimate": "Device",
+   "specialisation": "Avs",
+   "words": [
+    "avs"
+   ],
+   "path": "Cisco/3015/svg/avs.svg"
+  },
+  {
+   "file": "bbfw",
+   "caption": "Bbfw",
+   "archimate": "Device",
+   "specialisation": "Bbfw",
+   "words": [
+    "bbfw"
+   ],
+   "path": "Cisco/3015/svg/bbfw.svg"
+  },
+  {
+   "file": "bbfw_media",
+   "caption": "Bbfw media",
+   "archimate": "Device",
+   "specialisation": "Bbfw media",
+   "words": [
+    "bbfw media"
+   ],
+   "path": "Cisco/3015/svg/bbfw_media.svg"
+  },
+  {
+   "file": "bbsm",
+   "caption": "Bbsm",
+   "archimate": "Device",
+   "specialisation": "Bbsm",
+   "words": [
+    "bbsm"
+   ],
+   "path": "Cisco/3015/svg/bbsm.svg"
+  },
+  {
+   "file": "branch_office",
+   "caption": "Branch office",
+   "archimate": "Facility",
+   "specialisation": "Branch office",
+   "also": [
+    "infra:Site"
+   ],
+   "words": [
+    "branch office"
+   ],
+   "path": "Cisco/3015/svg/branch_office.svg"
+  },
+  {
+   "file": "breakout_box",
+   "caption": "Breakout box",
+   "archimate": "Device",
+   "specialisation": "Breakout box",
+   "words": [
+    "breakout box"
+   ],
+   "path": "Cisco/3015/svg/breakout_box.svg"
+  },
+  {
+   "file": "bridge",
+   "caption": "Bridge",
+   "archimate": "Device",
+   "specialisation": "Bridge",
+   "words": [
+    "bridge"
+   ],
+   "path": "Cisco/3015/svg/bridge.svg"
+  },
+  {
+   "file": "broadband_router",
+   "caption": "Broadband router",
+   "archimate": "Device",
+   "specialisation": "Broadband router",
+   "words": [
+    "broadband router"
+   ],
+   "path": "Cisco/3015/svg/broadband_router.svg"
+  },
+  {
+   "file": "bts_10200",
+   "caption": "Bts 10200",
+   "archimate": "Device",
+   "specialisation": "Bts 10200",
+   "words": [
+    "bts 10200"
+   ],
+   "path": "Cisco/3015/svg/bts_10200.svg"
+  },
+  {
+   "file": "cable_modem",
+   "caption": "Cable modem",
+   "archimate": "Device",
+   "specialisation": "Cable modem",
+   "words": [
+    "cable modem"
+   ],
+   "path": "Cisco/3015/svg/cable_modem.svg"
+  },
+  {
+   "file": "callmanager",
+   "caption": "Callmanager",
+   "archimate": "SystemSoftware",
+   "specialisation": "Callmanager",
+   "words": [
+    "callmanager"
+   ],
+   "path": "Cisco/3015/svg/callmanager.svg"
+  },
+  {
+   "file": "car",
+   "caption": "Car",
+   "archimate": "Equipment",
+   "specialisation": "Car",
+   "words": [
+    "car"
+   ],
+   "path": "Cisco/3015/svg/car.svg"
+  },
+  {
+   "file": "car_(1)",
+   "caption": "Car (1)",
+   "archimate": "Device",
+   "specialisation": "Car (1)",
+   "words": [
+    "car (1)"
+   ],
+   "path": "Cisco/3015/svg/car_(1).svg"
+  },
+  {
+   "file": "carrier_routing_system",
+   "caption": "Carrier routing system",
+   "archimate": "Device",
+   "specialisation": "Carrier routing system",
+   "words": [
+    "carrier routing system"
+   ],
+   "path": "Cisco/3015/svg/carrier_routing_system.svg"
+  },
+  {
+   "file": "cddi-fddi",
+   "caption": "Cddi fddi",
+   "archimate": "CommunicationNetwork",
+   "specialisation": "Cddi fddi",
+   "words": [
+    "cddi fddi"
+   ],
+   "path": "Cisco/3015/svg/cddi-fddi.svg"
+  },
+  {
+   "file": "cdm",
+   "caption": "Cdm",
+   "archimate": "Device",
+   "specialisation": "Cdm",
+   "words": [
+    "cdm"
+   ],
+   "path": "Cisco/3015/svg/cdm.svg"
+  },
+  {
+   "file": "cellular_phone",
+   "caption": "Cellular phone",
+   "archimate": "Device",
+   "specialisation": "Cellular phone",
+   "words": [
+    "cellular phone"
+   ],
+   "path": "Cisco/3015/svg/cellular_phone.svg"
+  },
+  {
+   "file": "centri_firewall",
+   "caption": "Centri firewall",
+   "archimate": "Device",
+   "specialisation": "Centri firewall",
+   "words": [
+    "centri firewall"
+   ],
+   "path": "Cisco/3015/svg/centri_firewall.svg"
+  },
+  {
+   "file": "cisco_1000",
+   "caption": "Cisco 1000",
+   "archimate": "Device",
+   "specialisation": "Cisco 1000",
+   "words": [
+    "cisco 1000"
+   ],
+   "path": "Cisco/3015/svg/cisco_1000.svg"
+  },
+  {
+   "file": "cisco_asa_5500",
+   "caption": "Cisco asa 5500",
+   "archimate": "Device",
+   "specialisation": "Cisco asa 5500",
+   "words": [
+    "cisco asa 5500"
+   ],
+   "path": "Cisco/3015/svg/cisco_asa_5500.svg"
+  },
+  {
+   "file": "cisco_ca",
+   "caption": "Cisco ca",
+   "archimate": "Node",
+   "specialisation": "Cisco ca",
+   "words": [
+    "cisco ca"
+   ],
+   "path": "Cisco/3015/svg/cisco_ca.svg"
+  },
+  {
+   "file": "cisco_file_engine",
+   "caption": "Cisco file engine",
+   "archimate": "Device",
+   "specialisation": "Cisco file engine",
+   "words": [
+    "cisco file engine"
+   ],
+   "path": "Cisco/3015/svg/cisco_file_engine.svg"
+  },
+  {
+   "file": "cisco_hub",
+   "caption": "Cisco hub",
+   "archimate": "Device",
+   "specialisation": "Cisco hub",
+   "words": [
+    "cisco hub"
+   ],
+   "path": "Cisco/3015/svg/cisco_hub.svg"
+  },
+  {
+   "file": "cisco_unified_presence_server",
+   "caption": "Cisco unified presence server",
+   "archimate": "Device",
+   "specialisation": "Cisco unified presence server",
+   "words": [
+    "cisco unified presence server"
+   ],
+   "path": "Cisco/3015/svg/cisco_unified_presence_server.svg"
+  },
+  {
+   "file": "cisco_unityexpress",
+   "caption": "Cisco unityexpress",
+   "archimate": "Device",
+   "specialisation": "Cisco unityexpress",
+   "words": [
+    "cisco unityexpress"
+   ],
+   "path": "Cisco/3015/svg/cisco_unityexpress.svg"
+  },
+  {
+   "file": "ciscosecurity",
+   "caption": "Ciscosecurity",
+   "archimate": "Device",
+   "specialisation": "Ciscosecurity",
+   "words": [
+    "ciscosecurity"
+   ],
+   "path": "Cisco/3015/svg/ciscosecurity.svg"
+  },
+  {
+   "file": "ciscoworks",
+   "caption": "Ciscoworks",
+   "archimate": "SystemSoftware",
+   "specialisation": "Ciscoworks",
+   "words": [
+    "ciscoworks"
+   ],
+   "path": "Cisco/3015/svg/ciscoworks.svg"
+  },
+  {
+   "file": "class_4_5_switch",
+   "caption": "Class 4 5 switch",
+   "archimate": "Device",
+   "specialisation": "Class 4 5 switch",
+   "words": [
+    "class 4 5 switch"
+   ],
+   "path": "Cisco/3015/svg/class_4_5_switch.svg"
+  },
+  {
+   "file": "cloud",
+   "caption": "Cloud",
+   "archimate": "CommunicationNetwork",
+   "specialisation": "Cloud",
+   "also": [
+    "infra:Segment"
+   ],
+   "words": [
+    "cloud"
+   ],
+   "path": "Cisco/3015/svg/cloud.svg"
+  },
+  {
+   "file": "communications_server",
+   "caption": "Communications server",
+   "archimate": "Device",
+   "specialisation": "Communications server",
+   "words": [
+    "communications server"
+   ],
+   "path": "Cisco/3015/svg/communications_server.svg"
+  },
+  {
+   "file": "contact_center",
+   "caption": "Contact center",
+   "archimate": "Device",
+   "specialisation": "Contact center",
+   "words": [
+    "contact center"
+   ],
+   "path": "Cisco/3015/svg/contact_center.svg"
+  },
+  {
+   "file": "content_engine_(cache_director)",
+   "caption": "Content engine (cache director)",
+   "archimate": "SystemSoftware",
+   "specialisation": "Content engine (cache director)",
+   "words": [
+    "content engine (cache director)"
+   ],
+   "path": "Cisco/3015/svg/content_engine_(cache_director).svg"
+  },
+  {
+   "file": "content_service_router",
+   "caption": "Content service router",
+   "archimate": "Device",
+   "specialisation": "Content service router",
+   "words": [
+    "content service router"
+   ],
+   "path": "Cisco/3015/svg/content_service_router.svg"
+  },
+  {
+   "file": "content_service_switch_1100",
+   "caption": "Content service switch 1100",
+   "archimate": "Device",
+   "specialisation": "Content service switch 1100",
+   "words": [
+    "content service switch 1100"
+   ],
+   "path": "Cisco/3015/svg/content_service_switch_1100.svg"
+  },
+  {
+   "file": "content_switch",
+   "caption": "Content switch",
+   "archimate": "Device",
+   "specialisation": "Content switch",
+   "words": [
+    "content switch"
+   ],
+   "path": "Cisco/3015/svg/content_switch.svg"
+  },
+  {
+   "file": "content_switch_module",
+   "caption": "Content switch module",
+   "archimate": "Device",
+   "specialisation": "Content switch module",
+   "words": [
+    "content switch module"
+   ],
+   "path": "Cisco/3015/svg/content_switch_module.svg"
+  },
+  {
+   "file": "content_transformation_engine_(cte)",
+   "caption": "Content transformation engine (cte)",
+   "archimate": "Device",
+   "specialisation": "Content transformation engine (cte)",
+   "words": [
+    "content transformation engine (cte)"
+   ],
+   "path": "Cisco/3015/svg/content_transformation_engine_(cte).svg"
+  },
+  {
+   "file": "cs-mars",
+   "caption": "Cs mars",
+   "archimate": "Device",
+   "specialisation": "Cs mars",
+   "words": [
+    "cs mars"
+   ],
+   "path": "Cisco/3015/svg/cs-mars.svg"
+  },
+  {
+   "file": "csm-s",
+   "caption": "Csm s",
+   "archimate": "Device",
+   "specialisation": "Csm s",
+   "words": [
+    "csm s"
+   ],
+   "path": "Cisco/3015/svg/csm-s.svg"
+  },
+  {
+   "file": "csu_dsu",
+   "caption": "Csu dsu",
+   "archimate": "Device",
+   "specialisation": "Csu dsu",
+   "words": [
+    "csu dsu"
+   ],
+   "path": "Cisco/3015/svg/csu_dsu.svg"
+  },
+  {
+   "file": "detector",
+   "caption": "Detector",
+   "archimate": "Device",
+   "specialisation": "Detector",
+   "words": [
+    "detector"
+   ],
+   "path": "Cisco/3015/svg/detector.svg"
+  },
+  {
+   "file": "director-class_fibre_channel_director",
+   "caption": "Director class fibre channel director",
+   "archimate": "SystemSoftware",
+   "specialisation": "Director class fibre channel director",
+   "words": [
+    "director class fibre channel director"
+   ],
+   "path": "Cisco/3015/svg/director-class_fibre_channel_director.svg"
+  },
+  {
+   "file": "directory_server",
+   "caption": "Directory server",
+   "archimate": "SystemSoftware",
+   "specialisation": "Directory server",
+   "words": [
+    "directory server"
+   ],
+   "path": "Cisco/3015/svg/directory_server.svg"
+  },
+  {
+   "file": "diskette",
+   "caption": "Diskette",
+   "archimate": "Device",
+   "specialisation": "Diskette",
+   "words": [
+    "diskette"
+   ],
+   "path": "Cisco/3015/svg/diskette.svg"
+  },
+  {
+   "file": "distributed_director",
+   "caption": "Distributed director",
+   "archimate": "SystemSoftware",
+   "specialisation": "Distributed director",
+   "words": [
+    "distributed director"
+   ],
+   "path": "Cisco/3015/svg/distributed_director.svg"
+  },
+  {
+   "file": "dpt",
+   "caption": "Dpt",
+   "archimate": "Device",
+   "specialisation": "Dpt",
+   "words": [
+    "dpt"
+   ],
+   "path": "Cisco/3015/svg/dpt.svg"
+  },
+  {
+   "file": "dslam",
+   "caption": "Dslam",
+   "archimate": "Device",
+   "specialisation": "Dslam",
+   "words": [
+    "dslam"
+   ],
+   "path": "Cisco/3015/svg/dslam.svg"
+  },
+  {
+   "file": "dual_mode_ap",
+   "caption": "Dual mode ap",
+   "archimate": "Device",
+   "specialisation": "Dual mode ap",
+   "words": [
+    "dual mode ap"
+   ],
+   "path": "Cisco/3015/svg/dual_mode_ap.svg"
+  },
+  {
+   "file": "dwdm_filter",
+   "caption": "Dwdm filter",
+   "archimate": "Device",
+   "specialisation": "Dwdm filter",
+   "words": [
+    "dwdm filter"
+   ],
+   "path": "Cisco/3015/svg/dwdm_filter.svg"
+  },
+  {
+   "file": "end_office",
+   "caption": "End office",
+   "archimate": "Facility",
+   "specialisation": "End office",
+   "words": [
+    "end office"
+   ],
+   "path": "Cisco/3015/svg/end_office.svg"
+  },
+  {
+   "file": "fax",
+   "caption": "Fax",
+   "archimate": "Device",
+   "specialisation": "Fax",
+   "words": [
+    "fax"
+   ],
+   "path": "Cisco/3015/svg/fax.svg"
+  },
+  {
+   "file": "fc_storage",
+   "caption": "Fc storage",
+   "archimate": "Device",
+   "specialisation": "Fc storage",
+   "words": [
+    "fc storage"
+   ],
+   "path": "Cisco/3015/svg/fc_storage.svg"
+  },
+  {
+   "file": "fddi_ring",
+   "caption": "Fddi ring",
+   "archimate": "CommunicationNetwork",
+   "specialisation": "Fddi ring",
+   "words": [
+    "fddi ring"
+   ],
+   "path": "Cisco/3015/svg/fddi_ring.svg"
+  },
+  {
+   "file": "fibre_channel_disk_subsystem",
+   "caption": "Fibre channel disk subsystem",
+   "archimate": "Device",
+   "specialisation": "Fibre channel disk subsystem",
+   "words": [
+    "fibre channel disk subsystem"
+   ],
+   "path": "Cisco/3015/svg/fibre_channel_disk_subsystem.svg"
+  },
+  {
+   "file": "fibre_channel_fabric_switch",
+   "caption": "Fibre channel fabric switch",
+   "archimate": "Device",
+   "specialisation": "Fibre channel fabric switch",
+   "words": [
+    "fibre channel fabric switch"
+   ],
+   "path": "Cisco/3015/svg/fibre_channel_fabric_switch.svg"
+  },
+  {
+   "file": "file_cabinet",
+   "caption": "File cabinet",
+   "archimate": "Device",
+   "specialisation": "File cabinet",
+   "words": [
+    "file cabinet"
+   ],
+   "path": "Cisco/3015/svg/file_cabinet.svg"
+  },
+  {
+   "file": "file_server",
+   "caption": "File server",
+   "archimate": "Device",
+   "specialisation": "File server",
+   "also": [
+    "infra:Host"
+   ],
+   "words": [
+    "file server"
+   ],
+   "path": "Cisco/3015/svg/file_server.svg"
+  },
+  {
+   "file": "fileserver",
+   "caption": "Fileserver",
+   "archimate": "Device",
+   "specialisation": "Fileserver",
+   "words": [
+    "fileserver"
+   ],
+   "path": "Cisco/3015/svg/fileserver.svg"
+  },
+  {
+   "file": "firewall",
+   "caption": "Firewall",
+   "archimate": "Device",
+   "specialisation": "Firewall",
+   "also": [
+    "infra:Firewall"
+   ],
+   "words": [
+    "firewall"
+   ],
+   "path": "Cisco/3015/svg/firewall.svg"
+  },
+  {
+   "file": "firewall_service_module_(fwsm)",
+   "caption": "Firewall service module (fwsm)",
+   "archimate": "Device",
+   "specialisation": "Firewall service module (fwsm)",
+   "words": [
+    "firewall service module (fwsm)"
+   ],
+   "path": "Cisco/3015/svg/firewall_service_module_(fwsm).svg"
+  },
+  {
+   "file": "front_end_processor",
+   "caption": "Front end processor",
+   "archimate": "Device",
+   "specialisation": "Front end processor",
+   "words": [
+    "front end processor"
+   ],
+   "path": "Cisco/3015/svg/front_end_processor.svg"
+  },
+  {
+   "file": "gatekeeper",
+   "caption": "Gatekeeper",
+   "archimate": "Device",
+   "specialisation": "Gatekeeper",
+   "words": [
+    "gatekeeper"
+   ],
+   "path": "Cisco/3015/svg/gatekeeper.svg"
+  },
+  {
+   "file": "general_applicance",
+   "caption": "General applicance",
+   "archimate": "Device",
+   "specialisation": "General applicance",
+   "words": [
+    "general applicance"
+   ],
+   "path": "Cisco/3015/svg/general_applicance.svg"
+  },
+  {
+   "file": "generic_building",
+   "caption": "Generic building",
+   "archimate": "Facility",
+   "specialisation": "Generic building",
+   "words": [
+    "generic building"
+   ],
+   "path": "Cisco/3015/svg/generic_building.svg"
+  },
+  {
+   "file": "generic_gateway",
+   "caption": "Generic gateway",
+   "archimate": "Device",
+   "specialisation": "Generic gateway",
+   "words": [
+    "generic gateway"
+   ],
+   "path": "Cisco/3015/svg/generic_gateway.svg"
+  },
+  {
+   "file": "generic_processor",
+   "caption": "Generic processor",
+   "archimate": "Device",
+   "specialisation": "Generic processor",
+   "words": [
+    "generic processor"
+   ],
+   "path": "Cisco/3015/svg/generic_processor.svg"
+  },
+  {
+   "file": "generic_softswitch",
+   "caption": "Generic softswitch",
+   "archimate": "Device",
+   "specialisation": "Generic softswitch",
+   "words": [
+    "generic softswitch"
+   ],
+   "path": "Cisco/3015/svg/generic_softswitch.svg"
+  },
+  {
+   "file": "gigabit_switch_atm_tag_router",
+   "caption": "Gigabit switch atm tag router",
+   "archimate": "Device",
+   "specialisation": "Gigabit switch atm tag router",
+   "words": [
+    "gigabit switch atm tag router"
+   ],
+   "path": "Cisco/3015/svg/gigabit_switch_atm_tag_router.svg"
+  },
+  {
+   "file": "government_building",
+   "caption": "Government building",
+   "archimate": "Facility",
+   "specialisation": "Government building",
+   "words": [
+    "government building"
+   ],
+   "path": "Cisco/3015/svg/government_building.svg"
+  },
+  {
+   "file": "guard",
+   "caption": "Guard",
+   "archimate": "Device",
+   "specialisation": "Guard",
+   "words": [
+    "guard"
+   ],
+   "path": "Cisco/3015/svg/guard.svg"
+  },
+  {
+   "file": "h.323",
+   "caption": "H.323",
+   "archimate": "TechnologyInterface",
+   "specialisation": "H.323",
+   "words": [
+    "h.323"
+   ],
+   "path": "Cisco/3015/svg/h.323.svg"
+  },
+  {
+   "file": "handheld",
+   "caption": "Handheld",
+   "archimate": "Device",
+   "specialisation": "Handheld",
+   "words": [
+    "handheld"
+   ],
+   "path": "Cisco/3015/svg/handheld.svg"
+  },
+  {
+   "file": "hootphone",
+   "caption": "Hootphone",
+   "archimate": "Device",
+   "specialisation": "Hootphone",
+   "words": [
+    "hootphone"
+   ],
+   "path": "Cisco/3015/svg/hootphone.svg"
+  },
+  {
+   "file": "host",
+   "caption": "Host",
+   "archimate": "Device",
+   "specialisation": "Host",
+   "words": [
+    "host"
+   ],
+   "path": "Cisco/3015/svg/host.svg"
+  },
+  {
+   "file": "hp_mini",
+   "caption": "Hp mini",
+   "archimate": "Device",
+   "specialisation": "Hp mini",
+   "words": [
+    "hp mini"
+   ],
+   "path": "Cisco/3015/svg/hp_mini.svg"
+  },
+  {
+   "file": "hub",
+   "caption": "Hub",
+   "archimate": "Device",
+   "specialisation": "Hub",
+   "words": [
+    "hub"
+   ],
+   "path": "Cisco/3015/svg/hub.svg"
+  },
+  {
+   "file": "iad_router",
+   "caption": "Iad router",
+   "archimate": "Device",
+   "specialisation": "Iad router",
+   "words": [
+    "iad router"
+   ],
+   "path": "Cisco/3015/svg/iad_router.svg"
+  },
+  {
+   "file": "ibm_mainframe",
+   "caption": "Ibm mainframe",
+   "archimate": "Device",
+   "specialisation": "Ibm mainframe",
+   "words": [
+    "ibm mainframe"
+   ],
+   "path": "Cisco/3015/svg/ibm_mainframe.svg"
+  },
+  {
+   "file": "ibm_mini_as400",
+   "caption": "Ibm mini as400",
+   "archimate": "Device",
+   "specialisation": "Ibm mini as400",
+   "words": [
+    "ibm mini as400"
+   ],
+   "path": "Cisco/3015/svg/ibm_mini_as400.svg"
+  },
+  {
+   "file": "ibm_tower",
+   "caption": "Ibm tower",
+   "archimate": "Device",
+   "specialisation": "Ibm tower",
+   "words": [
+    "ibm tower"
+   ],
+   "path": "Cisco/3015/svg/ibm_tower.svg"
+  },
+  {
+   "file": "icm",
+   "caption": "Icm",
+   "archimate": "Device",
+   "specialisation": "Icm",
+   "words": [
+    "icm"
+   ],
+   "path": "Cisco/3015/svg/icm.svg"
+  },
+  {
+   "file": "ics",
+   "caption": "Ics",
+   "archimate": "SystemSoftware",
+   "specialisation": "Ics",
+   "words": [
+    "ics"
+   ],
+   "path": "Cisco/3015/svg/ics.svg"
+  },
+  {
+   "file": "intelliswitch_stack",
+   "caption": "Intelliswitch stack",
+   "archimate": "Device",
+   "specialisation": "Intelliswitch stack",
+   "words": [
+    "intelliswitch stack"
+   ],
+   "path": "Cisco/3015/svg/intelliswitch_stack.svg"
+  },
+  {
+   "file": "internet_streamer",
+   "caption": "Internet streamer",
+   "archimate": "CommunicationNetwork",
+   "specialisation": "Internet streamer",
+   "words": [
+    "internet streamer"
+   ],
+   "path": "Cisco/3015/svg/internet_streamer.svg"
+  },
+  {
+   "file": "ios_firewall",
+   "caption": "Ios firewall",
+   "archimate": "Device",
+   "specialisation": "Ios firewall",
+   "words": [
+    "ios firewall"
+   ],
+   "path": "Cisco/3015/svg/ios_firewall.svg"
+  },
+  {
+   "file": "ios_slb",
+   "caption": "Ios slb",
+   "archimate": "Device",
+   "specialisation": "Ios slb",
+   "words": [
+    "ios slb"
+   ],
+   "path": "Cisco/3015/svg/ios_slb.svg"
+  },
+  {
+   "file": "ip",
+   "caption": "Ip",
+   "archimate": "TechnologyInterface",
+   "specialisation": "Ip",
+   "words": [
+    "ip"
+   ],
+   "path": "Cisco/3015/svg/ip.svg"
+  },
+  {
+   "file": "ip_communicator",
+   "caption": "Ip communicator",
+   "archimate": "Device",
+   "specialisation": "Ip communicator",
+   "words": [
+    "ip communicator"
+   ],
+   "path": "Cisco/3015/svg/ip_communicator.svg"
+  },
+  {
+   "file": "ip_dsl",
+   "caption": "Ip dsl",
+   "archimate": "Device",
+   "specialisation": "Ip dsl",
+   "words": [
+    "ip dsl"
+   ],
+   "path": "Cisco/3015/svg/ip_dsl.svg"
+  },
+  {
+   "file": "ip_phone",
+   "caption": "Ip phone",
+   "archimate": "TechnologyInterface",
+   "specialisation": "Ip phone",
+   "words": [
+    "ip phone"
+   ],
+   "path": "Cisco/3015/svg/ip_phone.svg"
+  },
+  {
+   "file": "ip_telephony_router",
+   "caption": "Ip telephony router",
+   "archimate": "Device",
+   "specialisation": "Ip telephony router",
+   "words": [
+    "ip telephony router"
+   ],
+   "path": "Cisco/3015/svg/ip_telephony_router.svg"
+  },
+  {
+   "file": "iptc",
+   "caption": "Iptc",
+   "archimate": "Device",
+   "specialisation": "Iptc",
+   "words": [
+    "iptc"
+   ],
+   "path": "Cisco/3015/svg/iptc.svg"
+  },
+  {
+   "file": "iptv_content_manager",
+   "caption": "Iptv content manager",
+   "archimate": "SystemSoftware",
+   "specialisation": "Iptv content manager",
+   "words": [
+    "iptv content manager"
+   ],
+   "path": "Cisco/3015/svg/iptv_content_manager.svg"
+  },
+  {
+   "file": "iptv_server",
+   "caption": "Iptv server",
+   "archimate": "Device",
+   "specialisation": "Iptv server",
+   "words": [
+    "iptv server"
+   ],
+   "path": "Cisco/3015/svg/iptv_server.svg"
+  },
+  {
+   "file": "iscsi_router",
+   "caption": "Iscsi router",
+   "archimate": "Device",
+   "specialisation": "Iscsi router",
+   "words": [
+    "iscsi router"
+   ],
+   "path": "Cisco/3015/svg/iscsi_router.svg"
+  },
+  {
+   "file": "isdn_switch",
+   "caption": "Isdn switch",
+   "archimate": "Device",
+   "specialisation": "Isdn switch",
+   "words": [
+    "isdn switch"
+   ],
+   "path": "Cisco/3015/svg/isdn_switch.svg"
+  },
+  {
+   "file": "itp",
+   "caption": "Itp",
+   "archimate": "Device",
+   "specialisation": "Itp",
+   "words": [
+    "itp"
+   ],
+   "path": "Cisco/3015/svg/itp.svg"
+  },
+  {
+   "file": "jbod",
+   "caption": "Jbod",
+   "archimate": "Device",
+   "specialisation": "Jbod",
+   "words": [
+    "jbod"
+   ],
+   "path": "Cisco/3015/svg/jbod.svg"
+  },
+  {
+   "file": "key",
+   "caption": "Key",
+   "archimate": "Node",
+   "specialisation": "Key",
+   "words": [
+    "key"
+   ],
+   "path": "Cisco/3015/svg/key.svg"
+  },
+  {
+   "file": "keys",
+   "caption": "Keys",
+   "archimate": "Device",
+   "specialisation": "Keys",
+   "words": [
+    "keys"
+   ],
+   "path": "Cisco/3015/svg/keys.svg"
+  },
+  {
+   "file": "lan_to_lan",
+   "caption": "Lan to lan",
+   "archimate": "Device",
+   "specialisation": "Lan to lan",
+   "words": [
+    "lan to lan"
+   ],
+   "path": "Cisco/3015/svg/lan_to_lan.svg"
+  },
+  {
+   "file": "laptop",
+   "caption": "Laptop",
+   "archimate": "Device",
+   "specialisation": "Laptop",
+   "words": [
+    "laptop"
+   ],
+   "path": "Cisco/3015/svg/laptop.svg"
+  },
+  {
+   "file": "layer_2_remote_switch",
+   "caption": "Layer 2 remote switch",
+   "archimate": "Device",
+   "specialisation": "Layer 2 remote switch",
+   "words": [
+    "layer 2 remote switch"
+   ],
+   "path": "Cisco/3015/svg/layer_2_remote_switch.svg"
+  },
+  {
+   "file": "layer_3_switch",
+   "caption": "Layer 3 switch",
+   "archimate": "Device",
+   "specialisation": "Layer 3 switch",
+   "words": [
+    "layer 3 switch"
+   ],
+   "path": "Cisco/3015/svg/layer_3_switch.svg"
+  },
+  {
+   "file": "lightweight_ap",
+   "caption": "Lightweight ap",
+   "archimate": "Device",
+   "specialisation": "Lightweight ap",
+   "words": [
+    "lightweight ap"
+   ],
+   "path": "Cisco/3015/svg/lightweight_ap.svg"
+  },
+  {
+   "file": "localdirector",
+   "caption": "Localdirector",
+   "archimate": "SystemSoftware",
+   "specialisation": "Localdirector",
+   "words": [
+    "localdirector"
+   ],
+   "path": "Cisco/3015/svg/localdirector.svg"
+  },
+  {
+   "file": "lock",
+   "caption": "Lock",
+   "archimate": "Node",
+   "specialisation": "Lock",
+   "words": [
+    "lock"
+   ],
+   "path": "Cisco/3015/svg/lock.svg"
+  },
+  {
+   "file": "longreach_cpe",
+   "caption": "Longreach cpe",
+   "archimate": "Device",
+   "specialisation": "Longreach cpe",
+   "words": [
+    "longreach cpe"
+   ],
+   "path": "Cisco/3015/svg/longreach_cpe.svg"
+  },
+  {
+   "file": "mac_woman",
+   "caption": "Mac woman",
+   "archimate": "Device",
+   "specialisation": "Mac woman",
+   "words": [
+    "mac woman"
+   ],
+   "path": "Cisco/3015/svg/mac_woman.svg"
+  },
+  {
+   "file": "macintosh",
+   "caption": "Macintosh",
+   "archimate": "Device",
+   "specialisation": "Macintosh",
+   "words": [
+    "macintosh"
+   ],
+   "path": "Cisco/3015/svg/macintosh.svg"
+  },
+  {
+   "file": "man_woman",
+   "caption": "Man woman",
+   "archimate": "BusinessActor",
+   "specialisation": "Man woman",
+   "words": [
+    "man woman"
+   ],
+   "path": "Cisco/3015/svg/man_woman.svg"
+  },
+  {
+   "file": "mas_gateway",
+   "caption": "Mas gateway",
+   "archimate": "Device",
+   "specialisation": "Mas gateway",
+   "words": [
+    "mas gateway"
+   ],
+   "path": "Cisco/3015/svg/mas_gateway.svg"
+  },
+  {
+   "file": "mau",
+   "caption": "Mau",
+   "archimate": "Device",
+   "specialisation": "Mau",
+   "words": [
+    "mau"
+   ],
+   "path": "Cisco/3015/svg/mau.svg"
+  },
+  {
+   "file": "mcu",
+   "caption": "Mcu",
+   "archimate": "Device",
+   "specialisation": "Mcu",
+   "words": [
+    "mcu"
+   ],
+   "path": "Cisco/3015/svg/mcu.svg"
+  },
+  {
+   "file": "mdu",
+   "caption": "Mdu",
+   "archimate": "Device",
+   "specialisation": "Mdu",
+   "words": [
+    "mdu"
+   ],
+   "path": "Cisco/3015/svg/mdu.svg"
+  },
+  {
+   "file": "me_1100",
+   "caption": "Me 1100",
+   "archimate": "Device",
+   "specialisation": "Me 1100",
+   "words": [
+    "me 1100"
+   ],
+   "path": "Cisco/3015/svg/me_1100.svg"
+  },
+  {
+   "file": "meetingplace",
+   "caption": "Meetingplace",
+   "archimate": "SystemSoftware",
+   "specialisation": "Meetingplace",
+   "words": [
+    "meetingplace"
+   ],
+   "path": "Cisco/3015/svg/meetingplace.svg"
+  },
+  {
+   "file": "mesh_ap",
+   "caption": "Mesh ap",
+   "archimate": "Device",
+   "specialisation": "Mesh ap",
+   "words": [
+    "mesh ap"
+   ],
+   "path": "Cisco/3015/svg/mesh_ap.svg"
+  },
+  {
+   "file": "metro_1500",
+   "caption": "Metro 1500",
+   "archimate": "Device",
+   "specialisation": "Metro 1500",
+   "words": [
+    "metro 1500"
+   ],
+   "path": "Cisco/3015/svg/metro_1500.svg"
+  },
+  {
+   "file": "mgx_8000_multiservice_switch",
+   "caption": "Mgx 8000 multiservice switch",
+   "archimate": "Device",
+   "specialisation": "Mgx 8000 multiservice switch",
+   "words": [
+    "mgx 8000 multiservice switch"
+   ],
+   "path": "Cisco/3015/svg/mgx_8000_multiservice_switch.svg"
+  },
+  {
+   "file": "microphone",
+   "caption": "Microphone",
+   "archimate": "Device",
+   "specialisation": "Microphone",
+   "words": [
+    "microphone"
+   ],
+   "path": "Cisco/3015/svg/microphone.svg"
+  },
+  {
+   "file": "microwebserver",
+   "caption": "Microwebserver",
+   "archimate": "Equipment",
+   "specialisation": "Microwebserver",
+   "words": [
+    "microwebserver"
+   ],
+   "path": "Cisco/3015/svg/microwebserver.svg"
+  },
+  {
+   "file": "mini_vax",
+   "caption": "Mini vax",
+   "archimate": "Device",
+   "specialisation": "Mini vax",
+   "words": [
+    "mini vax"
+   ],
+   "path": "Cisco/3015/svg/mini_vax.svg"
+  },
+  {
+   "file": "mobile_access_ip_phone",
+   "caption": "Mobile access ip phone",
+   "archimate": "Device",
+   "specialisation": "Mobile access ip phone",
+   "words": [
+    "mobile access ip phone"
+   ],
+   "path": "Cisco/3015/svg/mobile_access_ip_phone.svg"
+  },
+  {
+   "file": "mobile_access_router",
+   "caption": "Mobile access router",
+   "archimate": "Device",
+   "specialisation": "Mobile access router",
+   "words": [
+    "mobile access router"
+   ],
+   "path": "Cisco/3015/svg/mobile_access_router.svg"
+  },
+  {
+   "file": "mobile_streamer",
+   "caption": "Mobile streamer",
+   "archimate": "Device",
+   "specialisation": "Mobile streamer",
+   "words": [
+    "mobile streamer"
+   ],
+   "path": "Cisco/3015/svg/mobile_streamer.svg"
+  },
+  {
+   "file": "modem",
+   "caption": "Modem",
+   "archimate": "Device",
+   "specialisation": "Modem",
+   "words": [
+    "modem"
+   ],
+   "path": "Cisco/3015/svg/modem.svg"
+  },
+  {
+   "file": "moh_server",
+   "caption": "Moh server",
+   "archimate": "Device",
+   "specialisation": "Moh server",
+   "words": [
+    "moh server"
+   ],
+   "path": "Cisco/3015/svg/moh_server.svg"
+  },
+  {
+   "file": "mulitswitch_device",
+   "caption": "Mulitswitch device",
+   "archimate": "Device",
+   "specialisation": "Mulitswitch device",
+   "words": [
+    "mulitswitch device"
+   ],
+   "path": "Cisco/3015/svg/mulitswitch_device.svg"
+  },
+  {
+   "file": "multi-fabric_server_switch",
+   "caption": "Multi fabric server switch",
+   "archimate": "Device",
+   "specialisation": "Multi fabric server switch",
+   "words": [
+    "multi fabric server switch"
+   ],
+   "path": "Cisco/3015/svg/multi-fabric_server_switch.svg"
+  },
+  {
+   "file": "multilayer_remote_switch",
+   "caption": "Multilayer remote switch",
+   "archimate": "Device",
+   "specialisation": "Multilayer remote switch",
+   "words": [
+    "multilayer remote switch"
+   ],
+   "path": "Cisco/3015/svg/multilayer_remote_switch.svg"
+  },
+  {
+   "file": "mux",
+   "caption": "Mux",
+   "archimate": "Device",
+   "specialisation": "Mux",
+   "words": [
+    "mux"
+   ],
+   "path": "Cisco/3015/svg/mux.svg"
+  },
+  {
+   "file": "nac_appliance",
+   "caption": "Nac appliance",
+   "archimate": "Device",
+   "specialisation": "Nac appliance",
+   "words": [
+    "nac appliance"
+   ],
+   "path": "Cisco/3015/svg/nac_appliance.svg"
+  },
+  {
+   "file": "netflow_router",
+   "caption": "Netflow router",
+   "archimate": "Device",
+   "specialisation": "Netflow router",
+   "words": [
+    "netflow router"
+   ],
+   "path": "Cisco/3015/svg/netflow_router.svg"
+  },
+  {
+   "file": "netranger",
+   "caption": "Netranger",
+   "archimate": "Device",
+   "specialisation": "Netranger",
+   "words": [
+    "netranger"
+   ],
+   "path": "Cisco/3015/svg/netranger.svg"
+  },
+  {
+   "file": "netsonar",
+   "caption": "Netsonar",
+   "archimate": "Device",
+   "specialisation": "Netsonar",
+   "words": [
+    "netsonar"
+   ],
+   "path": "Cisco/3015/svg/netsonar.svg"
+  },
+  {
+   "file": "network_management",
+   "caption": "Network management",
+   "archimate": "Device",
+   "specialisation": "Network management",
+   "words": [
+    "network management"
+   ],
+   "path": "Cisco/3015/svg/network_management.svg"
+  },
+  {
+   "file": "octel",
+   "caption": "Octel",
+   "archimate": "Device",
+   "specialisation": "Octel",
+   "words": [
+    "octel"
+   ],
+   "path": "Cisco/3015/svg/octel.svg"
+  },
+  {
+   "file": "ons15500",
+   "caption": "Ons15500",
+   "archimate": "Device",
+   "specialisation": "Ons15500",
+   "words": [
+    "ons15500"
+   ],
+   "path": "Cisco/3015/svg/ons15500.svg"
+  },
+  {
+   "file": "optical_amplifier",
+   "caption": "Optical amplifier",
+   "archimate": "Device",
+   "specialisation": "Optical amplifier",
+   "words": [
+    "optical amplifier"
+   ],
+   "path": "Cisco/3015/svg/optical_amplifier.svg"
+  },
+  {
+   "file": "optical_services_router",
+   "caption": "Optical services router",
+   "archimate": "Device",
+   "specialisation": "Optical services router",
+   "words": [
+    "optical services router"
+   ],
+   "path": "Cisco/3015/svg/optical_services_router.svg"
+  },
+  {
+   "file": "optical_transport",
+   "caption": "Optical transport",
+   "archimate": "Device",
+   "specialisation": "Optical transport",
+   "words": [
+    "optical transport"
+   ],
+   "path": "Cisco/3015/svg/optical_transport.svg"
+  },
+  {
+   "file": "pad",
+   "caption": "Pad",
+   "archimate": "Device",
+   "specialisation": "Pad",
+   "words": [
+    "pad"
+   ],
+   "path": "Cisco/3015/svg/pad.svg"
+  },
+  {
+   "file": "pad_x.28",
+   "caption": "Pad x.28",
+   "archimate": "Device",
+   "specialisation": "Pad x.28",
+   "words": [
+    "pad x.28"
+   ],
+   "path": "Cisco/3015/svg/pad_x.28.svg"
+  },
+  {
+   "file": "page_icon",
+   "caption": "Page icon",
+   "archimate": "Device",
+   "specialisation": "Page icon",
+   "words": [
+    "page icon"
+   ],
+   "path": "Cisco/3015/svg/page_icon.svg"
+  },
+  {
+   "file": "pbx",
+   "caption": "Pbx",
+   "archimate": "Device",
+   "specialisation": "Pbx",
+   "words": [
+    "pbx"
+   ],
+   "path": "Cisco/3015/svg/pbx.svg"
+  },
+  {
+   "file": "pbx_switch",
+   "caption": "Pbx switch",
+   "archimate": "Device",
+   "specialisation": "Pbx switch",
+   "words": [
+    "pbx switch"
+   ],
+   "path": "Cisco/3015/svg/pbx_switch.svg"
+  },
+  {
+   "file": "pc",
+   "caption": "Pc",
+   "archimate": "Device",
+   "specialisation": "Pc",
+   "words": [
+    "pc"
+   ],
+   "path": "Cisco/3015/svg/pc.svg"
+  },
+  {
+   "file": "pc_adapter_card",
+   "caption": "Pc adapter card",
+   "archimate": "Device",
+   "specialisation": "Pc adapter card",
+   "words": [
+    "pc adapter card"
+   ],
+   "path": "Cisco/3015/svg/pc_adapter_card.svg"
+  },
+  {
+   "file": "pc_man",
+   "caption": "Pc man",
+   "archimate": "Device",
+   "specialisation": "Pc man",
+   "words": [
+    "pc man"
+   ],
+   "path": "Cisco/3015/svg/pc_man.svg"
+  },
+  {
+   "file": "pc_routercard",
+   "caption": "Pc routercard",
+   "archimate": "Device",
+   "specialisation": "Pc routercard",
+   "words": [
+    "pc routercard"
+   ],
+   "path": "Cisco/3015/svg/pc_routercard.svg"
+  },
+  {
+   "file": "pc_software",
+   "caption": "Pc software",
+   "archimate": "Device",
+   "specialisation": "Pc software",
+   "words": [
+    "pc software"
+   ],
+   "path": "Cisco/3015/svg/pc_software.svg"
+  },
+  {
+   "file": "pc_video",
+   "caption": "Pc video",
+   "archimate": "Device",
+   "specialisation": "Pc video",
+   "words": [
+    "pc video"
+   ],
+   "path": "Cisco/3015/svg/pc_video.svg"
+  },
+  {
+   "file": "pda",
+   "caption": "Pda",
+   "archimate": "Device",
+   "specialisation": "Pda",
+   "words": [
+    "pda"
+   ],
+   "path": "Cisco/3015/svg/pda.svg"
+  },
+  {
+   "file": "phone",
+   "caption": "Phone",
+   "archimate": "Device",
+   "specialisation": "Phone",
+   "words": [
+    "phone"
+   ],
+   "path": "Cisco/3015/svg/phone.svg"
+  },
+  {
+   "file": "phone_fax",
+   "caption": "Phone fax",
+   "archimate": "Device",
+   "specialisation": "Phone fax",
+   "words": [
+    "phone fax"
+   ],
+   "path": "Cisco/3015/svg/phone_fax.svg"
+  },
+  {
+   "file": "pix_firewall",
+   "caption": "Pix firewall",
+   "archimate": "Device",
+   "specialisation": "Pix firewall",
+   "words": [
+    "pix firewall"
+   ],
+   "path": "Cisco/3015/svg/pix_firewall.svg"
+  },
+  {
+   "file": "pmc",
+   "caption": "Pmc",
+   "archimate": "Device",
+   "specialisation": "Pmc",
+   "words": [
+    "pmc"
+   ],
+   "path": "Cisco/3015/svg/pmc.svg"
+  },
+  {
+   "file": "printer",
+   "caption": "Printer",
+   "archimate": "Device",
+   "specialisation": "Printer",
+   "words": [
+    "printer"
+   ],
+   "path": "Cisco/3015/svg/printer.svg"
+  },
+  {
+   "file": "programmable_switch",
+   "caption": "Programmable switch",
+   "archimate": "Device",
+   "specialisation": "Programmable switch",
+   "words": [
+    "programmable switch"
+   ],
+   "path": "Cisco/3015/svg/programmable_switch.svg"
+  },
+  {
+   "file": "protocol_translator",
+   "caption": "Protocol translator",
+   "archimate": "TechnologyInterface",
+   "specialisation": "Protocol translator",
+   "words": [
+    "protocol translator"
+   ],
+   "path": "Cisco/3015/svg/protocol_translator.svg"
+  },
+  {
+   "file": "pxf",
+   "caption": "Pxf",
+   "archimate": "Device",
+   "specialisation": "Pxf",
+   "words": [
+    "pxf"
+   ],
+   "path": "Cisco/3015/svg/pxf.svg"
+  },
+  {
+   "file": "radio_tower",
+   "caption": "Radio tower",
+   "archimate": "Equipment",
+   "specialisation": "Radio tower",
+   "words": [
+    "radio tower"
+   ],
+   "path": "Cisco/3015/svg/radio_tower.svg"
+  },
+  {
+   "file": "ratemux",
+   "caption": "Ratemux",
+   "archimate": "Device",
+   "specialisation": "Ratemux",
+   "words": [
+    "ratemux"
+   ],
+   "path": "Cisco/3015/svg/ratemux.svg"
+  },
+  {
+   "file": "relational_database",
+   "caption": "Relational database",
+   "archimate": "SystemSoftware",
+   "specialisation": "Relational database",
+   "words": [
+    "relational database"
+   ],
+   "path": "Cisco/3015/svg/relational_database.svg"
+  },
+  {
+   "file": "repeater",
+   "caption": "Repeater",
+   "archimate": "Device",
+   "specialisation": "Repeater",
+   "words": [
+    "repeater"
+   ],
+   "path": "Cisco/3015/svg/repeater.svg"
+  },
+  {
+   "file": "route_switch_processor",
+   "caption": "Route switch processor",
+   "archimate": "Device",
+   "specialisation": "Route switch processor",
+   "words": [
+    "route switch processor"
+   ],
+   "path": "Cisco/3015/svg/route_switch_processor.svg"
+  },
+  {
+   "file": "router",
+   "caption": "Router",
+   "archimate": "Device",
+   "specialisation": "Router",
+   "also": [
+    "infra:Gateway"
+   ],
+   "words": [
+    "router"
+   ],
+   "path": "Cisco/3015/svg/router.svg"
+  },
+  {
+   "file": "router_firewall",
+   "caption": "Router firewall",
+   "archimate": "Device",
+   "specialisation": "Router firewall",
+   "words": [
+    "router firewall"
+   ],
+   "path": "Cisco/3015/svg/router_firewall.svg"
+  },
+  {
+   "file": "router_with_silicon_switch",
+   "caption": "Router with silicon switch",
+   "archimate": "Device",
+   "specialisation": "Router with silicon switch",
+   "words": [
+    "router with silicon switch"
+   ],
+   "path": "Cisco/3015/svg/router_with_silicon_switch.svg"
+  },
+  {
+   "file": "routerin_building",
+   "caption": "Routerin building",
+   "archimate": "Device",
+   "specialisation": "Routerin building",
+   "words": [
+    "routerin building"
+   ],
+   "path": "Cisco/3015/svg/routerin_building.svg"
+  },
+  {
+   "file": "rpsrps",
+   "caption": "Rpsrps",
+   "archimate": "Device",
+   "specialisation": "Rpsrps",
+   "words": [
+    "rpsrps"
+   ],
+   "path": "Cisco/3015/svg/rpsrps.svg"
+  },
+  {
+   "file": "running_man",
+   "caption": "Running man",
+   "archimate": "BusinessActor",
+   "specialisation": "Running man",
+   "words": [
+    "running man"
+   ],
+   "path": "Cisco/3015/svg/running_man.svg"
+  },
+  {
+   "file": "safeharbor_icon",
+   "caption": "Safeharbor icon",
+   "archimate": "Device",
+   "specialisation": "Safeharbor icon",
+   "words": [
+    "safeharbor icon"
+   ],
+   "path": "Cisco/3015/svg/safeharbor_icon.svg"
+  },
+  {
+   "file": "sattelite",
+   "caption": "Sattelite",
+   "archimate": "Device",
+   "specialisation": "Sattelite",
+   "words": [
+    "sattelite"
+   ],
+   "path": "Cisco/3015/svg/sattelite.svg"
+  },
+  {
+   "file": "sattelite_dish",
+   "caption": "Sattelite dish",
+   "archimate": "Device",
+   "specialisation": "Sattelite dish",
+   "words": [
+    "sattelite dish"
+   ],
+   "path": "Cisco/3015/svg/sattelite_dish.svg"
+  },
+  {
+   "file": "scanner",
+   "caption": "Scanner",
+   "archimate": "Device",
+   "specialisation": "Scanner",
+   "words": [
+    "scanner"
+   ],
+   "path": "Cisco/3015/svg/scanner.svg"
+  },
+  {
+   "file": "server_switch",
+   "caption": "Server switch",
+   "archimate": "Device",
+   "specialisation": "Server switch",
+   "words": [
+    "server switch"
+   ],
+   "path": "Cisco/3015/svg/server_switch.svg"
+  },
+  {
+   "file": "server_with_router",
+   "caption": "Server with router",
+   "archimate": "Device",
+   "specialisation": "Server with router",
+   "words": [
+    "server with router"
+   ],
+   "path": "Cisco/3015/svg/server_with_router.svg"
+  },
+  {
+   "file": "service_control",
+   "caption": "Service control",
+   "archimate": "Device",
+   "specialisation": "Service control",
+   "words": [
+    "service control"
+   ],
+   "path": "Cisco/3015/svg/service_control.svg"
+  },
+  {
+   "file": "simulitlayer_switch",
+   "caption": "Simulitlayer switch",
+   "archimate": "Device",
+   "specialisation": "Simulitlayer switch",
+   "words": [
+    "simulitlayer switch"
+   ],
+   "path": "Cisco/3015/svg/simulitlayer_switch.svg"
+  },
+  {
+   "file": "sip_proxy_werver",
+   "caption": "Sip proxy werver",
+   "archimate": "TechnologyInterface",
+   "specialisation": "Sip proxy werver",
+   "words": [
+    "sip proxy werver"
+   ],
+   "path": "Cisco/3015/svg/sip_proxy_werver.svg"
+  },
+  {
+   "file": "sitting_woman",
+   "caption": "Sitting woman",
+   "archimate": "BusinessActor",
+   "specialisation": "Sitting woman",
+   "words": [
+    "sitting woman"
+   ],
+   "path": "Cisco/3015/svg/sitting_woman.svg"
+  },
+  {
+   "file": "small_business",
+   "caption": "Small business",
+   "archimate": "Facility",
+   "specialisation": "Small business",
+   "words": [
+    "small business"
+   ],
+   "path": "Cisco/3015/svg/small_business.svg"
+  },
+  {
+   "file": "small_hub",
+   "caption": "Small hub",
+   "archimate": "Device",
+   "specialisation": "Small hub",
+   "words": [
+    "small hub"
+   ],
+   "path": "Cisco/3015/svg/small_hub.svg"
+  },
+  {
+   "file": "softphone",
+   "caption": "Softphone",
+   "archimate": "SystemSoftware",
+   "specialisation": "Softphone",
+   "words": [
+    "softphone"
+   ],
+   "path": "Cisco/3015/svg/softphone.svg"
+  },
+  {
+   "file": "softswitch_pgw_mgc",
+   "caption": "Softswitch pgw mgc",
+   "archimate": "Device",
+   "specialisation": "Softswitch pgw mgc",
+   "words": [
+    "softswitch pgw mgc"
+   ],
+   "path": "Cisco/3015/svg/softswitch_pgw_mgc.svg"
+  },
+  {
+   "file": "software_based_server",
+   "caption": "Software based server",
+   "archimate": "Device",
+   "specialisation": "Software based server",
+   "words": [
+    "software based server"
+   ],
+   "path": "Cisco/3015/svg/software_based_server.svg"
+  },
+  {
+   "file": "speaker",
+   "caption": "Speaker",
+   "archimate": "Device",
+   "specialisation": "Speaker",
+   "words": [
+    "speaker"
+   ],
+   "path": "Cisco/3015/svg/speaker.svg"
+  },
+  {
+   "file": "ssc",
+   "caption": "Ssc",
+   "archimate": "Device",
+   "specialisation": "Ssc",
+   "words": [
+    "ssc"
+   ],
+   "path": "Cisco/3015/svg/ssc.svg"
+  },
+  {
+   "file": "ssl_terminator",
+   "caption": "Ssl terminator",
+   "archimate": "Device",
+   "specialisation": "Ssl terminator",
+   "words": [
+    "ssl terminator"
+   ],
+   "path": "Cisco/3015/svg/ssl_terminator.svg"
+  },
+  {
+   "file": "standard_host",
+   "caption": "Standard host",
+   "archimate": "Device",
+   "specialisation": "Standard host",
+   "words": [
+    "standard host"
+   ],
+   "path": "Cisco/3015/svg/standard_host.svg"
+  },
+  {
+   "file": "standing_man",
+   "caption": "Standing man",
+   "archimate": "BusinessActor",
+   "specialisation": "Standing man",
+   "words": [
+    "standing man"
+   ],
+   "path": "Cisco/3015/svg/standing_man.svg"
+  },
+  {
+   "file": "standing_woman",
+   "caption": "Standing woman",
+   "archimate": "BusinessActor",
+   "specialisation": "Standing woman",
+   "words": [
+    "standing woman"
+   ],
+   "path": "Cisco/3015/svg/standing_woman.svg"
+  },
+  {
+   "file": "stb",
+   "caption": "Stb",
+   "archimate": "Device",
+   "specialisation": "Stb",
+   "words": [
+    "stb"
+   ],
+   "path": "Cisco/3015/svg/stb.svg"
+  },
+  {
+   "file": "storage_router",
+   "caption": "Storage router",
+   "archimate": "Device",
+   "specialisation": "Storage router",
+   "words": [
+    "storage router"
+   ],
+   "path": "Cisco/3015/svg/storage_router.svg"
+  },
+  {
+   "file": "storage_server",
+   "caption": "Storage server",
+   "archimate": "Device",
+   "specialisation": "Storage server",
+   "words": [
+    "storage server"
+   ],
+   "path": "Cisco/3015/svg/storage_server.svg"
+  },
+  {
+   "file": "stp",
+   "caption": "Stp",
+   "archimate": "Device",
+   "specialisation": "Stp",
+   "words": [
+    "stp"
+   ],
+   "path": "Cisco/3015/svg/stp.svg"
+  },
+  {
+   "file": "streamer",
+   "caption": "Streamer",
+   "archimate": "Device",
+   "specialisation": "Streamer",
+   "words": [
+    "streamer"
+   ],
+   "path": "Cisco/3015/svg/streamer.svg"
+  },
+  {
+   "file": "sun_workstation",
+   "caption": "Sun workstation",
+   "archimate": "SystemSoftware",
+   "specialisation": "Sun workstation",
+   "words": [
+    "sun workstation"
+   ],
+   "path": "Cisco/3015/svg/sun_workstation.svg"
+  },
+  {
+   "file": "supercomputer",
+   "caption": "Supercomputer",
+   "archimate": "Device",
+   "specialisation": "Supercomputer",
+   "words": [
+    "supercomputer"
+   ],
+   "path": "Cisco/3015/svg/supercomputer.svg"
+  },
+  {
+   "file": "system_controller",
+   "caption": "System controller",
+   "archimate": "Device",
+   "specialisation": "System controller",
+   "words": [
+    "system controller"
+   ],
+   "path": "Cisco/3015/svg/system_controller.svg"
+  },
+  {
+   "file": "tablet",
+   "caption": "Tablet",
+   "archimate": "Device",
+   "specialisation": "Tablet",
+   "words": [
+    "tablet"
+   ],
+   "path": "Cisco/3015/svg/tablet.svg"
+  },
+  {
+   "file": "tape_array",
+   "caption": "Tape array",
+   "archimate": "Device",
+   "specialisation": "Tape array",
+   "words": [
+    "tape array"
+   ],
+   "path": "Cisco/3015/svg/tape_array.svg"
+  },
+  {
+   "file": "tdm_router",
+   "caption": "Tdm router",
+   "archimate": "Device",
+   "specialisation": "Tdm router",
+   "words": [
+    "tdm router"
+   ],
+   "path": "Cisco/3015/svg/tdm_router.svg"
+  },
+  {
+   "file": "telecommuter_house",
+   "caption": "Telecommuter house",
+   "archimate": "Facility",
+   "specialisation": "Telecommuter house",
+   "words": [
+    "telecommuter house"
+   ],
+   "path": "Cisco/3015/svg/telecommuter_house.svg"
+  },
+  {
+   "file": "telecommuter_house_pc",
+   "caption": "Telecommuter house pc",
+   "archimate": "Facility",
+   "specialisation": "Telecommuter house pc",
+   "words": [
+    "telecommuter house pc"
+   ],
+   "path": "Cisco/3015/svg/telecommuter_house_pc.svg"
+  },
+  {
+   "file": "telecommuter_icon",
+   "caption": "Telecommuter icon",
+   "archimate": "Facility",
+   "specialisation": "Telecommuter icon",
+   "words": [
+    "telecommuter icon"
+   ],
+   "path": "Cisco/3015/svg/telecommuter_icon.svg"
+  },
+  {
+   "file": "terminal",
+   "caption": "Terminal",
+   "archimate": "Device",
+   "specialisation": "Terminal",
+   "words": [
+    "terminal"
+   ],
+   "path": "Cisco/3015/svg/terminal.svg"
+  },
+  {
+   "file": "token",
+   "caption": "Token",
+   "archimate": "Device",
+   "specialisation": "Token",
+   "words": [
+    "token"
+   ],
+   "path": "Cisco/3015/svg/token.svg"
+  },
+  {
+   "file": "transpath",
+   "caption": "Transpath",
+   "archimate": "Device",
+   "specialisation": "Transpath",
+   "words": [
+    "transpath"
+   ],
+   "path": "Cisco/3015/svg/transpath.svg"
+  },
+  {
+   "file": "truck",
+   "caption": "Truck",
+   "archimate": "Equipment",
+   "specialisation": "Truck",
+   "words": [
+    "truck"
+   ],
+   "path": "Cisco/3015/svg/truck.svg"
+  },
+  {
+   "file": "turret",
+   "caption": "Turret",
+   "archimate": "Device",
+   "specialisation": "Turret",
+   "words": [
+    "turret"
+   ],
+   "path": "Cisco/3015/svg/turret.svg"
+  },
+  {
+   "file": "tv",
+   "caption": "Tv",
+   "archimate": "Device",
+   "specialisation": "Tv",
+   "words": [
+    "tv"
+   ],
+   "path": "Cisco/3015/svg/tv.svg"
+  },
+  {
+   "file": "ubr910",
+   "caption": "Ubr910",
+   "archimate": "Device",
+   "specialisation": "Ubr910",
+   "words": [
+    "ubr910"
+   ],
+   "path": "Cisco/3015/svg/ubr910.svg"
+  },
+  {
+   "file": "umg_series",
+   "caption": "Umg series",
+   "archimate": "Device",
+   "specialisation": "Umg series",
+   "words": [
+    "umg series"
+   ],
+   "path": "Cisco/3015/svg/umg_series.svg"
+  },
+  {
+   "file": "unity_server",
+   "caption": "Unity server",
+   "archimate": "SystemSoftware",
+   "specialisation": "Unity server",
+   "words": [
+    "unity server"
+   ],
+   "path": "Cisco/3015/svg/unity_server.svg"
+  },
+  {
+   "file": "universal_gateway",
+   "caption": "Universal gateway",
+   "archimate": "Device",
+   "specialisation": "Universal gateway",
+   "words": [
+    "universal gateway"
+   ],
+   "path": "Cisco/3015/svg/universal_gateway.svg"
+  },
+  {
+   "file": "university",
+   "caption": "University",
+   "archimate": "Facility",
+   "specialisation": "University",
+   "words": [
+    "university"
+   ],
+   "path": "Cisco/3015/svg/university.svg"
+  },
+  {
+   "file": "upc",
+   "caption": "Upc",
+   "archimate": "Device",
+   "specialisation": "Upc",
+   "words": [
+    "upc"
+   ],
+   "path": "Cisco/3015/svg/upc.svg"
+  },
+  {
+   "file": "ups",
+   "caption": "Ups",
+   "archimate": "Device",
+   "specialisation": "Ups",
+   "words": [
+    "ups"
+   ],
+   "path": "Cisco/3015/svg/ups.svg"
+  },
+  {
+   "file": "vault",
+   "caption": "Vault",
+   "archimate": "Device",
+   "specialisation": "Vault",
+   "words": [
+    "vault"
+   ],
+   "path": "Cisco/3015/svg/vault.svg"
+  },
+  {
+   "file": "video_camera",
+   "caption": "Video camera",
+   "archimate": "Device",
+   "specialisation": "Video camera",
+   "words": [
+    "video camera"
+   ],
+   "path": "Cisco/3015/svg/video_camera.svg"
+  },
+  {
+   "file": "vip",
+   "caption": "Vip",
+   "archimate": "Device",
+   "specialisation": "Vip",
+   "words": [
+    "vip"
+   ],
+   "path": "Cisco/3015/svg/vip.svg"
+  },
+  {
+   "file": "virtual_layer_switch",
+   "caption": "Virtual layer switch",
+   "archimate": "Device",
+   "specialisation": "Virtual layer switch",
+   "words": [
+    "virtual layer switch"
+   ],
+   "path": "Cisco/3015/svg/virtual_layer_switch.svg"
+  },
+  {
+   "file": "virtual_switch_controller_(vsc3000)",
+   "caption": "Virtual switch controller (vsc3000)",
+   "archimate": "Device",
+   "specialisation": "Virtual switch controller (vsc3000)",
+   "words": [
+    "virtual switch controller (vsc3000)"
+   ],
+   "path": "Cisco/3015/svg/virtual_switch_controller_(vsc3000).svg"
+  },
+  {
+   "file": "voice_atm_switch",
+   "caption": "Voice atm switch",
+   "archimate": "Device",
+   "specialisation": "Voice atm switch",
+   "words": [
+    "voice atm switch"
+   ],
+   "path": "Cisco/3015/svg/voice_atm_switch.svg"
+  },
+  {
+   "file": "voice_commserver",
+   "caption": "Voice commserver",
+   "archimate": "Device",
+   "specialisation": "Voice commserver",
+   "words": [
+    "voice commserver"
+   ],
+   "path": "Cisco/3015/svg/voice_commserver.svg"
+  },
+  {
+   "file": "voice_router",
+   "caption": "Voice router",
+   "archimate": "Device",
+   "specialisation": "Voice router",
+   "words": [
+    "voice router"
+   ],
+   "path": "Cisco/3015/svg/voice_router.svg"
+  },
+  {
+   "file": "voice_switch",
+   "caption": "Voice switch",
+   "archimate": "Device",
+   "specialisation": "Voice switch",
+   "words": [
+    "voice switch"
+   ],
+   "path": "Cisco/3015/svg/voice_switch.svg"
+  },
+  {
+   "file": "vpn_concentrator",
+   "caption": "Vpn concentrator",
+   "archimate": "Device",
+   "specialisation": "Vpn concentrator",
+   "words": [
+    "vpn concentrator"
+   ],
+   "path": "Cisco/3015/svg/vpn_concentrator.svg"
+  },
+  {
+   "file": "vpn_gateway",
+   "caption": "Vpn gateway",
+   "archimate": "Device",
+   "specialisation": "Vpn gateway",
+   "words": [
+    "vpn gateway"
+   ],
+   "path": "Cisco/3015/svg/vpn_gateway.svg"
+  },
+  {
+   "file": "wae",
+   "caption": "Wae",
+   "archimate": "Device",
+   "specialisation": "Wae",
+   "words": [
+    "wae"
+   ],
+   "path": "Cisco/3015/svg/wae.svg"
+  },
+  {
+   "file": "wavelength_router",
+   "caption": "Wavelength router",
+   "archimate": "Device",
+   "specialisation": "Wavelength router",
+   "words": [
+    "wavelength router"
+   ],
+   "path": "Cisco/3015/svg/wavelength_router.svg"
+  },
+  {
+   "file": "web_browser",
+   "caption": "Web browser",
+   "archimate": "Device",
+   "specialisation": "Web browser",
+   "words": [
+    "web browser"
+   ],
+   "path": "Cisco/3015/svg/web_browser.svg"
+  },
+  {
+   "file": "web_cluster",
+   "caption": "Web cluster",
+   "archimate": "Device",
+   "specialisation": "Web cluster",
+   "words": [
+    "web cluster"
+   ],
+   "path": "Cisco/3015/svg/web_cluster.svg"
+  },
+  {
+   "file": "wi-fi_tag",
+   "caption": "Wi fi tag",
+   "archimate": "Device",
+   "specialisation": "Wi fi tag",
+   "words": [
+    "wi fi tag"
+   ],
+   "path": "Cisco/3015/svg/wi-fi_tag.svg"
+  },
+  {
+   "file": "wireless",
+   "caption": "Wireless",
+   "archimate": "Device",
+   "specialisation": "Wireless",
+   "words": [
+    "wireless"
+   ],
+   "path": "Cisco/3015/svg/wireless.svg"
+  },
+  {
+   "file": "wireless_bridge",
+   "caption": "Wireless bridge",
+   "archimate": "Device",
+   "specialisation": "Wireless bridge",
+   "words": [
+    "wireless bridge"
+   ],
+   "path": "Cisco/3015/svg/wireless_bridge.svg"
+  },
+  {
+   "file": "wireless_location_appliance",
+   "caption": "Wireless location appliance",
+   "archimate": "Device",
+   "specialisation": "Wireless location appliance",
+   "words": [
+    "wireless location appliance"
+   ],
+   "path": "Cisco/3015/svg/wireless_location_appliance.svg"
+  },
+  {
+   "file": "wireless_router",
+   "caption": "Wireless router",
+   "archimate": "Device",
+   "specialisation": "Wireless router",
+   "words": [
+    "wireless router"
+   ],
+   "path": "Cisco/3015/svg/wireless_router.svg"
+  },
+  {
+   "file": "wireless_transport",
+   "caption": "Wireless transport",
+   "archimate": "Device",
+   "specialisation": "Wireless transport",
+   "words": [
+    "wireless transport"
+   ],
+   "path": "Cisco/3015/svg/wireless_transport.svg"
+  },
+  {
+   "file": "wism",
+   "caption": "Wism",
+   "archimate": "Device",
+   "specialisation": "Wism",
+   "words": [
+    "wism"
+   ],
+   "path": "Cisco/3015/svg/wism.svg"
+  },
+  {
+   "file": "wlan_controller",
+   "caption": "Wlan controller",
+   "archimate": "Device",
+   "specialisation": "Wlan controller",
+   "words": [
+    "wlan controller"
+   ],
+   "path": "Cisco/3015/svg/wlan_controller.svg"
+  },
+  {
+   "file": "workgroup_director",
+   "caption": "Workgroup director",
+   "archimate": "SystemSoftware",
+   "specialisation": "Workgroup director",
+   "words": [
+    "workgroup director"
+   ],
+   "path": "Cisco/3015/svg/workgroup_director.svg"
+  },
+  {
+   "file": "workgroup_switch",
+   "caption": "Workgroup switch",
+   "archimate": "Device",
+   "specialisation": "Workgroup switch",
+   "also": [
+    "infra:Switch"
+   ],
+   "words": [
+    "workgroup switch"
+   ],
+   "path": "Cisco/3015/svg/workgroup_switch.svg"
+  },
+  {
+   "file": "workstation",
+   "caption": "Workstation",
+   "archimate": "SystemSoftware",
+   "specialisation": "Workstation",
+   "words": [
+    "workstation"
+   ],
+   "path": "Cisco/3015/svg/workstation.svg"
+  },
+  {
+   "file": "www_server",
+   "caption": "Www server",
+   "archimate": "Device",
+   "specialisation": "Www server",
+   "words": [
+    "www server"
+   ],
+   "path": "Cisco/3015/svg/www_server.svg"
+  }
+ ]
+}
