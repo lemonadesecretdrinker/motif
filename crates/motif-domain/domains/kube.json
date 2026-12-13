@@ -1,0 +1,1143 @@
+{
+  "id": "kube",
+  "name": "Kubernetes",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "Kubernetes and OpenShift clusters, namespaces, workloads, networking, storage and access, as typed ArchiMate elements. Each kind is also its Kubernetes language type. Motif's own reading of common practice, not the CNCF's or Red Hat's.",
+  "kinds": [
+    {
+      "id": "Cluster",
+      "name": "Cluster",
+      "group": "Platform",
+      "archimate": "Node",
+      "specialisation": "Kubernetes Cluster",
+      "core": "core:Node",
+      "meaning": "A Kubernetes or OpenShift cluster: a control plane and its worker nodes.",
+      "is": [
+        "k8s:Cluster"
+      ],
+      "words": [
+        "cluster",
+        "openshift cluster"
+      ]
+    },
+    {
+      "id": "ControlPlane",
+      "name": "Control plane",
+      "group": "Platform",
+      "archimate": "SystemSoftware",
+      "specialisation": "Control Plane",
+      "core": "core:Component",
+      "meaning": "The API server, scheduler, controllers and etcd.",
+      "is": [
+        "k8s:ControlPlane"
+      ],
+      "words": [
+        "control plane",
+        "api server",
+        "etcd",
+        "scheduler",
+        "controller manager"
+      ]
+    },
+    {
+      "id": "Node",
+      "name": "Node",
+      "group": "Platform",
+      "archimate": "Node",
+      "specialisation": "Kubernetes Node",
+      "core": "core:Node",
+      "meaning": "A worker or control plane node: a host or virtual machine in the cluster.",
+      "is": [
+        "k8s:Node"
+      ],
+      "words": [
+        "worker node"
+      ]
+    },
+    {
+      "id": "Namespace",
+      "name": "Namespace",
+      "group": "Platform",
+      "archimate": "Grouping",
+      "specialisation": "Namespace",
+      "core": "core:Grouping",
+      "meaning": "A named scope for names, quotas and access.",
+      "is": [
+        "k8s:Namespace"
+      ],
+      "words": [
+        "namespace"
+      ]
+    },
+    {
+      "id": "Project",
+      "name": "OpenShift project",
+      "parent": "Namespace",
+      "group": "Platform",
+      "archimate": "Grouping",
+      "specialisation": "OpenShift Project",
+      "core": "core:Grouping",
+      "meaning": "A namespace with its own users and policies.",
+      "is": [
+        "k8s:Project"
+      ],
+      "words": [
+        "project"
+      ]
+    },
+    {
+      "id": "Operator",
+      "name": "Operator",
+      "group": "Platform",
+      "archimate": "SystemSoftware",
+      "specialisation": "Operator",
+      "core": "core:Component",
+      "meaning": "Software that runs and updates another workload for you.",
+      "is": [
+        "k8s:Operator"
+      ],
+      "words": [
+        "operator"
+      ]
+    },
+    {
+      "id": "ServiceMesh",
+      "name": "Service mesh",
+      "group": "Network",
+      "archimate": "SystemSoftware",
+      "specialisation": "Service Mesh",
+      "core": "core:Component",
+      "meaning": "Traffic, security and telemetry between services.",
+      "is": [
+        "k8s:ServiceMesh"
+      ],
+      "words": [
+        "service mesh",
+        "istio"
+      ]
+    },
+    {
+      "id": "Workload",
+      "name": "Workload",
+      "group": "Workloads",
+      "archimate": "SystemSoftware",
+      "specialisation": "Workload",
+      "core": "core:Component",
+      "meaning": "Something the cluster keeps running.",
+      "abstract": true
+    },
+    {
+      "id": "Deployment",
+      "name": "Deployment",
+      "parent": "Workload",
+      "group": "Workloads",
+      "archimate": "SystemSoftware",
+      "specialisation": "Deployment",
+      "core": "core:Component",
+      "meaning": "A stateless workload kept at a number of replicas.",
+      "is": [
+        "k8s:Deployment",
+        "k8s:ReplicaSet"
+      ],
+      "words": [
+        "deployment",
+        "replica set"
+      ]
+    },
+    {
+      "id": "StatefulSet",
+      "name": "Stateful set",
+      "parent": "Workload",
+      "group": "Workloads",
+      "archimate": "SystemSoftware",
+      "specialisation": "Stateful Set",
+      "core": "core:Component",
+      "meaning": "A workload whose pods keep their names and storage.",
+      "is": [
+        "k8s:StatefulSet"
+      ],
+      "words": [
+        "stateful set"
+      ]
+    },
+    {
+      "id": "DaemonSet",
+      "name": "Daemon set",
+      "parent": "Workload",
+      "group": "Workloads",
+      "archimate": "SystemSoftware",
+      "specialisation": "Daemon Set",
+      "core": "core:Component",
+      "meaning": "One pod on every (or every chosen) node.",
+      "is": [
+        "k8s:DaemonSet"
+      ],
+      "words": [
+        "daemon set"
+      ]
+    },
+    {
+      "id": "Job",
+      "name": "Job",
+      "group": "Workloads",
+      "archimate": "TechnologyProcess",
+      "specialisation": "Job",
+      "core": "core:Process",
+      "meaning": "Pods that run to completion.",
+      "is": [
+        "k8s:Job"
+      ],
+      "words": [
+        "job"
+      ]
+    },
+    {
+      "id": "CronJob",
+      "name": "Cron job",
+      "parent": "Job",
+      "group": "Workloads",
+      "archimate": "TechnologyProcess",
+      "specialisation": "Cron Job",
+      "core": "core:Process",
+      "meaning": "A job run on a schedule.",
+      "is": [
+        "k8s:CronJob"
+      ],
+      "words": [
+        "cron job"
+      ]
+    },
+    {
+      "id": "Pod",
+      "name": "Pod",
+      "group": "Workloads",
+      "archimate": "Node",
+      "specialisation": "Pod",
+      "core": "core:Node",
+      "meaning": "One or more containers that run together on a node.",
+      "is": [
+        "k8s:Pod"
+      ],
+      "words": [
+        "kubernetes pod"
+      ]
+    },
+    {
+      "id": "Container",
+      "name": "Container",
+      "group": "Workloads",
+      "archimate": "SystemSoftware",
+      "specialisation": "Container",
+      "core": "core:Component",
+      "meaning": "An isolated process running one image.",
+      "is": [
+        "k8s:Container"
+      ],
+      "words": [
+        "container",
+        "containerized app",
+        "container microservice"
+      ]
+    },
+    {
+      "id": "ContainerImage",
+      "name": "Container image",
+      "group": "Supply",
+      "archimate": "Artifact",
+      "specialisation": "Container Image",
+      "core": "core:Deployable",
+      "meaning": "The packaged software a container runs.",
+      "is": [
+        "k8s:ContainerImage"
+      ],
+      "words": [
+        "container image",
+        "image"
+      ]
+    },
+    {
+      "id": "ImageRegistry",
+      "name": "Image registry",
+      "group": "Supply",
+      "archimate": "SystemSoftware",
+      "specialisation": "Image Registry",
+      "core": "core:Component",
+      "meaning": "Stores and serves container images.",
+      "is": [
+        "k8s:ImageRegistry"
+      ],
+      "words": [
+        "container registry",
+        "quay"
+      ]
+    },
+    {
+      "id": "HelmChart",
+      "name": "Helm chart",
+      "group": "Supply",
+      "archimate": "Artifact",
+      "specialisation": "Helm Chart",
+      "core": "core:Deployable",
+      "meaning": "A package of manifests that deploys an application.",
+      "is": [
+        "k8s:HelmChart"
+      ],
+      "words": [
+        "helm"
+      ]
+    },
+    {
+      "id": "Service",
+      "name": "Service",
+      "group": "Network",
+      "archimate": "TechnologyInterface",
+      "specialisation": "Kubernetes Service",
+      "core": "core:Interface",
+      "meaning": "A stable name and address in front of a set of pods.",
+      "is": [
+        "k8s:Service",
+        "k8s:Endpoints"
+      ],
+      "words": [
+        "kubernetes service"
+      ]
+    },
+    {
+      "id": "Ingress",
+      "name": "Ingress",
+      "group": "Network",
+      "archimate": "TechnologyInterface",
+      "specialisation": "Ingress",
+      "core": "core:Interface",
+      "meaning": "HTTP routing from outside the cluster to services.",
+      "is": [
+        "k8s:Ingress"
+      ],
+      "words": [
+        "ingress"
+      ]
+    },
+    {
+      "id": "Route",
+      "name": "OpenShift route",
+      "parent": "Ingress",
+      "group": "Network",
+      "archimate": "TechnologyInterface",
+      "specialisation": "OpenShift Route",
+      "core": "core:Interface",
+      "meaning": "Exposes a service at a host name.",
+      "is": [
+        "k8s:Route"
+      ],
+      "words": [
+        "route"
+      ]
+    },
+    {
+      "id": "NetworkPolicy",
+      "name": "Network policy",
+      "group": "Network",
+      "archimate": "Constraint",
+      "specialisation": "Network Policy",
+      "core": "core:Constraint",
+      "meaning": "Which pods may talk to which.",
+      "is": [
+        "k8s:NetworkPolicy"
+      ],
+      "words": [
+        "network policy"
+      ]
+    },
+    {
+      "id": "ConfigMap",
+      "name": "Config map",
+      "group": "Configuration",
+      "archimate": "Artifact",
+      "specialisation": "Config Map",
+      "core": "core:Deployable",
+      "meaning": "Settings a workload reads.",
+      "is": [
+        "k8s:ConfigMap"
+      ],
+      "words": [
+        "config map"
+      ]
+    },
+    {
+      "id": "Secret",
+      "name": "Secret",
+      "group": "Configuration",
+      "archimate": "Artifact",
+      "specialisation": "Secret",
+      "core": "core:Deployable",
+      "meaning": "Passwords, keys and certificates a workload reads.",
+      "is": [
+        "k8s:Secret"
+      ],
+      "words": [
+        "secret"
+      ]
+    },
+    {
+      "id": "PersistentVolumeClaim",
+      "name": "Volume claim",
+      "group": "Storage",
+      "archimate": "Artifact",
+      "specialisation": "Persistent Volume Claim",
+      "core": "core:Deployable",
+      "meaning": "A workload's request for storage.",
+      "is": [
+        "k8s:PersistentVolumeClaim"
+      ],
+      "words": [
+        "persistent volume claim"
+      ]
+    },
+    {
+      "id": "PersistentVolume",
+      "name": "Persistent volume",
+      "group": "Storage",
+      "archimate": "Node",
+      "specialisation": "Persistent Volume",
+      "core": "core:Node",
+      "meaning": "Storage in the cluster that a claim binds to.",
+      "is": [
+        "k8s:PersistentVolume"
+      ],
+      "words": [
+        "persistent volume"
+      ]
+    },
+    {
+      "id": "StorageClass",
+      "name": "Storage class",
+      "group": "Storage",
+      "archimate": "TechnologyService",
+      "specialisation": "Storage Class",
+      "core": "core:Service",
+      "meaning": "A kind of storage the cluster can provide on demand.",
+      "is": [
+        "k8s:StorageClass"
+      ],
+      "words": [
+        "storage class",
+        "storage classes"
+      ]
+    },
+    {
+      "id": "Autoscaler",
+      "name": "Autoscaler",
+      "group": "Workloads",
+      "archimate": "TechnologyFunction",
+      "specialisation": "Pod Autoscaler",
+      "core": "core:Function",
+      "meaning": "Changes replicas or pod size with load.",
+      "is": [
+        "k8s:HorizontalPodAutoscaler",
+        "k8s:VerticalPodAutoscaler"
+      ],
+      "words": [
+        "horizontal pod autoscaler",
+        "vertical pod autoscaler",
+        "autoscaler"
+      ]
+    },
+    {
+      "id": "ServiceAccount",
+      "name": "Service account",
+      "group": "Access",
+      "archimate": "BusinessRole",
+      "specialisation": "Service Account",
+      "core": "core:Role",
+      "meaning": "The identity a workload acts as.",
+      "is": [
+        "k8s:ServiceAccount"
+      ],
+      "words": [
+        "service account"
+      ]
+    },
+    {
+      "id": "RbacRole",
+      "name": "RBAC role",
+      "group": "Access",
+      "archimate": "BusinessRole",
+      "specialisation": "RBAC Role",
+      "core": "core:Role",
+      "meaning": "A set of permissions in a namespace or the cluster.",
+      "is": [
+        "k8s:Role",
+        "k8s:ClusterRole"
+      ],
+      "words": [
+        "rbac role"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "Cluster"
+      ],
+      "to": [
+        "ControlPlane"
+      ],
+      "verb": "has",
+      "relationship": "Composition",
+      "why": "Every cluster has its control plane."
+    },
+    {
+      "from": [
+        "Cluster"
+      ],
+      "to": [
+        "Node"
+      ],
+      "verb": "pools",
+      "relationship": "Aggregation",
+      "why": "The nodes that run the cluster's pods."
+    },
+    {
+      "from": [
+        "Cluster"
+      ],
+      "to": [
+        "Namespace"
+      ],
+      "verb": "holds",
+      "relationship": "Aggregation",
+      "why": "Namespaces divide one cluster."
+    },
+    {
+      "from": [
+        "Namespace"
+      ],
+      "to": [
+        "Workload",
+        "Job",
+        "Pod",
+        "Service",
+        "Ingress",
+        "ConfigMap",
+        "Secret",
+        "PersistentVolumeClaim",
+        "ServiceAccount",
+        "Autoscaler"
+      ],
+      "verb": "contains",
+      "relationship": "Aggregation",
+      "why": "What lives in the namespace."
+    },
+    {
+      "from": [
+        "Node"
+      ],
+      "to": [
+        "Pod"
+      ],
+      "verb": "runs",
+      "relationship": "Aggregation",
+      "kind": "Hosts",
+      "why": "Where the scheduler placed a pod, when it matters."
+    },
+    {
+      "from": [
+        "Node"
+      ],
+      "to": [
+        "archimate:Node",
+        "archimate:Device"
+      ],
+      "verb": "runs on",
+      "relationship": "Association",
+      "kind": "RunsOn",
+      "why": "The virtual machine or server under a node."
+    },
+    {
+      "from": [
+        "Workload",
+        "Job"
+      ],
+      "to": [
+        "Pod"
+      ],
+      "verb": "keeps running",
+      "relationship": "Association",
+      "kind": "Owns",
+      "why": "The pods a workload creates and replaces."
+    },
+    {
+      "from": [
+        "Pod"
+      ],
+      "to": [
+        "Container"
+      ],
+      "verb": "runs",
+      "relationship": "Composition",
+      "why": "A pod's containers start and stop together."
+    },
+    {
+      "from": [
+        "ContainerImage"
+      ],
+      "to": [
+        "Container",
+        "Workload"
+      ],
+      "verb": "is the image for",
+      "relationship": "Realization",
+      "why": "What a container runs."
+    },
+    {
+      "from": [
+        "ImageRegistry"
+      ],
+      "to": [
+        "ContainerImage"
+      ],
+      "verb": "stores",
+      "relationship": "Association",
+      "kind": "Stores",
+      "why": "Where the image is pulled from."
+    },
+    {
+      "from": [
+        "HelmChart"
+      ],
+      "to": [
+        "Workload",
+        "Service",
+        "Ingress",
+        "ConfigMap"
+      ],
+      "verb": "deploys",
+      "relationship": "Realization",
+      "why": "The package that creates it."
+    },
+    {
+      "from": [
+        "Workload"
+      ],
+      "to": [
+        "Service"
+      ],
+      "verb": "is reached through",
+      "relationship": "Composition",
+      "why": "The service in front of the workload's pods."
+    },
+    {
+      "from": [
+        "Ingress"
+      ],
+      "to": [
+        "Service"
+      ],
+      "verb": "routes to",
+      "relationship": "Association",
+      "kind": "Routes",
+      "why": "Outside traffic reaches the service through it."
+    },
+    {
+      "from": [
+        "NetworkPolicy"
+      ],
+      "to": [
+        "Namespace",
+        "Workload",
+        "Pod"
+      ],
+      "verb": "applies to",
+      "relationship": "Association",
+      "kind": "Applies",
+      "why": "What the policy lets in and out."
+    },
+    {
+      "from": [
+        "Workload",
+        "Job",
+        "Pod"
+      ],
+      "to": [
+        "ConfigMap",
+        "Secret"
+      ],
+      "verb": "reads",
+      "relationship": "Association",
+      "kind": "Reads",
+      "why": "Settings and secrets it needs."
+    },
+    {
+      "from": [
+        "Workload",
+        "Pod"
+      ],
+      "to": [
+        "PersistentVolumeClaim"
+      ],
+      "verb": "claims",
+      "relationship": "Association",
+      "kind": "Claims",
+      "why": "The storage it asks for."
+    },
+    {
+      "from": [
+        "PersistentVolume"
+      ],
+      "to": [
+        "PersistentVolumeClaim"
+      ],
+      "verb": "is bound to",
+      "relationship": "Association",
+      "kind": "Binds",
+      "why": "The volume behind the claim."
+    },
+    {
+      "from": [
+        "StorageClass"
+      ],
+      "to": [
+        "PersistentVolume"
+      ],
+      "verb": "provides",
+      "relationship": "Serving",
+      "why": "The class a volume was made from."
+    },
+    {
+      "from": [
+        "Autoscaler"
+      ],
+      "to": [
+        "Workload"
+      ],
+      "verb": "scales",
+      "relationship": "Association",
+      "kind": "Scales",
+      "why": "What it adds pods to under load."
+    },
+    {
+      "from": [
+        "Operator"
+      ],
+      "to": [
+        "Workload",
+        "Cluster"
+      ],
+      "verb": "manages",
+      "relationship": "Serving",
+      "why": "What the operator installs and keeps up to date."
+    },
+    {
+      "from": [
+        "ServiceAccount"
+      ],
+      "to": [
+        "Workload",
+        "Pod",
+        "Job"
+      ],
+      "verb": "is the identity of",
+      "relationship": "Association",
+      "kind": "Identity",
+      "why": "Who the workload acts as."
+    },
+    {
+      "from": [
+        "RbacRole"
+      ],
+      "to": [
+        "ServiceAccount"
+      ],
+      "verb": "is granted to",
+      "relationship": "Association",
+      "kind": "Binding",
+      "why": "What the account may do."
+    },
+    {
+      "from": [
+        "ServiceMesh"
+      ],
+      "to": [
+        "Service"
+      ],
+      "verb": "carries",
+      "relationship": "Serving",
+      "why": "Traffic between services goes through the mesh."
+    },
+    {
+      "from": [
+        "Workload"
+      ],
+      "to": [
+        "archimate:ApplicationComponent",
+        "archimate:ApplicationService"
+      ],
+      "verb": "serves",
+      "relationship": "Serving",
+      "why": "The application it runs."
+    }
+  ],
+  "refuse": [
+    {
+      "from": [
+        "Ingress"
+      ],
+      "to": [
+        "Pod",
+        "Workload",
+        "Container"
+      ],
+      "why": "An ingress routes to a service, not to pods directly.",
+      "instead": "Route it to the service in front of the pods."
+    },
+    {
+      "from": [
+        "Service"
+      ],
+      "to": [
+        "Container"
+      ],
+      "why": "A service selects pods, not containers.",
+      "instead": "Join the service to the workload that runs the pods."
+    },
+    {
+      "from": [
+        "Workload"
+      ],
+      "to": [
+        "Node"
+      ],
+      "why": "The scheduler places pods on nodes; a workload is not pinned to one node.",
+      "instead": "Put the workload in a namespace on the cluster; state placement with labels or affinity if it matters."
+    },
+    {
+      "from": [
+        "Container"
+      ],
+      "to": [
+        "Cluster",
+        "Namespace",
+        "Node"
+      ],
+      "why": "A container runs inside a pod.",
+      "instead": "Put the container in a pod."
+    },
+    {
+      "from": [
+        "Secret"
+      ],
+      "to": [
+        "ContainerImage"
+      ],
+      "why": "Secrets must not be built into images.",
+      "instead": "Keep the secret in the namespace and let the workload read it."
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "cluster",
+      "name": "Clusters",
+      "concern": "Which clusters there are, their nodes and control planes, and what each is for.",
+      "kinds": [
+        "Cluster",
+        "ControlPlane",
+        "Node",
+        "Namespace",
+        "Project",
+        "Operator",
+        "ServiceMesh"
+      ]
+    },
+    {
+      "id": "workloads",
+      "name": "Workloads",
+      "concern": "What runs in each namespace, from which images, with which settings.",
+      "kinds": [
+        "Namespace",
+        "Project",
+        "Deployment",
+        "StatefulSet",
+        "DaemonSet",
+        "Job",
+        "CronJob",
+        "Pod",
+        "Container",
+        "ContainerImage",
+        "ImageRegistry",
+        "HelmChart",
+        "Service",
+        "ConfigMap",
+        "Secret",
+        "Autoscaler",
+        "ServiceAccount"
+      ]
+    },
+    {
+      "id": "network",
+      "name": "Cluster networking",
+      "concern": "How traffic reaches services, and what may talk to what.",
+      "kinds": [
+        "Namespace",
+        "Project",
+        "Service",
+        "Ingress",
+        "Route",
+        "NetworkPolicy",
+        "ServiceMesh",
+        "Deployment",
+        "StatefulSet"
+      ]
+    },
+    {
+      "id": "storage",
+      "name": "Cluster storage",
+      "concern": "Which workloads keep data, where, and how it is provided.",
+      "kinds": [
+        "StatefulSet",
+        "Deployment",
+        "PersistentVolumeClaim",
+        "PersistentVolume",
+        "StorageClass"
+      ]
+    },
+    {
+      "id": "access",
+      "name": "Access",
+      "concern": "Who and what may do what in the cluster.",
+      "kinds": [
+        "Namespace",
+        "Project",
+        "ServiceAccount",
+        "RbacRole",
+        "Deployment",
+        "StatefulSet"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "kube",
+    "name": "Kubernetes",
+    "version": "0.1",
+    "description": "Kubernetes and OpenShift design rules: Motif's own reading of common practice.",
+    "rules": [
+      {
+        "id": "kube.cluster-control-plane",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every cluster has a control plane",
+        "title": "The cluster \"{name}\" has no control plane",
+        "for": {
+          "kind": [
+            "kube:Cluster"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "kube:ControlPlane"
+            ]
+          }
+        },
+        "why": "The control plane is the cluster's brain; its size and placement set the cluster's availability.",
+        "fix": "Add its control plane."
+      },
+      {
+        "id": "kube.cluster-nodes",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Clusters have at least three nodes",
+        "title": "The cluster \"{name}\" has fewer than three nodes",
+        "for": {
+          "kind": [
+            "kube:Cluster"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "kube:Node"
+            ]
+          },
+          "min": 3,
+          "count": "k8s:nodes"
+        },
+        "why": "With fewer than three nodes, one failure or upgrade leaves no room to move pods.",
+        "fix": "Add nodes, or record why fewer are enough."
+      },
+      {
+        "id": "kube.workload-namespace",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every workload is in a namespace",
+        "title": "The workload \"{name}\" is in no namespace",
+        "for": {
+          "kind": [
+            "kube:Workload",
+            "kube:Job"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Aggregation",
+            "Composition"
+          ],
+          "direction": "in",
+          "to": {
+            "kind": [
+              "kube:Namespace"
+            ]
+          }
+        },
+        "why": "Namespaces carry the quotas, policies and access a workload runs under.",
+        "fix": "Put it in its namespace."
+      },
+      {
+        "id": "kube.workload-image",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every workload says what it runs",
+        "title": "The workload \"{name}\" has no container image",
+        "for": {
+          "kind": [
+            "kube:Workload"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "kube:ContainerImage",
+              "kube:HelmChart"
+            ]
+          }
+        },
+        "why": "Without an image the workload cannot be built, scanned or updated.",
+        "fix": "Relate the image or Helm chart it runs."
+      },
+      {
+        "id": "kube.container-image",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every container has an image",
+        "title": "The container \"{name}\" has no image",
+        "for": {
+          "kind": [
+            "kube:Container"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "kube:ContainerImage"
+            ]
+          }
+        },
+        "why": "A container runs one image; the design should say which.",
+        "fix": "Relate its image."
+      },
+      {
+        "id": "kube.workload-replicas",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Workloads state their replicas",
+        "title": "The workload \"{name}\" does not state its replicas",
+        "for": {
+          "kind": [
+            "kube:Deployment",
+            "kube:StatefulSet"
+          ]
+        },
+        "properties": [
+          "Replicas"
+        ],
+        "why": "Replicas decide how many failures a workload survives.",
+        "fix": "State its replicas."
+      },
+      {
+        "id": "kube.ingress-service",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every ingress routes to a service",
+        "title": "The ingress \"{name}\" routes to no service",
+        "for": {
+          "kind": [
+            "kube:Ingress"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "kube:Service"
+            ]
+          }
+        },
+        "why": "An ingress with no service sends traffic nowhere.",
+        "fix": "Route it to its service."
+      },
+      {
+        "id": "kube.namespace-policy",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Namespaces have a network policy",
+        "title": "The namespace \"{name}\" has no network policy",
+        "for": {
+          "kind": [
+            "kube:Namespace"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "kube:NetworkPolicy"
+            ]
+          }
+        },
+        "why": "Without a policy, every pod in the cluster may reach every pod in the namespace.",
+        "fix": "Add a default-deny policy and allow what is needed."
+      },
+      {
+        "id": "kube.stateful-storage",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Stateful sets claim storage",
+        "title": "The stateful set \"{name}\" claims no storage",
+        "for": {
+          "kind": [
+            "kube:StatefulSet"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "kube:PersistentVolumeClaim"
+            ]
+          }
+        },
+        "why": "A stateful set exists to keep data; it needs a claim for it.",
+        "fix": "Add its volume claim, or make it a deployment."
+      },
+      {
+        "id": "kube.claim-bound",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Volume claims say where storage comes from",
+        "title": "The volume claim \"{name}\" has no volume or storage class",
+        "for": {
+          "kind": [
+            "kube:PersistentVolumeClaim"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "kube:PersistentVolume",
+              "kube:StorageClass"
+            ]
+          }
+        },
+        "why": "Storage type sets speed, resilience and backup.",
+        "fix": "Relate the storage class or volume behind it."
+      }
+    ]
+  }
+}

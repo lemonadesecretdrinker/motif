@@ -778,6 +778,38 @@
    "wave": 3
   },
   {
+   "id": "k8s-lld",
+   "name": "Kubernetes platform low-level design",
+   "family": "delivery",
+   "origin": "Motif container platform method on the TARS ladder",
+   "eyebrow": "L2 to L3",
+   "summary": "A Kubernetes or OpenShift design: clusters and nodes, namespaces and tenancy, workloads, networking and ingress, storage, security and access, with a decision register. Drawn as ArchiMate, Kubernetes or Red Hat symbols, tested by the Kubernetes domain's rules.",
+   "sections": [
+    "Scope and requirements",
+    "Clusters and nodes",
+    "Namespaces and tenancy",
+    "Workloads",
+    "Networking and ingress",
+    "Storage",
+    "Security and access",
+    "Design decisions",
+    "Lifecycle and operations"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "Kubernetes domain",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
    "id": "dd",
    "name": "Detailed design",
    "family": "delivery",

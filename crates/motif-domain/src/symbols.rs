@@ -15,6 +15,7 @@ pub fn domains_for(set: &str) -> &'static [&'static str] {
     match set {
         "cisco" => &["net"],
         "vmware" => &["vmw"],
+        "kubernetes" | "redhat" => &["kube"],
         _ => &[],
     }
 }
@@ -178,5 +179,21 @@ mod tests {
         assert_eq!(of("vxlan"), Some("NsxSegment"));
         assert!(typed.len() >= 30);
         assert!(icon_for("vmware", "vmw", "EsxiHost").is_some());
+    }
+
+    #[test]
+    fn kubernetes_and_red_hat_symbols_are_typed_to_kubernetes_kinds() {
+        for (set, at_least) in [("kubernetes", 28), ("redhat", 8)] {
+            let icons = Icons::set(set).unwrap();
+            let typed: Vec<(String, String)> = icons
+                .icons
+                .iter()
+                .filter_map(|i| kind_for(set, i).map(|(_, k)| (i.file.clone(), k.id.clone())))
+                .collect();
+            eprintln!("{set}: {} of {}: {typed:?}", typed.len(), icons.icons.len());
+            assert!(typed.len() >= at_least, "{set}");
+        }
+        assert_eq!(icon_for("kubernetes", "kube", "Pod").unwrap().file, "pod");
+        assert!(icon_for("redhat", "kube", "Container").is_some());
     }
 }

@@ -389,7 +389,7 @@ pub fn catalogue() -> Catalogue {
 }
 
 /// The built-in scope packs as written: (id, JSON).
-pub const SCOPE_SOURCES: [(&str, &str); 7] = [
+pub const SCOPE_SOURCES: [(&str, &str); 8] = [
     ("hld", include_str!("../scopes/hld.json")),
     ("lld", include_str!("../scopes/lld.json")),
     ("soap", include_str!("../scopes/soap.json")),
@@ -397,6 +397,7 @@ pub const SCOPE_SOURCES: [(&str, &str); 7] = [
     ("idd", include_str!("../scopes/idd.json")),
     ("net-lld", include_str!("../scopes/net-lld.json")),
     ("vcf-lld", include_str!("../scopes/vcf-lld.json")),
+    ("k8s-lld", include_str!("../scopes/k8s-lld.json")),
 ];
 
 /// The scope packs that can be worked today.

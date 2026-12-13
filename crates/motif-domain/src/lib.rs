@@ -138,6 +138,7 @@ pub fn builtin() -> &'static [Domain] {
         [
             include_str!("../domains/net.json"),
             include_str!("../domains/vmw.json"),
+            include_str!("../domains/kube.json"),
         ]
         .into_iter()
         .map(|t| serde_json::from_str(t).expect("built-in domains are valid"))
@@ -318,6 +319,8 @@ mod tests {
             if let Some(p) = &k.parent {
                 assert!(d.kind(p).is_some(), "{}: parent {p}", k.id);
             }
+            let core = TypeRef::parse(&k.core).unwrap();
+            assert!(langs.concept(&core).is_ok(), "{}: core {}", k.id, k.core);
             for i in &k.is {
                 let t = TypeRef::parse(i).unwrap();
                 assert!(langs.concept(&t).is_ok(), "{}: is {i}", k.id);
@@ -327,6 +330,15 @@ mod tests {
             names
                 .iter()
                 .flat_map(|n| match n.split_once(':') {
+                    Some((other, k)) if domain(other).is_some() => {
+                        let o = domain(other).unwrap();
+                        assert!(o.kind(k).is_some(), "{}: no kind {n}", d.id);
+                        o.kinds
+                            .iter()
+                            .filter(|x| o.is_a(&x.id, k))
+                            .map(|x| x.ty())
+                            .collect()
+                    }
                     Some(_) => vec![archimate(n)],
                     None => {
                         let all: Vec<TypeRef> = d
@@ -375,11 +387,15 @@ mod tests {
     fn every_domain_is_consistent() {
         let reg = motif_archimate::registry();
         let mut langs = motif_meta::Registry::new();
+        langs.register(motif_core::package()).unwrap();
         for p in motif_infra::packages() {
             langs.register(p).unwrap();
         }
         for d in builtin() {
             check(d, &reg, &langs);
+        }
+        for d in builtin() {
+            langs.register(d.package()).unwrap();
         }
         let net = domain("net").unwrap();
         assert!(net.is_a("AccessSwitch", "Device"));

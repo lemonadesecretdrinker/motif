@@ -73,6 +73,10 @@ pub enum Answer {
 fn matches(model: &Model, d: &Domain, c: &Concept, specs: &[String]) -> bool {
     let kind = kind_of(c).filter(|(dd, _)| dd.id == d.id).map(|(_, k)| k);
     specs.iter().any(|s| match s.split_once(':') {
+        // Another domain's kind, such as `vmw:VirtualMachine`.
+        Some((other, k)) if crate::domain(other).is_some() => {
+            kind_of(c).is_some_and(|(dd, kk)| dd.id == other && dd.is_a(&kk.id, k))
+        }
         Some(_) => TypeRef::parse(s).is_ok_and(|t| c.ty == t || model.registry().is_a(&c.ty, &t)),
         None => kind.is_some_and(|k| d.is_a(&k.id, s)),
     })
@@ -87,11 +91,12 @@ fn article(name: &str) -> &'static str {
 
 /// What `first` and `second`, in the order drawn, may be joined by.
 pub fn between(model: &Model, first: &Concept, second: &Concept) -> Answer {
-    let domains: Vec<&'static Domain> = [kind_of(first), kind_of(second)]
-        .into_iter()
-        .flatten()
-        .map(|(d, _)| d)
-        .collect();
+    let mut domains: Vec<&'static Domain> = vec![];
+    for (d, _) in [kind_of(first), kind_of(second)].into_iter().flatten() {
+        if !domains.iter().any(|x| x.id == d.id) {
+            domains.push(d);
+        }
+    }
     let Some(&d) = domains.first() else {
         return Answer::Language;
     };
@@ -99,7 +104,12 @@ pub fn between(model: &Model, first: &Concept, second: &Concept) -> Answer {
     // and wins over broader joins (a device connects to a device, but an
     // access point does not join a router).
     let language_allows = model.registry().allowed_relations(&first.ty, &second.ty);
-    for (s, t) in [(first, second), (second, first)] {
+    // Each end's domain has its say: a Kubernetes node on a VMware virtual
+    // machine is joined by the Kubernetes domain's words.
+    for (d, (s, t)) in domains
+        .iter()
+        .flat_map(|d| [(*d, (first, second)), (*d, (second, first))])
+    {
         if let Some(r) = d
             .refuse
             .iter()
@@ -113,7 +123,7 @@ pub fn between(model: &Model, first: &Concept, second: &Concept) -> Answer {
         }
     }
     let mut offers = vec![];
-    for reversed in [false, true] {
+    for (d, reversed) in domains.iter().flat_map(|d| [(*d, false), (*d, true)]) {
         let (s, t) = if reversed {
             (second, first)
         } else {
@@ -232,5 +242,28 @@ mod tests {
             .any(|p| p.key == "net:type" && p.value == "Uplink"));
         // The verb names the line.
         assert_eq!(r.name, "uplinks to");
+    }
+
+    fn make_in(m: &mut Model, domain: &str, kind: &str, name: &str) -> Concept {
+        let d = crate::domain(domain).unwrap();
+        let (cmds, id) = crate::create(m, d, d.kind(kind).unwrap(), name);
+        m.apply(&Actor::person("t"), cmds).unwrap();
+        m.get(&Actor::person("t"), &id).unwrap().clone()
+    }
+
+    #[test]
+    fn each_end_s_domain_has_its_say() {
+        let mut m = Model::new(Arc::new(motif_archimate::registry()));
+        let vm = make_in(&mut m, "vmw", "VirtualMachine", "vm01");
+        let node = make_in(&mut m, "kube", "Node", "worker-1");
+        // Drawn from the VMware machine: the Kubernetes words still apply.
+        let Answer::Joins(o) = between(&m, &vm, &node) else {
+            panic!("{:?}", between(&m, &vm, &node))
+        };
+        assert!(o.iter().any(|x| x.join.verb == "runs on" && x.reversed));
+        // Kubernetes refusals: an ingress does not route straight to a pod.
+        let ing = make_in(&mut m, "kube", "Ingress", "web");
+        let pod = make_in(&mut m, "kube", "Pod", "web-1");
+        assert!(matches!(between(&m, &ing, &pod), Answer::Refused { .. }));
     }
 }
