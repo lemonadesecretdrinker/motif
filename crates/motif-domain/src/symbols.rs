@@ -14,12 +14,12 @@ pub const PRODUCT: &str = "Product";
 pub fn domains_for(set: &str) -> &'static [&'static str] {
     match set {
         "cisco" => &["net", "euc"],
-        "vmware" => &["vmw", "euc"],
+        "vmware" => &["vmw", "euc", "net"],
         "kubernetes" => &["kube"],
-        "redhat" => &["kube", "euc"],
+        "redhat" => &["kube", "euc", "net"],
         "aws" | "azure" => &[
             "cloud", "sec", "netsec", "data", "dgov", "bi", "mlops", "integ", "devsec", "obs",
-            "euc",
+            "euc", "net",
         ],
         "brands" => &[
             "sec", "netsec", "data", "dgov", "bi", "mlops", "integ", "devsec", "obs", "agent",
@@ -382,7 +382,7 @@ pub fn filed() -> &'static [Filed] {
                 let (archimate, domain, shelf_label) = match kind_for(&set.id, icon) {
                     Some((d, k)) => (k.archimate.clone(), d.id.as_str(), shelf(&d.id)),
                     None if set.id == "brands" => {
-                        (icon.archimate.clone(), "", "Company logos".to_string())
+                        (icon.archimate.clone(), "", "Logos".to_string())
                     }
                     // Not known to be any domain's kind (a person, a page, a
                     // generic client): the vendor's general symbols, on no
@@ -426,7 +426,7 @@ mod filed_tests {
         // networking.
         for f in all.iter().filter(|f| f.domain.is_empty()) {
             assert!(
-                f.shelf == "General" || f.shelf == "Company logos",
+                f.shelf == "General" || f.shelf == "Logos",
                 "{} {}",
                 f.caption,
                 f.shelf

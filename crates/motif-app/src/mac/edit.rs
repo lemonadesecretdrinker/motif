@@ -1258,7 +1258,7 @@ impl Delegate {
                     ))
                 });
                 // Shelves: every domain with a kind or a symbol here, in the
-                // core's order, then General and Company logos.
+                // core's order, then General and Logos.
                 let mut shelves: Vec<(usize, String, &str)> = vec![];
                 for (d, _) in &kinds {
                     let sh = motif_domain::symbols::shelf(&d.id);
