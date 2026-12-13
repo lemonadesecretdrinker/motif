@@ -21,6 +21,7 @@
 pub mod blueprints;
 pub mod checks;
 pub mod design;
+pub mod fit;
 pub mod handoff;
 pub mod library;
 pub mod pack;

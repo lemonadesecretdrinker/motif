@@ -126,6 +126,18 @@ enum Command {
         #[arg(long)]
         hold: bool,
     },
+    /// Fit a model made without a design to one: say where each element
+    /// belongs among the output's section views, and (--apply) put it
+    /// there. With no scope, the model's own design is used.
+    Fit {
+        model: PathBuf,
+        /// The output (scope pack id, such as hld or sec-design) to fit to.
+        scope: Option<String>,
+        /// Start the design (if the model has none) and place and move
+        /// the shapes; the file is written back.
+        #[arg(long)]
+        apply: bool,
+    },
     /// Read an Archi .archimate file into a Motif folder.
     Import {
         archimate: PathBuf,
@@ -626,6 +638,57 @@ fn controls(action: &str, model: Option<&Path>, catalogue: Option<&str>, hold: b
             }
         }
         other => return Err(format!("`{other}`: say list, coverage or map")),
+    }
+    Ok(())
+}
+
+/// `motif fit`: where a model's elements belong in a design's output.
+fn fit(path: &Path, scope: Option<&str>, apply: bool) -> Result<()> {
+    use motif_guide::{design, fit, Design};
+    let mut m = load(path, false)?;
+    let a = actor();
+    let id = match (scope, Design::read(&m)) {
+        (Some(s), _) => s.to_string(),
+        (None, Some(d)) => d.scope.clone(),
+        (None, None) => {
+            println!("The model has no design yet. Outputs that take most of it:");
+            for (id, name, n) in fit::rank(&m, &a).into_iter().take(6) {
+                println!("  {id:18} {name} (takes {n} element(s))");
+            }
+            return Ok(());
+        }
+    };
+    let pack = motif_guide::scope_pack(&id).ok_or_else(|| format!("no output `{id}`"))?;
+    let started = Design::read(&m).is_some_and(|d| d.scopes().contains(&pack.id));
+    if !started {
+        if !apply {
+            println!(
+                "(the model is not fitted to {} yet: --apply starts it)",
+                pack.name
+            );
+        }
+        let t: Vec<String> = vec![];
+        let cmds = design::start(&m, &a, &pack, "", "", &t);
+        m.apply(&a, cmds).map_err(|e| e.to_string())?;
+    }
+    let d = Design::read(&m).ok_or("no design")?;
+    let advice = fit::advise(&m, &a, &pack, &d);
+    for l in advice.lines() {
+        println!("{l}");
+    }
+    if !apply {
+        return Ok(());
+    }
+    let cmds = fit::apply(&m, &a, &advice);
+    m.apply(&a, cmds).map_err(|e| e.to_string())?;
+    println!("Placed or moved {} element(s)", advice.actions());
+    if path.is_dir() {
+        motif_format::Store::default()
+            .save(&m, &a, path)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+    } else {
+        let bytes = motif_archi::export(&m, &a).map_err(|e| e.to_string())?;
+        std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
     }
     Ok(())
 }
@@ -1294,6 +1357,11 @@ fn run(cli: Cli) -> Result<()> {
             catalogue,
             hold,
         } => controls(&action, model.as_deref(), catalogue.as_deref(), hold)?,
+        Command::Fit {
+            model,
+            scope,
+            apply,
+        } => fit(&model, scope.as_deref(), apply)?,
         Command::Contain { folder, views } => {
             if !folder.is_dir() {
                 return Err(format!(

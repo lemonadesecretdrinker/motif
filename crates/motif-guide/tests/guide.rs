@@ -1188,3 +1188,100 @@ fn domain_outputs_draw_each_section_for_its_domain_viewpoint() {
         assert!(drawn >= 2, "{id}");
     }
 }
+
+#[test]
+fn a_model_made_without_a_design_is_fitted_to_one_later() {
+    use motif_guide::fit;
+    let a = actor();
+    let mut m = Model::new(Arc::new(motif_archimate::registry()));
+    // Model first: a free view, no design.
+    let (cmd, free) = motif_edit::view::new_view("Sketch", None);
+    m.apply(&a, vec![cmd]).unwrap();
+    let mut ids = vec![];
+    for (i, (ty, name)) in [
+        ("ApplicationComponent", "Billing"),
+        ("ApplicationService", "Invoicing"),
+        ("Goal", "Bill on time"),
+        ("Principle", "Buy before build"),
+        ("Node", "Billing server"),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let p = motif_edit::view::add_element(
+            &m,
+            &a,
+            &free,
+            &motif_archimate::t(ty),
+            name,
+            motif_edit::view::Point {
+                x: 40.0 + 160.0 * i as f64,
+                y: 40.0,
+            },
+            None,
+        )
+        .unwrap();
+        m.apply(&a, p.commands).unwrap();
+        ids.push(p.element);
+    }
+    assert!(Design::read(&m).is_none());
+    // Later: fit it to a high-level design.
+    let pack = scope_pack("hld").unwrap();
+    m.apply(&a, design::start(&m, &a, &pack, "Billing", "", &[]))
+        .unwrap();
+    let d = Design::read(&m).unwrap();
+    let advice = fit::advise(&m, &a, &pack, &d);
+    let placed = |name: &str| advice.places.iter().find(|p| p.name == name).cloned();
+    let billing = placed("Billing").expect("Billing is placed");
+    assert_eq!(billing.section, "logical");
+    assert_eq!(billing.from, vec!["Sketch".to_string()]);
+    // A goal is answered in the context section's writing, not drawn.
+    let listed = advice.listed.iter().find(|p| p.name == "Bill on time");
+    assert_eq!(listed.unwrap().section, "context");
+    // The server is technology: no section of an HLD at this depth takes it.
+    assert!(advice.unhomed.iter().any(|u| u.name == "Billing server"));
+    assert!(!advice.is_fitted());
+    let text = advice.lines().join("\n");
+    assert!(text.contains("Place in"), "{text}");
+    // Applying puts each element on its section's view; types are kept.
+    m.apply(&a, fit::apply(&m, &a, &advice)).unwrap();
+    let logical = design::section_view(&m, &a, "logical").unwrap();
+    let on: Vec<String> = design::elements_on(&m, &a, logical)
+        .iter()
+        .map(|c| c.name.clone())
+        .collect();
+    assert!(on.contains(&"Billing".to_string()), "{on:?}");
+    let again = fit::advise(&m, &a, &pack, &Design::read(&m).unwrap());
+    assert!(again.is_fitted(), "{:?}", again.lines());
+    // The free view is left as it was.
+    assert_eq!(
+        design::elements_on(&m, &a, m.view(&a, &free).unwrap()).len(),
+        5
+    );
+
+    // An element on a section view its viewpoint does not take is moved.
+    let concept = design::section_view(&m, &a, "concept").unwrap().id.clone();
+    let p = motif_edit::view::add_element(
+        &m,
+        &a,
+        &concept,
+        &motif_archimate::t("ApplicationComponent"),
+        "Ledger",
+        motif_edit::view::Point { x: 400.0, y: 300.0 },
+        None,
+    )
+    .unwrap();
+    m.apply(&a, p.commands).unwrap();
+    let advice = fit::advise(&m, &a, &pack, &Design::read(&m).unwrap());
+    let mv = advice.moves.iter().find(|x| x.name == "Ledger").unwrap();
+    assert_eq!(mv.to.as_ref().map(|t| t.0.as_str()), Some("logical"));
+    m.apply(&a, fit::apply(&m, &a, &advice)).unwrap();
+    let names = |key: &str| -> Vec<String> {
+        design::elements_on(&m, &a, design::section_view(&m, &a, key).unwrap())
+            .iter()
+            .map(|c| c.name.clone())
+            .collect()
+    };
+    assert!(names("logical").contains(&"Ledger".to_string()));
+    assert!(!names("concept").contains(&"Ledger".to_string()));
+}

@@ -28,6 +28,7 @@ use objc2_foundation::{ns_string, NSPoint, NSString};
 pub(super) const FRAME: isize = 1;
 pub(super) const TEST: isize = 2;
 pub(super) const MAP_CONTROLS: isize = 3;
+pub(super) const FIT: isize = 4;
 
 /// The Design menu: the frame, patterns, frameworks and tests.
 pub(super) fn menu_item(mtm: objc2::MainThreadMarker, delegate: &Delegate) -> Retained<NSMenuItem> {
@@ -50,6 +51,12 @@ pub(super) fn menu_item(mtm: objc2::MainThreadMarker, delegate: &Delegate) -> Re
         Some(sel!(designAction:)),
         "",
         FRAME,
+    ));
+    menu.addItem(&item(
+        "Fit Model to Design\u{2026}",
+        Some(sel!(designAction:)),
+        "",
+        FIT,
     ));
     menu.addItem(&NSMenuItem::separatorItem(mtm));
     // Patterns to start from: the VCF blueprints for now.
@@ -86,8 +93,134 @@ impl Delegate {
             FRAME => self.frame_sheet(),
             TEST => self.run_tests(),
             MAP_CONTROLS => self.map_controls(),
+            FIT => self.fit_to_design(None),
             _ => {}
         }
+    }
+
+    /// Fit the open model to a design after the fact: pick the output
+    /// (the one that takes most of the model first), start it on this
+    /// model if it is not started, then show where each element belongs
+    /// and offer to place and move them. `scripted` (MOTIF_FIT) names the
+    /// output and places without asking.
+    pub(super) fn fit_to_design(&self, scripted: Option<&str>) {
+        use motif_guide::{design, fit, Design};
+        let (ranked, current) = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let m = doc.model();
+            let current = Design::read(m).map(|d| {
+                let s = self.ivars().guide.borrow().scope.clone();
+                s.filter(|x| d.scopes().contains(x)).unwrap_or(d.scope)
+            });
+            (fit::rank(m, &actor()), current)
+        };
+        let id = match scripted {
+            Some(id) => id.to_string(),
+            None => {
+                let mtm = self.mtm();
+                let alert = NSAlert::new(mtm);
+                alert.setMessageText(ns_string!("Fit model to design"));
+                alert.setInformativeText(ns_string!(
+                    "Which output is this model for? Motif makes a view for each section it owes and shows where your elements belong. Nothing is moved until you say so, and every element keeps its type."
+                ));
+                let pop = objc2_app_kit::NSPopUpButton::initWithFrame_pullsDown(
+                    objc2_app_kit::NSPopUpButton::alloc(mtm),
+                    super::draw::rect(0.0, 0.0, 360.0, 26.0),
+                    false,
+                );
+                for (_, name, n) in &ranked {
+                    let label = if *n > 0 {
+                        format!("{name} \u{2014} takes {n} of your elements")
+                    } else {
+                        name.clone()
+                    };
+                    pop.addItemWithTitle(&NSString::from_str(&label));
+                }
+                if let Some(i) = current
+                    .as_ref()
+                    .and_then(|c| ranked.iter().position(|(id, _, _)| id == c))
+                {
+                    pop.selectItemAtIndex(i as isize);
+                }
+                alert.setAccessoryView(Some(&pop));
+                alert.addButtonWithTitle(ns_string!("Show Fit"));
+                alert.addButtonWithTitle(ns_string!("Cancel"));
+                if alert.runModal() != NSAlertFirstButtonReturn {
+                    return;
+                }
+                match ranked.get(pop.indexOfSelectedItem().max(0) as usize) {
+                    Some((id, _, _)) => id.clone(),
+                    None => return,
+                }
+            }
+        };
+        let Some(pack) = motif_guide::scope_pack(&id) else {
+            eprintln!("Motif: no output {id:?} to fit to");
+            return;
+        };
+        // Start the output on this model when it is not started yet.
+        let start = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let m = doc.model();
+            let started = Design::read(m).is_some_and(|d| d.scopes().contains(&pack.id));
+            (!started).then(|| design::start(m, &actor(), &pack, "", "", &[]))
+        };
+        if let Some(cmds) = start {
+            if !self.apply_edit(cmds, None) {
+                return;
+            }
+        }
+        {
+            let mut g = self.ivars().guide.borrow_mut();
+            g.scope = Some(pack.id.clone());
+            g.current = None;
+        }
+        self.refresh_guide();
+        let advice = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let m = doc.model();
+            let Some(d) = Design::read(m) else { return };
+            fit::advise(m, &actor(), &pack, &d)
+        };
+        let lines = advice.lines();
+        let place = if scripted.is_some() {
+            for l in &lines {
+                eprintln!("Motif: {l}");
+            }
+            true
+        } else {
+            let mtm = self.mtm();
+            let alert = NSAlert::new(mtm);
+            alert.setMessageText(&NSString::from_str(&lines[0]));
+            let mut body: Vec<String> = lines[1..].iter().take(28).cloned().collect();
+            if lines.len() > 29 {
+                body.push(format!("\u{2026} and {} more", lines.len() - 29));
+            }
+            if advice.is_fitted() {
+                body.insert(0, "Every element is where its viewpoint expects it.".into());
+            }
+            alert.setInformativeText(&NSString::from_str(&body.join("\n")));
+            let n = advice.actions();
+            if n > 0 {
+                alert.addButtonWithTitle(&NSString::from_str(&format!("Place and Move {n}")));
+                alert.addButtonWithTitle(ns_string!("Not Now"));
+            } else {
+                alert.addButtonWithTitle(ns_string!("OK"));
+            }
+            n > 0 && alert.runModal() == NSAlertFirstButtonReturn
+        };
+        if place && advice.actions() > 0 {
+            let cmds = {
+                let doc = self.ivars().doc.borrow();
+                let Some(doc) = doc.as_ref() else { return };
+                fit::apply(doc.model(), &actor(), &advice)
+            };
+            self.apply_edit(cmds, None);
+        }
+        self.refresh_guide();
     }
 
     /// The open model's design frame.
@@ -824,6 +957,9 @@ impl Delegate {
                 };
                 self.scripted_join(a.trim(), b.trim(), verb.trim());
             }
+        }
+        if let Ok(scope) = std::env::var("MOTIF_FIT") {
+            self.fit_to_design(Some(scope.trim()));
         }
         if std::env::var_os("MOTIF_MAP_CONTROLS").is_some() {
             self.map_controls();

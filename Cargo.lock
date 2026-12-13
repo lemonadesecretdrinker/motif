@@ -853,6 +853,7 @@ dependencies = [
  "motif-format",
  "motif-framework",
  "motif-graffle",
+ "motif-guide",
  "motif-infra",
  "motif-ingest",
  "motif-layout",
