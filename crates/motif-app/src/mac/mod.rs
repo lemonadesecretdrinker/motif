@@ -851,8 +851,14 @@ impl Delegate {
             item.setView(Some(&button));
         } else if id == VALID_ID {
             let button = unsafe {
-                NSButton::buttonWithTitle_target_action(ns_string!("Valid"), None, None, mtm)
+                NSButton::buttonWithTitle_target_action(
+                    ns_string!("Valid"),
+                    Some(self),
+                    Some(sel!(designAction:)),
+                    mtm,
+                )
             };
+            button.setTag(domain::TEST);
             button.setBordered(false);
             if let Some(img) = NSImage::imageWithSystemSymbolName_accessibilityDescription(
                 ns_string!("checkmark.circle.fill"),
@@ -863,7 +869,7 @@ impl Delegate {
             }
             button.setContentTintColor(Some(&theme::ns(theme::GOOD)));
             button.setToolTip(Some(ns_string!(
-                "Every element and relationship conforms to the metamodel"
+                "Every element and relationship conforms to the metamodel. Click to test the model for gaps and consistency (\u{2318}T)."
             )));
             button.setHidden(self.ivars().doc.borrow().is_none());
             item.setView(Some(&button));

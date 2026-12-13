@@ -41,6 +41,9 @@ impl Offer {
             (first, second)
         };
         let mut r = Concept::relationship(self.relationship.clone(), s.id.clone(), t.id.clone());
+        // The verb names the line, so the view reads as the domain speaks
+        // ("uplinks to"), in Archi too.
+        r.name = self.join.verb.clone();
         if let Some(k) = &self.join.kind {
             r.properties.push(Property {
                 key: kind_key(&self.domain.id),
@@ -227,5 +230,7 @@ mod tests {
             .properties
             .iter()
             .any(|p| p.key == "net:type" && p.value == "Uplink"));
+        // The verb names the line.
+        assert_eq!(r.name, "uplinks to");
     }
 }

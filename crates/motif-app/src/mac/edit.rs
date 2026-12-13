@@ -352,6 +352,8 @@ impl Delegate {
         };
         match result {
             Ok(()) => {
+                // Test results are for the model as it was.
+                self.show_test_result(None);
                 self.after_edit(select);
                 true
             }

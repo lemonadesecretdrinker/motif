@@ -301,7 +301,57 @@ pub fn put_line(
         .ok_or_else(|| EditError::NotOnView(source_shape.clone()))?
         .connections
         .push(line);
+    spread_lines(v, source_shape, target_shape);
     Ok(id)
+}
+
+/// Two or more lines between the same two shapes bow apart, so their
+/// lines and labels do not lie on top of each other. A single line is
+/// left as drawn.
+pub fn spread_lines(v: &mut View, a: &ObjectId, b: &ObjectId) {
+    let centre =
+        |v: &View, s: &ObjectId| shape_rect(v, s).map(|(p, w, h)| (p.x + w / 2.0, p.y + h / 2.0));
+    let (Some(pa), Some(pb)) = (centre(v, a), centre(v, b)) else {
+        return;
+    };
+    let lines: Vec<ObjectId> = v
+        .connections()
+        .into_iter()
+        .filter(|l| (&l.source == a && &l.target == b) || (&l.source == b && &l.target == a))
+        .map(|l| l.id.clone())
+        .collect();
+    if lines.len() < 2 {
+        return;
+    }
+    const APART: f64 = 36.0;
+    let (dx, dy) = (pb.0 - pa.0, pb.1 - pa.1);
+    let len = (dx * dx + dy * dy).sqrt().max(1.0);
+    let (nx, ny) = (-dy / len, dx / len);
+    let mid = ((pa.0 + pb.0) / 2.0, (pa.1 + pb.1) / 2.0);
+    let n = lines.len() as f64;
+    for (k, id) in lines.iter().enumerate() {
+        let off = (k as f64 - (n - 1.0) / 2.0) * APART;
+        let at = (mid.0 + nx * off, mid.1 + ny * off);
+        for owner in [a, b] {
+            let Some(o) = find_mut(&mut v.children, owner) else {
+                continue;
+            };
+            let Some(l) = o.connections.iter_mut().find(|l| &l.id == id) else {
+                continue;
+            };
+            let (s, t) = if &l.source == a { (pa, pb) } else { (pb, pa) };
+            l.bendpoints = if off.abs() < 1.0 {
+                vec![]
+            } else {
+                vec![motif_model::view::Bendpoint {
+                    start_x: Some((at.0 - s.0).round() as i32),
+                    start_y: Some((at.1 - s.1).round() as i32),
+                    end_x: Some((at.0 - t.0).round() as i32),
+                    end_y: Some((at.1 - t.1).round() as i32),
+                }]
+            };
+        }
+    }
 }
 
 /// Move shapes by (dx, dy). Shapes inside a moved shape move with it, so

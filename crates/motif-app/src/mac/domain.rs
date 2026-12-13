@@ -560,23 +560,69 @@ impl Delegate {
             report.passed(),
             report.rules.len()
         );
-        self.ivars().status.borrow_mut().hint = Some(summary.clone());
-        if let Some(ui) = self.ivars().ui.borrow().as_ref() {
-            ui.status.redraw();
-        }
+        self.show_test_result(Some(&report));
         if std::env::var_os("MOTIF_SNAPSHOT").is_some() {
             eprintln!("Motif: {summary}");
             for f in &report.findings {
                 eprintln!("Motif:   {} {}", f.severity.label(), f.title);
             }
         }
-        match super::naf::show_page("model-tests.html", &motif_test::html(&report, &name)) {
+        let file = format!(
+            "model-tests-{}.html",
+            name.to_lowercase()
+                .replace(|c: char| !c.is_alphanumeric(), "-")
+                .trim_matches('-')
+        );
+        match super::naf::show_page(&file, &motif_test::html(&report, &name)) {
             Ok(path) => {
                 if std::env::var_os("MOTIF_SNAPSHOT").is_some() {
                     eprintln!("Motif: test report at {}", path.display());
                 }
             }
             Err(e) => self.alert("The test report could not be shown", &e.to_string()),
+        }
+    }
+
+    /// Show the last test run in the status bar and on the toolbar's
+    /// check button, or go back to the metamodel check after an edit.
+    pub(super) fn show_test_result(&self, report: Option<&motif_test::Report>) {
+        use motif_test::Severity;
+        let ivars = self.ivars();
+        let shown = report.map(|r| {
+            let plural =
+                |n: usize, one: &str| format!("{n} {one}{}", if n == 1 { "" } else { "s" });
+            let parts: Vec<String> = [
+                (Severity::Error, "error"),
+                (Severity::Gap, "gap"),
+                (Severity::Warning, "warning"),
+            ]
+            .into_iter()
+            .filter_map(|(s, word)| {
+                let n = r.count(s);
+                (n > 0).then(|| plural(n, word))
+            })
+            .collect();
+            if parts.is_empty() {
+                ("Tests pass".to_string(), true)
+            } else {
+                (parts.join(" \u{b7} "), false)
+            }
+        });
+        if ivars.status.borrow().tests == shown {
+            return;
+        }
+        if let Some(b) = ivars.valid.borrow().as_ref() {
+            let (title, colour) = match &shown {
+                Some((t, true)) => (t.clone(), super::theme::GOOD),
+                Some((t, false)) => (t.clone(), motif_render::Colour(0xB0, 0x6A, 0x00)),
+                None => ("Valid".to_string(), super::theme::GOOD),
+            };
+            b.setTitle(&NSString::from_str(&title));
+            b.setContentTintColor(Some(&super::theme::ns(colour)));
+        }
+        ivars.status.borrow_mut().tests = shown;
+        if let Some(ui) = ivars.ui.borrow().as_ref() {
+            ui.status.redraw();
         }
     }
 
