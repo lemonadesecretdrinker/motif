@@ -96,8 +96,10 @@ struct Ui {
     optbar: Retained<Painted>,
     /// What a hop between views moved to, over the top of the canvas.
     hop_card: Retained<Painted>,
-    /// Many-to-many lines as a matrix, in the canvas's corner.
+    /// Many-to-many lines as a matrix, in its own column beside the canvas.
     matrix: Retained<objc2_app_kit::NSImageView>,
+    /// Room for the canvas and the matrix column, in window coordinates.
+    canvas_area: std::cell::Cell<NSRect>,
 }
 
 pub struct DelegateIvars {
@@ -1318,6 +1320,7 @@ impl Delegate {
             optbar,
             hop_card,
             matrix,
+            canvas_area: std::cell::Cell::new(rect(0.0, 0.0, 0.0, 0.0)),
         });
         self.build_guide(&content);
         self.load_library();
