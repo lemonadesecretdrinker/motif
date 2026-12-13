@@ -1,0 +1,144 @@
+{
+ "id": "hashicorp",
+ "name": "HashiCorp product logos",
+ "version": "@hashicorp/flight-icons 5.3.0",
+ "description": "HashiCorp's product logos (Terraform, Vault, Consul, Nomad, Packer, Vagrant, Boundary, Waypoint, HCP), each typed as the software or service it is.",
+ "source": "https://github.com/hashicorp/design-system (npm @hashicorp/flight-icons 5.3.0)",
+ "licence": "MPL-2.0. The licence grants no rights in HashiCorp's trademarks or logos (MPL 2.0 section 2.3).",
+ "by_default": false,
+ "notice": "# HashiCorp product logos\n\nThe pictures in `images/` are HashiCorp's product logos from the Flight icon set (npm `@hashicorp/flight-icons` 5.3.0, https://github.com/hashicorp/design-system), licensed MPL-2.0 (https://mozilla.org/MPL/2.0/; Copyright (c) 2021 HashiCorp, Inc). The source form of each file is the cleaned SVG here. The licence grants no rights in HashiCorp's trademarks, service marks or logos (MPL 2.0 section 2.3): Terraform, Vault, Consul, Nomad, Packer, Vagrant, Boundary, Waypoint and HCP are HashiCorp's trademarks.\n\nThe typing (what each icon means in ArchiMate, the core and Motif's other languages) is `crates/motif-infra/packs/icons/hashicorp.json`, written by `tools/icons/type_icons.py`. `pack.json` is generated from it: rebuild with\n\n    motif icons install hashicorp <copy of the set> --into crates/motif-pack/packs\n",
+ "note": "Only the typing lives here. `motif icons install hashicorp <@hashicorp/flight-icons package>` writes the pictures.",
+ "icons": [
+  {
+   "file": "terraform",
+   "caption": "Terraform",
+   "archimate": "SystemSoftware",
+   "specialisation": "Terraform",
+   "words": [
+    "terraform",
+    "hashicorp terraform"
+   ],
+   "path": "svg/terraform-color-24.svg"
+  },
+  {
+   "file": "vault",
+   "caption": "Vault",
+   "archimate": "SystemSoftware",
+   "specialisation": "Vault",
+   "words": [
+    "vault",
+    "hashicorp vault"
+   ],
+   "path": "svg/vault-color-24.svg"
+  },
+  {
+   "file": "vault-secrets",
+   "caption": "Vault Secrets",
+   "archimate": "TechnologyService",
+   "specialisation": "Vault Secrets",
+   "words": [
+    "vault secrets",
+    "hashicorp vault secrets"
+   ],
+   "path": "svg/vault-secrets-color-24.svg"
+  },
+  {
+   "file": "vault-radar",
+   "caption": "Vault Radar",
+   "archimate": "TechnologyService",
+   "specialisation": "Vault Radar",
+   "words": [
+    "vault radar",
+    "hashicorp vault radar"
+   ],
+   "path": "svg/vault-radar-color-24.svg"
+  },
+  {
+   "file": "consul",
+   "caption": "Consul",
+   "archimate": "SystemSoftware",
+   "specialisation": "Consul",
+   "words": [
+    "consul",
+    "hashicorp consul"
+   ],
+   "path": "svg/consul-color-24.svg"
+  },
+  {
+   "file": "nomad",
+   "caption": "Nomad",
+   "archimate": "SystemSoftware",
+   "specialisation": "Nomad",
+   "words": [
+    "nomad",
+    "hashicorp nomad"
+   ],
+   "path": "svg/nomad-color-24.svg"
+  },
+  {
+   "file": "packer",
+   "caption": "Packer",
+   "archimate": "SystemSoftware",
+   "specialisation": "Packer",
+   "words": [
+    "packer",
+    "hashicorp packer"
+   ],
+   "path": "svg/packer-color-24.svg"
+  },
+  {
+   "file": "vagrant",
+   "caption": "Vagrant",
+   "archimate": "SystemSoftware",
+   "specialisation": "Vagrant",
+   "words": [
+    "vagrant",
+    "hashicorp vagrant"
+   ],
+   "path": "svg/vagrant-color-24.svg"
+  },
+  {
+   "file": "boundary",
+   "caption": "Boundary",
+   "archimate": "SystemSoftware",
+   "specialisation": "Boundary",
+   "words": [
+    "boundary",
+    "hashicorp boundary"
+   ],
+   "path": "svg/boundary-color-24.svg"
+  },
+  {
+   "file": "waypoint",
+   "caption": "Waypoint",
+   "archimate": "SystemSoftware",
+   "specialisation": "Waypoint",
+   "words": [
+    "waypoint",
+    "hashicorp waypoint"
+   ],
+   "path": "svg/waypoint-color-24.svg"
+  },
+  {
+   "file": "hcp",
+   "caption": "HashiCorp Cloud Platform",
+   "archimate": "Node",
+   "specialisation": "HashiCorp Cloud Platform",
+   "words": [
+    "hashicorp cloud platform",
+    "hcp"
+   ],
+   "path": "svg/hcp-color-24.svg"
+  },
+  {
+   "file": "hashicorp",
+   "caption": "HashiCorp",
+   "archimate": "BusinessActor",
+   "specialisation": "HashiCorp",
+   "words": [
+    "hashicorp"
+   ],
+   "path": "svg/hashicorp-color-24.svg"
+  }
+ ]
+}

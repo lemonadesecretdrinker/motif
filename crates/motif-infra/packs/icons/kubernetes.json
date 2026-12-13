@@ -1,0 +1,562 @@
+{
+ "id": "kubernetes",
+ "name": "Kubernetes icons",
+ "version": "kubernetes/community icons",
+ "description": "The Kubernetes project's icons for resources and components, each typed against ArchiMate, the core and the Kubernetes and OpenShift language. OpenShift projects and routes use the namespace and ingress pictures.",
+ "source": "https://github.com/kubernetes/community/tree/master/icons",
+ "licence": "Apache-2.0 or CC BY 4.0 (choice of the user); this pack takes CC BY 4.0. The Kubernetes name and logo are trademarks of the Linux Foundation.",
+ "by_default": false,
+ "notice": "# Kubernetes icons\n\nThe pictures in `images/` are the Kubernetes project's icons (https://github.com/kubernetes/community/tree/master/icons), licensed Apache-2.0 or CC BY 4.0 at the user's choice; this pack uses them under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit: the Kubernetes Authors. Each SVG was cleaned and cropped; nothing else was changed. Kubernetes is a registered trademark of the Linux Foundation.\n\nThe typing (what each icon means in ArchiMate, the core and Motif's other languages) is `crates/motif-infra/packs/icons/kubernetes.json`, written by `tools/icons/type_icons.py`. `pack.json` is generated from it: rebuild with\n\n    motif icons install kubernetes <copy of the set> --into crates/motif-pack/packs\n",
+ "note": "Only the typing lives here. `motif icons install kubernetes <kubernetes/community icons folder>` writes the pictures.",
+ "icons": [
+  {
+   "file": "pod",
+   "caption": "Pod",
+   "archimate": "Node",
+   "specialisation": "Pod",
+   "also": [
+    "k8s:Pod"
+   ],
+   "words": [
+    "pod"
+   ],
+   "path": "svg/resources/unlabeled/pod.svg"
+  },
+  {
+   "file": "deploy",
+   "caption": "Deployment",
+   "archimate": "SystemSoftware",
+   "specialisation": "Deployment",
+   "also": [
+    "k8s:Deployment"
+   ],
+   "words": [
+    "deployment",
+    "deploy"
+   ],
+   "path": "svg/resources/unlabeled/deploy.svg"
+  },
+  {
+   "file": "rs",
+   "caption": "Replica set",
+   "archimate": "SystemSoftware",
+   "specialisation": "Replica set",
+   "also": [
+    "k8s:ReplicaSet"
+   ],
+   "words": [
+    "replica set"
+   ],
+   "path": "svg/resources/unlabeled/rs.svg"
+  },
+  {
+   "file": "sts",
+   "caption": "Stateful set",
+   "archimate": "SystemSoftware",
+   "specialisation": "Stateful set",
+   "also": [
+    "k8s:StatefulSet"
+   ],
+   "words": [
+    "stateful set",
+    "sts"
+   ],
+   "path": "svg/resources/unlabeled/sts.svg"
+  },
+  {
+   "file": "ds",
+   "caption": "Daemon set",
+   "archimate": "SystemSoftware",
+   "specialisation": "Daemon set",
+   "also": [
+    "k8s:DaemonSet"
+   ],
+   "words": [
+    "daemon set"
+   ],
+   "path": "svg/resources/unlabeled/ds.svg"
+  },
+  {
+   "file": "job",
+   "caption": "Job",
+   "archimate": "TechnologyProcess",
+   "specialisation": "Kubernetes job",
+   "also": [
+    "k8s:Job"
+   ],
+   "words": [
+    "job"
+   ],
+   "path": "svg/resources/unlabeled/job.svg"
+  },
+  {
+   "file": "cronjob",
+   "caption": "Cron job",
+   "archimate": "TechnologyProcess",
+   "specialisation": "Cron job",
+   "also": [
+    "k8s:CronJob"
+   ],
+   "words": [
+    "cron job",
+    "cronjob"
+   ],
+   "path": "svg/resources/unlabeled/cronjob.svg"
+  },
+  {
+   "file": "svc",
+   "caption": "Service",
+   "archimate": "TechnologyInterface",
+   "specialisation": "Kubernetes service",
+   "also": [
+    "k8s:Service"
+   ],
+   "words": [
+    "service",
+    "svc"
+   ],
+   "path": "svg/resources/unlabeled/svc.svg"
+  },
+  {
+   "file": "ep",
+   "caption": "Endpoints",
+   "archimate": "TechnologyInterface",
+   "specialisation": "Endpoints",
+   "also": [
+    "k8s:Endpoints"
+   ],
+   "words": [
+    "endpoints"
+   ],
+   "path": "svg/resources/unlabeled/ep.svg"
+  },
+  {
+   "file": "ing",
+   "caption": "Ingress",
+   "archimate": "Node",
+   "specialisation": "Ingress",
+   "also": [
+    "k8s:Ingress"
+   ],
+   "words": [
+    "ingress",
+    "ing"
+   ],
+   "path": "svg/resources/unlabeled/ing.svg"
+  },
+  {
+   "file": "netpol",
+   "caption": "Network policy",
+   "archimate": "Constraint",
+   "specialisation": "Network policy",
+   "also": [
+    "k8s:NetworkPolicy"
+   ],
+   "words": [
+    "network policy",
+    "netpol"
+   ],
+   "path": "svg/resources/unlabeled/netpol.svg"
+  },
+  {
+   "file": "cm",
+   "caption": "Config map",
+   "archimate": "DataObject",
+   "specialisation": "Config map",
+   "also": [
+    "k8s:ConfigMap"
+   ],
+   "words": [
+    "config map"
+   ],
+   "path": "svg/resources/unlabeled/cm.svg"
+  },
+  {
+   "file": "secret",
+   "caption": "Secret",
+   "archimate": "DataObject",
+   "specialisation": "Kubernetes secret",
+   "also": [
+    "k8s:Secret"
+   ],
+   "words": [
+    "secret"
+   ],
+   "path": "svg/resources/unlabeled/secret.svg"
+  },
+  {
+   "file": "pv",
+   "caption": "Persistent volume",
+   "archimate": "Node",
+   "specialisation": "Persistent volume",
+   "also": [
+    "k8s:PersistentVolume"
+   ],
+   "words": [
+    "persistent volume"
+   ],
+   "path": "svg/resources/unlabeled/pv.svg"
+  },
+  {
+   "file": "pvc",
+   "caption": "Persistent volume claim",
+   "archimate": "DataObject",
+   "specialisation": "Persistent volume claim",
+   "also": [
+    "k8s:PersistentVolumeClaim"
+   ],
+   "words": [
+    "persistent volume claim",
+    "pvc"
+   ],
+   "path": "svg/resources/unlabeled/pvc.svg"
+  },
+  {
+   "file": "sc",
+   "caption": "Storage class",
+   "archimate": "DataObject",
+   "specialisation": "Storage class",
+   "also": [
+    "k8s:StorageClass"
+   ],
+   "words": [
+    "storage class"
+   ],
+   "path": "svg/resources/unlabeled/sc.svg"
+  },
+  {
+   "file": "vol",
+   "caption": "Volume",
+   "archimate": "DataObject",
+   "specialisation": "Kubernetes volume",
+   "also": [
+    "k8s:Volume"
+   ],
+   "words": [
+    "volume",
+    "vol"
+   ],
+   "path": "svg/resources/unlabeled/vol.svg"
+  },
+  {
+   "file": "sa",
+   "caption": "Service account",
+   "archimate": "BusinessRole",
+   "specialisation": "Service account",
+   "also": [
+    "k8s:ServiceAccount"
+   ],
+   "words": [
+    "service account"
+   ],
+   "path": "svg/resources/unlabeled/sa.svg"
+  },
+  {
+   "file": "user",
+   "caption": "User",
+   "archimate": "BusinessActor",
+   "specialisation": "Kubernetes user",
+   "also": [
+    "k8s:User"
+   ],
+   "words": [
+    "user"
+   ],
+   "path": "svg/resources/unlabeled/user.svg"
+  },
+  {
+   "file": "group",
+   "caption": "Group",
+   "archimate": "BusinessCollaboration",
+   "specialisation": "Kubernetes group",
+   "words": [
+    "group"
+   ],
+   "path": "svg/resources/unlabeled/group.svg"
+  },
+  {
+   "file": "role",
+   "caption": "Role",
+   "archimate": "BusinessRole",
+   "specialisation": "Kubernetes role",
+   "also": [
+    "k8s:Role"
+   ],
+   "words": [
+    "role"
+   ],
+   "path": "svg/resources/unlabeled/role.svg"
+  },
+  {
+   "file": "c-role",
+   "caption": "Cluster role",
+   "archimate": "BusinessRole",
+   "specialisation": "Cluster role",
+   "also": [
+    "k8s:ClusterRole"
+   ],
+   "words": [
+    "cluster role",
+    "c-role"
+   ],
+   "path": "svg/resources/unlabeled/c-role.svg"
+  },
+  {
+   "file": "rb",
+   "caption": "Role binding",
+   "archimate": "DataObject",
+   "specialisation": "Role binding",
+   "also": [
+    "k8s:RoleBinding"
+   ],
+   "words": [
+    "role binding"
+   ],
+   "path": "svg/resources/unlabeled/rb.svg"
+  },
+  {
+   "file": "crb",
+   "caption": "Cluster role binding",
+   "archimate": "DataObject",
+   "specialisation": "Cluster role binding",
+   "also": [
+    "k8s:ClusterRoleBinding"
+   ],
+   "words": [
+    "cluster role binding",
+    "crb"
+   ],
+   "path": "svg/resources/unlabeled/crb.svg"
+  },
+  {
+   "file": "quota",
+   "caption": "Resource quota",
+   "archimate": "Constraint",
+   "specialisation": "Resource quota",
+   "also": [
+    "k8s:ResourceQuota"
+   ],
+   "words": [
+    "resource quota",
+    "quota"
+   ],
+   "path": "svg/resources/unlabeled/quota.svg"
+  },
+  {
+   "file": "limits",
+   "caption": "Limit range",
+   "archimate": "Constraint",
+   "specialisation": "Limit range",
+   "also": [
+    "k8s:LimitRange"
+   ],
+   "words": [
+    "limit range",
+    "limits"
+   ],
+   "path": "svg/resources/unlabeled/limits.svg"
+  },
+  {
+   "file": "psp",
+   "caption": "Pod security policy",
+   "archimate": "Constraint",
+   "specialisation": "Pod security policy",
+   "also": [
+    "k8s:PodSecurityPolicy"
+   ],
+   "words": [
+    "pod security policy",
+    "psp"
+   ],
+   "path": "svg/resources/unlabeled/psp.svg"
+  },
+  {
+   "file": "hpa",
+   "caption": "Horizontal pod autoscaler",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Horizontal pod autoscaler",
+   "also": [
+    "k8s:HorizontalPodAutoscaler"
+   ],
+   "words": [
+    "horizontal pod autoscaler",
+    "hpa"
+   ],
+   "path": "svg/resources/unlabeled/hpa.svg"
+  },
+  {
+   "file": "vpa",
+   "caption": "Vertical pod autoscaler",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Vertical pod autoscaler",
+   "also": [
+    "k8s:VerticalPodAutoscaler"
+   ],
+   "words": [
+    "vertical pod autoscaler",
+    "vpa"
+   ],
+   "path": "svg/resources/unlabeled/vpa.svg"
+  },
+  {
+   "file": "crd",
+   "caption": "Custom resource definition",
+   "archimate": "DataObject",
+   "specialisation": "Custom resource definition",
+   "also": [
+    "k8s:CustomResourceDefinition"
+   ],
+   "words": [
+    "custom resource definition",
+    "crd"
+   ],
+   "path": "svg/resources/unlabeled/crd.svg"
+  },
+  {
+   "file": "ns",
+   "caption": "Namespace",
+   "archimate": "Grouping",
+   "specialisation": "Namespace",
+   "also": [
+    "k8s:Namespace"
+   ],
+   "words": [
+    "namespace"
+   ],
+   "path": "svg/resources/unlabeled/ns.svg"
+  },
+  {
+   "file": "control-plane",
+   "caption": "Control plane",
+   "archimate": "SystemSoftware",
+   "specialisation": "Control plane",
+   "also": [
+    "k8s:ControlPlane"
+   ],
+   "words": [
+    "control plane",
+    "control-plane"
+   ],
+   "path": "svg/infrastructure_components/unlabeled/control-plane.svg"
+  },
+  {
+   "file": "node",
+   "caption": "Node",
+   "archimate": "Node",
+   "specialisation": "Kubernetes node",
+   "also": [
+    "k8s:Node"
+   ],
+   "words": [
+    "node"
+   ],
+   "path": "svg/infrastructure_components/unlabeled/node.svg"
+  },
+  {
+   "file": "etcd",
+   "caption": "etcd",
+   "archimate": "SystemSoftware",
+   "specialisation": "etcd",
+   "also": [
+    "k8s:Etcd"
+   ],
+   "words": [
+    "etcd"
+   ],
+   "path": "svg/infrastructure_components/unlabeled/etcd.svg"
+  },
+  {
+   "file": "ca",
+   "caption": "Cloud controller",
+   "archimate": "SystemSoftware",
+   "specialisation": "Cloud controller",
+   "words": [
+    "cloud controller"
+   ],
+   "path": "svg/infrastructure_components/unlabeled/ca.svg"
+  },
+  {
+   "file": "api",
+   "caption": "API server",
+   "archimate": "SystemSoftware",
+   "specialisation": "API server",
+   "also": [
+    "k8s:ApiServer"
+   ],
+   "words": [
+    "api server",
+    "api"
+   ],
+   "path": "svg/control_plane_components/labeled/api.svg"
+  },
+  {
+   "file": "sched",
+   "caption": "Scheduler",
+   "archimate": "SystemSoftware",
+   "specialisation": "Scheduler",
+   "also": [
+    "k8s:Scheduler"
+   ],
+   "words": [
+    "scheduler",
+    "sched"
+   ],
+   "path": "svg/control_plane_components/labeled/sched.svg"
+  },
+  {
+   "file": "c-m",
+   "caption": "Controller manager",
+   "archimate": "SystemSoftware",
+   "specialisation": "Controller manager",
+   "also": [
+    "k8s:ControllerManager"
+   ],
+   "words": [
+    "controller manager",
+    "c-m"
+   ],
+   "path": "svg/control_plane_components/labeled/c-m.svg"
+  },
+  {
+   "file": "c-c-m",
+   "caption": "Cloud controller manager",
+   "archimate": "SystemSoftware",
+   "specialisation": "Cloud controller manager",
+   "also": [
+    "k8s:CloudControllerManager"
+   ],
+   "words": [
+    "cloud controller manager",
+    "c-c-m"
+   ],
+   "path": "svg/control_plane_components/labeled/c-c-m.svg"
+  },
+  {
+   "file": "kubelet",
+   "caption": "Kubelet",
+   "archimate": "SystemSoftware",
+   "specialisation": "Kubelet",
+   "also": [
+    "k8s:Kubelet"
+   ],
+   "words": [
+    "kubelet"
+   ],
+   "path": "svg/control_plane_components/labeled/kubelet.svg"
+  },
+  {
+   "file": "k-proxy",
+   "caption": "Kube proxy",
+   "archimate": "SystemSoftware",
+   "specialisation": "Kube proxy",
+   "also": [
+    "k8s:KubeProxy"
+   ],
+   "words": [
+    "kube proxy",
+    "k-proxy"
+   ],
+   "path": "svg/control_plane_components/labeled/k-proxy.svg"
+  }
+ ]
+}

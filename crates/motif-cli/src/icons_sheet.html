@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motif vendor symbols</title>
+<meta name="claude:search" content="A searchable catalogue of vendor diagram symbols (Cisco, VMware, Azure, AWS, Kubernetes, Red Hat, HashiCorp, Linux and technology logos, agentic AI) as Motif types them. Each card shows the icon, its ArchiMate type and specialisation, its core concept and the infrastructure, Kubernetes or AI type it draws; picking a viewpoint from ArchiMate, NAF or TOGAF shows only the symbols it allows. Like a stencil library or icon browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#14161a,#e9edf2);--mute:light-dark(#5b6270,#9aa3b2);--line:light-dark(#e3e6eb,#252b35);--card:light-dark(#ffffff,#151a22);--tile:light-dark(#f4f6f8,#1d232d);--red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+header{padding:28px max(4vw,16px) 12px;border-bottom:6px solid var(--blue)}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0 0 8px;font-weight:800}
+header p{margin:0;max-width:72ch;color:var(--mute)}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px}
+.stats b{font-size:26px;font-weight:800;display:block;line-height:1}
+.stats span{font-size:13px;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px max(4vw,16px);border-bottom:1px solid var(--line);display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+input{flex:1 1 260px}select{flex:1 1 220px;max-width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,.card:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.chip{font:inherit;font-size:14px;min-height:36px;padding:6px 12px;border-radius:18px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.chip small{opacity:.7;margin-left:4px}
+main{padding:16px max(4vw,16px) 40px}
+.note{font-size:14px;color:var(--mute);margin:0 0 12px}
+section h2{font-size:22px;margin:22px 0 4px}
+section .lic{font-size:13px;color:var(--mute);margin:0 0 10px;max-width:100ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;grid-template-rows:auto auto 1fr;gap:6px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.card .pic{background:var(--tile);border-radius:8px;height:84px;display:grid;place-items:center}
+.card img{width:64px;height:64px;object-fit:contain}
+.card .cap{font-weight:600;font-size:14px;line-height:1.25}
+.card .ty{font-size:13px;color:var(--mute);line-height:1.3}
+.card .ty b{color:var(--ink);font-weight:600}
+.tag{display:inline-block;overflow-wrap:anywhere;font-size:13px;padding:0 6px;border-radius:4px;background:var(--tile);margin:2px 4px 0 0}
+dialog{border:0;border-radius:14px;padding:0;max-width:min(680px,94vw);width:100%;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.dl{padding:20px;display:grid;gap:10px}
+.dl .top{display:grid;grid-template-columns:96px 1fr;gap:16px;align-items:center}
+.dl .top .pic{background:var(--tile);border-radius:10px;height:96px;display:grid;place-items:center}
+.dl .top img{width:72px;height:72px;object-fit:contain}
+.dl h3{margin:0;font-size:22px}
+.dl h4{margin:8px 0 2px;font-size:15px}
+.dl ul{margin:0;padding-left:18px;font-size:14px;columns:2 220px}
+.dl button{justify-self:end;font:inherit;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--tile);color:var(--ink);cursor:pointer}
+.more{font:inherit;min-height:44px;margin-top:10px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--tile);color:var(--ink);cursor:pointer}
+.empty{color:var(--mute);padding:30px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>Every vendor symbol, typed</h1>
+<p>Draw with the symbols you know. Motif gives each one a meaning: an ArchiMate type and specialisation, a core concept, and where one fits an infrastructure, Kubernetes or agentic AI type. Pick a viewpoint to see only the symbols it allows.</p>
+<div class="stats" id="stats"></div>
+</header>
+<div class="bar">
+<div class="row">
+<input id="q" type="search" placeholder="Search: router, vault, pod, MCP, firewall…" aria-label="Search symbols">
+<select id="vp" aria-label="Viewpoint"><option value="">Any viewpoint</option></select>
+</div>
+<div class="row" id="sets" role="group" aria-label="Symbol sets"></div>
+</div>
+<main>
+<p class="note" id="count"></p>
+<div id="out"></div>
+</main>
+<dialog id="dlg"><div class="dl" id="dlb"></div></dialog>
+<script>
+{
+const D=/*DATA*/null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const urls=new Map();
+const url=(k,svg)=>{if(!urls.has(k))urls.set(k,URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})));return urls.get(k)};
+const on=new Set(D.sets.map(s=>s.id));
+let shown={};
+const total=D.sets.reduce((n,s)=>n+s.icons.length,0);
+const vpn=D.viewpoints;
+const fw=id=>id.split(':')[0];
+const st=document.getElementById('stats');
+st.innerHTML=[[total,'symbols'],[D.sets.length,'sets'],[Object.keys(vpn).filter(k=>fw(k)=='archimate').length,'ArchiMate viewpoints'],[Object.keys(vpn).filter(k=>fw(k)=='naf').length,'NAF viewpoints'],[Object.keys(vpn).filter(k=>fw(k)=='togaf').length,'TOGAF artefacts']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+const sel=document.getElementById('vp');
+for(const [f,label] of [['archimate','ArchiMate 3.2'],['naf','NAF v4'],['togaf','TOGAF 10']]){
+ const g=document.createElement('optgroup');g.label=label;
+ Object.keys(vpn).filter(k=>fw(k)==f).sort((a,b)=>vpn[a].localeCompare(vpn[b],undefined,{numeric:true})).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=vpn[k];g.appendChild(o)});
+ sel.appendChild(g);
+}
+const chips=document.getElementById('sets');
+chips.innerHTML=D.sets.map(s=>`<button class="chip" aria-pressed="true" data-id="${esc(s.id)}">${esc(s.name)}<small>${s.icons.length}</small></button>`).join('');
+chips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const id=b.dataset.id;on.has(id)?on.delete(id):on.add(id);b.setAttribute('aria-pressed',on.has(id));draw()});
+const q=document.getElementById('q');
+q.addEventListener('input',()=>draw());sel.addEventListener('change',()=>draw());
+const PAGE=120;
+const match=(i,t,v)=>(!v||i.v.includes(v))&&(!t||(i.c+' '+i.s+' '+i.a+' '+i.k+' '+i.g+' '+i.x.join(' ')).toLowerCase().includes(t));
+const card=(s,i,n)=>`<button class="card" data-s="${esc(s.id)}" data-n="${n}"><span class="pic"><img alt="" loading="lazy" src="${url(s.id+'/'+i.f,i.i)}"></span><span class="cap">${esc(i.c)}</span><span class="ty"><b>${esc(i.a)}</b>${i.s!==i.c?' · '+esc(i.s):''}<br>core ${esc(i.k)}${i.x.length?'<br>'+i.x.map(x=>`<span class="tag">${esc(x)}</span>`).join(''):''}</span></button>`;
+function draw(){
+ const t=q.value.trim().toLowerCase(),v=sel.value;let n=0,h='';
+ for(const s of D.sets){
+  if(!on.has(s.id))continue;
+  const hits=[];s.icons.forEach((i,k)=>{if(match(i,t,v))hits.push(k)});
+  if(!hits.length)continue;n+=hits.length;
+  const lim=shown[s.id]||PAGE;
+  h+=`<section><h2>${esc(s.name)} <small>(${hits.length})</small></h2><p class="lic">${esc(s.licence)}</p><div class="grid">${hits.slice(0,lim).map(k=>card(s,s.icons[k],k)).join('')}</div>${hits.length>lim?`<button class="more" data-s="${esc(s.id)}">Show ${Math.min(PAGE,hits.length-lim)} more of ${hits.length-lim}</button>`:''}</section>`;
+ }
+ document.getElementById('out').innerHTML=h||'<p class="empty">No symbols match. Try another word or viewpoint.</p>';
+ document.getElementById('count').textContent=`${n} of ${total} symbols`+(v?` allowed in ${vpn[v]}`:'')+'.';
+}
+const dlg=document.getElementById('dlg'),dlb=document.getElementById('dlb');
+document.getElementById('out').addEventListener('click',e=>{
+ const m=e.target.closest('.more');if(m){shown[m.dataset.s]=(shown[m.dataset.s]||PAGE)+PAGE;draw();return}
+ const c=e.target.closest('.card');if(!c)return;
+ const s=D.sets.find(x=>x.id==c.dataset.s),i=s.icons[+c.dataset.n];
+ const list=f=>{const l=i.v.filter(x=>fw(x)==f);return l.length?`<ul>${l.map(x=>`<li>${esc(vpn[x])}</li>`).join('')}</ul>`:'<p class="note">None</p>'};
+ dlb.innerHTML=`<div class="top"><span class="pic"><img alt="" src="${url(s.id+'/'+i.f,i.i)}"></span><div><h3>${esc(i.c)}</h3><div>${esc(s.name)}${i.g?' · '+esc(i.g):''}</div></div></div>
+ <div><b>ArchiMate</b> ${esc(i.a)} · specialisation “${esc(i.s)}”<br><b>Core concept</b> ${esc(i.k)}${i.l?' ('+esc(i.l)+' level)':''}${i.x.length?'<br><b>Also draws</b> '+i.x.map(esc).join(', '):''}</div>
+ <h4>ArchiMate viewpoints</h4>${list('archimate')}<h4>NAF v4 viewpoints</h4>${list('naf')}<h4>TOGAF 10 artefacts</h4>${list('togaf')}<button id="close">Close</button>`;
+ dlg.showModal();document.getElementById('close').onclick=()=>dlg.close();
+});
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+draw();
+}
+</script>
+</body>
+</html>

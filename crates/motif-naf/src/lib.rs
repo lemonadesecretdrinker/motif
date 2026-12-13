@@ -327,7 +327,7 @@ pub fn view(f: &Framework, model: &Model, actor: &Actor, code: &str) -> Result<V
     let direction = match vp.form {
         Form::Roadmap => "RIGHT",
         // Kind-of lines run child to parent: parents end up on top.
-        Form::Taxonomy | Form::Ontology | Form::Dictionary => "UP",
+        Form::Taxonomy | Form::Ontology | Form::Dictionary | Form::Catalogue => "UP",
         _ => "DOWN",
     };
     opts.insert(motif_layout::options::DIRECTION.into(), direction.into());

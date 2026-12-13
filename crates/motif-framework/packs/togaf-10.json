@@ -1,0 +1,1816 @@
+{
+ "id": "togaf",
+ "name": "TOGAF Standard",
+ "version": "10",
+ "language": "archimate",
+ "sources": [
+  "The TOGAF Standard, 10th Edition: the catalogs, matrices and diagrams of the Architecture Content series guide, by ADM phase (names as published)",
+  "The Open Group, Using the ArchiMate Language with the TOGAF Framework: content metamodel entities drawn as ArchiMate elements"
+ ],
+ "verification": "Motif's own reading. The artefact names and phases follow the published TOGAF 10 list; which concepts and relationships each holds, and the ArchiMate types for each TOGAF entity, are Motif's, not checked against the licensed text. EF3 (Migration Roadmap) is Motif's addition for Phase E/F work packages and plateaus.",
+ "rows": [
+  {
+   "code": "P",
+   "name": "Preliminary",
+   "level": null,
+   "stakeholders": "Architecture board and sponsors"
+  },
+  {
+   "code": "A",
+   "name": "Architecture Vision",
+   "level": "conceptual",
+   "stakeholders": "Sponsors, executives and the architecture board"
+  },
+  {
+   "code": "B",
+   "name": "Business Architecture",
+   "level": "conceptual",
+   "stakeholders": "Business owners, process owners and business analysts"
+  },
+  {
+   "code": "CD",
+   "name": "Data Architecture",
+   "level": "logical",
+   "stakeholders": "Data owners, data architects and analysts"
+  },
+  {
+   "code": "CA",
+   "name": "Application Architecture",
+   "level": "logical",
+   "stakeholders": "Application owners and solution architects"
+  },
+  {
+   "code": "D",
+   "name": "Technology Architecture",
+   "level": "physical",
+   "stakeholders": "Infrastructure, platform and network engineers"
+  },
+  {
+   "code": "EF",
+   "name": "Opportunities, Solutions and Migration Planning",
+   "level": null,
+   "stakeholders": "Programme and portfolio managers"
+  },
+  {
+   "code": "R",
+   "name": "Requirements Management",
+   "level": null,
+   "stakeholders": "Everyone who raises or meets requirements"
+  }
+ ],
+ "columns": [
+  {
+   "code": "catalogue",
+   "name": "Catalogs",
+   "concern": "What is there? (a list of one kind of building block)"
+  },
+  {
+   "code": "matrix",
+   "name": "Matrices",
+   "concern": "How do two kinds relate? (rows against columns)"
+  },
+  {
+   "code": "diagram",
+   "name": "Diagrams",
+   "concern": "How do they fit together? (a picture of the building blocks)"
+  },
+  {
+   "code": "roadmap",
+   "name": "Roadmaps",
+   "concern": "How does it change over time?"
+  }
+ ],
+ "concepts": [
+  {
+   "id": "Stakeholder",
+   "types": [
+    "Stakeholder"
+   ],
+   "core": "Stakeholder",
+   "grade": "exact",
+   "meaning": "A person or group with interests in the architecture"
+  },
+  {
+   "id": "Driver",
+   "types": [
+    "Driver"
+   ],
+   "core": "Driver",
+   "grade": "exact",
+   "meaning": "An external or internal condition that motivates change"
+  },
+  {
+   "id": "Goal",
+   "types": [
+    "Goal"
+   ],
+   "core": "Goal",
+   "grade": "exact",
+   "meaning": "A high-level statement of intent"
+  },
+  {
+   "id": "Objective",
+   "types": [
+    "Outcome"
+   ],
+   "core": "Outcome",
+   "grade": "close",
+   "meaning": "A time-bound milestone toward a goal (ArchiMate outcome)"
+  },
+  {
+   "id": "Measure",
+   "types": [
+    "Outcome"
+   ],
+   "specialisation": "Measure",
+   "core": "Measure",
+   "grade": "close",
+   "meaning": "An indicator that tracks an objective"
+  },
+  {
+   "id": "Principle",
+   "types": [
+    "Principle"
+   ],
+   "core": "Principle",
+   "grade": "exact",
+   "meaning": "A general rule that guides the architecture"
+  },
+  {
+   "id": "Requirement",
+   "types": [
+    "Requirement"
+   ],
+   "core": "Requirement",
+   "grade": "exact",
+   "meaning": "A need the architecture must meet"
+  },
+  {
+   "id": "Constraint",
+   "types": [
+    "Constraint"
+   ],
+   "core": "Constraint",
+   "grade": "exact",
+   "meaning": "A limit on the design or its delivery"
+  },
+  {
+   "id": "Assumption",
+   "types": [
+    "Assessment"
+   ],
+   "specialisation": "Assumption",
+   "core": "Assumption",
+   "grade": "close",
+   "meaning": "A statement taken as true without proof"
+  },
+  {
+   "id": "Gap",
+   "types": [
+    "Gap"
+   ],
+   "core": "Gap",
+   "grade": "exact",
+   "meaning": "A difference between two plateaus"
+  },
+  {
+   "id": "Capability",
+   "types": [
+    "Capability"
+   ],
+   "core": "Capability",
+   "grade": "exact",
+   "level": "conceptual",
+   "meaning": "An ability the business has or needs"
+  },
+  {
+   "id": "ValueStream",
+   "name": "Value Stream",
+   "types": [
+    "ValueStream"
+   ],
+   "core": "ValueStream",
+   "grade": "exact",
+   "level": "conceptual",
+   "meaning": "End-to-end activities that create value for a stakeholder"
+  },
+  {
+   "id": "CourseOfAction",
+   "name": "Course of Action",
+   "types": [
+    "CourseOfAction"
+   ],
+   "core": "CourseOfAction",
+   "grade": "exact",
+   "meaning": "A direction taken to reach a goal"
+  },
+  {
+   "id": "Actor",
+   "types": [
+    "BusinessActor"
+   ],
+   "core": "Party",
+   "grade": "exact",
+   "meaning": "A person, organisation or system that performs work"
+  },
+  {
+   "id": "OrganizationUnit",
+   "name": "Organization Unit",
+   "types": [
+    "BusinessActor"
+   ],
+   "specialisation": "Organization Unit",
+   "core": "Party",
+   "grade": "narrower",
+   "meaning": "A self-contained unit of resources with goals and line management"
+  },
+  {
+   "id": "Role",
+   "types": [
+    "BusinessRole"
+   ],
+   "core": "Role",
+   "grade": "exact",
+   "meaning": "The usual or expected function of an actor"
+  },
+  {
+   "id": "BusinessService",
+   "name": "Business Service",
+   "types": [
+    "BusinessService"
+   ],
+   "core": "Service",
+   "grade": "exact",
+   "meaning": "A defined business behaviour offered to others"
+  },
+  {
+   "id": "Function",
+   "types": [
+    "BusinessFunction"
+   ],
+   "core": "Function",
+   "grade": "exact",
+   "meaning": "Business capability delivered by an organisation, grouped by skill or resource"
+  },
+  {
+   "id": "Process",
+   "types": [
+    "BusinessProcess"
+   ],
+   "core": "Process",
+   "grade": "exact",
+   "meaning": "A flow of activities that produces a result"
+  },
+  {
+   "id": "Event",
+   "types": [
+    "BusinessEvent"
+   ],
+   "core": "Event",
+   "grade": "exact",
+   "meaning": "A state change that triggers or follows behaviour"
+  },
+  {
+   "id": "Control",
+   "types": [
+    "BusinessProcess"
+   ],
+   "specialisation": "Control",
+   "core": "Process",
+   "grade": "narrower",
+   "meaning": "A decision-making step that checks a process"
+  },
+  {
+   "id": "Product",
+   "types": [
+    "Product"
+   ],
+   "core": "Product",
+   "grade": "exact",
+   "meaning": "Services and passive structures offered as a whole"
+  },
+  {
+   "id": "Contract",
+   "types": [
+    "Contract"
+   ],
+   "core": "Information",
+   "grade": "narrower",
+   "meaning": "An agreement on service levels or terms"
+  },
+  {
+   "id": "BusinessInformation",
+   "name": "Business Information",
+   "types": [
+    "BusinessObject"
+   ],
+   "core": "Information",
+   "grade": "exact",
+   "meaning": "A concept the business uses, not yet as data"
+  },
+  {
+   "id": "Location",
+   "types": [
+    "Location"
+   ],
+   "core": "Location",
+   "grade": "exact",
+   "meaning": "A place where business is done or equipment sits"
+  },
+  {
+   "id": "DataEntity",
+   "name": "Data Entity",
+   "types": [
+    "DataObject"
+   ],
+   "core": "Information",
+   "grade": "exact",
+   "level": "logical",
+   "meaning": "An encapsulation of data recognised by a business domain"
+  },
+  {
+   "id": "LogicalDataComponent",
+   "name": "Logical Data Component",
+   "types": [
+    "DataObject"
+   ],
+   "specialisation": "Logical Data Component",
+   "core": "Information",
+   "grade": "narrower",
+   "level": "logical",
+   "meaning": "A boundary that groups related data entities"
+  },
+  {
+   "id": "PhysicalDataComponent",
+   "name": "Physical Data Component",
+   "types": [
+    "Artifact"
+   ],
+   "specialisation": "Physical Data Component",
+   "core": "Deployable",
+   "grade": "close",
+   "level": "physical",
+   "meaning": "A physical store of data, such as a database or schema"
+  },
+  {
+   "id": "ApplicationService",
+   "name": "Application Service",
+   "types": [
+    "ApplicationService"
+   ],
+   "core": "Service",
+   "grade": "exact",
+   "meaning": "Automated behaviour offered by applications"
+  },
+  {
+   "id": "InformationSystemService",
+   "name": "Information System Service",
+   "types": [
+    "ApplicationService"
+   ],
+   "specialisation": "Information System Service",
+   "core": "Service",
+   "grade": "narrower",
+   "meaning": "An automated part of a business service"
+  },
+  {
+   "id": "ApplicationInterface",
+   "name": "Application Interface",
+   "types": [
+    "ApplicationInterface"
+   ],
+   "core": "Interface",
+   "grade": "exact",
+   "meaning": "Where an application's services are offered"
+  },
+  {
+   "id": "LogicalApplicationComponent",
+   "name": "Logical Application Component",
+   "types": [
+    "ApplicationComponent"
+   ],
+   "specialisation": "Logical Application Component",
+   "core": "Component",
+   "grade": "narrower",
+   "level": "logical",
+   "meaning": "A product-independent kind of application"
+  },
+  {
+   "id": "PhysicalApplicationComponent",
+   "name": "Physical Application Component",
+   "types": [
+    "ApplicationComponent"
+   ],
+   "core": "Component",
+   "grade": "exact",
+   "level": "physical",
+   "meaning": "An actual application, package or system"
+  },
+  {
+   "id": "ApplicationFunction",
+   "name": "Application Function",
+   "types": [
+    "ApplicationFunction"
+   ],
+   "core": "Function",
+   "grade": "exact",
+   "meaning": "Automated behaviour inside an application"
+  },
+  {
+   "id": "TechnologyService",
+   "name": "Technology Service",
+   "types": [
+    "TechnologyService"
+   ],
+   "core": "Service",
+   "grade": "exact",
+   "meaning": "Technical capability offered to applications"
+  },
+  {
+   "id": "PlatformService",
+   "name": "Platform Service",
+   "types": [
+    "TechnologyService"
+   ],
+   "specialisation": "Platform Service",
+   "core": "Service",
+   "grade": "narrower",
+   "meaning": "A technical capability that supports applications, grouped in the TRM"
+  },
+  {
+   "id": "TechnologyInterface",
+   "name": "Technology Interface",
+   "types": [
+    "TechnologyInterface"
+   ],
+   "core": "Interface",
+   "grade": "exact",
+   "meaning": "Where technology services are offered"
+  },
+  {
+   "id": "LogicalTechnologyComponent",
+   "name": "Logical Technology Component",
+   "types": [
+    "Node",
+    "SystemSoftware"
+   ],
+   "specialisation": "Logical Technology Component",
+   "core": "Node",
+   "grade": "narrower",
+   "level": "logical",
+   "meaning": "A product-independent kind of technology"
+  },
+  {
+   "id": "PhysicalTechnologyComponent",
+   "name": "Physical Technology Component",
+   "types": [
+    "Node",
+    "SystemSoftware",
+    "Device"
+   ],
+   "core": "Node",
+   "grade": "exact",
+   "level": "physical",
+   "meaning": "A specific technology product, version or device"
+  },
+  {
+   "id": "Equipment",
+   "types": [
+    "Equipment"
+   ],
+   "core": "Equipment",
+   "grade": "exact",
+   "meaning": "Physical machinery or tools"
+  },
+  {
+   "id": "CommunicationNetwork",
+   "name": "Communication Network",
+   "types": [
+    "CommunicationNetwork"
+   ],
+   "core": "Network",
+   "grade": "exact",
+   "meaning": "A network that joins devices"
+  },
+  {
+   "id": "Path",
+   "types": [
+    "Path"
+   ],
+   "core": "Network",
+   "grade": "close",
+   "meaning": "A link between nodes for data"
+  },
+  {
+   "id": "Artifact",
+   "types": [
+    "Artifact"
+   ],
+   "core": "Deployable",
+   "grade": "exact",
+   "meaning": "A deployable file, such as software or data"
+  },
+  {
+   "id": "Facility",
+   "types": [
+    "Facility"
+   ],
+   "core": "Facility",
+   "grade": "exact",
+   "meaning": "A physical place for equipment or production"
+  },
+  {
+   "id": "WorkPackage",
+   "name": "Work Package",
+   "types": [
+    "WorkPackage"
+   ],
+   "core": "WorkPackage",
+   "grade": "exact",
+   "meaning": "A set of actions to deliver a result"
+  },
+  {
+   "id": "Deliverable",
+   "types": [
+    "Deliverable"
+   ],
+   "core": "Deliverable",
+   "grade": "exact",
+   "meaning": "An output a work package must produce"
+  },
+  {
+   "id": "Plateau",
+   "types": [
+    "Plateau"
+   ],
+   "core": "Plateau",
+   "grade": "exact",
+   "meaning": "A stable state of the architecture over time"
+  },
+  {
+   "id": "ImplementationEvent",
+   "name": "Implementation Event",
+   "types": [
+    "ImplementationEvent"
+   ],
+   "core": "Event",
+   "grade": "narrower",
+   "meaning": "A state change in the delivery, such as a milestone"
+  }
+ ],
+ "viewpoints": [
+  {
+   "code": "P1",
+   "name": "Principles Catalog",
+   "row": "P",
+   "column": "catalogue",
+   "form": "catalogue",
+   "source": "motif",
+   "concepts": [
+    "Principle"
+   ],
+   "relations": [
+    "Association",
+    "Influence"
+   ],
+   "purpose": "The architecture principles the enterprise agrees to"
+  },
+  {
+   "code": "A1",
+   "name": "Stakeholder Map Matrix",
+   "row": "A",
+   "column": "matrix",
+   "form": "matrix",
+   "source": "motif",
+   "concepts": [
+    "Stakeholder",
+    "Driver",
+    "Goal"
+   ],
+   "relations": [
+    "Association",
+    "Influence"
+   ],
+   "purpose": "Who has a stake, and what concerns them"
+  },
+  {
+   "code": "A2",
+   "name": "Value Chain Diagram",
+   "row": "A",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "ValueStream",
+    "Capability",
+    "Actor",
+    "Product"
+   ],
+   "relations": [
+    "Flow",
+    "Triggering",
+    "Serving",
+    "Realization"
+   ],
+   "purpose": "The enterprise's value chain at a high level"
+  },
+  {
+   "code": "A3",
+   "name": "Solution Concept Diagram",
+   "row": "A",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "Goal",
+    "Requirement",
+    "Capability",
+    "Actor",
+    "BusinessService",
+    "ApplicationService",
+    "PhysicalApplicationComponent",
+    "TechnologyService"
+   ],
+   "relations": [
+    "Serving",
+    "Realization",
+    "Association",
+    "Composition"
+   ],
+   "purpose": "A sketch of the solution that meets the vision"
+  },
+  {
+   "code": "A4",
+   "name": "Business Model Diagram",
+   "row": "A",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "Actor",
+    "Role",
+    "Product",
+    "BusinessService",
+    "ValueStream",
+    "Goal"
+   ],
+   "relations": [
+    "Serving",
+    "Flow",
+    "Association",
+    "Realization"
+   ],
+   "purpose": "How the enterprise creates and captures value"
+  },
+  {
+   "code": "A5",
+   "name": "Business Capability Map",
+   "row": "A",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "Capability"
+   ],
+   "relations": [
+    "Composition",
+    "Aggregation",
+    "Serving"
+   ],
+   "purpose": "The capabilities the business has, in levels"
+  },
+  {
+   "code": "A6",
+   "name": "Value Stream Map",
+   "row": "A",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "ValueStream",
+    "Capability",
+    "Stakeholder"
+   ],
+   "relations": [
+    "Flow",
+    "Triggering",
+    "Serving",
+    "Composition"
+   ],
+   "purpose": "Value stream stages and the capabilities that enable them"
+  },
+  {
+   "code": "B1",
+   "name": "Organization/Actor Catalog",
+   "row": "B",
+   "column": "catalogue",
+   "form": "catalogue",
+   "source": "motif",
+   "concepts": [
+    "Actor",
+    "OrganizationUnit",
+    "Location"
+   ],
+   "relations": [
+    "Composition",
+    "Aggregation",
+    "Association"
+   ],
+   "purpose": "Who is in the enterprise and where"
+  },
+  {
+   "code": "B2",
+   "name": "Driver/Goal/Objective Catalog",
+   "row": "B",
+   "column": "catalogue",
+   "form": "catalogue",
+   "source": "motif",
+   "concepts": [
+    "Driver",
+    "Goal",
+    "Objective",
+    "Measure"
+   ],
+   "relations": [
+    "Influence",
+    "Realization",
+    "Association"
+   ],
+   "purpose": "Why the enterprise changes, by goal and objective"
+  },
+  {
+   "code": "B3",
+   "name": "Role Catalog",
+   "row": "B",
+   "column": "catalogue",
+   "form": "catalogue",
+   "source": "motif",
+   "concepts": [
+    "Role"
+   ],
+   "relations": [
+    "Assignment",
+    "Association"
+   ],
+   "purpose": "The roles people take"
+  },
+  {
+   "code": "B4",
+   "name": "Business Service/Function Catalog",
+   "row": "B",
+   "column": "catalogue",
+   "form": "catalogue",
+   "source": "motif",
+   "concepts": [
+    "BusinessService",
+    "Function",
+    "OrganizationUnit"
+   ],
+   "relations": [
+    "Realization",
+    "Composition",
+    "Assignment"
+   ],
+   "purpose": "Business services and the functions that provide them"
+  },
+  {
+   "code": "B5",
+   "name": "Location Catalog",
+   "row": "B",
+   "column": "catalogue",
+   "form": "catalogue",
+   "source": "motif",
+   "concepts": [
+    "Location"
+   ],
+   "relations": [
+    "Composition",
+    "Aggregation"
+   ],
+   "purpose": "Where business is done and equipment sits"
+  },
+  {
+   "code": "B6",
+   "name": "Process/Event/Control/Product Catalog",
+   "row": "B",
+   "column": "catalogue",
+   "form": "catalogue",
+   "source": "motif",
+   "concepts": [
+    "Process",
+    "Event",
+    "Control",
+    "Product"
+   ],
+   "relations": [
+    "Triggering",
+    "Composition",
+    "Realization"
+   ],
+   "purpose": "Processes, what starts them, their checks and their products"
+  },
+  {
+   "code": "B7",
+   "name": "Contract/Measure Catalog",
+   "row": "B",
+   "column": "catalogue",
+   "form": "catalogue",
+   "source": "motif",
+   "concepts": [
+    "Contract",
+    "Measure",
+    "BusinessService"
+   ],
+   "relations": [
+    "Association",
+    "Aggregation"
+   ],
+   "purpose": "Service contracts and the measures in them"
+  },
+  {
+   "code": "B8",
+   "name": "Business Capabilities Catalog",
+   "row": "B",
+   "column": "catalogue",
+   "form": "catalogue",
+   "source": "motif",
+   "concepts": [
+    "Capability"
+   ],
+   "relations": [
+    "Composition",
+    "Aggregation"
+   ],
+   "purpose": "The capabilities, in levels"
+  },
+  {
+   "code": "B9",
+   "name": "Value Stream Catalog",
+   "row": "B",
+   "column": "catalogue",
+   "form": "catalogue",
+   "source": "motif",
+   "concepts": [
+    "ValueStream",
+    "Stakeholder"
+   ],
+   "relations": [
+    "Composition",
+    "Association"
+   ],
+   "purpose": "Value streams and who they serve"
+  },
+  {
+   "code": "B10",
+   "name": "Business Interaction Matrix",
+   "row": "B",
+   "column": "matrix",
+   "form": "matrix",
+   "source": "motif",
+   "concepts": [
+    "Actor",
+    "OrganizationUnit",
+    "BusinessService"
+   ],
+   "relations": [
+    "Serving",
+    "Flow",
+    "Triggering"
+   ],
+   "purpose": "Which organisations depend on which business services"
+  },
+  {
+   "code": "B11",
+   "name": "Actor/Role Matrix",
+   "row": "B",
+   "column": "matrix",
+   "form": "matrix",
+   "source": "motif",
+   "concepts": [
+    "Actor",
+    "OrganizationUnit",
+    "Role"
+   ],
+   "relations": [
+    "Assignment"
+   ],
+   "purpose": "Which actors take which roles"
+  },
+  {
+   "code": "B12",
+   "name": "Value Stream/Capability Matrix",
+   "row": "B",
+   "column": "matrix",
+   "form": "matrix",
+   "source": "motif",
+   "concepts": [
+    "ValueStream",
+    "Capability"
+   ],
+   "relations": [
+    "Serving",
+    "Realization"
+   ],
+   "purpose": "Which capabilities enable which value stream stages"
+  },
+  {
+   "code": "B13",
+   "name": "Strategy/Capability Matrix",
+   "row": "B",
+   "column": "matrix",
+   "form": "matrix",
+   "source": "motif",
+   "concepts": [
+    "CourseOfAction",
+    "Capability",
+    "Goal"
+   ],
+   "relations": [
+    "Realization",
+    "Influence"
+   ],
+   "purpose": "Which strategies need which capabilities"
+  },
+  {
+   "code": "B14",
+   "name": "Capability/Organization Matrix",
+   "row": "B",
+   "column": "matrix",
+   "form": "matrix",
+   "source": "motif",
+   "concepts": [
+    "Capability",
+    "OrganizationUnit"
+   ],
+   "relations": [
+    "Assignment",
+    "Realization"
+   ],
+   "purpose": "Which organisations provide which capabilities"
+  },
+  {
+   "code": "B15",
+   "name": "Business Footprint Diagram",
+   "row": "B",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "Goal",
+    "Objective",
+    "OrganizationUnit",
+    "Function",
+    "BusinessService",
+    "PhysicalApplicationComponent",
+    "PhysicalTechnologyComponent"
+   ],
+   "relations": [
+    "Realization",
+    "Assignment",
+    "Serving",
+    "Composition"
+   ],
+   "purpose": "How goals map to organisations, functions, services and technology"
+  },
+  {
+   "code": "B16",
+   "name": "Business Service/Information Diagram",
+   "row": "B",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "BusinessService",
+    "BusinessInformation",
+    "DataEntity",
+    "Actor"
+   ],
+   "relations": [
+    "Access",
+    "Flow",
+    "Serving"
+   ],
+   "purpose": "The information each business service needs and produces"
+  },
+  {
+   "code": "B17",
+   "name": "Functional Decomposition Diagram",
+   "row": "B",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "Function",
+    "Capability"
+   ],
+   "relations": [
+    "Composition",
+    "Aggregation"
+   ],
+   "purpose": "Business functions on one page, in levels"
+  },
+  {
+   "code": "B18",
+   "name": "Product Lifecycle Diagram",
+   "row": "B",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "Product",
+    "Event",
+    "Process"
+   ],
+   "relations": [
+    "Triggering",
+    "Flow",
+    "Association"
+   ],
+   "purpose": "The life of a product from creation to retirement"
+  },
+  {
+   "code": "B19",
+   "name": "Goal/Objective/Service Diagram",
+   "row": "B",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "Goal",
+    "Objective",
+    "BusinessService",
+    "Measure"
+   ],
+   "relations": [
+    "Realization",
+    "Influence",
+    "Association"
+   ],
+   "purpose": "Which services meet which goals and objectives"
+  },
+  {
+   "code": "B20",
+   "name": "Business Use-Case Diagram",
+   "row": "B",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "Actor",
+    "Role",
+    "BusinessService",
+    "Process"
+   ],
+   "relations": [
+    "Serving",
+    "Assignment",
+    "Association"
+   ],
+   "purpose": "Who uses which business services"
+  },
+  {
+   "code": "B21",
+   "name": "Organization Decomposition Diagram",
+   "row": "B",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "OrganizationUnit",
+    "Actor",
+    "Role",
+    "Location"
+   ],
+   "relations": [
+    "Composition",
+    "Aggregation",
+    "Assignment",
+    "Association"
+   ],
+   "purpose": "The organisation's units, actors, roles and locations"
+  },
+  {
+   "code": "B22",
+   "name": "Process Flow Diagram",
+   "row": "B",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "Process",
+    "Event",
+    "Control",
+    "Role",
+    "Actor",
+    "BusinessInformation"
+   ],
+   "relations": [
+    "Triggering",
+    "Flow",
+    "Assignment",
+    "Access"
+   ],
+   "purpose": "How a process flows, step by step"
+  },
+  {
+   "code": "B23",
+   "name": "Event Diagram",
+   "row": "B",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "Event",
+    "Process",
+    "Actor"
+   ],
+   "relations": [
+    "Triggering",
+    "Flow"
+   ],
+   "purpose": "Events and the processes they start"
+  },
+  {
+   "code": "CD1",
+   "name": "Data Entity/Data Component Catalog",
+   "row": "CD",
+   "column": "catalogue",
+   "form": "catalogue",
+   "source": "motif",
+   "concepts": [
+    "DataEntity",
+    "LogicalDataComponent",
+    "PhysicalDataComponent"
+   ],
+   "relations": [
+    "Composition",
+    "Aggregation",
+    "Realization"
+   ],
+   "purpose": "Data entities and the components that hold them"
+  },
+  {
+   "code": "CD2",
+   "name": "Data Entity/Business Function Matrix",
+   "row": "CD",
+   "column": "matrix",
+   "form": "matrix",
+   "source": "motif",
+   "concepts": [
+    "DataEntity",
+    "Function"
+   ],
+   "relations": [
+    "Access"
+   ],
+   "purpose": "Which functions use which data"
+  },
+  {
+   "code": "CD3",
+   "name": "Application/Data Matrix",
+   "row": "CD",
+   "column": "matrix",
+   "form": "matrix",
+   "source": "motif",
+   "concepts": [
+    "PhysicalApplicationComponent",
+    "LogicalApplicationComponent",
+    "DataEntity"
+   ],
+   "relations": [
+    "Access"
+   ],
+   "purpose": "Which applications use which data"
+  },
+  {
+   "code": "CD4",
+   "name": "Conceptual Data Diagram",
+   "row": "CD",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "BusinessInformation",
+    "DataEntity"
+   ],
+   "relations": [
+    "Association",
+    "Composition",
+    "Aggregation",
+    "Specialization"
+   ],
+   "purpose": "The key data and how it relates, at the business level"
+  },
+  {
+   "code": "CD5",
+   "name": "Logical Data Diagram",
+   "row": "CD",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "DataEntity",
+    "LogicalDataComponent"
+   ],
+   "relations": [
+    "Association",
+    "Composition",
+    "Aggregation",
+    "Specialization"
+   ],
+   "purpose": "The logical data model"
+  },
+  {
+   "code": "CD6",
+   "name": "Data Dissemination Diagram",
+   "row": "CD",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "DataEntity",
+    "PhysicalApplicationComponent",
+    "BusinessService",
+    "PhysicalDataComponent"
+   ],
+   "relations": [
+    "Access",
+    "Realization",
+    "Serving"
+   ],
+   "purpose": "Where data lives and which applications and services use it"
+  },
+  {
+   "code": "CD7",
+   "name": "Data Security Diagram",
+   "row": "CD",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "DataEntity",
+    "Actor",
+    "Role",
+    "PhysicalApplicationComponent",
+    "Location"
+   ],
+   "relations": [
+    "Access",
+    "Assignment",
+    "Association"
+   ],
+   "purpose": "Who and what may reach which data, and where"
+  },
+  {
+   "code": "CD8",
+   "name": "Data Migration Diagram",
+   "row": "CD",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "DataEntity",
+    "PhysicalApplicationComponent",
+    "PhysicalDataComponent"
+   ],
+   "relations": [
+    "Flow",
+    "Access"
+   ],
+   "purpose": "How data moves from source to target applications"
+  },
+  {
+   "code": "CD9",
+   "name": "Data Lifecycle Diagram",
+   "row": "CD",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "DataEntity",
+    "Event",
+    "Process"
+   ],
+   "relations": [
+    "Triggering",
+    "Access",
+    "Flow"
+   ],
+   "purpose": "The states of a data entity from creation to disposal"
+  },
+  {
+   "code": "CA1",
+   "name": "Application Portfolio Catalog",
+   "row": "CA",
+   "column": "catalogue",
+   "form": "catalogue",
+   "source": "motif",
+   "concepts": [
+    "PhysicalApplicationComponent",
+    "LogicalApplicationComponent",
+    "InformationSystemService"
+   ],
+   "relations": [
+    "Realization",
+    "Composition",
+    "Specialization"
+   ],
+   "purpose": "The applications the enterprise has"
+  },
+  {
+   "code": "CA2",
+   "name": "Interface Catalog",
+   "row": "CA",
+   "column": "catalogue",
+   "form": "catalogue",
+   "source": "motif",
+   "concepts": [
+    "ApplicationInterface",
+    "PhysicalApplicationComponent"
+   ],
+   "relations": [
+    "Composition",
+    "Flow",
+    "Serving"
+   ],
+   "purpose": "The interfaces between applications"
+  },
+  {
+   "code": "CA3",
+   "name": "Application/Organization Matrix",
+   "row": "CA",
+   "column": "matrix",
+   "form": "matrix",
+   "source": "motif",
+   "concepts": [
+    "PhysicalApplicationComponent",
+    "OrganizationUnit"
+   ],
+   "relations": [
+    "Serving"
+   ],
+   "purpose": "Which organisations use which applications"
+  },
+  {
+   "code": "CA4",
+   "name": "Role/Application Matrix",
+   "row": "CA",
+   "column": "matrix",
+   "form": "matrix",
+   "source": "motif",
+   "concepts": [
+    "Role",
+    "PhysicalApplicationComponent"
+   ],
+   "relations": [
+    "Serving"
+   ],
+   "purpose": "Which roles use which applications"
+  },
+  {
+   "code": "CA5",
+   "name": "Application/Function Matrix",
+   "row": "CA",
+   "column": "matrix",
+   "form": "matrix",
+   "source": "motif",
+   "concepts": [
+    "PhysicalApplicationComponent",
+    "Function"
+   ],
+   "relations": [
+    "Serving"
+   ],
+   "purpose": "Which applications support which functions"
+  },
+  {
+   "code": "CA6",
+   "name": "Application Interaction Matrix",
+   "row": "CA",
+   "column": "matrix",
+   "form": "matrix",
+   "source": "motif",
+   "concepts": [
+    "PhysicalApplicationComponent"
+   ],
+   "relations": [
+    "Flow",
+    "Serving",
+    "Triggering"
+   ],
+   "purpose": "Which applications talk to which"
+  },
+  {
+   "code": "CA7",
+   "name": "Application Communication Diagram",
+   "row": "CA",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "PhysicalApplicationComponent",
+    "LogicalApplicationComponent",
+    "ApplicationInterface",
+    "DataEntity"
+   ],
+   "relations": [
+    "Flow",
+    "Serving",
+    "Composition",
+    "Triggering"
+   ],
+   "purpose": "How applications communicate and what passes between them"
+  },
+  {
+   "code": "CA8",
+   "name": "Application and User Location Diagram",
+   "row": "CA",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "PhysicalApplicationComponent",
+    "Actor",
+    "Role",
+    "Location"
+   ],
+   "relations": [
+    "Serving",
+    "Aggregation",
+    "Association"
+   ],
+   "purpose": "Where applications are used and by whom"
+  },
+  {
+   "code": "CA9",
+   "name": "Application Use-Case Diagram",
+   "row": "CA",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "Actor",
+    "Role",
+    "ApplicationService",
+    "PhysicalApplicationComponent"
+   ],
+   "relations": [
+    "Serving",
+    "Realization"
+   ],
+   "purpose": "Who uses which application services"
+  },
+  {
+   "code": "CA10",
+   "name": "Enterprise Manageability Diagram",
+   "row": "CA",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "PhysicalApplicationComponent",
+    "PhysicalTechnologyComponent",
+    "TechnologyService",
+    "Process"
+   ],
+   "relations": [
+    "Serving",
+    "Flow",
+    "Assignment"
+   ],
+   "purpose": "How applications and technology are run and monitored"
+  },
+  {
+   "code": "CA11",
+   "name": "Process/Application Realization Diagram",
+   "row": "CA",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "Process",
+    "Event",
+    "ApplicationService",
+    "PhysicalApplicationComponent"
+   ],
+   "relations": [
+    "Serving",
+    "Realization",
+    "Triggering",
+    "Flow"
+   ],
+   "purpose": "Which applications carry out which process steps"
+  },
+  {
+   "code": "CA12",
+   "name": "Software Engineering Diagram",
+   "row": "CA",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "PhysicalApplicationComponent",
+    "ApplicationInterface",
+    "Artifact",
+    "PhysicalTechnologyComponent"
+   ],
+   "relations": [
+    "Composition",
+    "Realization",
+    "Serving",
+    "Flow"
+   ],
+   "purpose": "How an application is built from parts and packages"
+  },
+  {
+   "code": "CA13",
+   "name": "Application Migration Diagram",
+   "row": "CA",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "PhysicalApplicationComponent",
+    "Plateau",
+    "WorkPackage"
+   ],
+   "relations": [
+    "Flow",
+    "Triggering",
+    "Association",
+    "Composition"
+   ],
+   "purpose": "How applications move from baseline to target"
+  },
+  {
+   "code": "CA14",
+   "name": "Software Distribution Diagram",
+   "row": "CA",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "PhysicalApplicationComponent",
+    "Artifact",
+    "PhysicalTechnologyComponent",
+    "Location"
+   ],
+   "relations": [
+    "Realization",
+    "Assignment",
+    "Aggregation"
+   ],
+   "purpose": "Where application parts are installed"
+  },
+  {
+   "code": "D1",
+   "name": "Technology Standards Catalog",
+   "row": "D",
+   "column": "catalogue",
+   "form": "catalogue",
+   "source": "motif",
+   "concepts": [
+    "PhysicalTechnologyComponent",
+    "LogicalTechnologyComponent",
+    "PlatformService",
+    "Principle"
+   ],
+   "relations": [
+    "Realization",
+    "Association"
+   ],
+   "purpose": "The technology products and versions the enterprise allows"
+  },
+  {
+   "code": "D2",
+   "name": "Technology Portfolio Catalog",
+   "row": "D",
+   "column": "catalogue",
+   "form": "catalogue",
+   "source": "motif",
+   "concepts": [
+    "PhysicalTechnologyComponent",
+    "LogicalTechnologyComponent",
+    "PlatformService",
+    "TechnologyService"
+   ],
+   "relations": [
+    "Realization",
+    "Composition",
+    "Specialization"
+   ],
+   "purpose": "All technology in use, grouped by platform service"
+  },
+  {
+   "code": "D3",
+   "name": "Application/Technology Matrix",
+   "row": "D",
+   "column": "matrix",
+   "form": "matrix",
+   "source": "motif",
+   "concepts": [
+    "PhysicalApplicationComponent",
+    "PhysicalTechnologyComponent",
+    "TechnologyService"
+   ],
+   "relations": [
+    "Serving",
+    "Realization"
+   ],
+   "purpose": "Which technology each application runs on"
+  },
+  {
+   "code": "D4",
+   "name": "Environments and Locations Diagram",
+   "row": "D",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "Location",
+    "Facility",
+    "PhysicalTechnologyComponent",
+    "PhysicalApplicationComponent",
+    "Equipment"
+   ],
+   "relations": [
+    "Aggregation",
+    "Composition",
+    "Assignment",
+    "Association"
+   ],
+   "purpose": "Which technology and applications are at which locations"
+  },
+  {
+   "code": "D5",
+   "name": "Platform Decomposition Diagram",
+   "row": "D",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "PlatformService",
+    "TechnologyService",
+    "LogicalTechnologyComponent",
+    "PhysicalTechnologyComponent"
+   ],
+   "relations": [
+    "Composition",
+    "Realization",
+    "Serving"
+   ],
+   "purpose": "The technology platform in its parts"
+  },
+  {
+   "code": "D6",
+   "name": "Processing Diagram",
+   "row": "D",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "PhysicalApplicationComponent",
+    "PhysicalTechnologyComponent",
+    "Artifact",
+    "Location"
+   ],
+   "relations": [
+    "Assignment",
+    "Realization",
+    "Serving",
+    "Flow"
+   ],
+   "purpose": "Deployable units, where they run and what they serve"
+  },
+  {
+   "code": "D7",
+   "name": "Networked Computing/Hardware Diagram",
+   "row": "D",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "PhysicalTechnologyComponent",
+    "Equipment",
+    "CommunicationNetwork",
+    "Path",
+    "Location",
+    "Facility"
+   ],
+   "relations": [
+    "Composition",
+    "Aggregation",
+    "Assignment",
+    "Association",
+    "Flow"
+   ],
+   "purpose": "Servers, devices and the networks between them"
+  },
+  {
+   "code": "D8",
+   "name": "Network and Communications Diagram",
+   "row": "D",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "CommunicationNetwork",
+    "Path",
+    "PhysicalTechnologyComponent",
+    "TechnologyInterface",
+    "Location"
+   ],
+   "relations": [
+    "Association",
+    "Composition",
+    "Flow",
+    "Serving"
+   ],
+   "purpose": "The networks, links and protocols between locations"
+  },
+  {
+   "code": "EF1",
+   "name": "Project Context Diagram",
+   "row": "EF",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "WorkPackage",
+    "Deliverable",
+    "PhysicalApplicationComponent",
+    "Capability",
+    "OrganizationUnit"
+   ],
+   "relations": [
+    "Realization",
+    "Association",
+    "Assignment"
+   ],
+   "purpose": "What a work package changes and who it affects"
+  },
+  {
+   "code": "EF2",
+   "name": "Benefits Diagram",
+   "row": "EF",
+   "column": "diagram",
+   "form": "diagram",
+   "source": "motif",
+   "concepts": [
+    "WorkPackage",
+    "Goal",
+    "Objective",
+    "Measure",
+    "Capability"
+   ],
+   "relations": [
+    "Realization",
+    "Influence",
+    "Association"
+   ],
+   "purpose": "The benefits each change brings"
+  },
+  {
+   "code": "EF3",
+   "name": "Migration Roadmap",
+   "row": "EF",
+   "column": "roadmap",
+   "form": "roadmap",
+   "source": "motif",
+   "concepts": [
+    "Plateau",
+    "Gap",
+    "WorkPackage",
+    "Deliverable",
+    "ImplementationEvent"
+   ],
+   "relations": [
+    "Triggering",
+    "Realization",
+    "Association",
+    "Composition"
+   ],
+   "purpose": "Plateaus and the work that moves between them"
+  },
+  {
+   "code": "R1",
+   "name": "Requirements Catalog",
+   "row": "R",
+   "column": "catalogue",
+   "form": "catalogue",
+   "source": "motif",
+   "concepts": [
+    "Requirement",
+    "Constraint",
+    "Assumption",
+    "Gap"
+   ],
+   "relations": [
+    "Realization",
+    "Association",
+    "Influence"
+   ],
+   "purpose": "The requirements, constraints, assumptions and gaps"
+  }
+ ]
+}

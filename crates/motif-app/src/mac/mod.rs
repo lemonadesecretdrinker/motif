@@ -494,6 +494,16 @@ define_class!(
             self.new_view_dialog();
         }
 
+        #[unsafe(method(addSymbol:))]
+        fn add_symbol_action(&self, sender: &NSMenuItem) {
+            self.add_symbol(sender.tag());
+        }
+
+        #[unsafe(method(turnOnSymbols:))]
+        fn turn_on_symbols_action(&self, sender: &NSMenuItem) {
+            self.turn_on_symbols(sender.tag());
+        }
+
         #[unsafe(method(addNativeChoice:))]
         fn add_native_choice_action(&self, sender: &NSMenuItem) {
             self.add_native(sender.tag());
@@ -1325,6 +1335,7 @@ impl Delegate {
         }
         self.scripted_c4();
         self.scripted_naf();
+        self.scripted_symbols();
         self.scripted_notation();
         if let Ok(name) = std::env::var("MOTIF_SELECT") {
             let target = {

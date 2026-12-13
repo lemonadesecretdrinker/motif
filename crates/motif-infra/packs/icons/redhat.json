@@ -1,0 +1,2006 @@
+{
+ "id": "redhat",
+ "name": "Red Hat icons",
+ "version": "@rhds/icons 2.3.1 (standard set)",
+ "description": "Red Hat's standard icons for hardware, software and technologies (cloud, containers, OpenShift building blocks, agentic AI and MCP), people and buildings, each typed against ArchiMate, the core and, where one fits, the infrastructure, Kubernetes and agentic AI languages. Red Hat's product and technology logos are not in this set.",
+ "source": "https://ux.redhat.com/elements/icon/ (npm @rhds/icons 2.3.1, standard set)",
+ "licence": "CC BY 4.0 (the icons); MIT (the package's code). Red Hat's product icons and logos are not included.",
+ "by_default": false,
+ "notice": "# Red Hat icons\n\nThe pictures in `images/` are icons from Red Hat's standard icon set (Red Hat Design System, npm `@rhds/icons` 2.3.1, https://ux.redhat.com/elements/icon/), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit: © Red Hat, Inc. Each SVG was cleaned and cropped; nothing else was changed. Red Hat's product and technology icons and logos are not included (Red Hat keeps those for its own brand use). Red Hat and OpenShift are trademarks of Red Hat, Inc.\n\nThe typing (what each icon means in ArchiMate, the core and Motif's other languages) is `crates/motif-infra/packs/icons/redhat.json`, written by `tools/icons/type_icons.py`. `pack.json` is generated from it: rebuild with\n\n    motif icons install redhat <copy of the set> --into crates/motif-pack/packs\n",
+ "note": "Only the typing lives here. `motif icons install redhat <@rhds/icons package>` writes the pictures.",
+ "icons": [
+  {
+   "file": "capitol-building",
+   "caption": "Capitol building",
+   "archimate": "Facility",
+   "specialisation": "Capitol building",
+   "words": [
+    "capitol building"
+   ],
+   "path": "standard/capitol-building.svg",
+   "group": "Buildings and industries"
+  },
+  {
+   "file": "city",
+   "caption": "City",
+   "archimate": "Facility",
+   "specialisation": "City",
+   "words": [
+    "city"
+   ],
+   "path": "standard/city.svg",
+   "group": "Buildings and industries"
+  },
+  {
+   "file": "government",
+   "caption": "Government",
+   "archimate": "Facility",
+   "specialisation": "Government",
+   "words": [
+    "government"
+   ],
+   "path": "standard/government.svg",
+   "group": "Buildings and industries"
+  },
+  {
+   "file": "home",
+   "caption": "Home",
+   "archimate": "Facility",
+   "specialisation": "Home",
+   "words": [
+    "home"
+   ],
+   "path": "standard/home.svg",
+   "group": "Buildings and industries"
+  },
+  {
+   "file": "industry",
+   "caption": "Industry",
+   "archimate": "Facility",
+   "specialisation": "Industry",
+   "words": [
+    "industry"
+   ],
+   "path": "standard/industry.svg",
+   "group": "Buildings and industries"
+  },
+  {
+   "file": "insurance",
+   "caption": "Insurance",
+   "archimate": "Facility",
+   "specialisation": "Insurance",
+   "words": [
+    "insurance"
+   ],
+   "path": "standard/insurance.svg",
+   "group": "Buildings and industries"
+  },
+  {
+   "file": "office",
+   "caption": "Office",
+   "archimate": "Facility",
+   "specialisation": "Office",
+   "words": [
+    "office"
+   ],
+   "path": "standard/office.svg",
+   "group": "Buildings and industries"
+  },
+  {
+   "file": "robotic-arm",
+   "caption": "Robotic arm",
+   "archimate": "Equipment",
+   "specialisation": "Robotic arm",
+   "words": [
+    "robotic arm"
+   ],
+   "path": "standard/robotic-arm.svg",
+   "group": "Buildings and industries"
+  },
+  {
+   "file": "school",
+   "caption": "School",
+   "archimate": "Facility",
+   "specialisation": "School",
+   "words": [
+    "school"
+   ],
+   "path": "standard/school.svg",
+   "group": "Buildings and industries"
+  },
+  {
+   "file": "telecommunications",
+   "caption": "Telecommunications",
+   "archimate": "Facility",
+   "specialisation": "Telecommunications",
+   "words": [
+    "telecommunications"
+   ],
+   "path": "standard/telecommunications.svg",
+   "group": "Buildings and industries"
+  },
+  {
+   "file": "circuit",
+   "caption": "Circuit",
+   "archimate": "Device",
+   "specialisation": "Circuit",
+   "words": [
+    "circuit"
+   ],
+   "path": "standard/circuit.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "coaxial-cable",
+   "caption": "Coaxial cable",
+   "archimate": "Device",
+   "specialisation": "Coaxial cable",
+   "words": [
+    "coaxial cable"
+   ],
+   "path": "standard/coaxial-cable.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "datacenter",
+   "caption": "Datacenter",
+   "archimate": "Facility",
+   "specialisation": "Data centre",
+   "also": [
+    "infra:Site"
+   ],
+   "words": [
+    "datacenter"
+   ],
+   "path": "standard/datacenter.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "ddr-memory",
+   "caption": "Ddr memory",
+   "archimate": "Device",
+   "specialisation": "Ddr memory",
+   "words": [
+    "ddr memory"
+   ],
+   "path": "standard/ddr-memory.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "gpu",
+   "caption": "Gpu",
+   "archimate": "Device",
+   "specialisation": "GPU",
+   "also": [
+    "ai:Accelerator"
+   ],
+   "words": [
+    "gpu"
+   ],
+   "path": "standard/gpu.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "install",
+   "caption": "Install",
+   "archimate": "Device",
+   "specialisation": "Install",
+   "words": [
+    "install"
+   ],
+   "path": "standard/install.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "it-optimization",
+   "caption": "It optimization",
+   "archimate": "Capability",
+   "specialisation": "It optimization",
+   "words": [
+    "it optimization"
+   ],
+   "path": "standard/it-optimization.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "keyboard",
+   "caption": "Keyboard",
+   "archimate": "Device",
+   "specialisation": "Keyboard",
+   "words": [
+    "keyboard"
+   ],
+   "path": "standard/keyboard.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "laptop",
+   "caption": "Laptop",
+   "archimate": "Device",
+   "specialisation": "Laptop",
+   "words": [
+    "laptop"
+   ],
+   "path": "standard/laptop.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "laptop-alert",
+   "caption": "Laptop alert",
+   "archimate": "Device",
+   "specialisation": "Laptop alert",
+   "words": [
+    "laptop alert"
+   ],
+   "path": "standard/laptop-alert.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "laptop-video-call",
+   "caption": "Laptop video call",
+   "archimate": "Device",
+   "specialisation": "Laptop video call",
+   "words": [
+    "laptop video call"
+   ],
+   "path": "standard/laptop-video-call.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "laptop-webinar",
+   "caption": "Laptop webinar",
+   "archimate": "Device",
+   "specialisation": "Laptop webinar",
+   "words": [
+    "laptop webinar"
+   ],
+   "path": "standard/laptop-webinar.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "mainframe",
+   "caption": "Mainframe",
+   "archimate": "Device",
+   "specialisation": "Mainframe",
+   "words": [
+    "mainframe"
+   ],
+   "path": "standard/mainframe.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "mobile-devices",
+   "caption": "Mobile devices",
+   "archimate": "Device",
+   "specialisation": "Mobile devices",
+   "words": [
+    "mobile devices"
+   ],
+   "path": "standard/mobile-devices.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "monitor-back",
+   "caption": "Monitor back",
+   "archimate": "Device",
+   "specialisation": "Monitor back",
+   "words": [
+    "monitor back"
+   ],
+   "path": "standard/monitor-back.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "monitor-blank",
+   "caption": "Monitor blank",
+   "archimate": "Device",
+   "specialisation": "Monitor blank",
+   "words": [
+    "monitor blank"
+   ],
+   "path": "standard/monitor-blank.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "mouse",
+   "caption": "Mouse",
+   "archimate": "Device",
+   "specialisation": "Mouse",
+   "words": [
+    "mouse"
+   ],
+   "path": "standard/mouse.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "objects-phone-mobile",
+   "caption": "Objects phone mobile",
+   "archimate": "Device",
+   "specialisation": "Objects phone mobile",
+   "words": [
+    "objects phone mobile"
+   ],
+   "path": "standard/objects-phone-mobile.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "router-load-balancer",
+   "caption": "Router load balancer",
+   "archimate": "Device",
+   "specialisation": "Router or load balancer",
+   "also": [
+    "infra:LoadBalancer"
+   ],
+   "words": [
+    "router load balancer"
+   ],
+   "path": "standard/router-load-balancer.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "router-load-balancer-virtual",
+   "caption": "Router load balancer virtual",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Router load balancer virtual",
+   "words": [
+    "router load balancer virtual"
+   ],
+   "path": "standard/router-load-balancer-virtual.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "server",
+   "caption": "Server",
+   "archimate": "Device",
+   "specialisation": "Server",
+   "also": [
+    "infra:Host"
+   ],
+   "words": [
+    "server"
+   ],
+   "path": "standard/server.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "server-secured",
+   "caption": "Server secured",
+   "archimate": "Device",
+   "specialisation": "Server secured",
+   "words": [
+    "server secured"
+   ],
+   "path": "standard/server-secured.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "server-stack",
+   "caption": "Server stack",
+   "archimate": "Device",
+   "specialisation": "Server stack",
+   "words": [
+    "server stack"
+   ],
+   "path": "standard/server-stack.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "server-stack-secured",
+   "caption": "Server stack secured",
+   "archimate": "Device",
+   "specialisation": "Server stack secured",
+   "words": [
+    "server stack secured"
+   ],
+   "path": "standard/server-stack-secured.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "server-stack-unsecured",
+   "caption": "Server stack unsecured",
+   "archimate": "Device",
+   "specialisation": "Server stack unsecured",
+   "words": [
+    "server stack unsecured"
+   ],
+   "path": "standard/server-stack-unsecured.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "server-unsecured",
+   "caption": "Server unsecured",
+   "archimate": "Device",
+   "specialisation": "Server unsecured",
+   "words": [
+    "server unsecured"
+   ],
+   "path": "standard/server-unsecured.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "smartwatch",
+   "caption": "Smartwatch",
+   "archimate": "Device",
+   "specialisation": "Smartwatch",
+   "words": [
+    "smartwatch"
+   ],
+   "path": "standard/smartwatch.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "storage",
+   "caption": "Storage",
+   "archimate": "Device",
+   "specialisation": "Storage",
+   "also": [
+    "infra:Datastore"
+   ],
+   "words": [
+    "storage"
+   ],
+   "path": "standard/storage.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "storage-stack",
+   "caption": "Storage stack",
+   "archimate": "Device",
+   "specialisation": "Storage stack",
+   "words": [
+    "storage stack"
+   ],
+   "path": "standard/storage-stack.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "tablet",
+   "caption": "Tablet",
+   "archimate": "Device",
+   "specialisation": "Tablet",
+   "words": [
+    "tablet"
+   ],
+   "path": "standard/tablet.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "usb-flash-drive",
+   "caption": "Usb flash drive",
+   "archimate": "Device",
+   "specialisation": "Usb flash drive",
+   "words": [
+    "usb flash drive"
+   ],
+   "path": "standard/usb-flash-drive.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "virtual-server",
+   "caption": "Virtual server",
+   "archimate": "Node",
+   "specialisation": "Virtual server",
+   "also": [
+    "infra:VirtualMachine"
+   ],
+   "words": [
+    "virtual server"
+   ],
+   "path": "standard/virtual-server.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "virtual-server-secured",
+   "caption": "Virtual server secured",
+   "archimate": "Device",
+   "specialisation": "Virtual server secured",
+   "words": [
+    "virtual server secured"
+   ],
+   "path": "standard/virtual-server-secured.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "virtual-server-stack",
+   "caption": "Virtual server stack",
+   "archimate": "Device",
+   "specialisation": "Virtual server stack",
+   "words": [
+    "virtual server stack"
+   ],
+   "path": "standard/virtual-server-stack.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "virtual-server-stack-secured",
+   "caption": "Virtual server stack secured",
+   "archimate": "Device",
+   "specialisation": "Virtual server stack secured",
+   "words": [
+    "virtual server stack secured"
+   ],
+   "path": "standard/virtual-server-stack-secured.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "virtual-server-stack-unsecured",
+   "caption": "Virtual server stack unsecured",
+   "archimate": "Device",
+   "specialisation": "Virtual server stack unsecured",
+   "words": [
+    "virtual server stack unsecured"
+   ],
+   "path": "standard/virtual-server-stack-unsecured.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "virtual-server-unsecured",
+   "caption": "Virtual server unsecured",
+   "archimate": "Device",
+   "specialisation": "Virtual server unsecured",
+   "words": [
+    "virtual server unsecured"
+   ],
+   "path": "standard/virtual-server-unsecured.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "virtual-storage",
+   "caption": "Virtual storage",
+   "archimate": "Device",
+   "specialisation": "Virtual storage",
+   "words": [
+    "virtual storage"
+   ],
+   "path": "standard/virtual-storage.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "virtual-storage-stack",
+   "caption": "Virtual storage stack",
+   "archimate": "Device",
+   "specialisation": "Virtual storage stack",
+   "words": [
+    "virtual storage stack"
+   ],
+   "path": "standard/virtual-storage-stack.svg",
+   "group": "Hardware"
+  },
+  {
+   "file": "architect",
+   "caption": "Architect",
+   "archimate": "BusinessRole",
+   "specialisation": "Architect",
+   "words": [
+    "architect"
+   ],
+   "path": "standard/architect.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "ceo-businessleader",
+   "caption": "Ceo businessleader",
+   "archimate": "BusinessRole",
+   "specialisation": "Ceo businessleader",
+   "words": [
+    "ceo businessleader"
+   ],
+   "path": "standard/ceo-businessleader.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "cio-it-decision-maker",
+   "caption": "Cio it decision maker",
+   "archimate": "BusinessRole",
+   "specialisation": "Cio it decision maker",
+   "words": [
+    "cio it decision maker"
+   ],
+   "path": "standard/cio-it-decision-maker.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "cio-itdm",
+   "caption": "Cio itdm",
+   "archimate": "BusinessRole",
+   "specialisation": "Cio itdm",
+   "words": [
+    "cio itdm"
+   ],
+   "path": "standard/cio-itdm.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "collaboration",
+   "caption": "Collaboration",
+   "archimate": "BusinessCollaboration",
+   "specialisation": "Collaboration",
+   "words": [
+    "collaboration"
+   ],
+   "path": "standard/collaboration.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "community-people",
+   "caption": "Community people",
+   "archimate": "BusinessCollaboration",
+   "specialisation": "Community people",
+   "words": [
+    "community people"
+   ],
+   "path": "standard/community-people.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "conversation",
+   "caption": "Conversation",
+   "archimate": "BusinessCollaboration",
+   "specialisation": "Conversation",
+   "words": [
+    "conversation"
+   ],
+   "path": "standard/conversation.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "cross-functional-collaboration",
+   "caption": "Cross functional collaboration",
+   "archimate": "BusinessCollaboration",
+   "specialisation": "Cross functional collaboration",
+   "words": [
+    "cross functional collaboration"
+   ],
+   "path": "standard/cross-functional-collaboration.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "developer",
+   "caption": "Developer",
+   "archimate": "BusinessRole",
+   "specialisation": "Developer",
+   "words": [
+    "developer"
+   ],
+   "path": "standard/developer.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "digital-standup",
+   "caption": "Digital standup",
+   "archimate": "BusinessCollaboration",
+   "specialisation": "Digital standup",
+   "words": [
+    "digital standup"
+   ],
+   "path": "standard/digital-standup.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "employee-badge",
+   "caption": "Employee badge",
+   "archimate": "BusinessRole",
+   "specialisation": "Employee badge",
+   "words": [
+    "employee badge"
+   ],
+   "path": "standard/employee-badge.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "handshake",
+   "caption": "Handshake",
+   "archimate": "BusinessCollaboration",
+   "specialisation": "Handshake",
+   "words": [
+    "handshake"
+   ],
+   "path": "standard/handshake.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "instructor",
+   "caption": "Instructor",
+   "archimate": "BusinessRole",
+   "specialisation": "Instructor",
+   "words": [
+    "instructor"
+   ],
+   "path": "standard/instructor.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "online-collaboration",
+   "caption": "Online collaboration",
+   "archimate": "BusinessCollaboration",
+   "specialisation": "Online collaboration",
+   "words": [
+    "online collaboration"
+   ],
+   "path": "standard/online-collaboration.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "open-source",
+   "caption": "Open source",
+   "archimate": "BusinessCollaboration",
+   "specialisation": "Open source",
+   "words": [
+    "open source"
+   ],
+   "path": "standard/open-source.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "operations",
+   "caption": "Operations",
+   "archimate": "BusinessRole",
+   "specialisation": "Operations",
+   "words": [
+    "operations"
+   ],
+   "path": "standard/operations.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "standup",
+   "caption": "Standup",
+   "archimate": "BusinessCollaboration",
+   "specialisation": "Standup",
+   "words": [
+    "standup"
+   ],
+   "path": "standard/standup.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "support",
+   "caption": "Support",
+   "archimate": "BusinessRole",
+   "specialisation": "Support",
+   "words": [
+    "support"
+   ],
+   "path": "standard/support.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "sys-admin",
+   "caption": "Sys admin",
+   "archimate": "BusinessRole",
+   "specialisation": "Sys admin",
+   "words": [
+    "sys admin"
+   ],
+   "path": "standard/sys-admin.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "user",
+   "caption": "User",
+   "archimate": "BusinessRole",
+   "specialisation": "User",
+   "words": [
+    "user"
+   ],
+   "path": "standard/user.svg",
+   "group": "People and audiences"
+  },
+  {
+   "file": "5g",
+   "caption": "5g",
+   "archimate": "CommunicationNetwork",
+   "specialisation": "5g",
+   "words": [
+    "5g"
+   ],
+   "path": "standard/5g.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "api",
+   "caption": "Api",
+   "archimate": "ApplicationInterface",
+   "specialisation": "Api",
+   "words": [
+    "api"
+   ],
+   "path": "standard/api.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "app",
+   "caption": "App",
+   "archimate": "ApplicationComponent",
+   "specialisation": "App",
+   "words": [
+    "app"
+   ],
+   "path": "standard/app.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "app-mobile",
+   "caption": "App mobile",
+   "archimate": "Device",
+   "specialisation": "App mobile",
+   "words": [
+    "app mobile"
+   ],
+   "path": "standard/app-mobile.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "app-on-server",
+   "caption": "App on server",
+   "archimate": "Device",
+   "specialisation": "App on server",
+   "words": [
+    "app on server"
+   ],
+   "path": "standard/app-on-server.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "app-secured",
+   "caption": "App secured",
+   "archimate": "ApplicationComponent",
+   "specialisation": "App secured",
+   "words": [
+    "app secured"
+   ],
+   "path": "standard/app-secured.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "app-unsecured",
+   "caption": "App unsecured",
+   "archimate": "ApplicationComponent",
+   "specialisation": "App unsecured",
+   "words": [
+    "app unsecured"
+   ],
+   "path": "standard/app-unsecured.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "app-update",
+   "caption": "App update",
+   "archimate": "ApplicationComponent",
+   "specialisation": "App update",
+   "words": [
+    "app update"
+   ],
+   "path": "standard/app-update.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "apps-multiple",
+   "caption": "Apps multiple",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Apps multiple",
+   "words": [
+    "apps multiple"
+   ],
+   "path": "standard/apps-multiple.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "apps-multiple-secured",
+   "caption": "Apps multiple secured",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Apps multiple secured",
+   "words": [
+    "apps multiple secured"
+   ],
+   "path": "standard/apps-multiple-secured.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "apps-multiple-unsecured",
+   "caption": "Apps multiple unsecured",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Apps multiple unsecured",
+   "words": [
+    "apps multiple unsecured"
+   ],
+   "path": "standard/apps-multiple-unsecured.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "automation",
+   "caption": "Automation",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Automation",
+   "words": [
+    "automation"
+   ],
+   "path": "standard/automation.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "bug",
+   "caption": "Bug",
+   "archimate": "Artifact",
+   "specialisation": "Bug",
+   "words": [
+    "bug"
+   ],
+   "path": "standard/bug.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "catalog",
+   "caption": "Catalog",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Catalog",
+   "words": [
+    "catalog"
+   ],
+   "path": "standard/catalog.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "cloud",
+   "caption": "Cloud",
+   "archimate": "Node",
+   "specialisation": "Cloud",
+   "words": [
+    "cloud"
+   ],
+   "path": "standard/cloud.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "cloud-automation",
+   "caption": "Cloud automation",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Cloud automation",
+   "words": [
+    "cloud automation"
+   ],
+   "path": "standard/cloud-automation.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "cloud-deploy",
+   "caption": "Cloud deploy",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Cloud deploy",
+   "words": [
+    "cloud deploy"
+   ],
+   "path": "standard/cloud-deploy.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "cloud-inspect",
+   "caption": "Cloud inspect",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Cloud inspect",
+   "words": [
+    "cloud inspect"
+   ],
+   "path": "standard/cloud-inspect.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "cloud-migration",
+   "caption": "Cloud migration",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Cloud migration",
+   "words": [
+    "cloud migration"
+   ],
+   "path": "standard/cloud-migration.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "cloud-native-development",
+   "caption": "Cloud native development",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Cloud native development",
+   "words": [
+    "cloud native development"
+   ],
+   "path": "standard/cloud-native-development.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "cloud-private",
+   "caption": "Cloud private",
+   "archimate": "Node",
+   "specialisation": "Cloud private",
+   "words": [
+    "cloud private"
+   ],
+   "path": "standard/cloud-private.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "cloud-secured",
+   "caption": "Cloud secured",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Cloud secured",
+   "words": [
+    "cloud secured"
+   ],
+   "path": "standard/cloud-secured.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "cloud-services",
+   "caption": "Cloud services",
+   "archimate": "Node",
+   "specialisation": "Cloud services",
+   "words": [
+    "cloud services"
+   ],
+   "path": "standard/cloud-services.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "cloud-unsecured",
+   "caption": "Cloud unsecured",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Cloud unsecured",
+   "words": [
+    "cloud unsecured"
+   ],
+   "path": "standard/cloud-unsecured.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "cloud-update",
+   "caption": "Cloud update",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Cloud update",
+   "words": [
+    "cloud update"
+   ],
+   "path": "standard/cloud-update.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "cluster",
+   "caption": "Cluster",
+   "archimate": "Node",
+   "specialisation": "Cluster",
+   "also": [
+    "infra:Cluster"
+   ],
+   "words": [
+    "cluster"
+   ],
+   "path": "standard/cluster.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "code",
+   "caption": "Code",
+   "archimate": "Artifact",
+   "specialisation": "Code",
+   "words": [
+    "code"
+   ],
+   "path": "standard/code.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "code-branch",
+   "caption": "Code branch",
+   "archimate": "Artifact",
+   "specialisation": "Code branch",
+   "words": [
+    "code branch"
+   ],
+   "path": "standard/code-branch.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "command-line",
+   "caption": "Command line",
+   "archimate": "Artifact",
+   "specialisation": "Command line",
+   "words": [
+    "command line"
+   ],
+   "path": "standard/command-line.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "completed-product",
+   "caption": "Completed product",
+   "archimate": "Artifact",
+   "specialisation": "Completed product",
+   "words": [
+    "completed product"
+   ],
+   "path": "standard/completed-product.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "container",
+   "caption": "Container",
+   "archimate": "SystemSoftware",
+   "specialisation": "Container",
+   "also": [
+    "k8s:Container"
+   ],
+   "words": [
+    "container"
+   ],
+   "path": "standard/container.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "container-image",
+   "caption": "Container image",
+   "archimate": "Artifact",
+   "specialisation": "Container image",
+   "also": [
+    "k8s:ContainerImage"
+   ],
+   "words": [
+    "container image"
+   ],
+   "path": "standard/container-image.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "container-microservice",
+   "caption": "Container microservice",
+   "archimate": "SystemSoftware",
+   "specialisation": "Container microservice",
+   "words": [
+    "container microservice"
+   ],
+   "path": "standard/container-microservice.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "container-private",
+   "caption": "Container private",
+   "archimate": "SystemSoftware",
+   "specialisation": "Container private",
+   "words": [
+    "container private"
+   ],
+   "path": "standard/container-private.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "container-registry",
+   "caption": "Container registry",
+   "archimate": "SystemSoftware",
+   "specialisation": "Container registry",
+   "also": [
+    "k8s:ImageRegistry"
+   ],
+   "words": [
+    "container registry"
+   ],
+   "path": "standard/container-registry.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "container-secured",
+   "caption": "Container secured",
+   "archimate": "SystemSoftware",
+   "specialisation": "Container secured",
+   "words": [
+    "container secured"
+   ],
+   "path": "standard/container-secured.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "container-unsecured",
+   "caption": "Container unsecured",
+   "archimate": "SystemSoftware",
+   "specialisation": "Container unsecured",
+   "words": [
+    "container unsecured"
+   ],
+   "path": "standard/container-unsecured.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "containerized-app",
+   "caption": "Containerized app",
+   "archimate": "SystemSoftware",
+   "specialisation": "Containerized app",
+   "words": [
+    "containerized app"
+   ],
+   "path": "standard/containerized-app.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "data",
+   "caption": "Data",
+   "archimate": "Artifact",
+   "specialisation": "Data",
+   "words": [
+    "data"
+   ],
+   "path": "standard/data.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "data-connections",
+   "caption": "Data connections",
+   "archimate": "ApplicationInterface",
+   "specialisation": "Data connections",
+   "words": [
+    "data connections"
+   ],
+   "path": "standard/data-connections.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "data-sovereignty",
+   "caption": "Data sovereignty",
+   "archimate": "Principle",
+   "specialisation": "Data sovereignty",
+   "words": [
+    "data sovereignty"
+   ],
+   "path": "standard/data-sovereignty.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "deployed-model",
+   "caption": "Deployed model",
+   "archimate": "SystemSoftware",
+   "specialisation": "Deployed model",
+   "words": [
+    "deployed model"
+   ],
+   "path": "standard/deployed-model.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "develop-and-train",
+   "caption": "Develop and train",
+   "archimate": "TechnologyProcess",
+   "specialisation": "Model training",
+   "words": [
+    "develop and train"
+   ],
+   "path": "standard/develop-and-train.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "digital-transformation",
+   "caption": "Digital transformation",
+   "archimate": "Capability",
+   "specialisation": "Digital transformation",
+   "words": [
+    "digital transformation"
+   ],
+   "path": "standard/digital-transformation.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "edge",
+   "caption": "Edge",
+   "archimate": "CommunicationNetwork",
+   "specialisation": "Edge",
+   "words": [
+    "edge"
+   ],
+   "path": "standard/edge.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "embedded",
+   "caption": "Embedded",
+   "archimate": "Artifact",
+   "specialisation": "Embedded",
+   "words": [
+    "embedded"
+   ],
+   "path": "standard/embedded.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "everything-as-a-service",
+   "caption": "Everything as a service",
+   "archimate": "Node",
+   "specialisation": "Everything as a service",
+   "words": [
+    "everything as a service"
+   ],
+   "path": "standard/everything-as-a-service.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "fingerprint",
+   "caption": "Fingerprint",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Fingerprint",
+   "words": [
+    "fingerprint"
+   ],
+   "path": "standard/fingerprint.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "firewall-a",
+   "caption": "Firewall a",
+   "archimate": "Device",
+   "specialisation": "Firewall",
+   "also": [
+    "infra:Firewall"
+   ],
+   "words": [
+    "firewall a"
+   ],
+   "path": "standard/firewall-a.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "gateway",
+   "caption": "Gateway",
+   "archimate": "Node",
+   "specialisation": "Gateway",
+   "also": [
+    "infra:Gateway"
+   ],
+   "words": [
+    "gateway"
+   ],
+   "path": "standard/gateway.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "hybrid-cloud-infrastructure",
+   "caption": "Hybrid cloud infrastructure",
+   "archimate": "Node",
+   "specialisation": "Hybrid cloud infrastructure",
+   "words": [
+    "hybrid cloud infrastructure"
+   ],
+   "path": "standard/hybrid-cloud-infrastructure.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "hypervisor",
+   "caption": "Hypervisor",
+   "archimate": "SystemSoftware",
+   "specialisation": "Hypervisor",
+   "words": [
+    "hypervisor"
+   ],
+   "path": "standard/hypervisor.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "import",
+   "caption": "Import",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Import",
+   "words": [
+    "import"
+   ],
+   "path": "standard/import.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "it-modernization",
+   "caption": "It modernization",
+   "archimate": "TechnologyFunction",
+   "specialisation": "It modernization",
+   "words": [
+    "it modernization"
+   ],
+   "path": "standard/it-modernization.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "kubernetes-pod",
+   "caption": "Kubernetes pod",
+   "archimate": "Node",
+   "specialisation": "Pod",
+   "also": [
+    "k8s:Pod"
+   ],
+   "words": [
+    "kubernetes pod"
+   ],
+   "path": "standard/kubernetes-pod.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "link",
+   "caption": "Link",
+   "archimate": "ApplicationInterface",
+   "specialisation": "Link",
+   "words": [
+    "link"
+   ],
+   "path": "standard/link.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "link-broken",
+   "caption": "Link broken",
+   "archimate": "ApplicationInterface",
+   "specialisation": "Link broken",
+   "words": [
+    "link broken"
+   ],
+   "path": "standard/link-broken.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "management",
+   "caption": "Management",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Management",
+   "words": [
+    "management"
+   ],
+   "path": "standard/management.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "management-and-automation",
+   "caption": "Management and automation",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Management and automation",
+   "words": [
+    "management and automation"
+   ],
+   "path": "standard/management-and-automation.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "mcp-server",
+   "caption": "Mcp server",
+   "archimate": "ApplicationComponent",
+   "specialisation": "MCP server",
+   "also": [
+    "ai:McpServer"
+   ],
+   "words": [
+    "mcp server"
+   ],
+   "path": "standard/mcp-server.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "microservices",
+   "caption": "Microservices",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Microservices",
+   "words": [
+    "microservices"
+   ],
+   "path": "standard/microservices.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "migration",
+   "caption": "Migration",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Migration",
+   "words": [
+    "migration"
+   ],
+   "path": "standard/migration.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "minimum-viable-product",
+   "caption": "Minimum viable product",
+   "archimate": "Artifact",
+   "specialisation": "Minimum viable product",
+   "words": [
+    "minimum viable product"
+   ],
+   "path": "standard/minimum-viable-product.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "model-context-protocol",
+   "caption": "Model context protocol",
+   "archimate": "ApplicationInterface",
+   "specialisation": "Model Context Protocol",
+   "words": [
+    "model context protocol"
+   ],
+   "path": "standard/model-context-protocol.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "model-registry",
+   "caption": "Model registry",
+   "archimate": "SystemSoftware",
+   "specialisation": "Model registry",
+   "words": [
+    "model registry"
+   ],
+   "path": "standard/model-registry.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "multi-cloud",
+   "caption": "Multi cloud",
+   "archimate": "Node",
+   "specialisation": "Multi cloud",
+   "words": [
+    "multi cloud"
+   ],
+   "path": "standard/multi-cloud.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "network-automation",
+   "caption": "Network automation",
+   "archimate": "CommunicationNetwork",
+   "specialisation": "Network automation",
+   "words": [
+    "network automation"
+   ],
+   "path": "standard/network-automation.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "operator",
+   "caption": "Operator",
+   "archimate": "SystemSoftware",
+   "specialisation": "Operator",
+   "also": [
+    "k8s:Operator"
+   ],
+   "words": [
+    "operator"
+   ],
+   "path": "standard/operator.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "orchestration",
+   "caption": "Orchestration",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Orchestration",
+   "words": [
+    "orchestration"
+   ],
+   "path": "standard/orchestration.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "password-a",
+   "caption": "Password a",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Password a",
+   "words": [
+    "password a"
+   ],
+   "path": "standard/password-a.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "platform",
+   "caption": "Platform",
+   "archimate": "Node",
+   "specialisation": "Platform",
+   "words": [
+    "platform"
+   ],
+   "path": "standard/platform.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "product-trial",
+   "caption": "Product trial",
+   "archimate": "Artifact",
+   "specialisation": "Product trial",
+   "words": [
+    "product trial"
+   ],
+   "path": "standard/product-trial.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "quantum-computing",
+   "caption": "Quantum computing",
+   "archimate": "Capability",
+   "specialisation": "Quantum computing",
+   "words": [
+    "quantum computing"
+   ],
+   "path": "standard/quantum-computing.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "registered-model",
+   "caption": "Registered model",
+   "archimate": "Artifact",
+   "specialisation": "Registered model",
+   "words": [
+    "registered model"
+   ],
+   "path": "standard/registered-model.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "robot",
+   "caption": "Robot",
+   "archimate": "Equipment",
+   "specialisation": "Robot",
+   "words": [
+    "robot"
+   ],
+   "path": "standard/robot.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "run-pipeline",
+   "caption": "Run pipeline",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Run pipeline",
+   "words": [
+    "run pipeline"
+   ],
+   "path": "standard/run-pipeline.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "save",
+   "caption": "Save",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Save",
+   "words": [
+    "save"
+   ],
+   "path": "standard/save.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "secured",
+   "caption": "Secured",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Secured",
+   "words": [
+    "secured"
+   ],
+   "path": "standard/secured.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "serverless",
+   "caption": "Serverless",
+   "archimate": "Device",
+   "specialisation": "Serverless",
+   "words": [
+    "serverless"
+   ],
+   "path": "standard/serverless.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "single-sign-on",
+   "caption": "Single sign on",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Single sign on",
+   "words": [
+    "single sign on"
+   ],
+   "path": "standard/single-sign-on.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "skills",
+   "caption": "Skills",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Skills",
+   "words": [
+    "skills"
+   ],
+   "path": "standard/skills.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "storage-classes",
+   "caption": "Storage classes",
+   "archimate": "DataObject",
+   "specialisation": "Storage class",
+   "also": [
+    "k8s:StorageClass"
+   ],
+   "words": [
+    "storage classes"
+   ],
+   "path": "standard/storage-classes.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "subscription",
+   "caption": "Subscription",
+   "archimate": "Capability",
+   "specialisation": "Subscription",
+   "words": [
+    "subscription"
+   ],
+   "path": "standard/subscription.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "telco-cloud",
+   "caption": "Telco cloud",
+   "archimate": "CommunicationNetwork",
+   "specialisation": "Telco cloud",
+   "words": [
+    "telco cloud"
+   ],
+   "path": "standard/telco-cloud.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "unsecured",
+   "caption": "Unsecured",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Unsecured",
+   "words": [
+    "unsecured"
+   ],
+   "path": "standard/unsecured.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "update",
+   "caption": "Update",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Update",
+   "words": [
+    "update"
+   ],
+   "path": "standard/update.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "vulnerability",
+   "caption": "Vulnerability",
+   "archimate": "Artifact",
+   "specialisation": "Vulnerability",
+   "words": [
+    "vulnerability"
+   ],
+   "path": "standard/vulnerability.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "website",
+   "caption": "Website",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Website",
+   "words": [
+    "website"
+   ],
+   "path": "standard/website.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "website-system",
+   "caption": "Website system",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Website system",
+   "words": [
+    "website system"
+   ],
+   "path": "standard/website-system.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "webhooks",
+   "caption": "Webhooks",
+   "archimate": "ApplicationInterface",
+   "specialisation": "Webhooks",
+   "words": [
+    "webhooks"
+   ],
+   "path": "standard/webhooks.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "wifi",
+   "caption": "Wifi",
+   "archimate": "CommunicationNetwork",
+   "specialisation": "Wifi",
+   "words": [
+    "wifi"
+   ],
+   "path": "standard/wifi.svg",
+   "group": "Software and technologies"
+  },
+  {
+   "file": "agentic",
+   "caption": "Agentic",
+   "archimate": "ApplicationComponent",
+   "specialisation": "AI agent",
+   "also": [
+    "ai:Agent"
+   ],
+   "words": [
+    "agentic"
+   ],
+   "path": "standard/agentic.svg",
+   "group": "Miscellaneous / newer additions"
+  },
+  {
+   "file": "ai-chatbot-happy",
+   "caption": "Ai chatbot happy",
+   "archimate": "ApplicationComponent",
+   "specialisation": "Chat assistant",
+   "words": [
+    "ai chatbot happy"
+   ],
+   "path": "standard/ai-chatbot-happy.svg",
+   "group": "Miscellaneous / newer additions"
+  },
+  {
+   "file": "ai-experience",
+   "caption": "Ai experience",
+   "archimate": "Capability",
+   "specialisation": "Ai experience",
+   "words": [
+    "ai experience"
+   ],
+   "path": "standard/ai-experience.svg",
+   "group": "Miscellaneous / newer additions"
+  },
+  {
+   "file": "ai-inference",
+   "caption": "Ai inference",
+   "archimate": "TechnologyService",
+   "specialisation": "AI inference",
+   "also": [
+    "ai:InferenceEndpoint"
+   ],
+   "words": [
+    "ai inference"
+   ],
+   "path": "standard/ai-inference.svg",
+   "group": "Miscellaneous / newer additions"
+  },
+  {
+   "file": "ai-ml",
+   "caption": "Ai ml",
+   "archimate": "Capability",
+   "specialisation": "Ai ml",
+   "words": [
+    "ai ml"
+   ],
+   "path": "standard/ai-ml.svg",
+   "group": "Miscellaneous / newer additions"
+  },
+  {
+   "file": "ai-model",
+   "caption": "Ai model",
+   "archimate": "SystemSoftware",
+   "specialisation": "AI model",
+   "also": [
+    "ai:Model"
+   ],
+   "words": [
+    "ai model"
+   ],
+   "path": "standard/ai-model.svg",
+   "group": "Miscellaneous / newer additions"
+  },
+  {
+   "file": "ai-model-registered",
+   "caption": "Ai model registered",
+   "archimate": "Artifact",
+   "specialisation": "Ai model registered",
+   "words": [
+    "ai model registered"
+   ],
+   "path": "standard/ai-model-registered.svg",
+   "group": "Miscellaneous / newer additions"
+  },
+  {
+   "file": "ai-model-validated",
+   "caption": "Ai model validated",
+   "archimate": "Artifact",
+   "specialisation": "Ai model validated",
+   "words": [
+    "ai model validated"
+   ],
+   "path": "standard/ai-model-validated.svg",
+   "group": "Miscellaneous / newer additions"
+  },
+  {
+   "file": "ai-sovereignty",
+   "caption": "Ai sovereignty",
+   "archimate": "Principle",
+   "specialisation": "Ai sovereignty",
+   "words": [
+    "ai sovereignty"
+   ],
+   "path": "standard/ai-sovereignty.svg",
+   "group": "Miscellaneous / newer additions"
+  },
+  {
+   "file": "assurance-sovereignty",
+   "caption": "Assurance sovereignty",
+   "archimate": "Principle",
+   "specialisation": "Assurance sovereignty",
+   "words": [
+    "assurance sovereignty"
+   ],
+   "path": "standard/assurance-sovereignty.svg",
+   "group": "Miscellaneous / newer additions"
+  },
+  {
+   "file": "backup-recovery",
+   "caption": "Backup recovery",
+   "archimate": "TechnologyFunction",
+   "specialisation": "Backup recovery",
+   "words": [
+    "backup recovery"
+   ],
+   "path": "standard/backup-recovery.svg",
+   "group": "Miscellaneous / newer additions"
+  },
+  {
+   "file": "hub",
+   "caption": "Hub",
+   "archimate": "CommunicationNetwork",
+   "specialisation": "Hub",
+   "words": [
+    "hub"
+   ],
+   "path": "standard/hub.svg",
+   "group": "Miscellaneous / newer additions"
+  },
+  {
+   "file": "operational-sovereignty",
+   "caption": "Operational sovereignty",
+   "archimate": "Principle",
+   "specialisation": "Operational sovereignty",
+   "words": [
+    "operational sovereignty"
+   ],
+   "path": "standard/operational-sovereignty.svg",
+   "group": "Miscellaneous / newer additions"
+  },
+  {
+   "file": "puzzle-piece",
+   "caption": "Puzzle piece",
+   "archimate": "Capability",
+   "specialisation": "Puzzle piece",
+   "words": [
+    "puzzle piece"
+   ],
+   "path": "standard/puzzle-piece.svg",
+   "group": "Miscellaneous / newer additions"
+  },
+  {
+   "file": "sovereign-cloud",
+   "caption": "Sovereign cloud",
+   "archimate": "Principle",
+   "specialisation": "Sovereign cloud",
+   "words": [
+    "sovereign cloud"
+   ],
+   "path": "standard/sovereign-cloud.svg",
+   "group": "Miscellaneous / newer additions"
+  },
+  {
+   "file": "technical-sovereignty",
+   "caption": "Technical sovereignty",
+   "archimate": "Principle",
+   "specialisation": "Technical sovereignty",
+   "words": [
+    "technical sovereignty"
+   ],
+   "path": "standard/technical-sovereignty.svg",
+   "group": "Miscellaneous / newer additions"
+  }
+ ]
+}

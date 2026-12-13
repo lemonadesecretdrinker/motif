@@ -1,0 +1,591 @@
+{
+  "format": 1,
+  "id": "agentic",
+  "name": "Agentic AI symbols",
+  "version": "lucide-static 1.91.0",
+  "description": "Symbols for agentic AI designs: agents, orchestrators, models, inference endpoints, AI gateways, tools, MCP servers and clients, prompts, knowledge bases, vector stores, memory, retrieval, guardrails, evaluations and human review, each typed against ArchiMate, the core and the agentic AI language.",
+  "by_default": false,
+  "provides": [
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "AI agent",
+      "file": "images/bot.svg",
+      "caption": "AI agent"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Agent orchestrator",
+      "file": "images/workflow.svg",
+      "caption": "Agent orchestrator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Language model",
+      "file": "images/brain-circuit.svg",
+      "caption": "Language model"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Model weights",
+      "file": "images/package.svg",
+      "caption": "Model weights"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "specialisation": "Inference endpoint",
+      "file": "images/plug-zap.svg",
+      "caption": "Inference endpoint"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "AI gateway",
+      "file": "images/router.svg",
+      "caption": "AI gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationService",
+      "specialisation": "Agent tool",
+      "file": "images/wrench.svg",
+      "caption": "Agent tool"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "MCP server",
+      "file": "images/plug.svg",
+      "caption": "MCP server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "MCP client",
+      "file": "images/cable.svg",
+      "caption": "MCP client"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "specialisation": "Prompt",
+      "file": "images/message-square-text.svg",
+      "caption": "Prompt"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "specialisation": "Knowledge base",
+      "file": "images/library.svg",
+      "caption": "Knowledge base"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Vector store",
+      "file": "images/database-zap.svg",
+      "caption": "Vector store"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "specialisation": "Embeddings",
+      "file": "images/binary.svg",
+      "caption": "Embeddings"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "specialisation": "Agent memory",
+      "file": "images/brain.svg",
+      "caption": "Agent memory"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationFunction",
+      "specialisation": "Retrieval",
+      "file": "images/file-search.svg",
+      "caption": "Retrieval"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationFunction",
+      "specialisation": "Planning",
+      "file": "images/list-todo.svg",
+      "caption": "Planning"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationProcess",
+      "specialisation": "Agent workflow",
+      "file": "images/route.svg",
+      "caption": "Agent workflow"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Constraint",
+      "specialisation": "Guardrail",
+      "file": "images/shield-check.svg",
+      "caption": "Guardrail"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Assessment",
+      "specialisation": "Evaluation",
+      "file": "images/scale.svg",
+      "caption": "Evaluation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "specialisation": "Human reviewer",
+      "file": "images/user-check.svg",
+      "caption": "Human reviewer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "GPU",
+      "file": "images/cpu.svg",
+      "caption": "GPU"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationFunction",
+      "specialisation": "AI observability",
+      "file": "images/activity.svg",
+      "caption": "AI observability"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "specialisation": "Dataset",
+      "file": "images/sheet.svg",
+      "caption": "Dataset"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "specialisation": "AI capability",
+      "file": "images/sparkles.svg",
+      "caption": "AI capability"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Chat assistant",
+      "file": "images/bot-message-square.svg",
+      "caption": "Chat assistant"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "agent",
+        "ai agent",
+        "assistant"
+      ],
+      "file": "images/bot.svg",
+      "caption": "AI agent"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "orchestrator",
+        "supervisor",
+        "multi-agent"
+      ],
+      "file": "images/workflow.svg",
+      "caption": "Agent orchestrator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "llm",
+        "language model",
+        "model",
+        "foundation model"
+      ],
+      "file": "images/brain-circuit.svg",
+      "caption": "Language model"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "weights",
+        "model file",
+        "checkpoint"
+      ],
+      "file": "images/package.svg",
+      "caption": "Model weights"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "name_has": [
+        "inference",
+        "endpoint",
+        "model api"
+      ],
+      "file": "images/plug-zap.svg",
+      "caption": "Inference endpoint"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "ai gateway",
+        "llm gateway",
+        "model router"
+      ],
+      "file": "images/router.svg",
+      "caption": "AI gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationService",
+      "name_has": [
+        "tool",
+        "function call"
+      ],
+      "file": "images/wrench.svg",
+      "caption": "Agent tool"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "mcp server",
+        "mcp"
+      ],
+      "file": "images/plug.svg",
+      "caption": "MCP server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "mcp client"
+      ],
+      "file": "images/cable.svg",
+      "caption": "MCP client"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "name_has": [
+        "prompt",
+        "system prompt",
+        "instructions"
+      ],
+      "file": "images/message-square-text.svg",
+      "caption": "Prompt"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "name_has": [
+        "knowledge base",
+        "corpus",
+        "documents"
+      ],
+      "file": "images/library.svg",
+      "caption": "Knowledge base"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "vector store",
+        "vector database",
+        "vector db"
+      ],
+      "file": "images/database-zap.svg",
+      "caption": "Vector store"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "name_has": [
+        "embedding",
+        "embeddings"
+      ],
+      "file": "images/binary.svg",
+      "caption": "Embeddings"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "name_has": [
+        "memory",
+        "context"
+      ],
+      "file": "images/brain.svg",
+      "caption": "Agent memory"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationFunction",
+      "name_has": [
+        "retrieval",
+        "rag",
+        "search"
+      ],
+      "file": "images/file-search.svg",
+      "caption": "Retrieval"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationFunction",
+      "name_has": [
+        "planning",
+        "planner"
+      ],
+      "file": "images/list-todo.svg",
+      "caption": "Planning"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationProcess",
+      "name_has": [
+        "workflow",
+        "pipeline",
+        "chain"
+      ],
+      "file": "images/route.svg",
+      "caption": "Agent workflow"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Constraint",
+      "name_has": [
+        "guardrail",
+        "safety",
+        "policy check"
+      ],
+      "file": "images/shield-check.svg",
+      "caption": "Guardrail"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Assessment",
+      "name_has": [
+        "evaluation",
+        "eval",
+        "benchmark"
+      ],
+      "file": "images/scale.svg",
+      "caption": "Evaluation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "name_has": [
+        "human in the loop",
+        "reviewer",
+        "approver"
+      ],
+      "file": "images/user-check.svg",
+      "caption": "Human reviewer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "gpu",
+        "accelerator",
+        "tpu"
+      ],
+      "file": "images/cpu.svg",
+      "caption": "GPU"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationFunction",
+      "name_has": [
+        "tracing",
+        "observability",
+        "telemetry"
+      ],
+      "file": "images/activity.svg",
+      "caption": "AI observability"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "name_has": [
+        "dataset",
+        "training data"
+      ],
+      "file": "images/sheet.svg",
+      "caption": "Dataset"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "name_has": [
+        "ai",
+        "generative ai",
+        "genai"
+      ],
+      "file": "images/sparkles.svg",
+      "caption": "AI capability"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "chatbot",
+        "chat assistant",
+        "copilot"
+      ],
+      "file": "images/bot-message-square.svg",
+      "caption": "Chat assistant"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Agent",
+      "file": "images/bot.svg",
+      "caption": "AI agent"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Orchestrator",
+      "file": "images/workflow.svg",
+      "caption": "Agent orchestrator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Model",
+      "file": "images/brain-circuit.svg",
+      "caption": "Language model"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:ModelArtifact",
+      "file": "images/package.svg",
+      "caption": "Model weights"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:InferenceEndpoint",
+      "file": "images/plug-zap.svg",
+      "caption": "Inference endpoint"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:AiGateway",
+      "file": "images/router.svg",
+      "caption": "AI gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Tool",
+      "file": "images/wrench.svg",
+      "caption": "Agent tool"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:McpServer",
+      "file": "images/plug.svg",
+      "caption": "MCP server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:McpClient",
+      "file": "images/cable.svg",
+      "caption": "MCP client"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Prompt",
+      "file": "images/message-square-text.svg",
+      "caption": "Prompt"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:KnowledgeBase",
+      "file": "images/library.svg",
+      "caption": "Knowledge base"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:VectorStore",
+      "file": "images/database-zap.svg",
+      "caption": "Vector store"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Embedding",
+      "file": "images/binary.svg",
+      "caption": "Embeddings"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Memory",
+      "file": "images/brain.svg",
+      "caption": "Agent memory"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Retrieval",
+      "file": "images/file-search.svg",
+      "caption": "Retrieval"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Planning",
+      "file": "images/list-todo.svg",
+      "caption": "Planning"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Workflow",
+      "file": "images/route.svg",
+      "caption": "Agent workflow"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Guardrail",
+      "file": "images/shield-check.svg",
+      "caption": "Guardrail"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Evaluation",
+      "file": "images/scale.svg",
+      "caption": "Evaluation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:HumanReviewer",
+      "file": "images/user-check.svg",
+      "caption": "Human reviewer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Accelerator",
+      "file": "images/cpu.svg",
+      "caption": "GPU"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Observability",
+      "file": "images/activity.svg",
+      "caption": "AI observability"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Dataset",
+      "file": "images/sheet.svg",
+      "caption": "Dataset"
+    }
+  ]
+}

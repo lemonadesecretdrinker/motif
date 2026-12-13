@@ -1,0 +1,2940 @@
+{
+  "format": 1,
+  "id": "redhat",
+  "name": "Red Hat icons",
+  "version": "@rhds/icons 2.3.1 (standard set)",
+  "description": "Red Hat's standard icons for hardware, software and technologies (cloud, containers, OpenShift building blocks, agentic AI and MCP), people and buildings, each typed against ArchiMate, the core and, where one fits, the infrastructure, Kubernetes and agentic AI languages. Red Hat's product and technology logos are not in this set.",
+  "by_default": false,
+  "provides": [
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Capitol building",
+      "file": "images/capitol-building.svg",
+      "caption": "Capitol building"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "City",
+      "file": "images/city.svg",
+      "caption": "City"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Government",
+      "file": "images/government.svg",
+      "caption": "Government"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Home",
+      "file": "images/home.svg",
+      "caption": "Home"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Industry",
+      "file": "images/industry.svg",
+      "caption": "Industry"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Insurance",
+      "file": "images/insurance.svg",
+      "caption": "Insurance"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Office",
+      "file": "images/office.svg",
+      "caption": "Office"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "specialisation": "Robotic arm",
+      "file": "images/robotic-arm.svg",
+      "caption": "Robotic arm"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "School",
+      "file": "images/school.svg",
+      "caption": "School"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Telecommunications",
+      "file": "images/telecommunications.svg",
+      "caption": "Telecommunications"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Circuit",
+      "file": "images/circuit.svg",
+      "caption": "Circuit"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Coaxial cable",
+      "file": "images/coaxial-cable.svg",
+      "caption": "Coaxial cable"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "specialisation": "Data centre",
+      "file": "images/datacenter.svg",
+      "caption": "Datacenter"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Ddr memory",
+      "file": "images/ddr-memory.svg",
+      "caption": "Ddr memory"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "GPU",
+      "file": "images/gpu.svg",
+      "caption": "Gpu"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Install",
+      "file": "images/install.svg",
+      "caption": "Install"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "specialisation": "It optimization",
+      "file": "images/it-optimization.svg",
+      "caption": "It optimization"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Keyboard",
+      "file": "images/keyboard.svg",
+      "caption": "Keyboard"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Laptop",
+      "file": "images/laptop.svg",
+      "caption": "Laptop"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Laptop alert",
+      "file": "images/laptop-alert.svg",
+      "caption": "Laptop alert"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Laptop video call",
+      "file": "images/laptop-video-call.svg",
+      "caption": "Laptop video call"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Laptop webinar",
+      "file": "images/laptop-webinar.svg",
+      "caption": "Laptop webinar"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mainframe",
+      "file": "images/mainframe.svg",
+      "caption": "Mainframe"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mobile devices",
+      "file": "images/mobile-devices.svg",
+      "caption": "Mobile devices"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Monitor back",
+      "file": "images/monitor-back.svg",
+      "caption": "Monitor back"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Monitor blank",
+      "file": "images/monitor-blank.svg",
+      "caption": "Monitor blank"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Mouse",
+      "file": "images/mouse.svg",
+      "caption": "Mouse"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Objects phone mobile",
+      "file": "images/objects-phone-mobile.svg",
+      "caption": "Objects phone mobile"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Router or load balancer",
+      "file": "images/router-load-balancer.svg",
+      "caption": "Router load balancer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Router load balancer virtual",
+      "file": "images/router-load-balancer-virtual.svg",
+      "caption": "Router load balancer virtual"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Server",
+      "file": "images/server.svg",
+      "caption": "Server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Server secured",
+      "file": "images/server-secured.svg",
+      "caption": "Server secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Server stack",
+      "file": "images/server-stack.svg",
+      "caption": "Server stack"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Server stack secured",
+      "file": "images/server-stack-secured.svg",
+      "caption": "Server stack secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Server stack unsecured",
+      "file": "images/server-stack-unsecured.svg",
+      "caption": "Server stack unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Server unsecured",
+      "file": "images/server-unsecured.svg",
+      "caption": "Server unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Smartwatch",
+      "file": "images/smartwatch.svg",
+      "caption": "Smartwatch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Storage",
+      "file": "images/storage.svg",
+      "caption": "Storage"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Storage stack",
+      "file": "images/storage-stack.svg",
+      "caption": "Storage stack"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Tablet",
+      "file": "images/tablet.svg",
+      "caption": "Tablet"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Usb flash drive",
+      "file": "images/usb-flash-drive.svg",
+      "caption": "Usb flash drive"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Virtual server",
+      "file": "images/virtual-server.svg",
+      "caption": "Virtual server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Virtual server secured",
+      "file": "images/virtual-server-secured.svg",
+      "caption": "Virtual server secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Virtual server stack",
+      "file": "images/virtual-server-stack.svg",
+      "caption": "Virtual server stack"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Virtual server stack secured",
+      "file": "images/virtual-server-stack-secured.svg",
+      "caption": "Virtual server stack secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Virtual server stack unsecured",
+      "file": "images/virtual-server-stack-unsecured.svg",
+      "caption": "Virtual server stack unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Virtual server unsecured",
+      "file": "images/virtual-server-unsecured.svg",
+      "caption": "Virtual server unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Virtual storage",
+      "file": "images/virtual-storage.svg",
+      "caption": "Virtual storage"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Virtual storage stack",
+      "file": "images/virtual-storage-stack.svg",
+      "caption": "Virtual storage stack"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "specialisation": "Architect",
+      "file": "images/architect.svg",
+      "caption": "Architect"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "specialisation": "Ceo businessleader",
+      "file": "images/ceo-businessleader.svg",
+      "caption": "Ceo businessleader"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "specialisation": "Cio it decision maker",
+      "file": "images/cio-it-decision-maker.svg",
+      "caption": "Cio it decision maker"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "specialisation": "Cio itdm",
+      "file": "images/cio-itdm.svg",
+      "caption": "Cio itdm"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "specialisation": "Collaboration",
+      "file": "images/collaboration.svg",
+      "caption": "Collaboration"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "specialisation": "Community people",
+      "file": "images/community-people.svg",
+      "caption": "Community people"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "specialisation": "Conversation",
+      "file": "images/conversation.svg",
+      "caption": "Conversation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "specialisation": "Cross functional collaboration",
+      "file": "images/cross-functional-collaboration.svg",
+      "caption": "Cross functional collaboration"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "specialisation": "Developer",
+      "file": "images/developer.svg",
+      "caption": "Developer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "specialisation": "Digital standup",
+      "file": "images/digital-standup.svg",
+      "caption": "Digital standup"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "specialisation": "Employee badge",
+      "file": "images/employee-badge.svg",
+      "caption": "Employee badge"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "specialisation": "Handshake",
+      "file": "images/handshake.svg",
+      "caption": "Handshake"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "specialisation": "Instructor",
+      "file": "images/instructor.svg",
+      "caption": "Instructor"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "specialisation": "Online collaboration",
+      "file": "images/online-collaboration.svg",
+      "caption": "Online collaboration"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "specialisation": "Open source",
+      "file": "images/open-source.svg",
+      "caption": "Open source"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "specialisation": "Operations",
+      "file": "images/operations.svg",
+      "caption": "Operations"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "specialisation": "Standup",
+      "file": "images/standup.svg",
+      "caption": "Standup"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "specialisation": "Support",
+      "file": "images/support.svg",
+      "caption": "Support"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "specialisation": "Sys admin",
+      "file": "images/sys-admin.svg",
+      "caption": "Sys admin"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "specialisation": "User",
+      "file": "images/user.svg",
+      "caption": "User"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "specialisation": "5g",
+      "file": "images/5g.svg",
+      "caption": "5g"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "specialisation": "Api",
+      "file": "images/api.svg",
+      "caption": "Api"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "App",
+      "file": "images/app.svg",
+      "caption": "App"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "App mobile",
+      "file": "images/app-mobile.svg",
+      "caption": "App mobile"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "App on server",
+      "file": "images/app-on-server.svg",
+      "caption": "App on server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "App secured",
+      "file": "images/app-secured.svg",
+      "caption": "App secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "App unsecured",
+      "file": "images/app-unsecured.svg",
+      "caption": "App unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "App update",
+      "file": "images/app-update.svg",
+      "caption": "App update"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Apps multiple",
+      "file": "images/apps-multiple.svg",
+      "caption": "Apps multiple"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Apps multiple secured",
+      "file": "images/apps-multiple-secured.svg",
+      "caption": "Apps multiple secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Apps multiple unsecured",
+      "file": "images/apps-multiple-unsecured.svg",
+      "caption": "Apps multiple unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Automation",
+      "file": "images/automation.svg",
+      "caption": "Automation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Bug",
+      "file": "images/bug.svg",
+      "caption": "Bug"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Catalog",
+      "file": "images/catalog.svg",
+      "caption": "Catalog"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Cloud",
+      "file": "images/cloud.svg",
+      "caption": "Cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Cloud automation",
+      "file": "images/cloud-automation.svg",
+      "caption": "Cloud automation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Cloud deploy",
+      "file": "images/cloud-deploy.svg",
+      "caption": "Cloud deploy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Cloud inspect",
+      "file": "images/cloud-inspect.svg",
+      "caption": "Cloud inspect"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Cloud migration",
+      "file": "images/cloud-migration.svg",
+      "caption": "Cloud migration"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Cloud native development",
+      "file": "images/cloud-native-development.svg",
+      "caption": "Cloud native development"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Cloud private",
+      "file": "images/cloud-private.svg",
+      "caption": "Cloud private"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Cloud secured",
+      "file": "images/cloud-secured.svg",
+      "caption": "Cloud secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Cloud services",
+      "file": "images/cloud-services.svg",
+      "caption": "Cloud services"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Cloud unsecured",
+      "file": "images/cloud-unsecured.svg",
+      "caption": "Cloud unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Cloud update",
+      "file": "images/cloud-update.svg",
+      "caption": "Cloud update"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Cluster",
+      "file": "images/cluster.svg",
+      "caption": "Cluster"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Code",
+      "file": "images/code.svg",
+      "caption": "Code"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Code branch",
+      "file": "images/code-branch.svg",
+      "caption": "Code branch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Command line",
+      "file": "images/command-line.svg",
+      "caption": "Command line"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Completed product",
+      "file": "images/completed-product.svg",
+      "caption": "Completed product"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Container",
+      "file": "images/container.svg",
+      "caption": "Container"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Container image",
+      "file": "images/container-image.svg",
+      "caption": "Container image"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Container microservice",
+      "file": "images/container-microservice.svg",
+      "caption": "Container microservice"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Container private",
+      "file": "images/container-private.svg",
+      "caption": "Container private"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Container registry",
+      "file": "images/container-registry.svg",
+      "caption": "Container registry"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Container secured",
+      "file": "images/container-secured.svg",
+      "caption": "Container secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Container unsecured",
+      "file": "images/container-unsecured.svg",
+      "caption": "Container unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Containerized app",
+      "file": "images/containerized-app.svg",
+      "caption": "Containerized app"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Data",
+      "file": "images/data.svg",
+      "caption": "Data"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "specialisation": "Data connections",
+      "file": "images/data-connections.svg",
+      "caption": "Data connections"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Principle",
+      "specialisation": "Data sovereignty",
+      "file": "images/data-sovereignty.svg",
+      "caption": "Data sovereignty"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Deployed model",
+      "file": "images/deployed-model.svg",
+      "caption": "Deployed model"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyProcess",
+      "specialisation": "Model training",
+      "file": "images/develop-and-train.svg",
+      "caption": "Develop and train"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "specialisation": "Digital transformation",
+      "file": "images/digital-transformation.svg",
+      "caption": "Digital transformation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "specialisation": "Edge",
+      "file": "images/edge.svg",
+      "caption": "Edge"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Embedded",
+      "file": "images/embedded.svg",
+      "caption": "Embedded"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Everything as a service",
+      "file": "images/everything-as-a-service.svg",
+      "caption": "Everything as a service"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Fingerprint",
+      "file": "images/fingerprint.svg",
+      "caption": "Fingerprint"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Firewall",
+      "file": "images/firewall-a.svg",
+      "caption": "Firewall a"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Gateway",
+      "file": "images/gateway.svg",
+      "caption": "Gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Hybrid cloud infrastructure",
+      "file": "images/hybrid-cloud-infrastructure.svg",
+      "caption": "Hybrid cloud infrastructure"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Hypervisor",
+      "file": "images/hypervisor.svg",
+      "caption": "Hypervisor"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Import",
+      "file": "images/import.svg",
+      "caption": "Import"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "It modernization",
+      "file": "images/it-modernization.svg",
+      "caption": "It modernization"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Pod",
+      "file": "images/kubernetes-pod.svg",
+      "caption": "Kubernetes pod"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "specialisation": "Link",
+      "file": "images/link.svg",
+      "caption": "Link"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "specialisation": "Link broken",
+      "file": "images/link-broken.svg",
+      "caption": "Link broken"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Management",
+      "file": "images/management.svg",
+      "caption": "Management"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Management and automation",
+      "file": "images/management-and-automation.svg",
+      "caption": "Management and automation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "MCP server",
+      "file": "images/mcp-server.svg",
+      "caption": "Mcp server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Microservices",
+      "file": "images/microservices.svg",
+      "caption": "Microservices"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Migration",
+      "file": "images/migration.svg",
+      "caption": "Migration"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Minimum viable product",
+      "file": "images/minimum-viable-product.svg",
+      "caption": "Minimum viable product"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "specialisation": "Model Context Protocol",
+      "file": "images/model-context-protocol.svg",
+      "caption": "Model context protocol"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Model registry",
+      "file": "images/model-registry.svg",
+      "caption": "Model registry"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Multi cloud",
+      "file": "images/multi-cloud.svg",
+      "caption": "Multi cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "specialisation": "Network automation",
+      "file": "images/network-automation.svg",
+      "caption": "Network automation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Operator",
+      "file": "images/operator.svg",
+      "caption": "Operator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Orchestration",
+      "file": "images/orchestration.svg",
+      "caption": "Orchestration"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Password a",
+      "file": "images/password-a.svg",
+      "caption": "Password a"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Platform",
+      "file": "images/platform.svg",
+      "caption": "Platform"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Product trial",
+      "file": "images/product-trial.svg",
+      "caption": "Product trial"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "specialisation": "Quantum computing",
+      "file": "images/quantum-computing.svg",
+      "caption": "Quantum computing"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Registered model",
+      "file": "images/registered-model.svg",
+      "caption": "Registered model"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "specialisation": "Robot",
+      "file": "images/robot.svg",
+      "caption": "Robot"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Run pipeline",
+      "file": "images/run-pipeline.svg",
+      "caption": "Run pipeline"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Save",
+      "file": "images/save.svg",
+      "caption": "Save"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Secured",
+      "file": "images/secured.svg",
+      "caption": "Secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "specialisation": "Serverless",
+      "file": "images/serverless.svg",
+      "caption": "Serverless"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Single sign on",
+      "file": "images/single-sign-on.svg",
+      "caption": "Single sign on"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Skills",
+      "file": "images/skills.svg",
+      "caption": "Skills"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "specialisation": "Storage class",
+      "file": "images/storage-classes.svg",
+      "caption": "Storage classes"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "specialisation": "Subscription",
+      "file": "images/subscription.svg",
+      "caption": "Subscription"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "specialisation": "Telco cloud",
+      "file": "images/telco-cloud.svg",
+      "caption": "Telco cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Unsecured",
+      "file": "images/unsecured.svg",
+      "caption": "Unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Update",
+      "file": "images/update.svg",
+      "caption": "Update"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Vulnerability",
+      "file": "images/vulnerability.svg",
+      "caption": "Vulnerability"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Website",
+      "file": "images/website.svg",
+      "caption": "Website"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Website system",
+      "file": "images/website-system.svg",
+      "caption": "Website system"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "specialisation": "Webhooks",
+      "file": "images/webhooks.svg",
+      "caption": "Webhooks"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "specialisation": "Wifi",
+      "file": "images/wifi.svg",
+      "caption": "Wifi"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "AI agent",
+      "file": "images/agentic.svg",
+      "caption": "Agentic"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "specialisation": "Chat assistant",
+      "file": "images/ai-chatbot-happy.svg",
+      "caption": "Ai chatbot happy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "specialisation": "Ai experience",
+      "file": "images/ai-experience.svg",
+      "caption": "Ai experience"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "specialisation": "AI inference",
+      "file": "images/ai-inference.svg",
+      "caption": "Ai inference"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "specialisation": "Ai ml",
+      "file": "images/ai-ml.svg",
+      "caption": "Ai ml"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "AI model",
+      "file": "images/ai-model.svg",
+      "caption": "Ai model"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Ai model registered",
+      "file": "images/ai-model-registered.svg",
+      "caption": "Ai model registered"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "specialisation": "Ai model validated",
+      "file": "images/ai-model-validated.svg",
+      "caption": "Ai model validated"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Principle",
+      "specialisation": "Ai sovereignty",
+      "file": "images/ai-sovereignty.svg",
+      "caption": "Ai sovereignty"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Principle",
+      "specialisation": "Assurance sovereignty",
+      "file": "images/assurance-sovereignty.svg",
+      "caption": "Assurance sovereignty"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Backup recovery",
+      "file": "images/backup-recovery.svg",
+      "caption": "Backup recovery"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "specialisation": "Hub",
+      "file": "images/hub.svg",
+      "caption": "Hub"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Principle",
+      "specialisation": "Operational sovereignty",
+      "file": "images/operational-sovereignty.svg",
+      "caption": "Operational sovereignty"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "specialisation": "Puzzle piece",
+      "file": "images/puzzle-piece.svg",
+      "caption": "Puzzle piece"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Principle",
+      "specialisation": "Sovereign cloud",
+      "file": "images/sovereign-cloud.svg",
+      "caption": "Sovereign cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Principle",
+      "specialisation": "Technical sovereignty",
+      "file": "images/technical-sovereignty.svg",
+      "caption": "Technical sovereignty"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "capitol building"
+      ],
+      "file": "images/capitol-building.svg",
+      "caption": "Capitol building"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "city"
+      ],
+      "file": "images/city.svg",
+      "caption": "City"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "government"
+      ],
+      "file": "images/government.svg",
+      "caption": "Government"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "home"
+      ],
+      "file": "images/home.svg",
+      "caption": "Home"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "industry"
+      ],
+      "file": "images/industry.svg",
+      "caption": "Industry"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "insurance"
+      ],
+      "file": "images/insurance.svg",
+      "caption": "Insurance"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "office"
+      ],
+      "file": "images/office.svg",
+      "caption": "Office"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "name_has": [
+        "robotic arm"
+      ],
+      "file": "images/robotic-arm.svg",
+      "caption": "Robotic arm"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "school"
+      ],
+      "file": "images/school.svg",
+      "caption": "School"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "telecommunications"
+      ],
+      "file": "images/telecommunications.svg",
+      "caption": "Telecommunications"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "circuit"
+      ],
+      "file": "images/circuit.svg",
+      "caption": "Circuit"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "coaxial cable"
+      ],
+      "file": "images/coaxial-cable.svg",
+      "caption": "Coaxial cable"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Facility",
+      "name_has": [
+        "datacenter"
+      ],
+      "file": "images/datacenter.svg",
+      "caption": "Datacenter"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "ddr memory"
+      ],
+      "file": "images/ddr-memory.svg",
+      "caption": "Ddr memory"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "gpu"
+      ],
+      "file": "images/gpu.svg",
+      "caption": "Gpu"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "install"
+      ],
+      "file": "images/install.svg",
+      "caption": "Install"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "name_has": [
+        "it optimization"
+      ],
+      "file": "images/it-optimization.svg",
+      "caption": "It optimization"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "keyboard"
+      ],
+      "file": "images/keyboard.svg",
+      "caption": "Keyboard"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "laptop"
+      ],
+      "file": "images/laptop.svg",
+      "caption": "Laptop"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "laptop alert"
+      ],
+      "file": "images/laptop-alert.svg",
+      "caption": "Laptop alert"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "laptop video call"
+      ],
+      "file": "images/laptop-video-call.svg",
+      "caption": "Laptop video call"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "laptop webinar"
+      ],
+      "file": "images/laptop-webinar.svg",
+      "caption": "Laptop webinar"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mainframe"
+      ],
+      "file": "images/mainframe.svg",
+      "caption": "Mainframe"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mobile devices"
+      ],
+      "file": "images/mobile-devices.svg",
+      "caption": "Mobile devices"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "monitor back"
+      ],
+      "file": "images/monitor-back.svg",
+      "caption": "Monitor back"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "monitor blank"
+      ],
+      "file": "images/monitor-blank.svg",
+      "caption": "Monitor blank"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "mouse"
+      ],
+      "file": "images/mouse.svg",
+      "caption": "Mouse"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "objects phone mobile"
+      ],
+      "file": "images/objects-phone-mobile.svg",
+      "caption": "Objects phone mobile"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "router load balancer"
+      ],
+      "file": "images/router-load-balancer.svg",
+      "caption": "Router load balancer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "router load balancer virtual"
+      ],
+      "file": "images/router-load-balancer-virtual.svg",
+      "caption": "Router load balancer virtual"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "server"
+      ],
+      "file": "images/server.svg",
+      "caption": "Server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "server secured"
+      ],
+      "file": "images/server-secured.svg",
+      "caption": "Server secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "server stack"
+      ],
+      "file": "images/server-stack.svg",
+      "caption": "Server stack"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "server stack secured"
+      ],
+      "file": "images/server-stack-secured.svg",
+      "caption": "Server stack secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "server stack unsecured"
+      ],
+      "file": "images/server-stack-unsecured.svg",
+      "caption": "Server stack unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "server unsecured"
+      ],
+      "file": "images/server-unsecured.svg",
+      "caption": "Server unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "smartwatch"
+      ],
+      "file": "images/smartwatch.svg",
+      "caption": "Smartwatch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "storage"
+      ],
+      "file": "images/storage.svg",
+      "caption": "Storage"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "storage stack"
+      ],
+      "file": "images/storage-stack.svg",
+      "caption": "Storage stack"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "tablet"
+      ],
+      "file": "images/tablet.svg",
+      "caption": "Tablet"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "usb flash drive"
+      ],
+      "file": "images/usb-flash-drive.svg",
+      "caption": "Usb flash drive"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "virtual server"
+      ],
+      "file": "images/virtual-server.svg",
+      "caption": "Virtual server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "virtual server secured"
+      ],
+      "file": "images/virtual-server-secured.svg",
+      "caption": "Virtual server secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "virtual server stack"
+      ],
+      "file": "images/virtual-server-stack.svg",
+      "caption": "Virtual server stack"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "virtual server stack secured"
+      ],
+      "file": "images/virtual-server-stack-secured.svg",
+      "caption": "Virtual server stack secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "virtual server stack unsecured"
+      ],
+      "file": "images/virtual-server-stack-unsecured.svg",
+      "caption": "Virtual server stack unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "virtual server unsecured"
+      ],
+      "file": "images/virtual-server-unsecured.svg",
+      "caption": "Virtual server unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "virtual storage"
+      ],
+      "file": "images/virtual-storage.svg",
+      "caption": "Virtual storage"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "virtual storage stack"
+      ],
+      "file": "images/virtual-storage-stack.svg",
+      "caption": "Virtual storage stack"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "name_has": [
+        "architect"
+      ],
+      "file": "images/architect.svg",
+      "caption": "Architect"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "name_has": [
+        "ceo businessleader"
+      ],
+      "file": "images/ceo-businessleader.svg",
+      "caption": "Ceo businessleader"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "name_has": [
+        "cio it decision maker"
+      ],
+      "file": "images/cio-it-decision-maker.svg",
+      "caption": "Cio it decision maker"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "name_has": [
+        "cio itdm"
+      ],
+      "file": "images/cio-itdm.svg",
+      "caption": "Cio itdm"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "name_has": [
+        "collaboration"
+      ],
+      "file": "images/collaboration.svg",
+      "caption": "Collaboration"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "name_has": [
+        "community people"
+      ],
+      "file": "images/community-people.svg",
+      "caption": "Community people"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "name_has": [
+        "conversation"
+      ],
+      "file": "images/conversation.svg",
+      "caption": "Conversation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "name_has": [
+        "cross functional collaboration"
+      ],
+      "file": "images/cross-functional-collaboration.svg",
+      "caption": "Cross functional collaboration"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "name_has": [
+        "developer"
+      ],
+      "file": "images/developer.svg",
+      "caption": "Developer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "name_has": [
+        "digital standup"
+      ],
+      "file": "images/digital-standup.svg",
+      "caption": "Digital standup"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "name_has": [
+        "employee badge"
+      ],
+      "file": "images/employee-badge.svg",
+      "caption": "Employee badge"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "name_has": [
+        "handshake"
+      ],
+      "file": "images/handshake.svg",
+      "caption": "Handshake"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "name_has": [
+        "instructor"
+      ],
+      "file": "images/instructor.svg",
+      "caption": "Instructor"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "name_has": [
+        "online collaboration"
+      ],
+      "file": "images/online-collaboration.svg",
+      "caption": "Online collaboration"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "name_has": [
+        "open source"
+      ],
+      "file": "images/open-source.svg",
+      "caption": "Open source"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "name_has": [
+        "operations"
+      ],
+      "file": "images/operations.svg",
+      "caption": "Operations"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "name_has": [
+        "standup"
+      ],
+      "file": "images/standup.svg",
+      "caption": "Standup"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "name_has": [
+        "support"
+      ],
+      "file": "images/support.svg",
+      "caption": "Support"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "name_has": [
+        "sys admin"
+      ],
+      "file": "images/sys-admin.svg",
+      "caption": "Sys admin"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "name_has": [
+        "user"
+      ],
+      "file": "images/user.svg",
+      "caption": "User"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "name_has": [
+        "5g"
+      ],
+      "file": "images/5g.svg",
+      "caption": "5g"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "name_has": [
+        "api"
+      ],
+      "file": "images/api.svg",
+      "caption": "Api"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "app"
+      ],
+      "file": "images/app.svg",
+      "caption": "App"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "app mobile"
+      ],
+      "file": "images/app-mobile.svg",
+      "caption": "App mobile"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "app on server"
+      ],
+      "file": "images/app-on-server.svg",
+      "caption": "App on server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "app secured"
+      ],
+      "file": "images/app-secured.svg",
+      "caption": "App secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "app unsecured"
+      ],
+      "file": "images/app-unsecured.svg",
+      "caption": "App unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "app update"
+      ],
+      "file": "images/app-update.svg",
+      "caption": "App update"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "apps multiple"
+      ],
+      "file": "images/apps-multiple.svg",
+      "caption": "Apps multiple"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "apps multiple secured"
+      ],
+      "file": "images/apps-multiple-secured.svg",
+      "caption": "Apps multiple secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "apps multiple unsecured"
+      ],
+      "file": "images/apps-multiple-unsecured.svg",
+      "caption": "Apps multiple unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "automation"
+      ],
+      "file": "images/automation.svg",
+      "caption": "Automation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "bug"
+      ],
+      "file": "images/bug.svg",
+      "caption": "Bug"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "catalog"
+      ],
+      "file": "images/catalog.svg",
+      "caption": "Catalog"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "cloud"
+      ],
+      "file": "images/cloud.svg",
+      "caption": "Cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "cloud automation"
+      ],
+      "file": "images/cloud-automation.svg",
+      "caption": "Cloud automation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "cloud deploy"
+      ],
+      "file": "images/cloud-deploy.svg",
+      "caption": "Cloud deploy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "cloud inspect"
+      ],
+      "file": "images/cloud-inspect.svg",
+      "caption": "Cloud inspect"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "cloud migration"
+      ],
+      "file": "images/cloud-migration.svg",
+      "caption": "Cloud migration"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "cloud native development"
+      ],
+      "file": "images/cloud-native-development.svg",
+      "caption": "Cloud native development"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "cloud private"
+      ],
+      "file": "images/cloud-private.svg",
+      "caption": "Cloud private"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "cloud secured"
+      ],
+      "file": "images/cloud-secured.svg",
+      "caption": "Cloud secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "cloud services"
+      ],
+      "file": "images/cloud-services.svg",
+      "caption": "Cloud services"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "cloud unsecured"
+      ],
+      "file": "images/cloud-unsecured.svg",
+      "caption": "Cloud unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "cloud update"
+      ],
+      "file": "images/cloud-update.svg",
+      "caption": "Cloud update"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "cluster"
+      ],
+      "file": "images/cluster.svg",
+      "caption": "Cluster"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "code"
+      ],
+      "file": "images/code.svg",
+      "caption": "Code"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "code branch"
+      ],
+      "file": "images/code-branch.svg",
+      "caption": "Code branch"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "command line"
+      ],
+      "file": "images/command-line.svg",
+      "caption": "Command line"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "completed product"
+      ],
+      "file": "images/completed-product.svg",
+      "caption": "Completed product"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "container"
+      ],
+      "file": "images/container.svg",
+      "caption": "Container"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "container image"
+      ],
+      "file": "images/container-image.svg",
+      "caption": "Container image"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "container microservice"
+      ],
+      "file": "images/container-microservice.svg",
+      "caption": "Container microservice"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "container private"
+      ],
+      "file": "images/container-private.svg",
+      "caption": "Container private"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "container registry"
+      ],
+      "file": "images/container-registry.svg",
+      "caption": "Container registry"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "container secured"
+      ],
+      "file": "images/container-secured.svg",
+      "caption": "Container secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "container unsecured"
+      ],
+      "file": "images/container-unsecured.svg",
+      "caption": "Container unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "containerized app"
+      ],
+      "file": "images/containerized-app.svg",
+      "caption": "Containerized app"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "data"
+      ],
+      "file": "images/data.svg",
+      "caption": "Data"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "name_has": [
+        "data connections"
+      ],
+      "file": "images/data-connections.svg",
+      "caption": "Data connections"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Principle",
+      "name_has": [
+        "data sovereignty"
+      ],
+      "file": "images/data-sovereignty.svg",
+      "caption": "Data sovereignty"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "deployed model"
+      ],
+      "file": "images/deployed-model.svg",
+      "caption": "Deployed model"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyProcess",
+      "name_has": [
+        "develop and train"
+      ],
+      "file": "images/develop-and-train.svg",
+      "caption": "Develop and train"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "name_has": [
+        "digital transformation"
+      ],
+      "file": "images/digital-transformation.svg",
+      "caption": "Digital transformation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "name_has": [
+        "edge"
+      ],
+      "file": "images/edge.svg",
+      "caption": "Edge"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "embedded"
+      ],
+      "file": "images/embedded.svg",
+      "caption": "Embedded"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "everything as a service"
+      ],
+      "file": "images/everything-as-a-service.svg",
+      "caption": "Everything as a service"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "fingerprint"
+      ],
+      "file": "images/fingerprint.svg",
+      "caption": "Fingerprint"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "firewall a"
+      ],
+      "file": "images/firewall-a.svg",
+      "caption": "Firewall a"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "gateway"
+      ],
+      "file": "images/gateway.svg",
+      "caption": "Gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "hybrid cloud infrastructure"
+      ],
+      "file": "images/hybrid-cloud-infrastructure.svg",
+      "caption": "Hybrid cloud infrastructure"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "hypervisor"
+      ],
+      "file": "images/hypervisor.svg",
+      "caption": "Hypervisor"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "import"
+      ],
+      "file": "images/import.svg",
+      "caption": "Import"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "it modernization"
+      ],
+      "file": "images/it-modernization.svg",
+      "caption": "It modernization"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "kubernetes pod"
+      ],
+      "file": "images/kubernetes-pod.svg",
+      "caption": "Kubernetes pod"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "name_has": [
+        "link"
+      ],
+      "file": "images/link.svg",
+      "caption": "Link"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "name_has": [
+        "link broken"
+      ],
+      "file": "images/link-broken.svg",
+      "caption": "Link broken"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "management"
+      ],
+      "file": "images/management.svg",
+      "caption": "Management"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "management and automation"
+      ],
+      "file": "images/management-and-automation.svg",
+      "caption": "Management and automation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "mcp server"
+      ],
+      "file": "images/mcp-server.svg",
+      "caption": "Mcp server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "microservices"
+      ],
+      "file": "images/microservices.svg",
+      "caption": "Microservices"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "migration"
+      ],
+      "file": "images/migration.svg",
+      "caption": "Migration"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "minimum viable product"
+      ],
+      "file": "images/minimum-viable-product.svg",
+      "caption": "Minimum viable product"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "name_has": [
+        "model context protocol"
+      ],
+      "file": "images/model-context-protocol.svg",
+      "caption": "Model context protocol"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "model registry"
+      ],
+      "file": "images/model-registry.svg",
+      "caption": "Model registry"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "multi cloud"
+      ],
+      "file": "images/multi-cloud.svg",
+      "caption": "Multi cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "name_has": [
+        "network automation"
+      ],
+      "file": "images/network-automation.svg",
+      "caption": "Network automation"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "operator"
+      ],
+      "file": "images/operator.svg",
+      "caption": "Operator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "orchestration"
+      ],
+      "file": "images/orchestration.svg",
+      "caption": "Orchestration"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "password a"
+      ],
+      "file": "images/password-a.svg",
+      "caption": "Password a"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "platform"
+      ],
+      "file": "images/platform.svg",
+      "caption": "Platform"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "product trial"
+      ],
+      "file": "images/product-trial.svg",
+      "caption": "Product trial"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "name_has": [
+        "quantum computing"
+      ],
+      "file": "images/quantum-computing.svg",
+      "caption": "Quantum computing"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "registered model"
+      ],
+      "file": "images/registered-model.svg",
+      "caption": "Registered model"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Equipment",
+      "name_has": [
+        "robot"
+      ],
+      "file": "images/robot.svg",
+      "caption": "Robot"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "run pipeline"
+      ],
+      "file": "images/run-pipeline.svg",
+      "caption": "Run pipeline"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "save"
+      ],
+      "file": "images/save.svg",
+      "caption": "Save"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "secured"
+      ],
+      "file": "images/secured.svg",
+      "caption": "Secured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Device",
+      "name_has": [
+        "serverless"
+      ],
+      "file": "images/serverless.svg",
+      "caption": "Serverless"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "single sign on"
+      ],
+      "file": "images/single-sign-on.svg",
+      "caption": "Single sign on"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "skills"
+      ],
+      "file": "images/skills.svg",
+      "caption": "Skills"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "name_has": [
+        "storage classes"
+      ],
+      "file": "images/storage-classes.svg",
+      "caption": "Storage classes"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "name_has": [
+        "subscription"
+      ],
+      "file": "images/subscription.svg",
+      "caption": "Subscription"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "name_has": [
+        "telco cloud"
+      ],
+      "file": "images/telco-cloud.svg",
+      "caption": "Telco cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "unsecured"
+      ],
+      "file": "images/unsecured.svg",
+      "caption": "Unsecured"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "update"
+      ],
+      "file": "images/update.svg",
+      "caption": "Update"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "vulnerability"
+      ],
+      "file": "images/vulnerability.svg",
+      "caption": "Vulnerability"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "website"
+      ],
+      "file": "images/website.svg",
+      "caption": "Website"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "website system"
+      ],
+      "file": "images/website-system.svg",
+      "caption": "Website system"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationInterface",
+      "name_has": [
+        "webhooks"
+      ],
+      "file": "images/webhooks.svg",
+      "caption": "Webhooks"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "name_has": [
+        "wifi"
+      ],
+      "file": "images/wifi.svg",
+      "caption": "Wifi"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "agentic"
+      ],
+      "file": "images/agentic.svg",
+      "caption": "Agentic"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:ApplicationComponent",
+      "name_has": [
+        "ai chatbot happy"
+      ],
+      "file": "images/ai-chatbot-happy.svg",
+      "caption": "Ai chatbot happy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "name_has": [
+        "ai experience"
+      ],
+      "file": "images/ai-experience.svg",
+      "caption": "Ai experience"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "name_has": [
+        "ai inference"
+      ],
+      "file": "images/ai-inference.svg",
+      "caption": "Ai inference"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "name_has": [
+        "ai ml"
+      ],
+      "file": "images/ai-ml.svg",
+      "caption": "Ai ml"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "ai model"
+      ],
+      "file": "images/ai-model.svg",
+      "caption": "Ai model"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "ai model registered"
+      ],
+      "file": "images/ai-model-registered.svg",
+      "caption": "Ai model registered"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Artifact",
+      "name_has": [
+        "ai model validated"
+      ],
+      "file": "images/ai-model-validated.svg",
+      "caption": "Ai model validated"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Principle",
+      "name_has": [
+        "ai sovereignty"
+      ],
+      "file": "images/ai-sovereignty.svg",
+      "caption": "Ai sovereignty"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Principle",
+      "name_has": [
+        "assurance sovereignty"
+      ],
+      "file": "images/assurance-sovereignty.svg",
+      "caption": "Assurance sovereignty"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "backup recovery"
+      ],
+      "file": "images/backup-recovery.svg",
+      "caption": "Backup recovery"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:CommunicationNetwork",
+      "name_has": [
+        "hub"
+      ],
+      "file": "images/hub.svg",
+      "caption": "Hub"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Principle",
+      "name_has": [
+        "operational sovereignty"
+      ],
+      "file": "images/operational-sovereignty.svg",
+      "caption": "Operational sovereignty"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Capability",
+      "name_has": [
+        "puzzle piece"
+      ],
+      "file": "images/puzzle-piece.svg",
+      "caption": "Puzzle piece"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Principle",
+      "name_has": [
+        "sovereign cloud"
+      ],
+      "file": "images/sovereign-cloud.svg",
+      "caption": "Sovereign cloud"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Principle",
+      "name_has": [
+        "technical sovereignty"
+      ],
+      "file": "images/technical-sovereignty.svg",
+      "caption": "Technical sovereignty"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Site",
+      "file": "images/datacenter.svg",
+      "caption": "Datacenter"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Accelerator",
+      "file": "images/gpu.svg",
+      "caption": "Gpu"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:LoadBalancer",
+      "file": "images/router-load-balancer.svg",
+      "caption": "Router load balancer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Host",
+      "file": "images/server.svg",
+      "caption": "Server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Datastore",
+      "file": "images/storage.svg",
+      "caption": "Storage"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:VirtualMachine",
+      "file": "images/virtual-server.svg",
+      "caption": "Virtual server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Cluster",
+      "file": "images/cluster.svg",
+      "caption": "Cluster"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Container",
+      "file": "images/container.svg",
+      "caption": "Container"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:ContainerImage",
+      "file": "images/container-image.svg",
+      "caption": "Container image"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:ImageRegistry",
+      "file": "images/container-registry.svg",
+      "caption": "Container registry"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Firewall",
+      "file": "images/firewall-a.svg",
+      "caption": "Firewall a"
+    },
+    {
+      "kind": "image",
+      "applies_to": "infra:Gateway",
+      "file": "images/gateway.svg",
+      "caption": "Gateway"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Pod",
+      "file": "images/kubernetes-pod.svg",
+      "caption": "Kubernetes pod"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:McpServer",
+      "file": "images/mcp-server.svg",
+      "caption": "Mcp server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Operator",
+      "file": "images/operator.svg",
+      "caption": "Operator"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:StorageClass",
+      "file": "images/storage-classes.svg",
+      "caption": "Storage classes"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Agent",
+      "file": "images/agentic.svg",
+      "caption": "Agentic"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:InferenceEndpoint",
+      "file": "images/ai-inference.svg",
+      "caption": "Ai inference"
+    },
+    {
+      "kind": "image",
+      "applies_to": "ai:Model",
+      "file": "images/ai-model.svg",
+      "caption": "Ai model"
+    }
+  ]
+}

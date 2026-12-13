@@ -1,30 +1,50 @@
-//! VMware's diagram icons as a typed picture pack.
+//! Vendors' own diagram symbols as typed picture packs.
 //!
-//! [`Icons::builtin`] says, for every one of the 111 official icons (the
-//! VMware Validated Design stencils, release 2020-11-20), which ArchiMate
-//! type and specialisation it stands for, which infrastructure or VCF type
-//! it draws, which technology catalogue entry it is, and the words in a
-//! name that choose it. A switch is an ArchiMate Device ("Switch"), the
-//! core's Equipment at the physical level, and the infrastructure
-//! language's Switch; a virtual machine is a Node and
-//! `infra:VirtualMachine`; vCenter is System Software, `vcf:VCenter` and
-//! the `vcenter-9` catalogue entry.
+//! Infrastructure and platform engineers draw with the symbols they know:
+//! Cisco's network topology icons, VMware's, Microsoft Azure's, AWS's,
+//! Kubernetes', Red Hat's, HashiCorp's, Linux and other technology logos,
+//! and agentic AI symbols. Each set is a typing file in `packs/icons/`
+//! that says, for every icon, which ArchiMate type and specialisation it
+//! stands for (so the core concept follows from the ArchiMate mapping),
+//! which infrastructure, VCF, Kubernetes or agentic AI type it draws, which
+//! technology catalogue entry it is, and the words in a name that choose
+//! it. A Cisco router is an ArchiMate Device ("Router"), the core's
+//! Equipment and the infrastructure language's Gateway; an AWS Lambda
+//! function is a Technology Service; a Kubernetes pod is a Node and
+//! `k8s:Pod`; an MCP server is an Application Component and `ai:McpServer`.
+//! No icon is untyped. [`Placement`] says which ArchiMate, NAF and TOGAF
+//! viewpoints each icon can appear in.
 //!
-//! The icons are built into Motif as the `vmware` pack (in `motif-pack`'s
-//! `packs/vmware`, with a NOTICE on where they come from). [`install`]
-//! (the CLI's `motif vmware-icons`) rebuilds that pack from a copy of the
-//! stencils: it cleans each SVG with [`motif_pack::svg::sanitise`], crops it
-//! to its drawing and writes the pack. An icon missing from the copy is
-//! reported and left out; an SVG the typing does not know is reported and
-//! never added, so no picture is untyped.
+//! The pictures are built into Motif as one pack per set (in `motif-pack`'s
+//! `packs/`, each with a NOTICE on where they come from and their terms).
+//! [`install`] (the CLI's `motif icons install`) rebuilds a pack from a copy
+//! of the vendor's set: it cleans each SVG with
+//! [`motif_pack::svg::sanitise`], crops it to its drawing and writes the
+//! pack. An icon missing from the copy is reported and left out; an SVG the
+//! typing does not know is reported and never added.
+//!
+//! VMware's set ([`Icons::builtin`]) is on by default, as before; the
+//! others are off until a view turns them on, so a model's look never
+//! changes by itself.
 
 use motif_pack::{Manifest, Provided, When};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-const BUILTIN: &str = include_str!("../packs/vmware-icons.json");
+/// The built-in typing files, by set id.
+const SETS: &[(&str, &str)] = &[
+    ("vmware", include_str!("../packs/icons/vmware.json")),
+    ("cisco", include_str!("../packs/icons/cisco.json")),
+    ("azure", include_str!("../packs/icons/azure.json")),
+    ("aws", include_str!("../packs/icons/aws.json")),
+    ("kubernetes", include_str!("../packs/icons/kubernetes.json")),
+    ("redhat", include_str!("../packs/icons/redhat.json")),
+    ("hashicorp", include_str!("../packs/icons/hashicorp.json")),
+    ("brands", include_str!("../packs/icons/brands.json")),
+    ("agentic", include_str!("../packs/icons/agentic.json")),
+];
 
-/// The pack id the installed icons use.
+/// The pack id VMware's icons use.
 pub const PACK_ID: &str = "vmware";
 
 /// The property that names a technology catalogue entry by key.
@@ -51,6 +71,15 @@ pub struct Icon {
     /// Words in an element's name that choose it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub words: Vec<String>,
+    /// Where the SVG is in a copy of the set, when not `<folder>/<file>.svg`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    /// A fill colour for a one-colour logo drawn with none (`#RRGGBB`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colour: Option<String>,
+    /// The vendor's own group for the icon ("Networking", "Compute").
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub group: String,
 }
 
 /// VMware's colour and box stencil: a box, line styles, text labels and
@@ -113,6 +142,18 @@ pub struct Icons {
     pub description: String,
     /// Where the official SVGs come from.
     pub source: String,
+    /// The terms the pictures come under.
+    #[serde(default)]
+    pub licence: String,
+    /// The NOTICE written beside the pictures in the pack.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub notice: String,
+    /// The folder in a copy of the set that holds the SVGs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<String>,
+    /// Whether views that name no packs use this set.
+    #[serde(default)]
+    pub by_default: bool,
     #[serde(default)]
     pub note: String,
     pub icons: Vec<Icon>,
@@ -122,8 +163,35 @@ pub struct Icons {
 }
 
 impl Icons {
+    /// VMware's icons.
     pub fn builtin() -> Icons {
-        serde_json::from_str(BUILTIN).expect("built-in VMware icon typing is valid")
+        Icons::set(PACK_ID).expect("VMware is built in")
+    }
+
+    /// A built-in set by id (`cisco`, `azure`, `aws`...).
+    pub fn set(id: &str) -> Option<Icons> {
+        SETS.iter().find(|(i, _)| *i == id).map(|(i, json)| {
+            serde_json::from_str(json)
+                .unwrap_or_else(|e| panic!("built-in icon typing {i} is valid: {e}"))
+        })
+    }
+
+    /// Every built-in set, VMware first.
+    pub fn sets() -> Vec<Icons> {
+        SETS.iter().filter_map(|(id, _)| Icons::set(id)).collect()
+    }
+
+    /// The ids of the built-in sets.
+    pub fn ids() -> Vec<&'static str> {
+        SETS.iter().map(|(id, _)| *id).collect()
+    }
+
+    /// Where an icon's SVG is in a copy of the set.
+    pub fn source_path(&self, source: &Path, icon: &Icon) -> PathBuf {
+        match &icon.path {
+            Some(p) => source.join(p),
+            None => svg_dir(source, self.folder.as_deref()).join(format!("{}.svg", icon.file)),
+        }
     }
 
     pub fn get(&self, file: &str) -> Option<&Icon> {
@@ -212,12 +280,186 @@ impl Icons {
         }
         Manifest {
             format: motif_pack::FORMAT,
-            id: PACK_ID.into(),
+            id: self.id.clone(),
             name: self.name.clone(),
             version: self.version.clone(),
             description: self.description.clone(),
+            by_default: self.by_default,
             provides,
         }
+    }
+}
+
+/// What an icon means and where it can appear: its core concept and
+/// level (through the ArchiMate mapping), and the ArchiMate, NAF and TOGAF
+/// viewpoints whose rules allow its ArchiMate type, as qualified ids
+/// (`archimate:technology_usage`, `naf:P2`, `togaf:D7`) with names.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct Placement {
+    /// The core concept, such as `Equipment`.
+    pub core: String,
+    /// The TARS level the ArchiMate mapping puts it at, if any.
+    pub level: Option<String>,
+    pub archimate: Vec<(String, String)>,
+    pub naf: Vec<(String, String)>,
+    pub togaf: Vec<(String, String)>,
+}
+
+impl Placement {
+    /// Every viewpoint, all frameworks together.
+    pub fn all(&self) -> impl Iterator<Item = &(String, String)> {
+        self.archimate.iter().chain(&self.naf).chain(&self.togaf)
+    }
+}
+
+struct Places {
+    archimate: motif_meta::Registry,
+    mapping: motif_meta::mapping::MappingTable,
+    frameworks: Vec<motif_framework::Framework>,
+}
+
+fn places() -> &'static Places {
+    static P: std::sync::OnceLock<Places> = std::sync::OnceLock::new();
+    P.get_or_init(|| Places {
+        archimate: motif_archimate::registry(),
+        mapping: motif_archimate::mapping(),
+        frameworks: motif_framework::builtin(),
+    })
+}
+
+/// Where an ArchiMate element type can appear and what it means.
+pub fn placement(archimate: &str) -> Placement {
+    let p = places();
+    let t = motif_meta::TypeRef::new("archimate", archimate);
+    let mut out = Placement::default();
+    if let Some(m) = p.mapping.outbound(&t).first() {
+        out.core = m.core.local_name().to_string();
+        out.level = m.level.map(|l| format!("{l:?}").to_lowercase());
+    }
+    if let Some(pkg) = p.archimate.package("archimate") {
+        for vp in &pkg.viewpoints {
+            if !vp.elements.is_empty() && vp.elements.contains(&t) {
+                out.archimate
+                    .push((format!("archimate:{}", vp.id), vp.name.clone()));
+            }
+        }
+    }
+    for f in &p.frameworks {
+        for vp in &f.viewpoints {
+            if f.viewpoint_types(vp).contains(&t) {
+                let entry = (f.viewpoint_id(&vp.code), format!("{} {}", vp.code, vp.name));
+                match f.id.as_str() {
+                    "naf" => out.naf.push(entry),
+                    "togaf" => out.togaf.push(entry),
+                    _ => {}
+                }
+            }
+        }
+    }
+    out
+}
+
+impl Icon {
+    /// Where this icon can appear and what it means.
+    pub fn placement(&self) -> Placement {
+        placement(&self.archimate)
+    }
+}
+
+/// The property that records which vendor icon an element was drawn
+/// from (`cisco/router`): provenance only, never meaning.
+pub const ICON_KEY: &str = "motif:icon";
+
+/// What placing an icon puts into a model: a typed element and the
+/// picture its shape is drawn with.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Symbol {
+    pub set: String,
+    pub file: String,
+    pub caption: String,
+    /// The element: the icon's ArchiMate type and specialisation, named by
+    /// its caption.
+    pub element: motif_model::Concept,
+    /// The model's metadata with the specialisation added, when it lacked
+    /// it.
+    pub meta: Option<motif_model::view::ModelMeta>,
+    /// The shape's picture: always this icon.
+    pub picture: motif_model::view::PictureChoice,
+}
+
+fn slug(s: &str) -> String {
+    let mut out = String::new();
+    for c in s.chars() {
+        if c.is_ascii_alphanumeric() {
+            out.push(c.to_ascii_lowercase());
+        } else if !out.ends_with('-') {
+            out.push('-');
+        }
+    }
+    out.trim_matches('-').to_string()
+}
+
+impl Icons {
+    /// What placing `icon` adds to a model with metadata `meta`: an element
+    /// of the icon's ArchiMate type with its specialisation (added to the
+    /// model, under a stable id, if it has none of that name and type), and
+    /// a shape drawn with the icon. Every placed symbol is typed.
+    pub fn symbol(&self, meta: &motif_model::view::ModelMeta, icon: &Icon) -> Symbol {
+        use motif_model::view::{PictureChoice, Specialisation};
+        let ty = motif_meta::TypeRef::new("archimate", &icon.archimate);
+        let mut meta = meta.clone();
+        let existing = meta
+            .specialisations
+            .iter()
+            .find(|s| s.name == icon.specialisation && s.concept_type == ty)
+            .map(|s| s.id.clone());
+        let (spec, changed) = match existing {
+            Some(id) => (id, false),
+            None => {
+                let id = format!(
+                    "icon-{}-{}",
+                    slug(&icon.archimate),
+                    slug(&icon.specialisation)
+                );
+                meta.specialisations.push(Specialisation {
+                    id: id.clone(),
+                    name: icon.specialisation.clone(),
+                    concept_type: ty.clone(),
+                    image_path: None,
+                    features: vec![],
+                });
+                (id, true)
+            }
+        };
+        let mut element = motif_model::Concept::element(ty, &icon.caption);
+        element.specialisation = Some(spec);
+        element.properties.push(motif_model::Property {
+            key: ICON_KEY.into(),
+            value: format!("{}/{}", self.id, icon.file),
+        });
+        Symbol {
+            set: self.id.clone(),
+            file: icon.file.clone(),
+            caption: icon.caption.clone(),
+            element,
+            meta: changed.then_some(meta),
+            picture: PictureChoice::PackImage {
+                pack: self.id.clone(),
+                file: format!("images/{}.svg", icon.file),
+            },
+        }
+    }
+
+    /// The icons in their groups, in the set's order.
+    pub fn groups(&self) -> Vec<(&str, Vec<&Icon>)> {
+        let mut out: Vec<(&str, Vec<&Icon>)> = vec![];
+        for i in &self.icons {
+            match out.iter_mut().find(|(g, _)| *g == i.group.as_str()) {
+                Some((_, v)) => v.push(i),
+                None => out.push((i.group.as_str(), vec![i])),
+            }
+        }
+        out
     }
 }
 
@@ -249,13 +491,16 @@ pub struct Installed {
 pub enum InstallError {
     #[error("{0}: {1}")]
     Io(PathBuf, std::io::Error),
-    #[error("no VMware SVG icons found in {0} (give the stencil repository or its svg folder)")]
+    #[error("no icons of the set found in {0} (give the copy of the set, or its SVG folder)")]
     NoIcons(PathBuf),
+    #[error("no built-in icon set `{0}` (try one of: {1})")]
+    UnknownSet(String, String),
 }
 
-/// The folder holding the SVGs: `source` itself, or its `svg` folder.
-fn svg_dir(source: &Path) -> PathBuf {
-    let sub = source.join("svg");
+/// The folder holding the SVGs: `source` itself, or its `folder` (`svg`
+/// when the set names none) when there is one.
+fn svg_dir(source: &Path, folder: Option<&str>) -> PathBuf {
+    let sub = source.join(folder.unwrap_or("svg"));
     if sub.is_dir() {
         sub
     } else {
@@ -263,53 +508,80 @@ fn svg_dir(source: &Path) -> PathBuf {
     }
 }
 
-/// Read the icons from the user's copy at `source`, clean them, and write
-/// the `vmware` pack into `packs` (a packs folder, such as Motif's own).
-/// The pack folder is replaced if it is there already.
+/// Read VMware's icons from the user's copy at `source`, clean them, and
+/// write the `vmware` pack into `packs` (a packs folder, such as Motif's
+/// own). The pack folder is replaced if it is there already.
 pub fn install(source: &Path, packs: &Path) -> Result<Installed, InstallError> {
-    let icons = Icons::builtin();
-    let from = svg_dir(source);
+    install_set(&Icons::builtin(), source, packs)
+}
+
+/// [`install_set`] for a built-in set by id.
+pub fn install_named(id: &str, source: &Path, packs: &Path) -> Result<Installed, InstallError> {
+    let set = Icons::set(id)
+        .ok_or_else(|| InstallError::UnknownSet(id.into(), Icons::ids().join(", ")))?;
+    install_set(&set, source, packs)
+}
+
+/// Read a set's icons from a copy at `source`, clean them, and write its
+/// pack (named by the set's id) into `packs`, with the set's NOTICE.
+pub fn install_set(icons: &Icons, source: &Path, packs: &Path) -> Result<Installed, InstallError> {
     let io = |p: &Path| {
         let p = p.to_path_buf();
         move |e| InstallError::Io(p, e)
     };
-    let mut found: Vec<String> = std::fs::read_dir(&from)
-        .map_err(io(&from))?
-        .filter_map(|e| e.ok())
-        .map(|e| e.path())
-        .filter(|p| {
-            p.is_file()
-                && p.extension()
-                    .and_then(|e| e.to_str())
-                    .is_some_and(|e| e.eq_ignore_ascii_case("svg"))
-        })
-        .filter_map(|p| p.file_stem().and_then(|s| s.to_str()).map(str::to_string))
-        .collect();
-    found.sort();
     let mut out = Installed {
-        dir: packs.join(PACK_ID),
+        dir: packs.join(&icons.id),
         ..Installed::default()
     };
-    out.untyped = found
+    // SVGs in the set's folder that the typing does not name, so a new
+    // vendor icon is noticed rather than added untyped.
+    let from = svg_dir(source, icons.folder.as_deref());
+    let named: Vec<&str> = icons
+        .icons
         .iter()
-        .filter(|f| icons.get(f).is_none())
-        .cloned()
+        .filter(|i| i.path.is_none())
+        .map(|i| i.file.as_str())
         .collect();
-    if found.len() == out.untyped.len() {
-        return Err(InstallError::NoIcons(from));
+    if !named.is_empty() {
+        let mut found: Vec<String> = std::fs::read_dir(&from)
+            .map_err(io(&from))?
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .filter(|p| {
+                p.is_file()
+                    && p.extension()
+                        .and_then(|e| e.to_str())
+                        .is_some_and(|e| e.eq_ignore_ascii_case("svg"))
+            })
+            .filter_map(|p| p.file_stem().and_then(|s| s.to_str()).map(str::to_string))
+            .collect();
+        found.sort();
+        out.untyped = found
+            .into_iter()
+            .filter(|f| !named.contains(&f.as_str()))
+            .collect();
     }
     let mut cleaned = vec![];
     for icon in &icons.icons {
-        if !found.contains(&icon.file) {
+        let p = icons.source_path(source, icon);
+        let Ok(bytes) = std::fs::read(&p) else {
             out.missing.push(icon.file.clone());
             continue;
-        }
-        let p = from.join(format!("{}.svg", icon.file));
-        let bytes = std::fs::read(&p).map_err(io(&p))?;
+        };
+        let bytes = without_doctype(&bytes);
         match motif_pack::svg::sanitise(&bytes) {
-            Ok(svg) => cleaned.push((icon.file.clone(), tidy(&bytes, &svg))),
+            Ok(svg) => {
+                let mut svg = tidy(&bytes, &svg);
+                if let Some(c) = &icon.colour {
+                    svg = with_fill(&svg, c);
+                }
+                cleaned.push((icon.file.clone(), svg))
+            }
             Err(e) => out.refused.push((icon.file.clone(), e.to_string())),
         }
+    }
+    if cleaned.is_empty() && out.refused.is_empty() {
+        return Err(InstallError::NoIcons(from));
     }
     let dir = &out.dir;
     if dir.exists() {
@@ -319,6 +591,9 @@ pub fn install(source: &Path, packs: &Path) -> Result<Installed, InstallError> {
     std::fs::create_dir_all(&images).map_err(io(&images))?;
     for (file, svg) in &cleaned {
         let p = images.join(format!("{file}.svg"));
+        if let Some(parent) = p.parent() {
+            std::fs::create_dir_all(parent).map_err(io(parent))?;
+        }
         std::fs::write(&p, svg).map_err(io(&p))?;
         out.icons.push(file.clone());
     }
@@ -327,7 +602,46 @@ pub fn install(source: &Path, packs: &Path) -> Result<Installed, InstallError> {
         .expect("a manifest always serialises");
     let p = dir.join(motif_pack::MANIFEST);
     std::fs::write(&p, manifest).map_err(io(&p))?;
+    if !icons.notice.is_empty() {
+        let p = dir.join("NOTICE.md");
+        std::fs::write(&p, &icons.notice).map_err(io(&p))?;
+    }
     Ok(out)
+}
+
+/// Drop a plain `<!DOCTYPE …>` naming the SVG DTD, as older exporters
+/// write. One with an internal subset (entities) is kept, so cleaning
+/// refuses it.
+fn without_doctype(bytes: &[u8]) -> Vec<u8> {
+    let text = String::from_utf8_lossy(bytes);
+    let Some(at) = text.find("<!DOCTYPE") else {
+        return bytes.to_vec();
+    };
+    let Some(end) = text[at..].find('>').map(|i| at + i + 1) else {
+        return bytes.to_vec();
+    };
+    if text[at..end].contains('[') {
+        return bytes.to_vec();
+    }
+    format!("{}{}", &text[..at], &text[end..]).into_bytes()
+}
+
+/// Give a one-colour logo its brand colour on the root.
+fn with_fill(svg: &str, colour: &str) -> String {
+    let Some(open) = svg.find("<svg") else {
+        return svg.to_string();
+    };
+    let Some(end) = svg[open..].find('>').map(|i| open + i) else {
+        return svg.to_string();
+    };
+    let mut head = svg[open..end].to_string();
+    match attr_span(&head, "fill") {
+        Some((a, b)) => head.replace_range(a..b, &format!("fill=\"{colour}\"")),
+        None => head.push_str(&format!(" fill=\"{colour}\"")),
+    }
+    let mut out = svg.to_string();
+    out.replace_range(open..end, &head);
+    out
 }
 
 /// Make a cleaned icon draw as VMware's does. The stencils are exported
@@ -415,6 +729,8 @@ mod tests {
         r.register(motif_core::package()).unwrap();
         r.register(crate::package()).unwrap();
         r.register(crate::vcf::package()).unwrap();
+        r.register(crate::k8s::package()).unwrap();
+        r.register(crate::ai::package()).unwrap();
         r
     }
 
@@ -547,47 +863,184 @@ mod tests {
         assert_eq!(icons.icons.len(), OFFICIAL.len());
     }
 
+    /// Every icon of every set is a real ArchiMate element type with a core
+    /// meaning, and every other-language type it draws exists and maps to
+    /// the core: no picture is untyped.
     #[test]
     fn every_type_is_a_real_element_type_with_a_core_meaning() {
         let r = reg();
         let archimate = motif_archimate::mapping();
-        let infra = crate::mapping();
-        let vcf = crate::vcf::mapping();
+        let tables = crate::mappings();
         let catalogue = crate::catalogue::Catalogue::builtin();
-        for i in &Icons::builtin().icons {
-            let t = TypeRef::new("archimate", &i.archimate);
-            r.instantiable(&t, ConceptKind::Element)
-                .unwrap_or_else(|e| panic!("{}: {e}", i.file));
-            assert!(
-                archimate
-                    .elements
-                    .iter()
-                    .any(|m| m.language_type == t && !m.inbound_only),
-                "{}: {} has no core meaning",
-                i.file,
-                i.archimate
-            );
-            assert!(!i.specialisation.is_empty(), "{}", i.file);
-            for a in &i.also {
-                let (p, n) = a.split_once(':').unwrap();
-                let t = TypeRef::new(p, n);
+        for set in Icons::sets() {
+            assert!(!set.icons.is_empty(), "{}", set.id);
+            for i in &set.icons {
+                let t = TypeRef::new("archimate", &i.archimate);
                 r.instantiable(&t, ConceptKind::Element)
-                    .unwrap_or_else(|e| panic!("{}: {e}", i.file));
-                let table = if p == "vcf" { &vcf } else { &infra };
+                    .unwrap_or_else(|e| panic!("{}/{}: {e}", set.id, i.file));
                 assert!(
-                    table.elements.iter().any(|m| m.language_type == t),
-                    "{}: {a} does not map to the core",
-                    i.file
+                    archimate
+                        .elements
+                        .iter()
+                        .any(|m| m.language_type == t && !m.inbound_only),
+                    "{}/{}: {} has no core meaning",
+                    set.id,
+                    i.file,
+                    i.archimate
                 );
-            }
-            if let Some(k) = &i.technology {
-                assert!(
-                    catalogue.get(k).is_some(),
-                    "{}: no catalogue entry {k}",
-                    i.file
-                );
+                assert!(!i.specialisation.is_empty(), "{}/{}", set.id, i.file);
+                for a in &i.also {
+                    let t = TypeRef::parse(a).unwrap();
+                    r.instantiable(&t, ConceptKind::Element)
+                        .unwrap_or_else(|e| panic!("{}/{}: {e}", set.id, i.file));
+                    assert!(
+                        tables
+                            .iter()
+                            .any(|m| m.elements.iter().any(|m| m.language_type == t)),
+                        "{}/{}: {a} does not map to the core",
+                        set.id,
+                        i.file
+                    );
+                }
+                if let Some(k) = &i.technology {
+                    assert!(
+                        catalogue.get(k).is_some(),
+                        "{}/{}: no catalogue entry {k}",
+                        set.id,
+                        i.file
+                    );
+                }
             }
         }
+    }
+
+    /// Within a set, one icon for each type and specialisation, and one for
+    /// each other-language type, so the choice never depends on rule order.
+    #[test]
+    fn each_set_types_each_icon_once() {
+        for set in Icons::sets() {
+            let mut specs = std::collections::BTreeSet::new();
+            let mut files = std::collections::BTreeSet::new();
+            let mut also = std::collections::BTreeSet::new();
+            for i in &set.icons {
+                assert!(files.insert(&i.file), "{}: {} twice", set.id, i.file);
+                assert!(
+                    specs.insert((&i.archimate, &i.specialisation)),
+                    "{}: {} {} twice",
+                    set.id,
+                    i.archimate,
+                    i.specialisation
+                );
+                for a in &i.also {
+                    assert!(also.insert(a), "{}: {a} has two icons", set.id);
+                }
+            }
+        }
+    }
+
+    /// Only VMware's set (as before) is on by default; the others wait for
+    /// a view to ask for them.
+    #[test]
+    fn vendor_sets_are_off_until_asked_for() {
+        let on: Vec<String> = Icons::sets()
+            .into_iter()
+            .filter(|s| s.by_default)
+            .map(|s| s.id)
+            .collect();
+        assert_eq!(on, ["vmware"]);
+        let r = reg();
+        let images = motif_pack::Images::new(motif_pack::builtin(&r));
+        let ids: Vec<&str> = images.chosen(&[]).iter().map(|p| p.id()).collect();
+        assert_eq!(ids, ["everyday", "vmware"]);
+    }
+
+    /// Placing a symbol makes a typed element with its specialisation, once,
+    /// and a shape drawn with the icon.
+    #[test]
+    fn placing_a_symbol_types_the_element() {
+        let cisco = Icons::set("cisco").unwrap();
+        let router = cisco.get("router").unwrap();
+        let meta = motif_model::view::ModelMeta::default();
+        let s = cisco.symbol(&meta, router);
+        assert_eq!(s.element.ty, TypeRef::new("archimate", "Device"));
+        assert_eq!(s.element.name, "Router");
+        let meta = s.meta.expect("specialisation added");
+        let spec = &meta.specialisations[0];
+        assert_eq!(
+            (spec.name.as_str(), spec.id.as_str()),
+            ("Router", "icon-device-router")
+        );
+        assert_eq!(
+            s.element.specialisation.as_deref(),
+            Some("icon-device-router")
+        );
+        assert!(matches!(
+            &s.picture,
+            motif_model::view::PictureChoice::PackImage { pack, file }
+                if pack == "cisco" && file == "images/router.svg"
+        ));
+        // The second router reuses the specialisation.
+        let again = cisco.symbol(&meta, router);
+        assert!(again.meta.is_none());
+        // Every icon of every set can be placed into an ArchiMate model.
+        let mut model = motif_model::Model::new(std::sync::Arc::new(motif_archimate::registry()));
+        let actor = motif_model::security::Actor::person("test");
+        for set in Icons::sets() {
+            for i in set.icons.iter().take(40) {
+                let s = set.symbol(model.meta(), i);
+                let mut cmds = vec![];
+                if let Some(m) = s.meta {
+                    cmds.push(motif_model::Command::SetMeta(Box::new(m)));
+                }
+                cmds.push(motif_model::Command::Create(Box::new(s.element)));
+                model
+                    .apply(&actor, cmds)
+                    .unwrap_or_else(|e| panic!("{}/{}: {e}", set.id, i.file));
+            }
+        }
+    }
+
+    /// Each set's licence and NOTICE are recorded.
+    #[test]
+    fn every_set_says_where_it_comes_from() {
+        for set in Icons::sets() {
+            assert!(!set.source.is_empty(), "{}", set.id);
+            assert!(!set.licence.is_empty(), "{}", set.id);
+            assert!(set.notice.starts_with("# "), "{}", set.id);
+        }
+    }
+
+    /// A Cisco router is a physical device: it can appear in the ArchiMate
+    /// technology and physical viewpoints, NAF's physical resource views
+    /// and TOGAF's networked computing diagram, not in business views.
+    #[test]
+    fn icons_know_their_viewpoints() {
+        let cisco = Icons::set("cisco").unwrap();
+        let router = cisco.get("router").unwrap();
+        assert_eq!(router.archimate, "Device");
+        assert_eq!(router.also, ["infra:Gateway"]);
+        let p = router.placement();
+        assert_eq!(p.core, "Equipment");
+        let ids: Vec<&str> = p.all().map(|(id, _)| id.as_str()).collect();
+        for want in [
+            "archimate:technology",
+            "archimate:physical",
+            "naf:P2",
+            "togaf:D7",
+        ] {
+            assert!(ids.contains(&want), "{want} not in {ids:?}");
+        }
+        assert!(!ids.contains(&"togaf:B11"), "{ids:?}");
+        let agent = Icons::set("agentic").unwrap();
+        let agent = agent.get("bot").unwrap();
+        assert_eq!(agent.also, ["ai:Agent"]);
+        let p = agent.placement();
+        assert_eq!(p.core, "Component");
+        assert!(
+            p.togaf.iter().any(|(id, _)| id == "togaf:CA7"),
+            "{:?}",
+            p.togaf
+        );
     }
 
     /// The physical things are physical devices, whatever else they are.
@@ -752,21 +1205,53 @@ mod tests {
         assert!(pack.images().count() >= 4);
     }
 
-    /// The built-in pack is the typing, as `install` writes it.
+    /// Each built-in pack is its typing, as `install` writes it, and every
+    /// picture in it is clean.
     #[test]
-    fn the_built_in_pack_matches_the_typing() {
+    fn the_built_in_packs_match_the_typing() {
         let r = reg();
         let packs = motif_pack::builtin(&r);
-        let pack = packs.iter().find(|p| p.id() == PACK_ID).expect("built in");
-        let icons = Icons::builtin();
-        let all: Vec<&str> = icons.icons.iter().map(|i| i.file.as_str()).collect();
-        assert_eq!(pack.manifest, icons.manifest(&all));
-        assert_eq!(pack.pictures().count(), 111);
-        for f in pack.pictures() {
-            let svg = std::str::from_utf8(pack.file(f).unwrap()).unwrap();
-            assert!(motif_pack::svg::sanitise(svg.as_bytes()).is_ok(), "{f}");
-            assert!(!svg.contains("<style") && !svg.contains("<script"), "{f}");
+        for icons in Icons::sets() {
+            let pack = packs
+                .iter()
+                .find(|p| p.id() == icons.id)
+                .unwrap_or_else(|| panic!("{} built in", icons.id));
+            let all: Vec<&str> = icons.icons.iter().map(|i| i.file.as_str()).collect();
+            assert_eq!(pack.manifest, icons.manifest(&all), "{}", icons.id);
+            assert_eq!(pack.pictures().count(), icons.icons.len(), "{}", icons.id);
+            for f in pack.pictures() {
+                let svg = std::str::from_utf8(pack.file(f).unwrap()).unwrap();
+                assert!(motif_pack::svg::sanitise(svg.as_bytes()).is_ok(), "{f}");
+                assert!(!svg.contains("<style") && !svg.contains("<script"), "{f}");
+            }
         }
+    }
+
+    /// A set whose icons name their own paths installs from a copy laid out
+    /// as the vendor ships it, and drops an old-style document type.
+    #[test]
+    fn installs_a_set_with_paths_and_a_doctype() {
+        let src = tempfile::tempdir().unwrap();
+        let dir = src.path().join("Cisco/3015/svg");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("router.svg"),
+            r#"<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" style="fill:#026c9b"/></svg>"#,
+        )
+        .unwrap();
+        let packs = tempfile::tempdir().unwrap();
+        let done = install_named("cisco", src.path(), packs.path()).unwrap();
+        assert_eq!(done.icons, ["router"]);
+        assert!(done.refused.is_empty(), "{:?}", done.refused);
+        assert!(done.dir.join("NOTICE.md").exists());
+        let pack = motif_pack::Pack::load(&done.dir, &reg()).unwrap();
+        assert!(!pack.manifest.by_default);
+        assert!(matches!(
+            install_named("nope", src.path(), packs.path()),
+            Err(InstallError::UnknownSet(..))
+        ));
     }
 
     /// The colour and box stencil: the box and every line style are typed

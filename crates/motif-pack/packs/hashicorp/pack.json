@@ -1,0 +1,213 @@
+{
+  "format": 1,
+  "id": "hashicorp",
+  "name": "HashiCorp product logos",
+  "version": "@hashicorp/flight-icons 5.3.0",
+  "description": "HashiCorp's product logos (Terraform, Vault, Consul, Nomad, Packer, Vagrant, Boundary, Waypoint, HCP), each typed as the software or service it is.",
+  "by_default": false,
+  "provides": [
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Terraform",
+      "file": "images/terraform.svg",
+      "caption": "Terraform"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Vault",
+      "file": "images/vault.svg",
+      "caption": "Vault"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "specialisation": "Vault Secrets",
+      "file": "images/vault-secrets.svg",
+      "caption": "Vault Secrets"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "specialisation": "Vault Radar",
+      "file": "images/vault-radar.svg",
+      "caption": "Vault Radar"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Consul",
+      "file": "images/consul.svg",
+      "caption": "Consul"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Nomad",
+      "file": "images/nomad.svg",
+      "caption": "Nomad"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Packer",
+      "file": "images/packer.svg",
+      "caption": "Packer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Vagrant",
+      "file": "images/vagrant.svg",
+      "caption": "Vagrant"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Boundary",
+      "file": "images/boundary.svg",
+      "caption": "Boundary"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Waypoint",
+      "file": "images/waypoint.svg",
+      "caption": "Waypoint"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "HashiCorp Cloud Platform",
+      "file": "images/hcp.svg",
+      "caption": "HashiCorp Cloud Platform"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "HashiCorp",
+      "file": "images/hashicorp.svg",
+      "caption": "HashiCorp"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "terraform",
+        "hashicorp terraform"
+      ],
+      "file": "images/terraform.svg",
+      "caption": "Terraform"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "vault",
+        "hashicorp vault"
+      ],
+      "file": "images/vault.svg",
+      "caption": "Vault"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "name_has": [
+        "vault secrets",
+        "hashicorp vault secrets"
+      ],
+      "file": "images/vault-secrets.svg",
+      "caption": "Vault Secrets"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyService",
+      "name_has": [
+        "vault radar",
+        "hashicorp vault radar"
+      ],
+      "file": "images/vault-radar.svg",
+      "caption": "Vault Radar"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "consul",
+        "hashicorp consul"
+      ],
+      "file": "images/consul.svg",
+      "caption": "Consul"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "nomad",
+        "hashicorp nomad"
+      ],
+      "file": "images/nomad.svg",
+      "caption": "Nomad"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "packer",
+        "hashicorp packer"
+      ],
+      "file": "images/packer.svg",
+      "caption": "Packer"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "vagrant",
+        "hashicorp vagrant"
+      ],
+      "file": "images/vagrant.svg",
+      "caption": "Vagrant"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "boundary",
+        "hashicorp boundary"
+      ],
+      "file": "images/boundary.svg",
+      "caption": "Boundary"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "waypoint",
+        "hashicorp waypoint"
+      ],
+      "file": "images/waypoint.svg",
+      "caption": "Waypoint"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "hashicorp cloud platform",
+        "hcp"
+      ],
+      "file": "images/hcp.svg",
+      "caption": "HashiCorp Cloud Platform"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "hashicorp"
+      ],
+      "file": "images/hashicorp.svg",
+      "caption": "HashiCorp"
+    }
+  ]
+}

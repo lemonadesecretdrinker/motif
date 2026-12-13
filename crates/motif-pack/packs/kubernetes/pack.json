@@ -1,0 +1,922 @@
+{
+  "format": 1,
+  "id": "kubernetes",
+  "name": "Kubernetes icons",
+  "version": "kubernetes/community icons",
+  "description": "The Kubernetes project's icons for resources and components, each typed against ArchiMate, the core and the Kubernetes and OpenShift language. OpenShift projects and routes use the namespace and ingress pictures.",
+  "by_default": false,
+  "provides": [
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Pod",
+      "file": "images/pod.svg",
+      "caption": "Pod"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Deployment",
+      "file": "images/deploy.svg",
+      "caption": "Deployment"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Replica set",
+      "file": "images/rs.svg",
+      "caption": "Replica set"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Stateful set",
+      "file": "images/sts.svg",
+      "caption": "Stateful set"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Daemon set",
+      "file": "images/ds.svg",
+      "caption": "Daemon set"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyProcess",
+      "specialisation": "Kubernetes job",
+      "file": "images/job.svg",
+      "caption": "Job"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyProcess",
+      "specialisation": "Cron job",
+      "file": "images/cronjob.svg",
+      "caption": "Cron job"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "specialisation": "Kubernetes service",
+      "file": "images/svc.svg",
+      "caption": "Service"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "specialisation": "Endpoints",
+      "file": "images/ep.svg",
+      "caption": "Endpoints"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Ingress",
+      "file": "images/ing.svg",
+      "caption": "Ingress"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Constraint",
+      "specialisation": "Network policy",
+      "file": "images/netpol.svg",
+      "caption": "Network policy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "specialisation": "Config map",
+      "file": "images/cm.svg",
+      "caption": "Config map"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "specialisation": "Kubernetes secret",
+      "file": "images/secret.svg",
+      "caption": "Secret"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Persistent volume",
+      "file": "images/pv.svg",
+      "caption": "Persistent volume"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "specialisation": "Persistent volume claim",
+      "file": "images/pvc.svg",
+      "caption": "Persistent volume claim"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "specialisation": "Storage class",
+      "file": "images/sc.svg",
+      "caption": "Storage class"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "specialisation": "Kubernetes volume",
+      "file": "images/vol.svg",
+      "caption": "Volume"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "specialisation": "Service account",
+      "file": "images/sa.svg",
+      "caption": "Service account"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "specialisation": "Kubernetes user",
+      "file": "images/user.svg",
+      "caption": "User"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "specialisation": "Kubernetes group",
+      "file": "images/group.svg",
+      "caption": "Group"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "specialisation": "Kubernetes role",
+      "file": "images/role.svg",
+      "caption": "Role"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "specialisation": "Cluster role",
+      "file": "images/c-role.svg",
+      "caption": "Cluster role"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "specialisation": "Role binding",
+      "file": "images/rb.svg",
+      "caption": "Role binding"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "specialisation": "Cluster role binding",
+      "file": "images/crb.svg",
+      "caption": "Cluster role binding"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Constraint",
+      "specialisation": "Resource quota",
+      "file": "images/quota.svg",
+      "caption": "Resource quota"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Constraint",
+      "specialisation": "Limit range",
+      "file": "images/limits.svg",
+      "caption": "Limit range"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Constraint",
+      "specialisation": "Pod security policy",
+      "file": "images/psp.svg",
+      "caption": "Pod security policy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Horizontal pod autoscaler",
+      "file": "images/hpa.svg",
+      "caption": "Horizontal pod autoscaler"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "specialisation": "Vertical pod autoscaler",
+      "file": "images/vpa.svg",
+      "caption": "Vertical pod autoscaler"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "specialisation": "Custom resource definition",
+      "file": "images/crd.svg",
+      "caption": "Custom resource definition"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Grouping",
+      "specialisation": "Namespace",
+      "file": "images/ns.svg",
+      "caption": "Namespace"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Control plane",
+      "file": "images/control-plane.svg",
+      "caption": "Control plane"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "specialisation": "Kubernetes node",
+      "file": "images/node.svg",
+      "caption": "Node"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "etcd",
+      "file": "images/etcd.svg",
+      "caption": "etcd"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Cloud controller",
+      "file": "images/ca.svg",
+      "caption": "Cloud controller"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "API server",
+      "file": "images/api.svg",
+      "caption": "API server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Scheduler",
+      "file": "images/sched.svg",
+      "caption": "Scheduler"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Controller manager",
+      "file": "images/c-m.svg",
+      "caption": "Controller manager"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Cloud controller manager",
+      "file": "images/c-c-m.svg",
+      "caption": "Cloud controller manager"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Kubelet",
+      "file": "images/kubelet.svg",
+      "caption": "Kubelet"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "specialisation": "Kube proxy",
+      "file": "images/k-proxy.svg",
+      "caption": "Kube proxy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "pod"
+      ],
+      "file": "images/pod.svg",
+      "caption": "Pod"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "deployment",
+        "deploy"
+      ],
+      "file": "images/deploy.svg",
+      "caption": "Deployment"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "replica set"
+      ],
+      "file": "images/rs.svg",
+      "caption": "Replica set"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "stateful set",
+        "sts"
+      ],
+      "file": "images/sts.svg",
+      "caption": "Stateful set"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "daemon set"
+      ],
+      "file": "images/ds.svg",
+      "caption": "Daemon set"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyProcess",
+      "name_has": [
+        "job"
+      ],
+      "file": "images/job.svg",
+      "caption": "Job"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyProcess",
+      "name_has": [
+        "cron job",
+        "cronjob"
+      ],
+      "file": "images/cronjob.svg",
+      "caption": "Cron job"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "name_has": [
+        "service",
+        "svc"
+      ],
+      "file": "images/svc.svg",
+      "caption": "Service"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyInterface",
+      "name_has": [
+        "endpoints"
+      ],
+      "file": "images/ep.svg",
+      "caption": "Endpoints"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "ingress",
+        "ing"
+      ],
+      "file": "images/ing.svg",
+      "caption": "Ingress"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Constraint",
+      "name_has": [
+        "network policy",
+        "netpol"
+      ],
+      "file": "images/netpol.svg",
+      "caption": "Network policy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "name_has": [
+        "config map"
+      ],
+      "file": "images/cm.svg",
+      "caption": "Config map"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "name_has": [
+        "secret"
+      ],
+      "file": "images/secret.svg",
+      "caption": "Secret"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "persistent volume"
+      ],
+      "file": "images/pv.svg",
+      "caption": "Persistent volume"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "name_has": [
+        "persistent volume claim",
+        "pvc"
+      ],
+      "file": "images/pvc.svg",
+      "caption": "Persistent volume claim"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "name_has": [
+        "storage class"
+      ],
+      "file": "images/sc.svg",
+      "caption": "Storage class"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "name_has": [
+        "volume",
+        "vol"
+      ],
+      "file": "images/vol.svg",
+      "caption": "Volume"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "name_has": [
+        "service account"
+      ],
+      "file": "images/sa.svg",
+      "caption": "Service account"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessActor",
+      "name_has": [
+        "user"
+      ],
+      "file": "images/user.svg",
+      "caption": "User"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessCollaboration",
+      "name_has": [
+        "group"
+      ],
+      "file": "images/group.svg",
+      "caption": "Group"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "name_has": [
+        "role"
+      ],
+      "file": "images/role.svg",
+      "caption": "Role"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:BusinessRole",
+      "name_has": [
+        "cluster role",
+        "c-role"
+      ],
+      "file": "images/c-role.svg",
+      "caption": "Cluster role"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "name_has": [
+        "role binding"
+      ],
+      "file": "images/rb.svg",
+      "caption": "Role binding"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "name_has": [
+        "cluster role binding",
+        "crb"
+      ],
+      "file": "images/crb.svg",
+      "caption": "Cluster role binding"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Constraint",
+      "name_has": [
+        "resource quota",
+        "quota"
+      ],
+      "file": "images/quota.svg",
+      "caption": "Resource quota"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Constraint",
+      "name_has": [
+        "limit range",
+        "limits"
+      ],
+      "file": "images/limits.svg",
+      "caption": "Limit range"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Constraint",
+      "name_has": [
+        "pod security policy",
+        "psp"
+      ],
+      "file": "images/psp.svg",
+      "caption": "Pod security policy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "horizontal pod autoscaler",
+        "hpa"
+      ],
+      "file": "images/hpa.svg",
+      "caption": "Horizontal pod autoscaler"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:TechnologyFunction",
+      "name_has": [
+        "vertical pod autoscaler",
+        "vpa"
+      ],
+      "file": "images/vpa.svg",
+      "caption": "Vertical pod autoscaler"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:DataObject",
+      "name_has": [
+        "custom resource definition",
+        "crd"
+      ],
+      "file": "images/crd.svg",
+      "caption": "Custom resource definition"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Grouping",
+      "name_has": [
+        "namespace"
+      ],
+      "file": "images/ns.svg",
+      "caption": "Namespace"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "control plane",
+        "control-plane"
+      ],
+      "file": "images/control-plane.svg",
+      "caption": "Control plane"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:Node",
+      "name_has": [
+        "node"
+      ],
+      "file": "images/node.svg",
+      "caption": "Node"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "etcd"
+      ],
+      "file": "images/etcd.svg",
+      "caption": "etcd"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "cloud controller"
+      ],
+      "file": "images/ca.svg",
+      "caption": "Cloud controller"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "api server",
+        "api"
+      ],
+      "file": "images/api.svg",
+      "caption": "API server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "scheduler",
+        "sched"
+      ],
+      "file": "images/sched.svg",
+      "caption": "Scheduler"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "controller manager",
+        "c-m"
+      ],
+      "file": "images/c-m.svg",
+      "caption": "Controller manager"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "cloud controller manager",
+        "c-c-m"
+      ],
+      "file": "images/c-c-m.svg",
+      "caption": "Cloud controller manager"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "kubelet"
+      ],
+      "file": "images/kubelet.svg",
+      "caption": "Kubelet"
+    },
+    {
+      "kind": "image",
+      "applies_to": "archimate:SystemSoftware",
+      "name_has": [
+        "kube proxy",
+        "k-proxy"
+      ],
+      "file": "images/k-proxy.svg",
+      "caption": "Kube proxy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Pod",
+      "file": "images/pod.svg",
+      "caption": "Pod"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Deployment",
+      "file": "images/deploy.svg",
+      "caption": "Deployment"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:ReplicaSet",
+      "file": "images/rs.svg",
+      "caption": "Replica set"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:StatefulSet",
+      "file": "images/sts.svg",
+      "caption": "Stateful set"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:DaemonSet",
+      "file": "images/ds.svg",
+      "caption": "Daemon set"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Job",
+      "file": "images/job.svg",
+      "caption": "Job"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:CronJob",
+      "file": "images/cronjob.svg",
+      "caption": "Cron job"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Service",
+      "file": "images/svc.svg",
+      "caption": "Service"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Endpoints",
+      "file": "images/ep.svg",
+      "caption": "Endpoints"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Ingress",
+      "file": "images/ing.svg",
+      "caption": "Ingress"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:NetworkPolicy",
+      "file": "images/netpol.svg",
+      "caption": "Network policy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:ConfigMap",
+      "file": "images/cm.svg",
+      "caption": "Config map"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Secret",
+      "file": "images/secret.svg",
+      "caption": "Secret"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:PersistentVolume",
+      "file": "images/pv.svg",
+      "caption": "Persistent volume"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:PersistentVolumeClaim",
+      "file": "images/pvc.svg",
+      "caption": "Persistent volume claim"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:StorageClass",
+      "file": "images/sc.svg",
+      "caption": "Storage class"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Volume",
+      "file": "images/vol.svg",
+      "caption": "Volume"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:ServiceAccount",
+      "file": "images/sa.svg",
+      "caption": "Service account"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:User",
+      "file": "images/user.svg",
+      "caption": "User"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Role",
+      "file": "images/role.svg",
+      "caption": "Role"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:ClusterRole",
+      "file": "images/c-role.svg",
+      "caption": "Cluster role"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:RoleBinding",
+      "file": "images/rb.svg",
+      "caption": "Role binding"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:ClusterRoleBinding",
+      "file": "images/crb.svg",
+      "caption": "Cluster role binding"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:ResourceQuota",
+      "file": "images/quota.svg",
+      "caption": "Resource quota"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:LimitRange",
+      "file": "images/limits.svg",
+      "caption": "Limit range"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:PodSecurityPolicy",
+      "file": "images/psp.svg",
+      "caption": "Pod security policy"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:HorizontalPodAutoscaler",
+      "file": "images/hpa.svg",
+      "caption": "Horizontal pod autoscaler"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:VerticalPodAutoscaler",
+      "file": "images/vpa.svg",
+      "caption": "Vertical pod autoscaler"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:CustomResourceDefinition",
+      "file": "images/crd.svg",
+      "caption": "Custom resource definition"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Namespace",
+      "file": "images/ns.svg",
+      "caption": "Namespace"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:ControlPlane",
+      "file": "images/control-plane.svg",
+      "caption": "Control plane"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Node",
+      "file": "images/node.svg",
+      "caption": "Node"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Etcd",
+      "file": "images/etcd.svg",
+      "caption": "etcd"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:ApiServer",
+      "file": "images/api.svg",
+      "caption": "API server"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Scheduler",
+      "file": "images/sched.svg",
+      "caption": "Scheduler"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:ControllerManager",
+      "file": "images/c-m.svg",
+      "caption": "Controller manager"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:CloudControllerManager",
+      "file": "images/c-c-m.svg",
+      "caption": "Cloud controller manager"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:Kubelet",
+      "file": "images/kubelet.svg",
+      "caption": "Kubelet"
+    },
+    {
+      "kind": "image",
+      "applies_to": "k8s:KubeProxy",
+      "file": "images/k-proxy.svg",
+      "caption": "Kube proxy"
+    }
+  ]
+}

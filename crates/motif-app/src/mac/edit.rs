@@ -53,6 +53,13 @@ pub struct EditState {
     pub choices: Vec<motif_graffle::native::Choice>,
     /// The next click on the view places this notation's element.
     pub placing_choice: Option<motif_graffle::native::Choice>,
+    /// Vendor symbols behind the add menu's Symbols items, by tag: set id
+    /// and icon file.
+    pub symbols: Vec<(String, String)>,
+    /// Symbol sets the add menu offers to turn on, by tag.
+    pub symbol_sets: Vec<String>,
+    /// The next click on the view places this vendor symbol.
+    pub placing_symbol: Option<(String, String)>,
     /// The relationships the connect menu offers in another notation.
     pub line_choices: Vec<motif_graffle::native::Choice>,
     /// Where the context menu was opened, in view coordinates.
@@ -391,6 +398,12 @@ impl Delegate {
             self.place_choice(&c, q);
             return;
         }
+        let symbol = ivars.edit.borrow_mut().placing_symbol.take();
+        if let Some((set, file)) = symbol {
+            ivars.status.borrow_mut().hint = None;
+            self.place_symbol(&set, &file, q);
+            return;
+        }
         let placing = ivars.edit.borrow_mut().placing.take();
         if let Some(ty) = placing {
             ivars.status.borrow_mut().hint = None;
@@ -673,6 +686,7 @@ impl Delegate {
             e.gesture = None;
             e.placing = None;
             e.placing_choice = None;
+            e.placing_symbol = None;
         }
         ivars.status.borrow_mut().hint = None;
         ivars.canvas.borrow_mut().feedback = Feedback::None;
@@ -1167,7 +1181,238 @@ impl Delegate {
             menu.addItem(&holder);
         }
         self.ivars().edit.borrow_mut().types = types;
+        menu.addItem(&NSMenuItem::separatorItem(mtm));
+        menu.addItem(&self.symbols_menu());
         menu
+    }
+
+    /// The vendors' symbols (Cisco, VMware, Azure, AWS, Kubernetes, Red Hat,
+    /// HashiCorp, logos, agentic AI), set by set and group by group. Sets the
+    /// view uses show their icons; the others offer to be turned on for the
+    /// view. Each symbol places a typed element drawn with that icon.
+    fn symbols_menu(&self) -> Retained<NSMenuItem> {
+        let mtm = self.mtm();
+        let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Symbols"));
+        let view_packs = self
+            .current_view_clone()
+            .map(|v| v.packs)
+            .unwrap_or_default();
+        let mut symbols = vec![];
+        let mut sets = vec![];
+        let mut off = vec![];
+        {
+            let images = self.ivars().images.borrow();
+            let on: Vec<String> = images
+                .chosen(&view_packs)
+                .iter()
+                .map(|p| p.id().to_string())
+                .collect();
+            for set in motif_infra::icons::Icons::sets() {
+                if images.pack(&set.id).is_none() {
+                    continue;
+                }
+                if !on.contains(&set.id) {
+                    off.push(set);
+                    continue;
+                }
+                let sub = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(&set.name));
+                let groups = set.groups();
+                let nested = groups.len() > 1;
+                for (group, icons) in groups {
+                    let target = if nested && !group.is_empty() {
+                        let g =
+                            NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(group));
+                        let holder = NSMenuItem::new(mtm);
+                        holder.setTitle(&NSString::from_str(group));
+                        holder.setSubmenu(Some(&g));
+                        sub.addItem(&holder);
+                        g
+                    } else {
+                        sub.clone()
+                    };
+                    for i in icons {
+                        let item = self.menu_item(&i.caption, sel!(addSymbol:));
+                        let file = format!("images/{}.svg", i.file);
+                        if let Some(img) = images
+                            .data_uri(&set.id, &file)
+                            .and_then(|h| super::pictures::menu_image(&h))
+                        {
+                            item.setImage(Some(&img));
+                        }
+                        item.setToolTip(Some(&NSString::from_str(&format!(
+                            "{}: {}",
+                            i.archimate, i.specialisation
+                        ))));
+                        item.setTag(symbols.len() as isize);
+                        target.addItem(&item);
+                        symbols.push((set.id.clone(), i.file.clone()));
+                    }
+                }
+                let holder = NSMenuItem::new(mtm);
+                holder.setTitle(&NSString::from_str(&set.name));
+                holder.setSubmenu(Some(&sub));
+                menu.addItem(&holder);
+            }
+        }
+        if !off.is_empty() {
+            menu.addItem(&NSMenuItem::separatorItem(mtm));
+            for set in off {
+                let item = self.menu_item(
+                    &format!("Use {} in This View", set.name),
+                    sel!(turnOnSymbols:),
+                );
+                item.setTag(sets.len() as isize);
+                menu.addItem(&item);
+                sets.push(set.id);
+            }
+        }
+        {
+            let mut e = self.ivars().edit.borrow_mut();
+            e.symbols = symbols;
+            e.symbol_sets = sets;
+        }
+        let holder = NSMenuItem::new(mtm);
+        holder.setTitle(ns_string!("Symbols"));
+        holder.setSubmenu(Some(&menu));
+        holder
+    }
+
+    /// Turn a symbol set on for the open view.
+    pub(super) fn turn_on_symbols(&self, tag: isize) {
+        let id = self
+            .ivars()
+            .edit
+            .borrow()
+            .symbol_sets
+            .get(tag as usize)
+            .cloned();
+        if let Some(id) = id {
+            self.toggle_pack(&id);
+        }
+    }
+
+    /// The add menu's vendor symbol: place at the context menu's point, or
+    /// wait for a click on the view.
+    pub(super) fn add_symbol(&self, tag: isize) {
+        let ivars = self.ivars();
+        let (symbol, at) = {
+            let mut e = ivars.edit.borrow_mut();
+            (e.symbols.get(tag as usize).cloned(), e.menu_at.take())
+        };
+        let Some((set, file)) = symbol else { return };
+        if self.current_view().is_none() || ivars.lens.borrow().is_some() {
+            return;
+        }
+        match at {
+            Some(q) => self.place_symbol(&set, &file, q),
+            None => {
+                let caption = motif_infra::icons::Icons::set(&set)
+                    .and_then(|s| s.get(&file).map(|i| i.caption.clone()))
+                    .unwrap_or_default();
+                ivars.status.borrow_mut().hint = Some(format!(
+                    "Click on the view to place a {caption}. Esc cancels."
+                ));
+                ivars.edit.borrow_mut().placing_symbol = Some((set, file));
+                if let Some(ui) = ivars.ui.borrow().as_ref() {
+                    ui.status.redraw();
+                    ui.window.makeFirstResponder(Some(&ui.canvas));
+                }
+            }
+        }
+    }
+
+    /// Place a vendor symbol centred on `q`: a typed element (the icon's
+    /// ArchiMate type and specialisation) whose shape is always drawn with
+    /// the icon.
+    pub(super) fn place_symbol(&self, set: &str, file: &str, q: Point) {
+        let Some(view) = self.current_view() else {
+            return;
+        };
+        let Some(icons) = motif_infra::icons::Icons::set(set) else {
+            return;
+        };
+        let Some(icon) = icons.get(file) else { return };
+        let (w, h) = edit_view::DEFAULT_SIZE;
+        let at = ViewPoint {
+            x: snap(q.x - w as f64 / 2.0),
+            y: snap(q.y - h as f64 / 2.0),
+        };
+        let parent = self.container_at(q);
+        let made = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let symbol = icons.symbol(doc.model().meta(), icon);
+            doc.model()
+                .view(&actor(), &view)
+                .ok()
+                .cloned()
+                .map(|mut v| {
+                    edit_view::put_shape(&mut v, &symbol.element.id, at, (w, h), parent.as_ref())
+                        .map(|shape| {
+                            if let Some(o) = v.object_mut(&shape) {
+                                o.picture = Some(symbol.picture.clone());
+                            }
+                            (v, shape, symbol)
+                        })
+                })
+        };
+        match made {
+            Some(Ok((v, shape, symbol))) => {
+                let mut commands = vec![];
+                if let Some(meta) = symbol.meta {
+                    commands.push(Command::SetMeta(Box::new(meta)));
+                }
+                commands.push(Command::Create(Box::new(symbol.element)));
+                commands.push(Command::ReplaceView(Box::new(v)));
+                if self.apply_edit(commands, Some(shape.clone())) {
+                    if parent.is_some() {
+                        let pairs = self.unrelated_children(std::slice::from_ref(&shape));
+                        self.offer_nesting(pairs);
+                    }
+                    self.start_rename(&shape);
+                }
+            }
+            Some(Err(e)) => self.alert("That symbol could not be added", &e.to_string()),
+            None => {}
+        }
+    }
+
+    /// `MOTIF_SYMBOLS=<set>/<file>[;...]` turns the sets on for the open
+    /// view and places those symbols in a row, for snapshots.
+    pub(super) fn scripted_symbols(&self) {
+        let Ok(spec) = std::env::var("MOTIF_SYMBOLS") else {
+            return;
+        };
+        let wanted: Vec<(String, String)> = spec
+            .split(';')
+            .filter_map(|s| s.trim().split_once('/'))
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect();
+        for set in wanted
+            .iter()
+            .map(|(s, _)| s.clone())
+            .collect::<std::collections::BTreeSet<_>>()
+        {
+            let on = self.current_view_clone().is_some_and(|v| {
+                self.ivars()
+                    .images
+                    .borrow()
+                    .chosen(&v.packs)
+                    .iter()
+                    .any(|p| p.id() == set)
+            });
+            if !on {
+                self.toggle_pack(&set);
+            }
+        }
+        for (i, (set, file)) in wanted.iter().enumerate() {
+            let q = Point {
+                x: 120.0 + 170.0 * (i % 6) as f64,
+                y: 120.0 + 150.0 * (i / 6) as f64,
+            };
+            self.place_symbol(set, file, q);
+            self.finish_rename(true);
+        }
     }
 
     /// The toolbar's add button.

@@ -53,6 +53,8 @@ fn registry(model: &Model) -> Arc<Registry> {
         motif_core::package(),
         motif_infra::package(),
         motif_infra::vcf::package(),
+        motif_infra::k8s::package(),
+        motif_infra::ai::package(),
     ] {
         if r.package(&p.prefix).is_none() {
             let _ = r.register(p);
@@ -86,6 +88,8 @@ pub fn add(model: &Model, actor: &Actor, id: &str) -> Result<Vec<Command>, Bluep
             motif_archimate::mapping(),
             motif_infra::mapping(),
             motif_infra::vcf::mapping(),
+            motif_infra::k8s::mapping(),
+            motif_infra::ai::mapping(),
         ],
     );
     let out = tr.translate(&infra, actor, motif_archimate::PREFIX);

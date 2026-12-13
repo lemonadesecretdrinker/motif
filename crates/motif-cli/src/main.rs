@@ -4,6 +4,8 @@
 //! `.archimate` file; every command accepts both.
 
 mod ai;
+mod icons;
+mod icons_sheet;
 mod naf;
 
 use clap::{Parser, Subcommand};
@@ -226,6 +228,15 @@ enum Command {
         #[arg(long)]
         pack: Option<PathBuf>,
     },
+    /// Vendors' own diagram symbols (Cisco, VMware, Azure, AWS, Kubernetes,
+    /// Red Hat, HashiCorp, Linux and technology logos, agentic AI): what
+    /// each means in the metamodel, which ArchiMate, NAF and TOGAF
+    /// viewpoints it can appear in, a page of them all, and rebuilding a
+    /// set from the vendor's copy.
+    Icons {
+        #[command(subcommand)]
+        command: icons::IconsCommand,
+    },
     /// Rebuild the VMware icon pack from a copy of VMware's stencils (the
     /// stencil repository or its `svg` folder): each icon is cleaned and
     /// typed (ArchiMate, core, infrastructure and VCF). The pack is built
@@ -432,13 +443,13 @@ fn main() -> ExitCode {
 
 type Result<T> = std::result::Result<T, String>;
 
-fn actor() -> Actor {
+pub(crate) fn actor() -> Actor {
     Actor::person(std::env::var("USER").unwrap_or_else(|_| "motif".into()))
 }
 
 /// ArchiMate and Archi's notations, with the core and the other languages
 /// a model may be in (C4, infrastructure, SysML v2, BPMN).
-fn registry() -> Arc<motif_meta::Registry> {
+pub(crate) fn registry() -> Arc<motif_meta::Registry> {
     motif_graffle::registry()
 }
 
@@ -521,6 +532,7 @@ fn run(cli: Cli) -> Result<()> {
     match cli.command {
         Command::Ai { command } => ai::run(command)?,
         Command::Naf { command } => naf::run(command)?,
+        Command::Icons { command } => icons::run(command)?,
         Command::Taxonomy {
             model,
             viewpoint,
