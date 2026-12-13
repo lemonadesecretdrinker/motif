@@ -36,7 +36,7 @@ const OFF_CENTRE: f64 = 0.2;
 /// Line ends keep this far from a shape's corners.
 const INSET: f64 = 8.0;
 /// How far apart lines sharing a stretch are pulled.
-const SPACING: f64 = 8.0;
+const SPACING: f64 = 12.0;
 
 /// Where a line ends: on a shape's edge, or at a point (on another line).
 #[derive(Clone, Copy, Debug)]
