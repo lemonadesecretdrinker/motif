@@ -1,0 +1,300 @@
+{
+  "id": "compute",
+  "name": "Compute and storage",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "Physical servers, GPU servers, mainframes, hyperconverged nodes and the storage they use (arrays, NAS, object, tape, SAN). Motif's own reading of common practice.",
+  "kinds": [
+    {
+      "id": "Server",
+      "name": "Server",
+      "group": "Compute",
+      "archimate": "Device",
+      "specialisation": "Server",
+      "core": "core:Equipment",
+      "meaning": "A physical server in a data centre: rack, blade or tower.",
+      "words": [
+        "rack server",
+        "blade server",
+        "physical server",
+        "bare metal",
+        "bare metal server",
+        "x86 server",
+        "server stack",
+        "server secured",
+        "server unsecured",
+        "outposts servers",
+        "outpostsservers"
+      ]
+    },
+    {
+      "id": "GpuServer",
+      "name": "GPU server",
+      "group": "Compute",
+      "archimate": "Device",
+      "specialisation": "GPU Server",
+      "core": "core:Equipment",
+      "meaning": "A server built around GPUs or other accelerators, such as an NVIDIA DGX.",
+      "words": [
+        "gpu server",
+        "dgx",
+        "hgx",
+        "ai server"
+      ],
+      "parent": "Server"
+    },
+    {
+      "id": "Mainframe",
+      "name": "Mainframe",
+      "group": "Compute",
+      "archimate": "Device",
+      "specialisation": "Mainframe",
+      "core": "core:Equipment",
+      "meaning": "A mainframe: IBM Z and kin.",
+      "words": [
+        "mainframe",
+        "ibm z",
+        "z16",
+        "as400"
+      ]
+    },
+    {
+      "id": "HciNode",
+      "name": "Hyperconverged node",
+      "group": "Compute",
+      "archimate": "Device",
+      "specialisation": "HCI Node",
+      "core": "core:Equipment",
+      "meaning": "A server that brings its own storage into a shared pool (HCI): Nutanix, vSAN ReadyNode.",
+      "words": [
+        "hyperconverged",
+        "hci",
+        "readynode",
+        "nutanix"
+      ],
+      "parent": "Server"
+    },
+    {
+      "id": "Accelerator",
+      "name": "Accelerator",
+      "group": "Compute",
+      "archimate": "Device",
+      "specialisation": "Accelerator",
+      "core": "core:Equipment",
+      "meaning": "A GPU, FPGA or AI accelerator card in a server.",
+      "words": [
+        "gpu",
+        "fpga",
+        "ai accelerator",
+        "accelerator card",
+        "tpu",
+        "h100",
+        "a100"
+      ]
+    },
+    {
+      "id": "StorageArray",
+      "name": "Storage array",
+      "group": "Storage",
+      "archimate": "Device",
+      "specialisation": "Storage Array",
+      "core": "core:Equipment",
+      "meaning": "Block storage for servers: a SAN array (NetApp, Pure, PowerMax).",
+      "words": [
+        "storage array",
+        "san array",
+        "block storage array",
+        "storage stack",
+        "flash array"
+      ]
+    },
+    {
+      "id": "Nas",
+      "name": "NAS",
+      "group": "Storage",
+      "archimate": "Device",
+      "specialisation": "NAS",
+      "core": "core:Equipment",
+      "meaning": "File storage shared over the network (NFS, SMB).",
+      "words": [
+        "nas",
+        "network attached storage",
+        "filer"
+      ]
+    },
+    {
+      "id": "ObjectStore",
+      "name": "Object store",
+      "group": "Storage",
+      "archimate": "SystemSoftware",
+      "specialisation": "Object Store",
+      "core": "core:Component",
+      "meaning": "S3-style object storage run on premises: MinIO, Ceph, StorageGRID.",
+      "words": [
+        "object store",
+        "object storage",
+        "minio",
+        "ceph",
+        "storagegrid"
+      ]
+    },
+    {
+      "id": "TapeLibrary",
+      "name": "Tape library",
+      "group": "Storage",
+      "archimate": "Device",
+      "specialisation": "Tape Library",
+      "core": "core:Equipment",
+      "meaning": "Tape for archive and offline backup copies.",
+      "words": [
+        "tape library",
+        "tape drive"
+      ]
+    },
+    {
+      "id": "SanFabric",
+      "name": "SAN fabric",
+      "group": "Storage",
+      "archimate": "CommunicationNetwork",
+      "specialisation": "SAN Fabric",
+      "core": "core:Network",
+      "meaning": "The Fibre Channel or NVMe-oF network between servers and arrays.",
+      "words": [
+        "san fabric",
+        "fibre channel",
+        "fc fabric",
+        "nvme of"
+      ]
+    },
+    {
+      "id": "ServerOs",
+      "name": "Server operating system",
+      "group": "Software",
+      "archimate": "SystemSoftware",
+      "specialisation": "Server OS",
+      "core": "core:Component",
+      "meaning": "The operating system on a server: RHEL, Windows Server, Ubuntu Server.",
+      "words": [
+        "windows server",
+        "rhel",
+        "red hat enterprise linux",
+        "ubuntu server",
+        "sles",
+        "server os"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "Server",
+        "GpuServer",
+        "HciNode",
+        "Mainframe"
+      ],
+      "to": [
+        "ServerOs"
+      ],
+      "verb": "runs",
+      "relationship": "Assignment",
+      "why": "The operating system it runs."
+    },
+    {
+      "from": [
+        "Server",
+        "GpuServer"
+      ],
+      "to": [
+        "Accelerator"
+      ],
+      "verb": "holds",
+      "relationship": "Composition",
+      "why": "The cards fitted in it."
+    },
+    {
+      "from": [
+        "StorageArray",
+        "Nas",
+        "ObjectStore"
+      ],
+      "to": [
+        "Server",
+        "GpuServer",
+        "HciNode",
+        "Mainframe"
+      ],
+      "verb": "stores data for",
+      "relationship": "Serving",
+      "why": "Which servers use its storage."
+    },
+    {
+      "from": [
+        "SanFabric"
+      ],
+      "to": [
+        "Server",
+        "GpuServer",
+        "StorageArray"
+      ],
+      "verb": "connects",
+      "relationship": "Association",
+      "why": "What the storage network joins."
+    }
+  ],
+  "refuse": [],
+  "viewpoints": [
+    {
+      "id": "estate",
+      "name": "Compute and storage estate",
+      "concern": "Which servers and storage there are, what they run and how storage reaches them.",
+      "kinds": [
+        "Server",
+        "GpuServer",
+        "Mainframe",
+        "HciNode",
+        "Accelerator",
+        "StorageArray",
+        "Nas",
+        "ObjectStore",
+        "TapeLibrary",
+        "SanFabric",
+        "ServerOs"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "compute",
+    "name": "Compute and storage",
+    "version": "0.1",
+    "description": "Compute and storage design rules: Motif's own reading of common practice.",
+    "rules": [
+      {
+        "id": "compute.os",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Servers say what they run",
+        "title": "The server \"{name}\" runs nothing in the model",
+        "for": {
+          "kind": [
+            "compute:Server",
+            "compute:GpuServer",
+            "compute:HciNode"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "compute:ServerOs",
+              "vmw:EsxiHost"
+            ],
+            "type": [
+              "SystemSoftware"
+            ]
+          }
+        },
+        "why": "Patching, licensing and support follow the operating system.",
+        "fix": "Relate the operating system or hypervisor it runs."
+      }
+    ]
+  }
+}

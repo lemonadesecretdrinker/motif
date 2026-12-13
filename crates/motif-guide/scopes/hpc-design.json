@@ -1,0 +1,289 @@
+{
+  "id": "hpc-design",
+  "name": "HPC design",
+  "short": "HPC",
+  "method": "Motif HPC design method on the TARS level ladder: cluster, fabric, storage, workload and operations",
+  "levels": "L2 to L3",
+  "summary": "The cluster and its nodes, the interconnect, the parallel file system and the compute and storage behind it; how jobs are scheduled and run; and how it is operated and kept. Elements are High performance compute and Compute and storage domain kinds on ArchiMate.",
+  "domains": [
+    "hpc",
+    "compute",
+    "net"
+  ],
+  "triggers": [
+    {
+      "id": "new-cluster",
+      "text": "A new cluster or a major expansion",
+      "depth": 3
+    },
+    {
+      "id": "gpu",
+      "text": "GPU or AI training workloads",
+      "depth": 2
+    },
+    {
+      "id": "shared",
+      "text": "Shared by several teams or projects",
+      "depth": 2
+    },
+    {
+      "id": "change",
+      "text": "Change to an existing cluster",
+      "depth": 1
+    }
+  ],
+  "depths": [
+    {
+      "depth": 1,
+      "name": "M1 Change note",
+      "effort": "About a day"
+    },
+    {
+      "depth": 2,
+      "name": "M2 Standard design",
+      "effort": "About a week"
+    },
+    {
+      "depth": 3,
+      "name": "M3 Full design",
+      "effort": "About three weeks"
+    }
+  ],
+  "sections": [
+    {
+      "id": "scope",
+      "number": 1,
+      "title": "Scope and requirements",
+      "level": "L0 to L1",
+      "surface": "prose",
+      "ask": {
+        "guided": "What science or AI work is the cluster for, and how big must it be?",
+        "pro": "Workloads and users, scale and throughput, budget, power and space, constraints and assumptions."
+      },
+      "types": [
+        "Requirement",
+        "Constraint",
+        "Assessment",
+        "Location"
+      ],
+      "feed": [
+        "Requirement",
+        "Constraint"
+      ],
+      "items": [
+        {
+          "ref": "1.1",
+          "title": "Scope",
+          "purpose": "What is in and out of scope.",
+          "ask": [
+            "Which decision does the model help with, and who makes it?"
+          ],
+          "good": "Every site and workload group in scope is named; what is out is said."
+        },
+        {
+          "ref": "1.2",
+          "title": "Requirements",
+          "purpose": "What the platform must do, with priority and design quality.",
+          "ask": [
+            "How accurate must it be, and what happens when it is wrong?"
+          ],
+          "good": "Every requirement has a priority and a quality: availability, manageability, performance, recoverability or security."
+        }
+      ]
+    },
+    {
+      "id": "cluster",
+      "number": 2,
+      "title": "Cluster and nodes",
+      "level": "L3",
+      "surface": "diagram",
+      "ask": {
+        "guided": "What is the cluster made of?",
+        "pro": "Head, login, compute, GPU and data transfer nodes, the interconnect and burst buffer."
+      },
+      "types": [
+        "Node",
+        "Device",
+        "CommunicationNetwork",
+        "SystemSoftware"
+      ],
+      "feed": [
+        "Node",
+        "Device",
+        "CommunicationNetwork",
+        "SystemSoftware"
+      ],
+      "items": [
+        {
+          "ref": "2.1",
+          "title": "Nodes",
+          "purpose": "Each node type, how many and what it is for.",
+          "ask": [
+            "How many compute and GPU nodes, and what is in each?"
+          ],
+          "good": "Every node type has a count and a role.",
+          "surface": "diagram",
+          "types": [
+            "Node",
+            "Device",
+            "CommunicationNetwork",
+            "SystemSoftware"
+          ]
+        }
+      ],
+      "view": "hpc:cluster"
+    },
+    {
+      "id": "storage",
+      "number": 3,
+      "title": "Storage",
+      "level": "L3",
+      "surface": "diagram",
+      "ask": {
+        "guided": "Where does the data live while jobs run?",
+        "pro": "Parallel file system, scratch and home, storage arrays, object and tape for archive."
+      },
+      "types": [
+        "SystemSoftware",
+        "Device",
+        "CommunicationNetwork"
+      ],
+      "feed": [
+        "SystemSoftware",
+        "Device",
+        "CommunicationNetwork"
+      ],
+      "items": [
+        {
+          "ref": "3.1",
+          "title": "Storage tiers",
+          "purpose": "Each tier, its size and speed, and which nodes mount it.",
+          "ask": [
+            "How much scratch, and how fast must it be?"
+          ],
+          "good": "Every node type names the storage it mounts.",
+          "surface": "diagram",
+          "types": [
+            "SystemSoftware",
+            "Device",
+            "CommunicationNetwork"
+          ]
+        }
+      ],
+      "view": "compute:estate"
+    },
+    {
+      "id": "workload",
+      "number": 4,
+      "title": "Workload and scheduling",
+      "level": "L3",
+      "surface": "diagram",
+      "ask": {
+        "guided": "How do people run jobs?",
+        "pro": "Scheduler, partitions and limits, job types, MPI and container runtimes, fair share."
+      },
+      "types": [
+        "SystemSoftware",
+        "Grouping",
+        "TechnologyProcess",
+        "Device"
+      ],
+      "feed": [
+        "SystemSoftware",
+        "Grouping",
+        "TechnologyProcess",
+        "Device"
+      ],
+      "items": [
+        {
+          "ref": "4.1",
+          "title": "Partitions and policy",
+          "purpose": "Each partition, its nodes, limits and who may use it.",
+          "ask": [
+            "Who shares the cluster, and how is it split?"
+          ],
+          "good": "Every partition names its nodes and limits.",
+          "surface": "diagram",
+          "types": [
+            "SystemSoftware",
+            "Grouping",
+            "TechnologyProcess",
+            "Device"
+          ]
+        }
+      ],
+      "view": "hpc:workload"
+    },
+    {
+      "id": "operations",
+      "number": 5,
+      "title": "Operations",
+      "level": "L2 to L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "How is it run, monitored and kept up to date?",
+        "pro": "Monitoring, accounting, power and cooling, patching, support and recovery."
+      },
+      "types": [
+        "Requirement",
+        "Constraint"
+      ],
+      "feed": [
+        "Requirement",
+        "Constraint"
+      ],
+      "items": [
+        {
+          "ref": "5.1",
+          "title": "Running the cluster",
+          "purpose": "Who runs it and how.",
+          "ask": [
+            "Who is on call, and how are failed nodes replaced?"
+          ],
+          "good": "Each duty has an owner."
+        }
+      ]
+    },
+    {
+      "id": "decisions",
+      "number": 6,
+      "title": "Design decisions",
+      "level": "L1 to L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "What did we choose, why, and what else did we look at?",
+        "pro": "Decision register: decision, justification, implication, alternatives and the requirements it meets."
+      },
+      "types": [
+        "Assessment",
+        "Principle"
+      ],
+      "items": [
+        {
+          "ref": "6.1",
+          "title": "Decision register",
+          "purpose": "Every modelling choice, traceable to a requirement.",
+          "ask": [
+            "Which requirement does this decision meet?"
+          ],
+          "good": "Every decision meets a requirement and names an alternative.",
+          "types": [
+            "Assessment",
+            "Principle"
+          ],
+          "fields": [
+            {
+              "key": "justification",
+              "label": "justification"
+            },
+            {
+              "key": "implication",
+              "label": "implication"
+            }
+          ],
+          "surface": "decisions"
+        }
+      ]
+    }
+  ]
+}

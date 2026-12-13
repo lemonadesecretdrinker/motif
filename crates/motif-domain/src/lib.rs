@@ -154,6 +154,8 @@ pub fn builtin() -> &'static [Domain] {
             include_str!("../domains/obs.json"),
             include_str!("../domains/comply.json"),
             include_str!("../domains/euc.json"),
+            include_str!("../domains/compute.json"),
+            include_str!("../domains/hpc.json"),
         ]
         .into_iter()
         .map(|t| serde_json::from_str(t).expect("built-in domains are valid"))

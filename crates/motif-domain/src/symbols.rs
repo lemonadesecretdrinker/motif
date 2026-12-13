@@ -14,12 +14,12 @@ pub const PRODUCT: &str = "Product";
 pub fn domains_for(set: &str) -> &'static [&'static str] {
     match set {
         "cisco" => &["net", "euc"],
-        "vmware" => &["vmw", "euc", "net"],
+        "vmware" => &["vmw", "euc", "compute", "net"],
         "kubernetes" => &["kube"],
-        "redhat" => &["kube", "euc", "net"],
+        "redhat" => &["kube", "euc", "compute", "hpc", "net"],
         "aws" | "azure" => &[
             "cloud", "sec", "netsec", "data", "dgov", "bi", "mlops", "integ", "devsec", "obs",
-            "euc", "net",
+            "euc", "hpc", "compute", "net",
         ],
         "brands" => &[
             "sec", "netsec", "data", "dgov", "bi", "mlops", "integ", "devsec", "obs", "agent",
@@ -492,6 +492,15 @@ mod filed_tests {
                 f.set, f.archimate, f.kind
             );
         }
+        // HPC clusters and parallel file systems from the cloud vendors.
+        assert!(all
+            .iter()
+            .any(|f| f.caption == "AWS Parallel Cluster" && f.kind == "HPC cluster"));
+        assert!(
+            all.iter()
+                .any(|f| f.caption == "Amazon FSx for Lustre"
+                    && f.shelf == "High performance compute")
+        );
         // A service named "mobile" is no smartphone.
         assert!(all
             .iter()
