@@ -766,6 +766,7 @@ dependencies = [
  "motif-ai",
  "motif-archi",
  "motif-archimate",
+ "motif-core",
  "motif-domain",
  "motif-draft",
  "motif-edit",

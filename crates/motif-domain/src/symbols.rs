@@ -110,10 +110,15 @@ pub fn type_symbol(meta: &ModelMeta, set: &str, icon: &Icon, symbol: &mut Symbol
     let e = &mut symbol.element;
     e.ty = ty;
     e.specialisation = Some(spec);
-    e.properties.retain(|p| !p.key.ends_with(":type"));
+    e.properties
+        .retain(|p| !p.key.ends_with(":type") && p.key != motif_core::DOMAIN_KEY);
     e.properties.push(Property {
         key: kind_key(&d.id),
         value: k.id.clone(),
+    });
+    e.properties.push(Property {
+        key: motif_core::DOMAIN_KEY.into(),
+        value: d.id.clone(),
     });
     if !icon.caption.is_empty() {
         e.properties.push(Property {
@@ -311,18 +316,13 @@ pub struct Filed {
     pub kind: String,
 }
 
-/// The shelf a domain's symbols sit on in the add menu.
+/// The shelf a domain's symbols sit on in the add menu: the core
+/// metamodel's word for the technology domain.
 pub fn shelf(domain: &str) -> String {
-    match domain {
-        "net" => "Networking".into(),
-        "vmw" => "Virtualisation".into(),
-        "kube" => "Containers".into(),
-        "agent" => "Agentic AI".into(),
-        "" => "Logos".into(),
-        d => crate::domain(d)
-            .map(|x| x.name.clone())
-            .unwrap_or_else(|| "Other symbols".into()),
-    }
+    motif_core::tech_domain(domain)
+        .map(|d| d.shelf.to_string())
+        .or_else(|| crate::domain(domain).map(|x| x.name.clone()))
+        .unwrap_or_else(|| "General".into())
 }
 
 /// The vendor a set's symbols are filed under.
@@ -355,20 +355,22 @@ pub fn filed() -> &'static [Filed] {
                 let kind = kind_for(&set.id, icon)
                     .map(|(_, k)| k.name.clone())
                     .unwrap_or_default();
-                let (archimate, domain) = match kind_for(&set.id, icon) {
-                    Some((d, k)) => (k.archimate.clone(), d.id.as_str()),
-                    // Untyped: the set's own domain; a logo that names no
-                    // kind is a company, on the Logos shelf.
-                    None if set.id == "brands" => (icon.archimate.clone(), ""),
-                    None => (
-                        icon.archimate.clone(),
-                        domains_for(&set.id).first().copied().unwrap_or(""),
-                    ),
+                // A symbol typed to a domain kind sits on that domain's
+                // shelf. One that names no kind is the vendor's general
+                // symbol (a person, a page, a key): it stays under its own
+                // type on the General shelf, never on a domain it does not
+                // belong to. A logo naming no kind is a company.
+                let (archimate, domain, shelf_label) = match kind_for(&set.id, icon) {
+                    Some((d, k)) => (k.archimate.clone(), d.id.as_str(), shelf(&d.id)),
+                    None if set.id == "brands" => {
+                        (icon.archimate.clone(), "", "Company logos".to_string())
+                    }
+                    None => (icon.archimate.clone(), "", "General".to_string()),
                 };
                 out.push(Filed {
                     archimate,
                     domain,
-                    shelf: shelf(domain),
+                    shelf: shelf_label,
                     vendor: vendor(&set.id, icon),
                     set: set.id.clone(),
                     file: icon.file.clone(),
@@ -397,6 +399,20 @@ mod filed_tests {
         assert_eq!(router.shelf, "Networking");
         assert_eq!(router.vendor, "Cisco");
         assert_eq!(router.archimate, "Device");
+        // A symbol naming no kind is the vendor's general one, never on a
+        // domain shelf: Cisco's people are not networking.
+        for f in all.iter().filter(|f| f.domain.is_empty()) {
+            assert!(
+                f.shelf == "General" || f.shelf == "Company logos",
+                "{} {}",
+                f.caption,
+                f.shelf
+            );
+        }
+        assert!(all
+            .iter()
+            .filter(|f| f.archimate == "BusinessActor" && f.set == "cisco")
+            .all(|f| f.shelf != "Networking"));
         // VMware's symbols sit on the virtualisation shelf.
         assert!(all
             .iter()

@@ -186,6 +186,34 @@ pub fn kind_of(c: &Concept) -> Option<(&'static Domain, &'static Kind)> {
     })
 }
 
+/// The technology domain an element belongs to, in core terms: the one
+/// it is attributed to (`motif:domain`, kept in every language), else
+/// its kind's domain.
+pub fn domain_of(c: &Concept) -> Option<&'static motif_core::TechDomain> {
+    c.properties
+        .iter()
+        .find(|p| p.key == motif_core::DOMAIN_KEY)
+        .and_then(|p| motif_core::tech_domain(p.value.trim()))
+        .or_else(|| kind_of(c).and_then(|(d, _)| motif_core::tech_domain(&d.id)))
+}
+
+/// Attribute an element to a technology domain (or clear it): one
+/// property, in any language.
+pub fn attribute(c: &Concept, domain: Option<&str>) -> Command {
+    let mut properties = c.properties.clone();
+    properties.retain(|p| p.key != motif_core::DOMAIN_KEY);
+    if let Some(d) = domain {
+        properties.push(Property {
+            key: motif_core::DOMAIN_KEY.into(),
+            value: d.to_string(),
+        });
+    }
+    Command::SetProperties {
+        id: c.id.clone(),
+        properties,
+    }
+}
+
 /// The kind that also is language type `ty` (`vcf:EsxiHost`), if any.
 pub fn kind_also(ty: &str) -> Option<(&'static Domain, &'static Kind)> {
     builtin().iter().find_map(|d| {
@@ -323,6 +351,11 @@ pub fn create(model: &Model, domain: &Domain, kind: &Kind, name: &str) -> (Vec<C
         key: kind_key(&domain.id),
         value: kind.id.clone(),
     });
+    // The core's domain axis, which every language keeps.
+    c.properties.push(Property {
+        key: motif_core::DOMAIN_KEY.into(),
+        value: domain.id.clone(),
+    });
     let id = c.id.clone();
     let mut out = vec![];
     if let Some(m) = meta {
@@ -335,6 +368,41 @@ pub fn create(model: &Model, domain: &Domain, kind: &Kind, name: &str) -> (Vec<C
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every domain pack is one of the core metamodel's technology
+    /// domains, and what it creates carries the core's domain axis.
+    #[test]
+    fn domain_packs_are_the_core_s_technology_domains() {
+        for d in builtin() {
+            let core = motif_core::tech_domain(&d.id)
+                .unwrap_or_else(|| panic!("{} is not a core technology domain", d.id));
+            assert!(!core.label.is_empty());
+        }
+        for c in &motif_core::DOMAINS {
+            assert!(domain(c.id).is_some(), "core domain {} has no pack", c.id);
+        }
+        let m = Model::new(std::sync::Arc::new(motif_archimate::registry()));
+        let net = domain("net").unwrap();
+        let router = net.kinds.iter().find(|k| !k.is_abstract).unwrap();
+        let (cmds, _) = create(&m, net, router, "R1");
+        let c = cmds
+            .iter()
+            .find_map(|c| match c {
+                Command::Create(c) => Some(c.clone()),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(domain_of(&c).unwrap().id, "net");
+        // An element with no kind can be attributed by hand.
+        let plain = Concept::element(motif_archimate::t("Node"), "Billing server");
+        assert!(domain_of(&plain).is_none());
+        let Command::SetProperties { properties, .. } = attribute(&plain, Some("vmw")) else {
+            panic!()
+        };
+        let mut plain = plain;
+        plain.properties = properties;
+        assert_eq!(domain_of(&plain).unwrap().shelf, "Virtualisation");
+    }
 
     /// Kinds are real types with known parents and `is` types; every join
     /// and refusal names kinds; every join is legal in ArchiMate for every

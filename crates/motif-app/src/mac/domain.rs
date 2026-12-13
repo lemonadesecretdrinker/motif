@@ -223,6 +223,65 @@ impl Delegate {
         self.refresh_guide();
     }
 
+    /// Attribute an element to one of the core's technology domains (or
+    /// none). The domain rides on the element in every language.
+    pub(super) fn pick_tech_domain(&self, id: &motif_model::ObjectId) {
+        let concept = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let Ok(c) = doc.model().get(&actor(), id) else {
+                return;
+            };
+            c.clone()
+        };
+        let now = motif_domain::domain_of(&concept).map(|d| d.id);
+        let mtm = self.mtm();
+        let alert = NSAlert::new(mtm);
+        alert.setMessageText(&NSString::from_str(&format!(
+            "Technology domain of {}",
+            if concept.name.is_empty() {
+                "this element"
+            } else {
+                &concept.name
+            }
+        )));
+        alert.setInformativeText(ns_string!(
+            "The core metamodel's domains. The choice is kept in every language the model is shown in, and the add menu files symbols by it."
+        ));
+        let pop = objc2_app_kit::NSPopUpButton::initWithFrame_pullsDown(
+            objc2_app_kit::NSPopUpButton::alloc(mtm),
+            super::draw::rect(0.0, 0.0, 320.0, 26.0),
+            false,
+        );
+        pop.addItemWithTitle(ns_string!("None"));
+        let mut ids: Vec<Option<&str>> = vec![None];
+        for (fam, label) in motif_core::DOMAIN_FAMILIES {
+            for dd in motif_core::DOMAINS.iter().filter(|x| x.family == fam) {
+                pop.addItemWithTitle(&NSString::from_str(&format!(
+                    "{label} \u{203a} {}",
+                    dd.label
+                )));
+                ids.push(Some(dd.id));
+            }
+        }
+        if let Some(i) = ids.iter().position(|x| *x == now) {
+            pop.selectItemAtIndex(i as isize);
+        }
+        alert.setAccessoryView(Some(&pop));
+        alert.addButtonWithTitle(ns_string!("Set"));
+        alert.addButtonWithTitle(ns_string!("Cancel"));
+        if alert.runModal() != NSAlertFirstButtonReturn {
+            return;
+        }
+        let Some(pick) = ids.get(pop.indexOfSelectedItem().max(0) as usize).copied() else {
+            return;
+        };
+        if pick == now {
+            return;
+        }
+        self.apply_edit(vec![motif_domain::attribute(&concept, pick)], None);
+    }
+
     /// The open model's design frame.
     pub(super) fn frame(&self) -> Frame {
         self.ivars()

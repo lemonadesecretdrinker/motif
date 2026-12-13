@@ -1206,8 +1206,9 @@ impl Delegate {
             .iter()
             .filter(|f| images.pack(&f.set).is_some())
             .collect();
+        // Shelves in the core metamodel's order of technology domains.
         let shelf_rank = |d: &str| {
-            motif_domain::builtin()
+            motif_core::DOMAINS
                 .iter()
                 .position(|x| x.id == d)
                 .unwrap_or(usize::MAX)

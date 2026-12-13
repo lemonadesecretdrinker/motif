@@ -2686,6 +2686,10 @@ impl Delegate {
             self.toggle_pack(id);
             return;
         }
+        if let Some(id) = key.strip_prefix("tech-domain:") {
+            self.pick_tech_domain(&ObjectId(id.to_string()));
+            return;
+        }
         if let Some(hex) = key.strip_prefix("fill:") {
             self.set_shape_fill((hex != "none").then_some(hex));
             return;
@@ -3319,7 +3323,17 @@ fn concept_blocks(model: &Model, actor: &Actor, c: &Concept, proposed: bool) -> 
             if let (Some(fc), Some(_)) = (&placing.framework, &c.specialisation) {
                 b.push(Block::Field("NAF".into(), fc.clone()));
             }
+        } else {
+            b.push(Block::Section("Meaning".into()));
         }
+        // The core's technology domain axis, in any language: click to set.
+        b.push(Block::Row {
+            label: "Technology domain".into(),
+            note: motif_domain::domain_of(c)
+                .map(|d| d.label.to_string())
+                .unwrap_or_else(|| "None".into()),
+            key: format!("tech-domain:{}", c.id),
+        });
     }
     if proposed {
         b.push(Block::Button {

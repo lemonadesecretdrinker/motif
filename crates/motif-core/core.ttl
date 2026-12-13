@@ -341,3 +341,76 @@ core:level a owl:ObjectProperty, owl:FunctionalProperty ;
 core:mode a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:domain core:Element ;
     rdfs:range core:Mode .
+
+core:TechnologyDomain a owl:Class ;
+    rdfs:label "Technology domain" ;
+    owl:oneOf ( core:domain_net core:domain_vmw core:domain_cloud core:domain_kube core:domain_platform core:domain_sec core:domain_netsec core:domain_devsec core:domain_data core:domain_dgov core:domain_bi core:domain_mlops core:domain_agent core:domain_integ core:domain_obs core:domain_comply ) .
+core:technologyDomain a owl:ObjectProperty ;
+    rdfs:domain core:Element ;
+    rdfs:range core:TechnologyDomain .
+core:family a owl:DatatypeProperty ;
+    rdfs:domain core:TechnologyDomain .
+core:domain_net a core:TechnologyDomain, owl:NamedIndividual ;
+    rdfs:label "Network" ;
+    core:family "Infrastructure" ;
+    rdfs:comment "Routing, switching, addressing and links that carry traffic between places and systems." .
+core:domain_vmw a core:TechnologyDomain, owl:NamedIndividual ;
+    rdfs:label "Virtualisation" ;
+    core:family "Infrastructure" ;
+    rdfs:comment "Hypervisors, virtual machines, software-defined storage and networks, and their management (VMware Cloud Foundation and kin)." .
+core:domain_cloud a core:TechnologyDomain, owl:NamedIndividual ;
+    rdfs:label "Cloud" ;
+    core:family "Infrastructure" ;
+    rdfs:comment "Public cloud accounts, regions, networks and managed services, said the same way for any provider." .
+core:domain_kube a core:TechnologyDomain, owl:NamedIndividual ;
+    rdfs:label "Containers" ;
+    core:family "Platforms" ;
+    rdfs:comment "Container platforms: clusters, namespaces, workloads and their delivery (Kubernetes, OpenShift)." .
+core:domain_platform a core:TechnologyDomain, owl:NamedIndividual ;
+    rdfs:label "Platform engineering" ;
+    core:family "Platforms" ;
+    rdfs:comment "Infrastructure as code, golden paths and the platform teams' own services." .
+core:domain_sec a core:TechnologyDomain, owl:NamedIndividual ;
+    rdfs:label "Security and identity" ;
+    core:family "Security" ;
+    rdfs:comment "Identity, access, secrets, keys, trust boundaries and the controls that protect them." .
+core:domain_netsec a core:TechnologyDomain, owl:NamedIndividual ;
+    rdfs:label "Network security" ;
+    core:family "Security" ;
+    rdfs:comment "Firewalls, segmentation, inspection and secure edges." .
+core:domain_devsec a core:TechnologyDomain, owl:NamedIndividual ;
+    rdfs:label "DevSecOps" ;
+    core:family "Security" ;
+    rdfs:comment "Pipelines, artefacts and the security checks built into how software is delivered." .
+core:domain_data a core:TechnologyDomain, owl:NamedIndividual ;
+    rdfs:label "Data engineering" ;
+    core:family "Data and AI" ;
+    rdfs:comment "Sources, ingestion, storage and processing of data: pipelines, lakes and warehouses." .
+core:domain_dgov a core:TechnologyDomain, owl:NamedIndividual ;
+    rdfs:label "Data governance" ;
+    core:family "Data and AI" ;
+    rdfs:comment "Ownership, catalogues, lineage, quality and the rules data is kept under." .
+core:domain_bi a core:TechnologyDomain, owl:NamedIndividual ;
+    rdfs:label "Analytics and BI" ;
+    core:family "Data and AI" ;
+    rdfs:comment "Semantic models, metrics, reports and dashboards." .
+core:domain_mlops a core:TechnologyDomain, owl:NamedIndividual ;
+    rdfs:label "ML and MLOps" ;
+    core:family "Data and AI" ;
+    rdfs:comment "Features, models, training, serving and their monitoring." .
+core:domain_agent a core:TechnologyDomain, owl:NamedIndividual ;
+    rdfs:label "Agentic AI" ;
+    core:family "Data and AI" ;
+    rdfs:comment "Agents, the models and tools they use, their memory and the guardrails around them." .
+core:domain_integ a core:TechnologyDomain, owl:NamedIndividual ;
+    rdfs:label "Application and integration" ;
+    core:family "Applications" ;
+    rdfs:comment "Applications, APIs, messaging and events between them." .
+core:domain_obs a core:TechnologyDomain, owl:NamedIndividual ;
+    rdfs:label "Observability and resilience" ;
+    core:family "Operations" ;
+    rdfs:comment "Telemetry, alerting, recovery and the objectives a service is held to." .
+core:domain_comply a core:TechnologyDomain, owl:NamedIndividual ;
+    rdfs:label "Compliance" ;
+    core:family "Governance" ;
+    rdfs:comment "Control frameworks, controls and the evidence that they are met." .
