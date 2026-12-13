@@ -1746,7 +1746,10 @@ impl Delegate {
                     })
                 })
         });
-        if naf || self.ivars().canvas.borrow().art.is_some() {
+        // A matrix beside the diagram leaves it too little room to be read
+        // as a whole: open it readable and scroll instead.
+        let matrix = self.ivars().work.borrow().overlays.matrix_svg.is_some();
+        if (naf && !matrix) || self.ivars().canvas.borrow().art.is_some() {
             ZoomAction::Fit
         } else {
             ZoomAction::FitWidth
