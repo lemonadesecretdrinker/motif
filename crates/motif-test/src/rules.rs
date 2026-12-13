@@ -179,10 +179,7 @@ impl Selector {
                 return false;
             }
         }
-        if !self.kind.is_empty() && !self.kind.iter().any(|k| has_kind(model, c, k)) {
-            return false;
-        }
-        true
+        self.kind.is_empty() || self.kind.iter().any(|k| has_kind(model, c, k))
     }
 }
 
