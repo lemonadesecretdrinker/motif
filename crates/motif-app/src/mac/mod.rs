@@ -1420,6 +1420,7 @@ impl Delegate {
                         self.set_mode(0);
                         self.exit_lens();
                     }
+                    "fit" => self.zoom(ZoomAction::Fit),
                     "write" => self.set_guide_mode(Mode::Write),
                     "model" => self.set_guide_mode(Mode::Model),
                     "publish" => self.set_guide_mode(Mode::Publish),
@@ -1731,7 +1732,13 @@ impl Delegate {
             let doc = self.ivars().doc.borrow();
             doc.as_ref()
                 .and_then(|d| d.model().view(&actor(), &id).ok())
-                .is_some_and(|v| v.properties.iter().any(|p| p.key == "naf:viewpoint"))
+                .is_some_and(|v| {
+                    // NAF views and domain views (a physical platform, a
+                    // network) are read as a whole.
+                    v.properties.iter().any(|p| {
+                        p.key == "naf:viewpoint" || p.key == motif_domain::palette::DOMAIN_VIEW
+                    })
+                })
         });
         if naf || self.ivars().canvas.borrow().art.is_some() {
             ZoomAction::Fit
