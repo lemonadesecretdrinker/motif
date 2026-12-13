@@ -630,6 +630,9 @@ impl<'r> Importer<'r> {
                 other => return Err(unsupported(at, format!("unknown element `{other}`"))),
             }
         }
+        if let Some(vp) = take_feature(&mut v.features, F_VIEWPOINT) {
+            v.viewpoint = Some(vp);
+        }
         if take_feature(&mut v.features, F_REPRESENTATION).as_deref() == Some("pictures") {
             v.representation = Representation::Pictures;
         }
@@ -959,6 +962,9 @@ fn properties(n: &mut Node, ps: &[Property]) {
 const F_REPRESENTATION: &str = "motif:representation";
 const F_PACKS: &str = "motif:packs";
 const F_PICTURE: &str = "motif:picture";
+/// A framework viewpoint (`naf:L2`): Archi only knows ArchiMate's own, so
+/// it travels as a feature Archi keeps.
+const F_VIEWPOINT: &str = "motif:viewpoint";
 
 fn feature(key: &str, value: &str) -> Property {
     Property {
@@ -1112,7 +1118,7 @@ impl Writer<'_> {
             n.set("name", &v.name);
         }
         n.set("id", &v.id.0);
-        if let Some(vp) = &v.viewpoint {
+        if let Some(vp) = v.viewpoint.as_ref().filter(|vp| !vp.contains(':')) {
             n.set("viewpoint", vp);
         }
         style(&mut n, &v.style);
@@ -1137,6 +1143,9 @@ impl Writer<'_> {
         }
         if !v.packs.is_empty() {
             fs.push(feature(F_PACKS, &v.packs.join(",")));
+        }
+        if let Some(vp) = v.viewpoint.as_ref().filter(|vp| vp.contains(':')) {
+            fs.push(feature(F_VIEWPOINT, vp));
         }
         features(&mut n, &fs);
         texts(&mut n, &v.texts);

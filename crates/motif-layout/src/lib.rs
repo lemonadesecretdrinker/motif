@@ -386,9 +386,40 @@ fn place_level(
     // before it.
     let mut wrapped: Vec<Vec<usize>> = vec![];
     let mut tight: Vec<bool> = vec![];
-    for layer in by_layer {
+    // Shapes with no lines at all go to the far side of a wrapped layer, so
+    // the connected ones sit next to the layer they connect to.
+    let mut linked = vec![false; nodes.len()];
+    for (v, ws) in succ.iter().enumerate() {
+        if !ws.is_empty() {
+            linked[v] = true;
+        }
+        for &w in ws {
+            linked[w] = true;
+        }
+    }
+    let last = by_layer.len().saturating_sub(1);
+    for (li, layer) in by_layer.into_iter().enumerate() {
         let per = wrap_at(layer.len());
-        for (k, chunk) in layer.chunks(per).enumerate() {
+        let (on, off): (Vec<usize>, Vec<usize>) = layer.iter().partition(|&&v| linked[v]);
+        let first = li == 0 && last > 0;
+        let layer: Vec<usize> = if layer.len() <= per {
+            layer
+        } else if first {
+            off.into_iter().chain(on).collect()
+        } else {
+            on.into_iter().chain(off).collect()
+        };
+        // The first layer fills its rows from the end, so its last row (next
+        // to the following layer) is full.
+        let mut chunks: Vec<&[usize]> = vec![];
+        let mut rest: &[usize] = &layer;
+        if first && layer.len() % per != 0 {
+            let (a, b) = rest.split_at(layer.len() % per);
+            chunks.push(a);
+            rest = b;
+        }
+        chunks.extend(rest.chunks(per));
+        for (k, chunk) in chunks.into_iter().enumerate() {
             wrapped.push(chunk.to_vec());
             tight.push(k > 0);
         }
@@ -499,8 +530,9 @@ fn ranks(succ: &[Vec<usize>]) -> Vec<usize> {
     rank
 }
 
-/// Order each layer by the average position of its predecessors
-/// (the barycentre heuristic), a few sweeps down.
+/// Order each layer by the average position of its neighbours in the
+/// layer before it (the barycentre heuristic), sweeping down and then up a
+/// few times, and keep the order with the fewest crossings.
 fn order_layers(layers: &mut [Vec<usize>], succ: &[Vec<usize>]) {
     let mut preds: HashMap<usize, Vec<usize>> = HashMap::new();
     for (v, ws) in succ.iter().enumerate() {
@@ -508,33 +540,93 @@ fn order_layers(layers: &mut [Vec<usize>], succ: &[Vec<usize>]) {
             preds.entry(w).or_default().push(v);
         }
     }
-    for _ in 0..4 {
-        for li in 1..layers.len() {
-            let pos: HashMap<usize, f64> = layers[li - 1]
-                .iter()
-                .enumerate()
-                .map(|(p, &v)| (v, p as f64))
-                .collect();
-            let key = |v: usize| -> f64 {
-                let ps: Vec<f64> = preds
-                    .get(&v)
-                    .map(|p| p.iter().filter_map(|u| pos.get(u)).copied().collect())
-                    .unwrap_or_default();
-                if ps.is_empty() {
-                    f64::MAX
-                } else {
-                    ps.iter().sum::<f64>() / ps.len() as f64
-                }
+    let empty: Vec<usize> = vec![];
+    let succs = |v: usize| succ.get(v).unwrap_or(&empty);
+    let reorder = |layer: &mut Vec<usize>, fixed: &[usize], down: bool| {
+        let pos: HashMap<usize, f64> = fixed
+            .iter()
+            .enumerate()
+            .map(|(p, &v)| (v, p as f64))
+            .collect();
+        let old: HashMap<usize, f64> = layer
+            .iter()
+            .enumerate()
+            .map(|(p, &v)| (v, p as f64))
+            .collect();
+        let key = |v: usize| -> f64 {
+            let near: &[usize] = if down {
+                preds.get(&v).map(Vec::as_slice).unwrap_or(&[])
+            } else {
+                succs(v)
             };
-            let mut keyed: Vec<(f64, usize, usize)> = layers[li]
-                .iter()
-                .enumerate()
-                .map(|(i, &v)| (key(v), i, v))
-                .collect();
-            keyed.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-            layers[li] = keyed.into_iter().map(|(_, _, v)| v).collect();
+            let ps: Vec<f64> = near.iter().filter_map(|u| pos.get(u)).copied().collect();
+            if ps.is_empty() {
+                // No neighbours there: keep its place, scaled to the other layer.
+                old[&v] * fixed.len().max(1) as f64 / layer.len().max(1) as f64
+            } else {
+                ps.iter().sum::<f64>() / ps.len() as f64
+            }
+        };
+        let mut keyed: Vec<(f64, usize, usize)> = layer
+            .iter()
+            .enumerate()
+            .map(|(i, &v)| (key(v), i, v))
+            .collect();
+        keyed.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        *layer = keyed.into_iter().map(|(_, _, v)| v).collect();
+    };
+    let mut best = layers.to_vec();
+    let mut fewest = crossings(layers, succ);
+    for _ in 0..6 {
+        for li in 1..layers.len() {
+            let (before, rest) = layers.split_at_mut(li);
+            reorder(&mut rest[0], &before[li - 1], true);
+        }
+        for li in (0..layers.len().saturating_sub(1)).rev() {
+            let (here, after) = layers.split_at_mut(li + 1);
+            reorder(&mut here[li], &after[0], false);
+        }
+        let c = crossings(layers, succ);
+        if c < fewest {
+            fewest = c;
+            best = layers.to_vec();
         }
     }
+    layers.clone_from_slice(&best);
+}
+
+/// Edge crossings between neighbouring layers.
+fn crossings(layers: &[Vec<usize>], succ: &[Vec<usize>]) -> usize {
+    let mut total = 0;
+    for li in 1..layers.len() {
+        let upper: HashMap<usize, usize> = layers[li - 1]
+            .iter()
+            .enumerate()
+            .map(|(p, &v)| (v, p))
+            .collect();
+        let lower: HashMap<usize, usize> = layers[li]
+            .iter()
+            .enumerate()
+            .map(|(p, &v)| (v, p))
+            .collect();
+        let mut es: Vec<(usize, usize)> = vec![];
+        for (&v, &pu) in &upper {
+            for w in succ.get(v).into_iter().flatten() {
+                if let Some(&pl) = lower.get(w) {
+                    es.push((pu, pl));
+                }
+            }
+        }
+        for i in 0..es.len() {
+            for j in i + 1..es.len() {
+                let (a, b) = (es[i], es[j]);
+                if (a.0 < b.0 && a.1 > b.1) || (a.0 > b.0 && a.1 < b.1) {
+                    total += 1;
+                }
+            }
+        }
+    }
+    total
 }
 
 #[cfg(test)]

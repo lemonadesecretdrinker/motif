@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 70" width="130" height="70"><title>All-weather lifeboat</title>
+<path d="M4 44 L126 44 L112 64 L18 64 Z" fill="#1F3A5C"/>
+<path d="M6 44 L124 44 L120 50 L10 50 Z" fill="#E8622B"/>
+<rect x="40" y="26" width="52" height="18" rx="3" fill="#F2F4F7"/>
+<rect x="52" y="14" width="30" height="14" rx="3" fill="#E8622B"/>
+<g fill="#2B4A6F"><rect x="46" y="31" width="9" height="7" rx="1"/><rect x="60" y="31" width="9" height="7" rx="1"/><rect x="74" y="31" width="9" height="7" rx="1"/><rect x="56" y="17" width="22" height="6" rx="1"/></g>
+<rect x="66" y="2" width="3" height="13" fill="#5B6778"/><rect x="60" y="5" width="15" height="2" fill="#5B6778"/>
+<path d="M0 64 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t10 0" stroke="#D6E8F5" stroke-width="2" fill="none"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 50" width="120" height="50"><title>Long-range search drone</title>
+<path d="M14 24 L104 22 Q114 24 104 28 L14 28 Z" fill="#7D8A99"/>
+<path d="M50 24 L64 2 L72 2 L66 24 Z M50 28 L64 48 L72 48 L66 28 Z" fill="#9AA6B3"/>
+<path d="M14 24 L6 12 L12 12 L22 24 Z M14 28 L8 36 L14 36 L22 28 Z" fill="#9AA6B3"/>
+<ellipse cx="96" cy="30" rx="5" ry="3" fill="#2B4A6F"/>
+<rect x="2" y="23" width="3" height="7" fill="#5B6778"/>
+</svg>

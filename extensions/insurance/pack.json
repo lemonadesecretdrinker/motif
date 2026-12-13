@@ -1,0 +1,161 @@
+{
+ "id": "insurance",
+ "title": "Insurance: policies and claims",
+ "version": "1.0",
+ "description": "A town by day, at dusk and at night; generic pictures of a customer's home, a damaged home, a car accident, a repair garage, a loss adjuster, a broker, the insurer's head office, a bank, the contact centre, claims handling, the policy and claims record and hosting; and an OV-1 kit for an insurance claim from loss to payment. Some pictures come from ArchiSense's medical and logistics packs. No logos or names. Pictures only, no code.",
+ "requires": [],
+ "kits": [
+  "kits/ov1-insurance-claims.json"
+ ],
+ "assets": {
+  "bg_ins_town_day": {
+   "file": "assets/bg-ins-town-day.svg",
+   "width": 1600,
+   "description": "Town, day background (backgrounds)",
+   "group": "backdrop",
+   "anchor": "top-left"
+  },
+  "bg_ins_town_dusk": {
+   "file": "assets/bg-ins-town-dusk.svg",
+   "width": 1600,
+   "description": "Town, dusk background (backgrounds)",
+   "group": "backdrop",
+   "anchor": "top-left"
+  },
+  "bg_ins_town_night": {
+   "file": "assets/bg-ins-town-night.svg",
+   "width": 1600,
+   "description": "Town, night background (backgrounds)",
+   "group": "backdrop",
+   "anchor": "top-left"
+  },
+  "ins_home_call": {
+   "file": "assets/ins-home-call.svg",
+   "width": 96,
+   "description": "Customer at home, calling for help (people and homes)",
+   "group": "building",
+   "anchor": [
+    0.531,
+    0.947
+   ]
+  },
+  "ins_home_damage": {
+   "file": "assets/ins-home-damage.svg",
+   "width": 110,
+   "description": "Damaged home: storm, flood or fire (people and homes)",
+   "group": "building",
+   "anchor": [
+    0.5,
+    0.97
+   ]
+  },
+  "ins_phone_app": {
+   "file": "assets/ins-phone-app.svg",
+   "width": 40,
+   "description": "Phone with the insurer's app (digital)",
+   "group": "digital",
+   "anchor": "centre"
+  },
+  "ins_web_portal": {
+   "file": "assets/ins-web-portal.svg",
+   "width": 76,
+   "description": "Customer online: web portal or comparison site (digital)",
+   "group": "digital",
+   "anchor": [
+    0.504,
+    0.936
+   ]
+  },
+  "ins_crash": {
+   "file": "assets/ins-crash.svg",
+   "width": 150,
+   "description": "Car accident, two vehicles (incidents)",
+   "group": "vehicle",
+   "anchor": [
+    0.5,
+    0.94
+   ]
+  },
+  "ins_garage": {
+   "file": "assets/ins-garage.svg",
+   "width": 150,
+   "description": "Repair garage or contractor (suppliers)",
+   "group": "building",
+   "anchor": [
+    0.5,
+    0.97
+   ]
+  },
+  "ins_adjuster": {
+   "file": "assets/ins-adjuster.svg",
+   "width": 34,
+   "description": "Loss adjuster with a clipboard (people)",
+   "group": "person",
+   "anchor": [
+    0.4,
+    0.936
+   ]
+  },
+  "ins_broker": {
+   "file": "assets/ins-broker.svg",
+   "width": 110,
+   "description": "Broker or intermediary, high-street office (sales)",
+   "group": "building",
+   "anchor": [
+    0.5,
+    0.97
+   ]
+  },
+  "ins_office": {
+   "file": "assets/ins-office.svg",
+   "width": 180,
+   "description": "Insurer's head office (insurer)",
+   "group": "building",
+   "anchor": [
+    0.5,
+    0.98
+   ]
+  },
+  "ins_bank": {
+   "file": "assets/ins-bank.svg",
+   "width": 130,
+   "description": "Bank and payments (finance)",
+   "group": "building",
+   "anchor": [
+    0.5,
+    0.97
+   ]
+  },
+  "ins_contact_centre": {
+   "file": "assets/ins-contact-centre.svg",
+   "width": 150,
+   "description": "Contact centre (inside views)",
+   "group": "inset",
+   "anchor": "centre"
+  },
+  "ins_claims_desk": {
+   "file": "assets/ins-claims-desk.svg",
+   "width": 150,
+   "description": "Claims handling (inside views)",
+   "group": "inset",
+   "anchor": "centre"
+  },
+  "ins_policy_record": {
+   "file": "assets/ins-policy-record.svg",
+   "width": 130,
+   "description": "Policy and claims record (inside views)",
+   "group": "inset",
+   "anchor": "centre"
+  },
+  "ins_data_centre": {
+   "file": "assets/ins-data-centre.svg",
+   "width": 120,
+   "description": "Data centre and cloud hosting (digital)",
+   "group": "digital",
+   "anchor": [
+    0.484,
+    0.96
+   ]
+  }
+ }
+}

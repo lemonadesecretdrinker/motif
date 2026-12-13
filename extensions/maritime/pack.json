@@ -1,0 +1,21 @@
+{
+ "id": "maritime",
+ "title": "Maritime: search and rescue",
+ "version": "1.0",
+ "description": "Sea and coast by day; generic pictures of a fishing vessel in distress, a person in the water, an all-weather lifeboat, a search and rescue helicopter, a long-range search drone, a coastal radar station, a rescue coordination centre, a hospital, the coordination room and the casualty record; and an OV-1 kit for a rescue at sea from distress alert to hand-over (NAF L2-L3 Logical Concept). The helicopter, hospital, control room and record come from ArchiSense's medical pack. No logos, names or protected emblems. Pictures only, no code.",
+ "requires": [],
+ "kits": ["kits/ov1-maritime-sar.json"],
+ "assets": {
+  "bg_sar_sea_day": {"file": "assets/bg-sar-sea-day.svg", "width": 1600, "description": "Sea and coast, day background (backgrounds)", "group": "backdrop", "anchor": "top-left"},
+  "sar_fishing_vessel": {"file": "assets/sar-fishing-vessel.svg", "width": 150, "description": "Fishing vessel in distress, with a flare (vessels)", "group": "vehicle", "anchor": [0.5, 0.92], "archimate": [{"type": "Equipment"}]},
+  "sar_person_in_water": {"file": "assets/sar-person-in-water.svg", "width": 56, "description": "Person in the water with a life jacket (people)", "group": "person", "anchor": [0.5, 0.8]},
+  "sar_lifeboat": {"file": "assets/sar-lifeboat.svg", "width": 130, "description": "All-weather lifeboat (vessels)", "group": "vehicle", "anchor": [0.5, 0.92], "archimate": [{"type": "Equipment"}]},
+  "sar_helicopter": {"file": "assets/sar-helicopter.svg", "width": 140, "description": "Search and rescue helicopter (aircraft)", "group": "vehicle", "anchor": "centre"},
+  "sar_drone": {"file": "assets/sar-drone.svg", "width": 110, "description": "Long-range search drone (aircraft)", "group": "vehicle", "anchor": "centre"},
+  "sar_radar_station": {"file": "assets/sar-radar-station.svg", "width": 90, "description": "Coastal radar station (buildings)", "group": "building", "anchor": [0.5, 0.98]},
+  "sar_rescue_centre": {"file": "assets/sar-rescue-centre.svg", "width": 170, "description": "Rescue coordination centre with radio mast (buildings)", "group": "building", "anchor": [0.5, 0.98]},
+  "sar_hospital": {"file": "assets/sar-hospital.svg", "width": 230, "description": "Hospital (buildings)", "group": "building", "anchor": [0.492, 0.96]},
+  "sar_control_room": {"file": "assets/sar-control-room.svg", "width": 150, "description": "Coordination room: the maritime picture and tasking (inside views)", "group": "inset", "anchor": "centre"},
+  "sar_casualty_record": {"file": "assets/sar-casualty-record.svg", "width": 130, "description": "Shared casualty record (inside views)", "group": "inset", "anchor": "centre"}
+ }
+}

@@ -339,6 +339,15 @@ pub fn mapping() -> MappingTable {
         "A condition that must hold; the core's constraint limits a design",
     );
     b.el("ConcernDefinition", "Concern", d, Exact, None, false, "");
+    b.el(
+        "ItemDefinition",
+        "Term",
+        d,
+        Close,
+        Some((LAYER_KEY, "term")),
+        true,
+        "A defined term is kept as an item definition; its definition is the documentation",
+    );
     for c in [
         "Goal",
         "Outcome",

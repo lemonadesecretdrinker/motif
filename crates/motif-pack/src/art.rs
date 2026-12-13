@@ -198,6 +198,136 @@ pub fn add_picture(dir: &Path, p: &NewPicture, registry: &Registry) -> Result<St
     Ok(file)
 }
 
+/// How a scene kit is written, for the model drafting one. The same
+/// format as ArchiSense's kits (see `docs/scene-kits.md`).
+const KIT_STYLE: &str = "\
+You design scene kits for operational concept (OV-1) pictures of enterprise architecture models. \
+A kit is JSON data, not code: a side-on illustrated scene of a real place, made only from the named \
+pictures listed below, with the zones, journey stations and paths that model elements are placed on. \
+Reply with one JSON object only.";
+
+/// The system and user prompts for a new scene kit for `domain`.
+/// `pictures` lists the pictures it may use as "name: what it shows
+/// (natural width)"; `example` is a working kit to copy the shape of;
+/// `elements` are names from the view it is for, if any, so its keywords
+/// match them.
+pub fn kit_prompt(
+    domain: &str,
+    pictures: &[String],
+    example: &Value,
+    elements: &[String],
+) -> (String, String) {
+    let c = example.get("canvas").cloned().unwrap_or(Value::Null);
+    let num = |k: &str, d: f64| c.get(k).and_then(Value::as_f64).unwrap_or(d);
+    let (w, h, horizon, top) = (
+        num("width", 1600.0),
+        num("height", 640.0),
+        num("horizon", 450.0),
+        num("top", 40.0),
+    );
+    let mut ex = example.clone();
+    if let Some(items) = ex.get_mut("items").and_then(Value::as_array_mut) {
+        items.truncate(24);
+    }
+    let mut user = format!(
+        "Domain to design: {domain}\n\n\
+Rules:\n\
+- \"style\": \"ov1\". Canvas {w} x {h}; things on the ground stand at y={ground}; foreground things at y about {front}; \
+round inset views (\"inset\": true, \"r\": 52) in the sky between y=120 and y=170. Leave the top {top} pixels clear.\n\
+- Lay the place out left to right in the order the journey goes through it.\n\
+- 4 to 6 \"surface\" zones covering the width without gaps (x1, x2), and exactly one \"core\" zone (no x range) for shared data, \
+applications and hosting. Each zone has 8 to 15 lower-case keywords.\n\
+- One station per main step of the journey (5 to 9), each with \"at\" on the path, a \"zone\", a short \"label\" and keywords that are \
+verbs and phrases from process names. One path, \"main\", through the stations' points in order.\n\
+- 8 to 16 items with \"id\", \"zone\", \"label_at\" (30 above the item) and 4 to 10 keywords, so named actors, systems, \
+equipment and places bind to them. Add trees (\"tree\") and people (\"person\") without ids to make the scene busy.\n\
+- \"needline\" items (x1, y1, x2, y2, \"style\": \"dash\", \"colour\", \"bend\", \"arrow\": true, \"with\": [two item ids]) for the main exchanges.\n\
+- \"detect\": 15 to 30 lower-case words and phrases that would appear in models of this domain.\n\
+- \"backdrops\": each with picture, setting, time (day, dusk or night), title and keywords; set \"backdrop\" to the day one.\n\
+- Use only these pictures in \"p\" and \"picture\" (name: what it shows (natural width)):\n{}\n\n\
+A working kit to copy the shape of (items cut short):\n{}",
+        pictures.join("\n"),
+        serde_json::to_string(&ex).unwrap_or_default(),
+        ground = horizon + 1.0,
+        front = h - 50.0,
+    );
+    if !elements.is_empty() {
+        user.push_str(&format!(
+            "\n\nThe kit is first for a view with these elements; make keywords that match them:\n{}",
+            elements.join("; ")
+        ));
+    }
+    (KIT_STYLE.to_string(), user)
+}
+
+/// The kit in a model's reply: the outermost JSON object in it.
+pub fn extract_kit(reply: &str) -> Result<Value, String> {
+    let (Some(a), Some(b)) = (reply.find('{'), reply.rfind('}')) else {
+        return Err("the reply holds no JSON object".into());
+    };
+    let kit: Value = serde_json::from_str(&reply[a..=b])
+        .map_err(|e| format!("the reply is not valid JSON: {e}"))?;
+    if !kit.is_object() {
+        return Err("the reply is not a JSON object".into());
+    }
+    Ok(kit)
+}
+
+/// Add a scene kit to the pack in `dir` (the user's own, by default),
+/// creating the pack if needed: `kits/<kit>.json`, listed in `pack.json`.
+/// A kit of the same name is replaced. Returns the kit's file, relative
+/// to the pack.
+pub fn add_kit(dir: &Path, kit: &Value) -> Result<String, PackError> {
+    let bad = |message: String| PackError::Invalid {
+        pack: OWN_PACK.into(),
+        message,
+    };
+    let name = slug(
+        kit.get("kit")
+            .and_then(Value::as_str)
+            .ok_or_else(|| bad("the kit has no \"kit\" name".into()))?,
+    );
+    let io = |path: &Path, e: std::io::Error| PackError::Io(path.to_path_buf(), e);
+    let kits = dir.join("kits");
+    std::fs::create_dir_all(&kits).map_err(|e| io(&kits, e))?;
+    let manifest_path = dir.join(MANIFEST);
+    let mut manifest: Value = match std::fs::read(&manifest_path) {
+        Ok(bytes) => serde_json::from_slice(&bytes)
+            .map_err(|e| PackError::Json(manifest_path.display().to_string(), e))?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => json!({
+            "id": OWN_PACK,
+            "title": "My pictures",
+            "version": "1.0",
+            "description": "Pictures and scene kits added in Motif, drawn with a language model or by hand. Pictures only, no code.",
+            "requires": ["core"],
+            "kits": [],
+            "assets": {}
+        }),
+        Err(e) => return Err(io(&manifest_path, e)),
+    };
+    let file = format!("kits/{name}.json");
+    let path = dir.join(&file);
+    let text = serde_json::to_string_pretty(kit)
+        .map_err(|e| PackError::Json(path.display().to_string(), e))?;
+    std::fs::write(&path, text + "\n").map_err(|e| io(&path, e))?;
+    let list = manifest
+        .as_object_mut()
+        .ok_or_else(|| bad("pack.json is not an object".into()))?
+        .entry("kits")
+        .or_insert_with(|| Value::Array(vec![]));
+    if !list.is_array() {
+        *list = Value::Array(vec![]);
+    }
+    let list = list.as_array_mut().expect("just made an array");
+    if !list.iter().any(|k| k.as_str() == Some(file.as_str())) {
+        list.push(file.clone().into());
+    }
+    let text = serde_json::to_string_pretty(&manifest)
+        .map_err(|e| PackError::Json(manifest_path.display().to_string(), e))?;
+    std::fs::write(&manifest_path, text + "\n").map_err(|e| io(&manifest_path, e))?;
+    Ok(file)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -288,5 +418,45 @@ mod tests {
         assert_eq!(pic(&[("Affiliation", "Hostile")]), Some(hostile.as_str()));
         let text = std::fs::read_to_string(dir.join(MANIFEST)).unwrap();
         assert!(text.contains("an armoured bridge-laying vehicle"));
+    }
+
+    #[test]
+    fn drafted_kits_are_read_from_replies_and_kept_in_the_own_pack() {
+        let reply = "Here is the kit:\n```json\n{\"kit\": \"ov1-Car Claims\", \"title\": \"Car claims\", \"items\": []}\n```";
+        let kit = extract_kit(reply).unwrap();
+        assert_eq!(kit["title"], "Car claims");
+        assert!(extract_kit("no kit here").is_err());
+
+        let t = tempfile::tempdir().unwrap();
+        let dir = t.path().join(OWN_PACK);
+        let file = add_kit(&dir, &kit).unwrap();
+        assert_eq!(file, "kits/ov1-car-claims.json");
+        // Again: replaced, listed once.
+        add_kit(&dir, &kit).unwrap();
+        let manifest: Value =
+            serde_json::from_slice(&std::fs::read(dir.join(MANIFEST)).unwrap()).unwrap();
+        assert_eq!(manifest["kits"], json!(["kits/ov1-car-claims.json"]));
+        // A pack of kits alone loads, and offers the kit.
+        let r = motif_archimate::registry();
+        let pack = Pack::load(&dir, &r).unwrap();
+        assert!(pack.scenes.kits.contains_key("ov1-car-claims"));
+        let images = Images::new(vec![pack]);
+        assert_eq!(images.kits().len(), 1);
+    }
+
+    #[test]
+    fn kit_prompts_list_the_pictures_and_the_view() {
+        let example = json!({"kit": "x", "canvas": {"width": 1600, "height": 640, "horizon": 450, "top": 40}, "items": []});
+        let (system, user) = kit_prompt(
+            "a car insurance claim",
+            &["ins_garage: Repair garage (150)".into()],
+            &example,
+            &["Handle Claim (BusinessProcess)".into()],
+        );
+        assert!(system.contains("JSON"));
+        assert!(user.contains("a car insurance claim"));
+        assert!(user.contains("ins_garage"));
+        assert!(user.contains("Handle Claim"));
+        assert!(user.contains("y=451"));
     }
 }

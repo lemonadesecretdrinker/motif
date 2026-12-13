@@ -199,9 +199,7 @@ impl Store {
             format: FORMAT_VERSION,
             id: meta.id.clone(),
             name: meta.name.clone(),
-            packages: model
-                .registry()
-                .packages()
+            packages: used_packages(model, actor)
                 .map(|p| PackageRef {
                     prefix: p.prefix.clone(),
                     version: p.version.clone(),
@@ -416,6 +414,43 @@ fn write_if_changed(path: &Path, bytes: &[u8]) -> Result<(), FormatError> {
         return Ok(());
     }
     fs::write(path, bytes).map_err(|e| io(path, e))
+}
+
+/// The packages a model actually uses: the types of its concepts and views
+/// (with their supertypes) and the packages of qualified viewpoints such as
+/// `naf:C1`. The manifest lists only these, so a model saved by a tool that
+/// loads many languages (the CLI) still opens where only some are loaded.
+fn used_packages<'m>(
+    model: &'m Model,
+    actor: &Actor,
+) -> impl Iterator<Item = &'m Arc<motif_meta::MetamodelPackage>> {
+    let registry = model.registry();
+    let mut prefixes = BTreeSet::new();
+    let mut types: Vec<motif_meta::TypeRef> = Vec::new();
+    for c in model.visible(actor) {
+        types.push(c.ty.clone());
+    }
+    for v in model.visible_views(actor) {
+        types.push(v.ty.clone());
+        if let Some(vp) = &v.viewpoint {
+            if let Some((prefix, _)) = vp.split_once(':') {
+                prefixes.insert(prefix.to_string());
+            }
+        }
+    }
+    let mut seen = HashSet::new();
+    while let Some(ty) = types.pop() {
+        if !seen.insert(ty.clone()) {
+            continue;
+        }
+        prefixes.insert(ty.package().to_string());
+        if let Ok(c) = registry.concept(&ty) {
+            types.extend(c.supertypes.iter().cloned());
+        }
+    }
+    registry
+        .packages()
+        .filter(move |p| prefixes.contains(&p.prefix))
 }
 
 #[cfg(test)]

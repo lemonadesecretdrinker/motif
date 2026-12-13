@@ -247,6 +247,11 @@ core:Grouping a owl:Class ;
     rdfs:label "Grouping" ;
     rdfs:comment "An arbitrary set of things" .
 
+core:Term a owl:Class ;
+    rdfs:subClassOf core:Endurant ;
+    rdfs:label "Term" ;
+    rdfs:comment "A word or idea defined in a vocabulary, taxonomy or ontology: its definition, other names and broader terms" .
+
 core:Decision a owl:Class ;
     rdfs:subClassOf core:Intention ;
     rdfs:label "Decision" ;

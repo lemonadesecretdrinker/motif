@@ -831,7 +831,7 @@ impl Delegate {
             viewpoint: v
                 .viewpoint
                 .as_ref()
-                .and_then(|vp| model.registry().viewpoint(v.ty.package(), vp))
+                .and_then(|vp| model.registry().view_viewpoint(v.ty.package(), vp))
                 .map(|vp| format!("{} viewpoint", vp.name)),
             lines,
         }

@@ -321,6 +321,9 @@ pub fn registry() -> motif_meta::Registry {
     for p in [package(), sketch_package(), canvas_package()] {
         r.register(p).expect("distinct prefixes");
     }
+    // Framework viewpoints drawn in ArchiMate (NAF v4), so an ArchiMate
+    // view can be governed by `naf:L2` wherever a model is opened.
+    motif_framework::register(&mut r);
     r
 }
 

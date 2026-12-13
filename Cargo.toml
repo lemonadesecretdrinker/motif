@@ -34,6 +34,9 @@ motif-infra = { path = "crates/motif-infra" }
 motif-export = { path = "crates/motif-export" }
 motif-graffle = { path = "crates/motif-graffle" }
 motif-uml = { path = "crates/motif-uml" }
+motif-framework = { path = "crates/motif-framework" }
+motif-onto = { path = "crates/motif-onto" }
+motif-naf = { path = "crates/motif-naf" }
 indexmap = { version = "2", features = ["serde"] }
 quick-xml = "0.38"
 serde = { version = "1", features = ["derive"] }

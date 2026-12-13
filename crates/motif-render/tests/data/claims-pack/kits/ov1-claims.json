@@ -1,0 +1,22 @@
+{
+ "kit": "ov1-claims",
+ "title": "OV-1 insurance claims",
+ "style": "ov1",
+ "detect": ["claim", "claims", "insurant", "insurer", "damage", "valuate", "register", "accept", "pay"],
+ "canvas": {"width": 1600, "height": 600, "horizon": 420, "top": 40},
+ "zones": [{"id": "home", "label": "Home", "row": "surface", "x1": 0, "x2": 800, "keywords": ["customer", "insurant"]},
+           {"id": "office", "label": "Office", "row": "surface", "x1": 800, "x2": 1600, "keywords": ["insurer", "office"]}],
+ "paths": [{"id": "main", "label": "Claim", "colour": "#16385C", "points": [[200, 300], [600, 300], [1000, 300], [1400, 300]]}],
+ "stations": [
+  {"id": "s1", "zone": "home", "label": "Register", "at": [200, 300], "keywords": ["register"], "path": "main"},
+  {"id": "s2", "zone": "office", "label": "Accept", "at": [600, 300], "keywords": ["accept"], "path": "main"},
+  {"id": "s3", "zone": "office", "label": "Valuate", "at": [1000, 300], "keywords": ["valuate"], "path": "main"},
+  {"id": "s4", "zone": "office", "label": "Pay", "at": [1400, 300], "keywords": ["pay"], "path": "main"}
+ ],
+ "items": [
+  {"p": "person", "x": 150, "y": 500, "id": "customer", "zone": "home", "keywords": ["insurant", "customer"], "label_at": [150, 450]},
+  {"p": "office", "x": 1100, "y": 500, "w": 160, "id": "office", "zone": "office", "keywords": ["insurer", "archisurance"], "label_at": [1100, 400]}
+ ],
+ "backdrops": [{"picture": "bg_claims_day", "setting": "claims", "time": "day", "title": "Town and insurer's office, day", "keywords": []}],
+ "mission_at": [16, 52, 340]
+}

@@ -462,7 +462,7 @@ impl Model {
         };
         self.registry.instantiable(&v.ty, ConceptKind::Diagram)?;
         if let Some(vp) = &v.viewpoint {
-            if self.registry.viewpoint(v.ty.package(), vp).is_none() {
+            if self.registry.view_viewpoint(v.ty.package(), vp).is_none() {
                 return Err(bad(format!(
                     "viewpoint `{vp}` is not defined by `{}`",
                     v.ty.package()
