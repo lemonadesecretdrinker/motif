@@ -413,6 +413,12 @@ pub fn filed() -> &'static [Filed] {
                     // Not known to be any domain's kind (a person, a page, a
                     // generic client): the vendor's general symbols, on no
                     // domain's shelf.
+                    // A virtual server is a node, whatever its picture says.
+                    None if icon.archimate == "Device"
+                        && icon.caption.to_lowercase().contains("virtual") =>
+                    {
+                        ("Node".to_string(), "", "General".to_string())
+                    }
                     None => (icon.archimate.clone(), "", "General".to_string()),
                 };
                 out.push(Filed {
@@ -428,6 +434,10 @@ pub fn filed() -> &'static [Filed] {
                 });
             }
         }
+        // One entry per picture name under a type: some sets ship the
+        // same icon twice.
+        let mut seen = std::collections::HashSet::new();
+        out.retain(|f| seen.insert((f.set.clone(), f.caption.clone(), f.archimate.clone())));
         out
     })
 }
@@ -462,6 +472,14 @@ mod filed_tests {
             .iter()
             .filter(|f| f.archimate == "BusinessActor" && f.set == "cisco")
             .all(|f| f.shelf != "Networking"));
+        // A virtual server is never filed as a device, and no picture twice.
+        assert!(!all.iter().any(
+            |f| f.archimate == "Device" && f.caption.to_lowercase().contains("virtual server")
+        ));
+        let mut keys = std::collections::HashSet::new();
+        assert!(all
+            .iter()
+            .all(|f| keys.insert((&f.set, &f.caption, &f.archimate))));
         // Only a symbol of a domain's kind sits on that domain's shelf.
         assert!(all.iter().all(|f| f.domain.is_empty() == f.kind.is_empty()));
         // People's devices are end-user computing, whoever draws them.
