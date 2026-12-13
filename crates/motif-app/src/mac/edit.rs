@@ -60,6 +60,12 @@ pub struct EditState {
     pub symbol_sets: Vec<String>,
     /// The next click on the view places this vendor symbol.
     pub placing_symbol: Option<(String, String)>,
+    /// Domain kinds behind the add menu's items, by tag.
+    pub domain_choices: Vec<motif_domain::palette::Choice>,
+    /// The next click on the view places this domain kind.
+    pub placing_domain: Option<motif_domain::palette::Choice>,
+    /// The joins the connect menu offers between two domain elements.
+    pub domain_offers: Vec<motif_domain::connect::Offer>,
     /// The relationships the connect menu offers in another notation.
     pub line_choices: Vec<motif_graffle::native::Choice>,
     /// Where the context menu was opened, in view coordinates.
@@ -221,7 +227,7 @@ pub fn bar_hit(state: &BarState, at: NSPoint) -> Option<BarKey> {
 /// `ANTHROPIC_API_KEY`.
 pub use motif_ai::SystemSecrets as KeychainSecrets;
 
-fn snap(v: f64) -> f64 {
+pub(super) fn snap(v: f64) -> f64 {
     (v / SNAP).round() * SNAP
 }
 
@@ -298,7 +304,7 @@ impl Delegate {
     }
 
     /// A shape under a point to put a new element in.
-    fn container_at(&self, q: Point) -> Option<ObjectId> {
+    pub(super) fn container_at(&self, q: Point) -> Option<ObjectId> {
         self.holder_at(q, &HashSet::new())
     }
 
@@ -402,6 +408,12 @@ impl Delegate {
         if let Some((set, file)) = symbol {
             ivars.status.borrow_mut().hint = None;
             self.place_symbol(&set, &file, q);
+            return;
+        }
+        let domain = ivars.edit.borrow_mut().placing_domain.take();
+        if let Some(c) = domain {
+            ivars.status.borrow_mut().hint = None;
+            self.place_domain(&c, q);
             return;
         }
         let placing = ivars.edit.borrow_mut().placing.take();
@@ -687,6 +699,7 @@ impl Delegate {
             e.placing = None;
             e.placing_choice = None;
             e.placing_symbol = None;
+            e.placing_domain = None;
         }
         ivars.status.borrow_mut().hint = None;
         ivars.canvas.borrow_mut().feedback = Feedback::None;
@@ -700,6 +713,9 @@ impl Delegate {
     fn offer_relationships(&self, view: &ObjectId, s: &ObjectId, t: &ObjectId, at: NSPoint) {
         if self.view_notation() != Notation::Own {
             return self.offer_native_relationships(s, t, at);
+        }
+        if self.offer_domain_joins(s, t, at) {
+            return;
         }
         let ivars = self.ivars();
         let a = actor();
@@ -1112,7 +1128,11 @@ impl Delegate {
         }
     }
 
-    fn menu_item(&self, title: &str, action: objc2::runtime::Sel) -> Retained<NSMenuItem> {
+    pub(super) fn menu_item(
+        &self,
+        title: &str,
+        action: objc2::runtime::Sel,
+    ) -> Retained<NSMenuItem> {
         let item = unsafe {
             NSMenuItem::initWithTitle_action_keyEquivalent(
                 NSMenuItem::alloc(self.mtm()),
@@ -1147,6 +1167,22 @@ impl Delegate {
             self.ivars().edit.borrow_mut().choices = all;
             return menu;
         }
+        // A domain view or frame offers its kinds first, and the
+        // language's own types in a submenu after them.
+        let domain = self.domain_palette();
+        let (menu, types_into) = match domain {
+            Some(groups) => {
+                let menu = self.domain_menu(groups);
+                menu.addItem(&NSMenuItem::separatorItem(mtm));
+                let sub = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("ArchiMate Types"));
+                let holder = NSMenuItem::new(mtm);
+                holder.setTitle(ns_string!("ArchiMate Types"));
+                holder.setSubmenu(Some(&sub));
+                menu.addItem(&holder);
+                (menu, sub)
+            }
+            None => (menu.clone(), menu),
+        };
         let groups = {
             let doc = self.ivars().doc.borrow();
             match doc.as_ref() {
@@ -1159,8 +1195,17 @@ impl Delegate {
         // picking one still creates an element of that type.
         let pictures = self.view_shows_pictures();
         for g in groups {
+            // The view's viewpoint cuts the palette to the types it shows.
+            let allowed: Vec<_> = g
+                .types
+                .into_iter()
+                .filter(|t| self.palette_allows(t))
+                .collect();
+            if allowed.is_empty() {
+                continue;
+            }
             let sub = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(g.name));
-            for ty in g.types {
+            for ty in allowed {
                 let item =
                     self.menu_item(&theme::type_label(ty.local_name()), sel!(addElementType:));
                 if pictures {
@@ -1178,7 +1223,7 @@ impl Delegate {
             let holder = NSMenuItem::new(mtm);
             holder.setTitle(&NSString::from_str(g.name));
             holder.setSubmenu(Some(&sub));
-            menu.addItem(&holder);
+            types_into.addItem(&holder);
         }
         self.ivars().edit.borrow_mut().types = types;
         menu.addItem(&NSMenuItem::separatorItem(mtm));
@@ -1341,7 +1386,10 @@ impl Delegate {
         let made = {
             let doc = self.ivars().doc.borrow();
             let Some(doc) = doc.as_ref() else { return };
-            let symbol = icons.symbol(doc.model().meta(), icon);
+            let mut symbol = icons.symbol(doc.model().meta(), icon);
+            // A vendor symbol of a domain kind (a Cisco router) is that
+            // kind, with the product kept beside it.
+            motif_domain::symbols::type_symbol(doc.model().meta(), set, icon, &mut symbol);
             doc.model()
                 .view(&actor(), &view)
                 .ok()
@@ -1509,7 +1557,7 @@ impl Delegate {
         // The view's notation, from anywhere on it.
         menu.addItem(&NSMenuItem::separatorItem(mtm));
         let draw_in = NSMenuItem::new(mtm);
-        draw_in.setTitle(ns_string!("Draw This View In"));
+        draw_in.setTitle(ns_string!("Show As"));
         draw_in.setSubmenu(Some(&super::c4::notation_menu(mtm, self)));
         menu.addItem(&draw_in);
         ivars.edit.borrow_mut().menu_at = Some(q);
@@ -1621,7 +1669,7 @@ impl Delegate {
         }
     }
 
-    fn start_rename(&self, shape: &ObjectId) {
+    pub(super) fn start_rename(&self, shape: &ObjectId) {
         let ivars = self.ivars();
         self.finish_rename(true);
         let (r, origin, concept) = {

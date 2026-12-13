@@ -91,7 +91,7 @@ enum Command {
     /// fit. Exits with failure when a finding is as bad as --fail-on.
     Test {
         model: PathBuf,
-        /// text, json or junit.
+        /// text, json, junit or html.
         #[arg(long, default_value = "text")]
         format: String,
         /// The least bad finding that fails the run: error, gap, warning
@@ -533,7 +533,12 @@ fn test(
         "text" => motif_test::text(&report),
         "json" => serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?,
         "junit" => motif_test::junit(&report, &name, fail),
-        other => return Err(format!("--format: `{other}` is not text, json or junit")),
+        "html" => motif_test::html(&report, &name),
+        other => {
+            return Err(format!(
+                "--format: `{other}` is not text, json, junit or html"
+            ))
+        }
     };
     match out {
         Some(p) => std::fs::write(p, body).map_err(|e| format!("{}: {e}", p.display()))?,

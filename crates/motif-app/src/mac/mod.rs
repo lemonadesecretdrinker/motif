@@ -5,6 +5,7 @@
 mod art;
 mod c4;
 mod canvas;
+mod domain;
 mod draw;
 mod edit;
 mod files;
@@ -447,6 +448,21 @@ define_class!(
         #[unsafe(method(addElementType:))]
         fn add_element_type(&self, sender: &NSMenuItem) {
             self.add_type(sender.tag());
+        }
+
+        #[unsafe(method(designAction:))]
+        fn design_action_menu(&self, sender: &NSMenuItem) {
+            self.design_action(sender.tag());
+        }
+
+        #[unsafe(method(addDomainChoice:))]
+        fn add_domain_choice(&self, sender: &NSMenuItem) {
+            self.add_domain(sender.tag());
+        }
+
+        #[unsafe(method(connectDomain:))]
+        fn connect_domain_action(&self, sender: &NSMenuItem) {
+            self.connect_domain(sender.tag());
         }
 
         #[unsafe(method(connectWith:))]
@@ -1337,6 +1353,7 @@ impl Delegate {
         self.scripted_naf();
         self.scripted_symbols();
         self.scripted_notation();
+        self.scripted_domain();
         if let Ok(name) = std::env::var("MOTIF_SELECT") {
             let target = {
                 let model = ivars.doc.borrow();
@@ -3514,7 +3531,6 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         Some(sel!(newPicture:)),
         ns_string!(""),
     ));
-    edit_menu.addItem(&infra::menu_item(mtm, delegate));
     edit_item.setSubmenu(Some(&edit_menu));
     bar.addItem(&edit_item);
     // View menu.
@@ -3557,18 +3573,13 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         ns_string!("9"),
     ));
     view_menu.addItem(&NSMenuItem::separatorItem(mtm));
-    view_menu.addItem(&mine(
-        ns_string!("Switch Between ArchiMate and Pictures"),
-        Some(sel!(togglePictures:)),
-        ns_string!("P"),
-    ));
-    view_menu.addItem(&NSMenuItem::separatorItem(mtm));
     for i in c4::menu_items(mtm, delegate) {
         view_menu.addItem(&i);
     }
-    view_menu.addItem(&naf::menu_item(mtm, delegate));
     view_item.setSubmenu(Some(&view_menu));
     bar.addItem(&view_item);
+    // Design menu: the frame, patterns, frameworks and tests.
+    bar.addItem(&domain::menu_item(mtm, delegate));
     bar
 }
 

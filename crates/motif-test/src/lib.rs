@@ -24,7 +24,7 @@ mod builtin;
 mod report;
 pub mod rules;
 
-pub use report::{junit, text};
+pub use report::{html, junit, text};
 pub use rules::{Need, RulePack, RuleSpec, Selector};
 
 use motif_model::security::Actor;

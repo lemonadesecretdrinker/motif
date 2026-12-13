@@ -58,6 +58,24 @@ pub fn kind_for(set: &str, icon: &Icon) -> Option<(&'static Domain, &'static Kin
     None
 }
 
+/// The symbol a vendor set draws a kind with: the icon named like the kind
+/// ("Router"), else the first icon typed to it.
+pub fn icon_for(set: &str, domain: &str, kind: &str) -> Option<Icon> {
+    let icons = motif_infra::icons::Icons::set(set)?;
+    let d = crate::domain(domain)?;
+    let k = d.kind(kind)?;
+    let typed: Vec<&Icon> = icons
+        .icons
+        .iter()
+        .filter(|i| kind_for(set, i).is_some_and(|(dd, kk)| dd.id == d.id && kk.id == k.id))
+        .collect();
+    typed
+        .iter()
+        .find(|i| i.caption.eq_ignore_ascii_case(&k.name))
+        .or_else(|| typed.first())
+        .map(|i| (*i).clone())
+}
+
 /// Retype a placed symbol to its domain kind, if it has one: the kind's
 /// type and specialisation, the kind property, and the caption as the
 /// product. Returns whether it changed.
@@ -128,5 +146,10 @@ mod tests {
             .find(|x| Some(&x.id) == s.element.specialisation.as_ref())
             .unwrap();
         assert_eq!(spec.name, "Router");
+        assert_eq!(
+            icon_for("cisco", "net", "Router").unwrap().caption,
+            "Router"
+        );
+        assert!(icon_for("cisco", "net", "AccessSwitch").is_some());
     }
 }
