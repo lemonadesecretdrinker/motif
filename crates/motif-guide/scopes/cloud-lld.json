@@ -154,6 +154,13 @@
               "key": "Address range",
               "label": "address range"
             }
+          ],
+          "surface": "diagram",
+          "types": [
+            "CommunicationNetwork",
+            "Node",
+            "TechnologyService",
+            "TechnologyInterface"
           ]
         }
       ],

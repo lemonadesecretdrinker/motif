@@ -1061,7 +1061,8 @@
               "vmw:EsxiHost"
             ]
           },
-          "min": 2
+          "min": 2,
+          "count": "vcf:hosts"
         },
         "why": "Two edge nodes let routing carry on when one fails.",
         "fix": "Add a second edge node."

@@ -126,7 +126,13 @@
           "ask": [
             "Is any cluster stretched over two sites?"
           ],
-          "good": "Every host is in a site; stretched clusters name both sites and the witness."
+          "good": "Every host is in a site; stretched clusters name both sites and the witness.",
+          "surface": "diagram",
+          "types": [
+            "Location",
+            "Facility",
+            "Equipment"
+          ]
         },
         {
           "ref": "2.2",
@@ -136,11 +142,9 @@
             "How many host failures must each cluster survive?"
           ],
           "good": "Every vSAN cluster has at least three hosts, four where hosts go into maintenance.",
-          "fields": [
-            {
-              "key": "vcf:hosts",
-              "label": "hosts"
-            }
+          "surface": "diagram",
+          "types": [
+            "Node"
           ]
         }
       ]
@@ -174,7 +178,12 @@
           "ask": [
             "Which workloads need their own domain?"
           ],
-          "good": "Every instance has one management domain; every domain has its vCenter and a cluster."
+          "good": "Every instance has one management domain; every domain has its vCenter and a cluster.",
+          "surface": "diagram",
+          "types": [
+            "Grouping",
+            "Node"
+          ]
         },
         {
           "ref": "3.2",
@@ -183,7 +192,11 @@
           "ask": [
             "Do workload domains share an NSX Manager?"
           ],
-          "good": "Every management component runs on the management domain's cluster."
+          "good": "Every management component runs on the management domain's cluster.",
+          "surface": "diagram",
+          "types": [
+            "SystemSoftware"
+          ]
         }
       ]
     },

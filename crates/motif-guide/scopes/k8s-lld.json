@@ -123,7 +123,13 @@
           "ask": [
             "Do production and test share a cluster?"
           ],
-          "good": "Every cluster has a control plane and at least three nodes."
+          "good": "Every cluster has a control plane and at least three nodes.",
+          "surface": "diagram",
+          "types": [
+            "Node",
+            "SystemSoftware",
+            "Grouping"
+          ]
         },
         {
           "ref": "2.2",
@@ -138,6 +144,10 @@
               "key": "k8s:nodes",
               "label": "nodes"
             }
+          ],
+          "surface": "diagram",
+          "types": [
+            "Device"
           ]
         }
       ]
@@ -203,6 +213,14 @@
               "key": "Replicas",
               "label": "replicas"
             }
+          ],
+          "surface": "diagram",
+          "types": [
+            "SystemSoftware",
+            "Node",
+            "Artifact",
+            "TechnologyProcess",
+            "TechnologyFunction"
           ]
         }
       ]

@@ -124,7 +124,16 @@
           "ask": [
             "What may each agent change without asking?"
           ],
-          "good": "Every agent calls a known model and has a guardrail."
+          "good": "Every agent calls a known model and has a guardrail.",
+          "surface": "diagram",
+          "types": [
+            "ApplicationComponent",
+            "ApplicationProcess",
+            "ApplicationFunction",
+            "DataObject",
+            "Constraint",
+            "BusinessRole"
+          ]
         },
         {
           "ref": "2.2",
@@ -133,7 +142,11 @@
           "ask": [
             "Which tools change data, and which only read?"
           ],
-          "good": "Every tool has a provider and says what it acts on."
+          "good": "Every tool has a provider and says what it acts on.",
+          "surface": "diagram",
+          "types": [
+            "ApplicationService"
+          ]
         }
       ],
       "number": 2
