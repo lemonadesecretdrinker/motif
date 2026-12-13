@@ -1152,9 +1152,43 @@ impl Builder<'_> {
             End::Point(p) => *p,
         };
         let mut points = vec![clip(&s, first)];
-        points.extend(bends);
+        points.extend(bends.iter().copied());
         points.push(clip(&t, last));
-        if let Some(routed) = self.manhattan(l, &s_end(&s), &s_end(&t)) {
+        if let Some(mut routed) = self.manhattan(l, &s_end(&s), &s_end(&t)) {
+            // A line bowed apart from others on the same path (one bend
+            // off the straight middle) keeps its side: its route shifts
+            // across by the bow, its ends staying on their shapes.
+            if let [b] = bends.as_slice() {
+                let mid = Point {
+                    x: (sc.x + tc.x) / 2.0,
+                    y: (sc.y + tc.y) / 2.0,
+                };
+                let down = (tc.y - sc.y).abs() >= (tc.x - sc.x).abs();
+                let (dx, dy) = if down {
+                    (b.x - mid.x, 0.0)
+                } else {
+                    (0.0, b.y - mid.y)
+                };
+                let last = routed.len().saturating_sub(1);
+                for (i, p) in routed.iter_mut().enumerate() {
+                    p.x += dx;
+                    p.y += dy;
+                    let end = if i == 0 {
+                        Some(&s)
+                    } else if i == last {
+                        Some(&t)
+                    } else {
+                        None
+                    };
+                    if let Some(End::Rect(r)) = end {
+                        if down {
+                            p.x = p.x.clamp(r.x + 4.0, r.x + r.w - 4.0);
+                        } else {
+                            p.y = p.y.clamp(r.y + 4.0, r.y + r.h - 4.0);
+                        }
+                    }
+                }
+            }
             points = routed;
         }
 

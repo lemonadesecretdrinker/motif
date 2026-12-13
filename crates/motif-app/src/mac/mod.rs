@@ -1719,6 +1719,9 @@ impl Delegate {
         ivars.current.set(Some(index));
         ivars.work.borrow_mut().current = Some(index);
         ivars.status.borrow_mut().selection = None;
+        // render_view marked lines before this view was current: mark
+        // again so a matrix saved on the view shows when it opens.
+        self.refresh_marks();
         self.zoom(self.opening_zoom());
         self.refresh_all();
         self.reveal_card(index);
