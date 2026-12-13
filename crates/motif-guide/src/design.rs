@@ -731,29 +731,45 @@ pub fn place_fed(model: &Model, actor: &Actor, s: &Section<'_>) -> Vec<Command> 
         return vec![];
     }
     let mut v = view.clone();
+    place_on(model, &mut v, &placeable);
+    let _ = actor;
+    vec![Command::ReplaceView(Box::new(v))]
+}
+
+/// Put elements on a view in hand, in rows below what is there, with
+/// the relationships whose ends are both on it then. Elements already on
+/// it are left where they are.
+pub fn place_on(model: &Model, v: &mut View, ids: &[ObjectId]) {
+    let mut shapes: Vec<(ObjectId, ObjectId)> = v
+        .objects()
+        .iter()
+        .filter_map(|o| Some((o.concept.clone()?, o.id.clone())))
+        .collect();
+    let placeable: Vec<ObjectId> = ids
+        .iter()
+        .filter(|id| !shapes.iter().any(|(c, _)| c == *id))
+        .cloned()
+        .collect();
+    if placeable.is_empty() {
+        return;
+    }
     let bottom = v
         .children
         .iter()
         .filter_map(|o| o.bounds.as_ref())
         .map(|b| f64::from(b.y.unwrap_or(0) + b.height.unwrap_or(55)))
         .fold(0.0, f64::max);
-    let mut shapes: Vec<(ObjectId, ObjectId)> = v
-        .objects()
-        .iter()
-        .filter_map(|o| Some((o.concept.clone()?, o.id.clone())))
-        .collect();
     for (i, id) in placeable.iter().enumerate() {
         let at = motif_edit::view::Point {
             x: 40.0 + (i % 4) as f64 * 180.0,
             y: bottom + 40.0 + (i / 4) as f64 * 100.0,
         };
         if let Ok(shape) =
-            motif_edit::view::put_shape(&mut v, id, at, motif_edit::view::DEFAULT_SIZE, None)
+            motif_edit::view::put_shape(v, id, at, motif_edit::view::DEFAULT_SIZE, None)
         {
             shapes.push((id.clone(), shape));
         }
     }
-    // Draw the relationships whose ends are both on the view now.
     let find = |x: &ObjectId| shapes.iter().find(|(c, _)| c == x).map(|(_, s)| s.clone());
     let drawn: BTreeSet<ObjectId> = v
         .connections()
@@ -769,12 +785,10 @@ pub fn place_fed(model: &Model, actor: &Actor, s: &Section<'_>) -> Vec<Command> 
                 continue;
             }
             if let (Some(a), Some(b)) = (find(&e.source), find(&e.target)) {
-                let _ = motif_edit::view::put_line(&mut v, &a, &b, &r.id);
+                let _ = motif_edit::view::put_line(v, &a, &b, &r.id);
             }
         }
     }
-    let _ = actor;
-    vec![Command::ReplaceView(Box::new(v))]
 }
 
 /// Elements in the design: those on any section view, each once.

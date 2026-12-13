@@ -184,8 +184,10 @@ define_class!(
                 // A scripted import needs no model to start from.
                 None if std::env::var_os("MOTIF_SAMPLE").is_some() => self.open_sample(),
                 None if std::env::var_os("MOTIF_IMPORT").is_some() => self.new_document(),
-                // Guided design is the front door.
-                None => self.open_gallery(),
+                // The gallery first only when asked (MOTIF_GALLERY=1).
+                None if std::env::var_os("MOTIF_GALLERY").is_some() => self.open_gallery(),
+                // Model at once: a blank model, fitted to a design later.
+                None => self.start_blank(),
             }
             let app = NSApplication::sharedApplication(self.mtm());
             #[allow(deprecated)]
@@ -3471,20 +3473,21 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
     // File menu.
     let file_item = NSMenuItem::new(mtm);
     let file_menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("File"));
+    // Modelling comes first: a new model is Cmd-N, a design Option-Cmd-N.
     file_menu.addItem(&mine(
+        ns_string!("New Model\u{2026}"),
+        Some(sel!(newDocument:)),
+        ns_string!("n"),
+    ));
+    let design = mine(
         ns_string!("New Design…"),
         Some(sel!(newDesign:)),
         ns_string!("n"),
-    ));
-    let empty = mine(
-        ns_string!("New Empty Model\u{2026}"),
-        Some(sel!(newDocument:)),
-        ns_string!("n"),
     );
-    empty.setKeyEquivalentModifierMask(
+    design.setKeyEquivalentModifierMask(
         objc2_app_kit::NSEventModifierFlags::Command | objc2_app_kit::NSEventModifierFlags::Option,
     );
-    file_menu.addItem(&empty);
+    file_menu.addItem(&design);
     file_menu.addItem(&mine(
         ns_string!("Open Sample Design"),
         Some(sel!(openSample:)),

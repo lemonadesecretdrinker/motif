@@ -1874,6 +1874,17 @@ impl Delegate {
         }
     }
 
+    /// A blank model to draw in at once, as the app opens: no design and
+    /// no questions. Its elements are typed from the first; Design > Fit
+    /// Model to Design fits it to an output later.
+    pub(super) fn start_blank(&self) {
+        let registry = std::sync::Arc::new(motif_archimate::registry());
+        match Document::new_in(registry, &actor(), "Untitled", None) {
+            Ok(doc) => self.install(doc),
+            Err(e) => self.alert("A new model could not be made", &e.to_string()),
+        }
+    }
+
     /// Ask for something the view's notation needs (a technology, a
     /// description) and set it on the selected element.
     pub(super) fn fill_need(&self, key: &str) {

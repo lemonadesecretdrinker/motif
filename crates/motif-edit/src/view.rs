@@ -714,6 +714,12 @@ pub fn remove_from_view(
     ids: &[ObjectId],
 ) -> Result<Vec<Command>, EditError> {
     let mut v = model.view(actor, view)?.clone();
+    remove_shapes(&mut v, ids);
+    Ok(vec![Command::ReplaceView(Box::new(v))])
+}
+
+/// Take shapes and lines off a view in hand (see [`remove_from_view`]).
+pub fn remove_shapes(v: &mut View, ids: &[ObjectId]) {
     let gone: HashSet<ObjectId> = ids.iter().cloned().collect();
     fn retain(objs: &mut Vec<ViewObject>, gone: &HashSet<ObjectId>) {
         objs.retain(|o| !gone.contains(&o.id));
@@ -731,7 +737,6 @@ pub fn remove_from_view(
     retain(&mut v.children, &gone);
     // Then lines whose ends went with a removed shape.
     v.strip(&HashSet::new());
-    Ok(vec![Command::ReplaceView(Box::new(v))])
 }
 
 /// Delete elements and relationships from the model. Their relationships
