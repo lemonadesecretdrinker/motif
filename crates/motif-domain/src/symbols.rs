@@ -68,11 +68,14 @@ pub fn kind_for(set: &str, icon: &Icon) -> Option<(&'static Domain, &'static Kin
     // earlier domain (the set's own) wins.
     let mut best: Option<(&'static Domain, &'static Kind, usize)> = None;
     for d in &domains {
-        for k in d
-            .kinds
-            .iter()
-            .filter(|k| !k.is_abstract && same_sort(&icon.archimate, &k.archimate))
-        {
+        for k in d.kinds.iter().filter(|k| {
+            !k.is_abstract
+                    && same_sort(&icon.archimate, &k.archimate)
+                    && borrowable(set, &d.id, &k.id)
+                    // A virtual server is no physical device.
+                    && !(k.archimate == "Device"
+                        && icon.caption.to_lowercase().contains("virtual"))
+        }) {
             for w in &k.words {
                 if text.contains(&format!(" {w} "))
                     && !matches!(best, Some((_, _, n)) if n >= w.len())
@@ -83,6 +86,31 @@ pub fn kind_for(set: &str, icon: &Icon) -> Option<(&'static Domain, &'static Kin
         }
     }
     best.map(|(d, k, _)| (d, k))
+}
+
+/// Whether a set that only borrows a domain (VMware's or AWS's icons on
+/// the network shelf) may type to this kind: only the kinds that are
+/// unmistakably that domain's (a router, a switch, a firewall), not its
+/// broad ones (a server, storage, a gateway) that would catch anything.
+fn borrowable(set: &str, domain: &str, kind: &str) -> bool {
+    if domain != "net" || set == "cisco" {
+        return true;
+    }
+    matches!(
+        kind,
+        "Router"
+            | "Switch"
+            | "CoreSwitch"
+            | "DistributionSwitch"
+            | "AccessSwitch"
+            | "Firewall"
+            | "LoadBalancer"
+            | "WirelessController"
+            | "AccessPoint"
+            | "Vlan"
+            | "Subnet"
+            | "WanCircuit"
+    )
 }
 
 /// Whether an icon of one ArchiMate type may stand for a kind of another
