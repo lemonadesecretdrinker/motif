@@ -2050,7 +2050,12 @@ impl Delegate {
                 ZoomAction::Fit | ZoomAction::FitWidth | ZoomAction::Fill => {
                     let room = scroll.contentSize();
                     let width_only = action != ZoomAction::Fit;
-                    let most = if action == ZoomAction::Fill { 1.5 } else { 1.0 };
+                    // Fit and Fill may enlarge a small diagram; opening keeps actual size.
+                    let most = if action == ZoomAction::FitWidth {
+                        1.0
+                    } else {
+                        1.5
+                    };
                     let fit = self
                         .ivars()
                         .canvas

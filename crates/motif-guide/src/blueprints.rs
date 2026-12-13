@@ -246,9 +246,39 @@ pub fn place_nested(model: &Model, actor: &Actor, s: &crate::design::Section<'_>
     use std::collections::{BTreeSet, HashMap};
 
     let Some(view) = s.view else { return vec![] };
-    let placeable = s.placeable();
+    let mut placeable = s.placeable();
     if placeable.is_empty() {
         return vec![];
+    }
+    // Context: what the placed elements are joined to by the section's
+    // context relationships, drawn here too unless already on the view.
+    let context = &s.plan.def.context;
+    if !context.is_empty() {
+        let on: BTreeSet<ObjectId> = crate::design::elements_on(model, actor, view)
+            .iter()
+            .map(|c| c.id.clone())
+            .collect();
+        let mut extra = vec![];
+        for id in &placeable {
+            for r in model.relationships_of(id) {
+                let Some(e) = &r.endpoints else { continue };
+                if !context
+                    .iter()
+                    .any(|c| r.ty.local_name() == format!("{c}Relationship"))
+                {
+                    continue;
+                }
+                let other = if &e.source == id {
+                    &e.target
+                } else {
+                    &e.source
+                };
+                if !on.contains(other) && !placeable.contains(other) && !extra.contains(other) {
+                    extra.push(other.clone());
+                }
+            }
+        }
+        placeable.extend(extra);
     }
     let mut v = view.clone();
     // Each element's one holder among those going on the view.

@@ -432,11 +432,19 @@ impl<'a> Section<'a> {
         if self.plan.def.items.is_empty() {
             return self.fed.clone();
         }
-        self.items
+        // Items may share a type: each element goes on the diagram once.
+        let mut out: Vec<ObjectId> = vec![];
+        for id in self
+            .items
             .iter()
             .filter(|i| i.surface == Some(crate::pack::Surface::Diagram))
             .flat_map(|i| self.sub(i).fed)
-            .collect()
+        {
+            if !out.contains(&id) {
+                out.push(id);
+            }
+        }
+        out
     }
 
     /// The author's words for an item.

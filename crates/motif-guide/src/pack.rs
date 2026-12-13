@@ -110,6 +110,12 @@ pub struct SectionDef {
     /// `net:physical`: its palette offers that viewpoint's kinds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub view: Option<String>,
+    /// Relationship types (`Realization`) whose other ends are drawn too
+    /// when the section's elements are placed, though they show in
+    /// another section: a control coverage view shows what implements
+    /// each control.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub context: Vec<String>,
 }
 
 /// One piece of information a section must contain, from the method.
