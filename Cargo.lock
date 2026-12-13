@@ -1083,6 +1083,7 @@ dependencies = [
  "motif-archimate",
  "motif-core",
  "motif-edit",
+ "motif-format",
  "motif-framework",
  "motif-guide",
  "motif-layout",

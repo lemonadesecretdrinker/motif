@@ -218,9 +218,10 @@ pub fn coverage(f: &Framework, model: &Model, actor: &Actor) -> Vec<Cell> {
 fn size_for(name: &str) -> (i32, i32) {
     let longest = name.split_whitespace().map(str::len).max().unwrap_or(4);
     let chars = name.chars().count();
-    let w = ((chars as f64 * 7.2) / 1.6 + 50.0).max(longest as f64 * 8.0 + 40.0);
-    let w = (w.round() as i32).clamp(130, 230);
-    let lines = ((chars as f64 * 7.2) / (w as f64 - 40.0)).ceil().max(1.0) as i32;
+    // Room for the type icon the app draws beside the name (12px text).
+    let w = ((chars as f64 * 7.2) / 1.6 + 64.0).max(longest as f64 * 8.0 + 64.0);
+    let w = (w.round() as i32).clamp(140, 240);
+    let lines = ((chars as f64 * 7.2) / (w as f64 - 64.0)).ceil().max(1.0) as i32;
     (w, (40 + lines * 15).max(60))
 }
 
@@ -260,7 +261,44 @@ pub fn view(f: &Framework, model: &Model, actor: &Actor, code: &str) -> Result<V
             |c| keep.contains(&c.id),
         );
         let tree: HashSet<&ObjectId> = tax.edges.iter().map(|e| &e.3).collect();
-        nested_map(&mut v, &tax.roots, &mut shape_of)?;
+        // Loose ends joined by a line sit side by side, so the line is short
+        // and crosses nothing.
+        let mut near: HashMap<&ObjectId, Vec<&ObjectId>> = HashMap::new();
+        let mut ends_of = vec![];
+        for r in &sel.relationships {
+            if tree.contains(r) {
+                continue;
+            }
+            if let Ok(Some(e)) = model.get(actor, r).map(|c| c.endpoints.clone()) {
+                ends_of.push(e);
+            }
+        }
+        for e in &ends_of {
+            near.entry(&e.source).or_default().push(&e.target);
+            near.entry(&e.target).or_default().push(&e.source);
+        }
+        let mut roots: Vec<taxonomy::TreeNode> = tax.roots.clone();
+        roots.sort_by_key(|r| std::cmp::Reverse(r.count()));
+        let (trees, loose): (Vec<_>, Vec<_>) = roots.into_iter().partition(|r| r.count() > 1);
+        let mut placed: HashSet<ObjectId> = HashSet::new();
+        let mut ordered = trees;
+        let by_id: HashMap<ObjectId, taxonomy::TreeNode> =
+            loose.iter().map(|r| (r.id.clone(), r.clone())).collect();
+        let mut linked_first = loose.clone();
+        linked_first.sort_by_key(|r| !near.get(&r.id).is_some_and(|n| !n.is_empty()));
+        for r in &linked_first {
+            let mut stack = vec![r.id.clone()];
+            while let Some(id) = stack.pop() {
+                if !by_id.contains_key(&id) || !placed.insert(id.clone()) {
+                    continue;
+                }
+                ordered.push(by_id[&id].clone());
+                for n in near.get(&id).into_iter().flatten().rev() {
+                    stack.push((*n).clone());
+                }
+            }
+        }
+        nested_map(&mut v, &ordered, &mut shape_of)?;
         for r in &sel.relationships {
             if tree.contains(r) {
                 continue;
@@ -298,12 +336,72 @@ pub fn view(f: &Framework, model: &Model, actor: &Actor, code: &str) -> Result<V
     if let Ok(p) = motif_layout::Layered.layout(&motif_layout::graph_of(&v), &opts) {
         v = motif_layout::apply(&v, &p);
     }
+    spread_parallel_lines(&mut v);
     if vp.form == Form::Scene {
         // The operational concept opens as a scene: the best scene kit that
         // fits, or plain pictures when none does.
         v.representation = Representation::Pictures;
     }
     Ok(v)
+}
+
+/// Two or more lines between the same pair of shapes bow apart, so their
+/// lines and labels do not lie on top of each other.
+fn spread_parallel_lines(v: &mut View) {
+    let centre: HashMap<ObjectId, (f64, f64)> = v
+        .children
+        .iter()
+        .filter_map(|o| {
+            let b = o.bounds.as_ref()?;
+            let (x, y) = (b.x.unwrap_or(0) as f64, b.y.unwrap_or(0) as f64);
+            let (w, h) = (b.width.unwrap_or(120) as f64, b.height.unwrap_or(55) as f64);
+            Some((o.id.clone(), (x + w / 2.0, y + h / 2.0)))
+        })
+        .collect();
+    let mut pairs: HashMap<(ObjectId, ObjectId), Vec<ObjectId>> = HashMap::new();
+    for o in &v.children {
+        for l in &o.connections {
+            let key = if l.source <= l.target {
+                (l.source.clone(), l.target.clone())
+            } else {
+                (l.target.clone(), l.source.clone())
+            };
+            pairs.entry(key).or_default().push(l.id.clone());
+        }
+    }
+    const APART: f64 = 40.0;
+    for ((a, b), lines) in pairs {
+        if lines.len() < 2 {
+            continue;
+        }
+        let (Some(&pa), Some(&pb)) = (centre.get(&a), centre.get(&b)) else {
+            continue;
+        };
+        let (dx, dy) = (pb.0 - pa.0, pb.1 - pa.1);
+        let len = (dx * dx + dy * dy).sqrt().max(1.0);
+        let (nx, ny) = (-dy / len, dx / len);
+        let mid = ((pa.0 + pb.0) / 2.0, (pa.1 + pb.1) / 2.0);
+        let n = lines.len() as f64;
+        for (k, id) in lines.iter().enumerate() {
+            let off = (k as f64 - (n - 1.0) / 2.0) * APART;
+            if off.abs() < 1.0 {
+                continue;
+            }
+            let at = (mid.0 + nx * off, mid.1 + ny * off);
+            for o in &mut v.children {
+                let Some(l) = o.connections.iter_mut().find(|l| &l.id == id) else {
+                    continue;
+                };
+                let (s, t) = (centre[&l.source], centre[&l.target]);
+                l.bendpoints = vec![motif_model::view::Bendpoint {
+                    start_x: Some((at.0 - s.0).round() as i32),
+                    start_y: Some((at.1 - s.1).round() as i32),
+                    end_x: Some((at.0 - t.0).round() as i32),
+                    end_y: Some((at.1 - t.1).round() as i32),
+                }];
+            }
+        }
+    }
 }
 
 const PAD: f64 = 14.0;
@@ -390,10 +488,8 @@ fn nested_map(
     for r in roots {
         measure(r, &mut sizes);
     }
-    // Big trees first, then the loose ends.
-    let mut order: Vec<taxonomy::TreeNode> = roots.to_vec();
-    order.sort_by_key(|r| std::cmp::Reverse(r.count()));
-    place(v, &order, (20.0, 20.0), 1300.0, None, &sizes, shape_of)
+    // In the order given: big trees first, then the loose ends.
+    place(v, roots, (20.0, 20.0), 1300.0, None, &sizes, shape_of)
 }
 
 /// Commands that draw a view's composition and aggregation lines as
@@ -403,9 +499,14 @@ pub fn nest(model: &Model, actor: &Actor, view: &ObjectId) -> Result<Vec<Command
     let chosen: Vec<_> = motif_edit::contain::candidates(model, actor, v)
         .into_iter()
         .filter(|c| {
-            model
-                .get(actor, &c.relationship)
-                .is_ok_and(|r| Family::of(&r.ty).is_part())
+            model.get(actor, &c.relationship).is_ok_and(|r| {
+                // Parts sit inside their whole; activities inside the node
+                // or role assigned to them, as in Archi.
+                Family::of(&r.ty).is_part()
+                    || r.ty
+                        .local_name()
+                        .eq_ignore_ascii_case("AssignmentRelationship")
+            })
         })
         .collect();
     Ok(motif_edit::contain::contain(model, actor, view, chosen)?.commands)
@@ -616,6 +717,15 @@ pub fn grid_text(f: &Framework, cells: &[Cell]) -> String {
     o
 }
 
+/// "1 element", "3 elements".
+fn count(n: usize, what: &str) -> String {
+    if n == 1 {
+        format!("1 {what}")
+    } else {
+        format!("{n} {what}s")
+    }
+}
+
 /// The grid as a page: rows by columns, each cell coloured by how far the
 /// model goes, with its counts and views.
 pub fn grid_html(f: &Framework, cells: &[Cell], model_name: &str) -> String {
@@ -632,12 +742,12 @@ pub fn grid_html(f: &Framework, cells: &[Cell], model_name: &str) -> String {
             format!("<span class=form>{}</span>", x.form.label())
         };
         format!(
-            "<td class={}><div class=code>{}{form}</div><div class=n>{}</div><div class=c>{} elements \u{b7} {} links</div>{views}</td>",
+            "<td class={}><div class=code>{}{form}</div><div class=n>{}</div><div class=c>{} \u{b7} {}</div>{views}</td>",
             x.status.label(),
             esc(&x.code),
             esc(&x.name),
-            x.elements,
-            x.relationships
+            count(x.elements, "element"),
+            count(x.relationships, "link")
         )
     };
     let mut head = String::from("<tr><th></th>");
@@ -763,6 +873,23 @@ mod tests {
             motif_framework::sample::maritime(Arc::new(r), &a).unwrap(),
             a,
         )
+    }
+
+    #[test]
+    fn a_saved_sample_opens_with_only_archimate_and_naf_loaded() {
+        // The CLI loads every language; the app loads ArchiMate and NAF.
+        let (mut m, a) = sample();
+        let f = framework();
+        add_view(&f, &mut m, &a, "C1").unwrap();
+        let dir = std::env::temp_dir().join(format!("motif-naf-save-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        motif_format::Store::default().save(&m, &a, &dir).unwrap();
+        let mut back = Model::new(Arc::new(motif_archimate::registry()));
+        motif_format::Store::default()
+            .load(&mut back, &a, &dir)
+            .unwrap();
+        assert_eq!(back.visible(&a).count(), m.visible(&a).count());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
