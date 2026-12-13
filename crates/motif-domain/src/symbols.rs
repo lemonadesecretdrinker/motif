@@ -289,3 +289,132 @@ mod tests {
         }
     }
 }
+
+/// A vendor symbol filed where the add menu shows it: under the ArchiMate
+/// type it makes, then its domain's shelf ("Networking"), then its vendor.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Filed {
+    /// The ArchiMate type a placed symbol has (its kind's, when typed).
+    pub archimate: String,
+    /// The domain it is typed to (or the set's own), by id.
+    pub domain: &'static str,
+    /// The shelf's label, such as "Networking" or "Virtualisation".
+    pub shelf: String,
+    /// The vendor, such as "Cisco"; for a logo, the brand itself.
+    pub vendor: String,
+    pub set: String,
+    pub file: String,
+    pub caption: String,
+    /// The vendor's own group for it ("Compute"), for long vendor lists.
+    pub group: String,
+    /// The domain kind it is typed to ("Router"), or empty.
+    pub kind: String,
+}
+
+/// The shelf a domain's symbols sit on in the add menu.
+pub fn shelf(domain: &str) -> String {
+    match domain {
+        "net" => "Networking".into(),
+        "vmw" => "Virtualisation".into(),
+        "kube" => "Containers".into(),
+        "agent" => "Agentic AI".into(),
+        "" => "Logos".into(),
+        d => crate::domain(d)
+            .map(|x| x.name.clone())
+            .unwrap_or_else(|| "Other symbols".into()),
+    }
+}
+
+/// The vendor a set's symbols are filed under.
+pub fn vendor(set: &str, icon: &Icon) -> String {
+    match set {
+        "cisco" => "Cisco".into(),
+        "vmware" => "VMware".into(),
+        "azure" => "Microsoft Azure".into(),
+        "aws" => "AWS".into(),
+        "kubernetes" => "Kubernetes".into(),
+        "redhat" => "Red Hat".into(),
+        "hashicorp" => "HashiCorp".into(),
+        "agentic" => "Agentic AI".into(),
+        // Logos: each brand is its own vendor.
+        "brands" => icon.caption.clone(),
+        other => motif_infra::icons::Icons::set(other)
+            .map(|s| s.name)
+            .unwrap_or_else(|| other.to_string()),
+    }
+}
+
+/// Every built-in vendor symbol, filed by ArchiMate type, shelf and
+/// vendor. Built once.
+pub fn filed() -> &'static [Filed] {
+    static FILED: std::sync::OnceLock<Vec<Filed>> = std::sync::OnceLock::new();
+    FILED.get_or_init(|| {
+        let mut out = vec![];
+        for set in motif_infra::icons::Icons::sets() {
+            for icon in &set.icons {
+                let kind = kind_for(&set.id, icon)
+                    .map(|(_, k)| k.name.clone())
+                    .unwrap_or_default();
+                let (archimate, domain) = match kind_for(&set.id, icon) {
+                    Some((d, k)) => (k.archimate.clone(), d.id.as_str()),
+                    // Untyped: the set's own domain; a logo that names no
+                    // kind is a company, on the Logos shelf.
+                    None if set.id == "brands" => (icon.archimate.clone(), ""),
+                    None => (
+                        icon.archimate.clone(),
+                        domains_for(&set.id).first().copied().unwrap_or(""),
+                    ),
+                };
+                out.push(Filed {
+                    archimate,
+                    domain,
+                    shelf: shelf(domain),
+                    vendor: vendor(&set.id, icon),
+                    set: set.id.clone(),
+                    file: icon.file.clone(),
+                    caption: icon.caption.clone(),
+                    group: icon.group.clone(),
+                    kind,
+                });
+            }
+        }
+        out
+    })
+}
+
+#[cfg(test)]
+mod filed_tests {
+    use super::*;
+
+    #[test]
+    fn symbols_are_filed_by_type_then_shelf_then_vendor() {
+        let all = filed();
+        assert!(all.len() > 500, "{}", all.len());
+        let router = all
+            .iter()
+            .find(|f| f.set == "cisco" && f.caption.eq_ignore_ascii_case("router"))
+            .expect("a Cisco router");
+        assert_eq!(router.shelf, "Networking");
+        assert_eq!(router.vendor, "Cisco");
+        assert_eq!(router.archimate, "Device");
+        // VMware's symbols sit on the virtualisation shelf.
+        assert!(all
+            .iter()
+            .any(|f| f.set == "vmware" && f.shelf == "Virtualisation"));
+        // Every symbol is filed under a real ArchiMate element type.
+        let reg = motif_archimate::registry();
+        for f in all {
+            assert!(
+                reg.instantiable(
+                    &motif_archimate::t(&f.archimate),
+                    motif_meta::ConceptKind::Element
+                )
+                .is_ok(),
+                "{} {}: {}",
+                f.set,
+                f.caption,
+                f.archimate
+            );
+        }
+    }
+}
