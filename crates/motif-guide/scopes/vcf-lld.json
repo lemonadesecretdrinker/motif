@@ -1,0 +1,321 @@
+{
+  "id": "vcf-lld",
+  "name": "VMware platform low-level design",
+  "short": "VCF LLD",
+  "method": "Motif platform design method on the TARS level ladder, read against the VCF 9 Design Guide: physical platform, domains and management, NSX networks, workloads and decisions",
+  "levels": "L2 to L3",
+  "summary": "Sites, hosts and clusters; the fleet, instances, domains and their management components; NSX segments and gateways; storage; workload placement; and every design decision. Elements are VMware domain kinds on ArchiMate, drawn as ArchiMate or VMware symbols. VCF blueprints land as the same kinds.",
+  "domains": [
+    "vmw"
+  ],
+  "triggers": [
+    {
+      "id": "new-platform",
+      "text": "A new VCF instance or fleet",
+      "depth": 3
+    },
+    {
+      "id": "workload-domain",
+      "text": "A new workload domain or cluster",
+      "depth": 2
+    },
+    {
+      "id": "expand",
+      "text": "Add hosts or capacity to a cluster",
+      "depth": 1
+    },
+    {
+      "id": "multi-site",
+      "text": "More than one site, or a stretched cluster",
+      "depth": 3
+    },
+    {
+      "id": "nsx",
+      "text": "New NSX networks, gateways or security",
+      "depth": 2
+    }
+  ],
+  "depths": [
+    {
+      "depth": 1,
+      "name": "V1 Change note",
+      "effort": "About a day"
+    },
+    {
+      "depth": 2,
+      "name": "V2 Standard design",
+      "effort": "About a week"
+    },
+    {
+      "depth": 3,
+      "name": "V3 Full design",
+      "effort": "About three weeks"
+    }
+  ],
+  "sections": [
+    {
+      "id": "scope",
+      "number": 1,
+      "title": "Scope and requirements",
+      "level": "L0 to L1",
+      "surface": "prose",
+      "ask": {
+        "guided": "What must this platform run, and what limits the design?",
+        "pro": "Workloads in and out of scope, requirements with MoSCoW priority, availability and recovery targets, constraints and assumptions."
+      },
+      "types": [
+        "Requirement",
+        "Constraint",
+        "Assessment",
+        "Location"
+      ],
+      "feed": [
+        "Requirement",
+        "Constraint"
+      ],
+      "items": [
+        {
+          "ref": "1.1",
+          "title": "Scope",
+          "purpose": "Which workloads, sites and teams are in and out.",
+          "ask": [
+            "What will run on this platform first?"
+          ],
+          "good": "Every site and workload group in scope is named; what is out is said."
+        },
+        {
+          "ref": "1.2",
+          "title": "Requirements",
+          "purpose": "What the platform must do, with priority and design quality.",
+          "ask": [
+            "How much may be lost, and for how long, when a site fails?"
+          ],
+          "good": "Every requirement has a priority and a quality: availability, manageability, performance, recoverability or security."
+        }
+      ]
+    },
+    {
+      "id": "physical",
+      "number": 2,
+      "title": "Sites, hosts and clusters",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "vmw:physical",
+      "ask": {
+        "guided": "Where do the hosts go, and which clusters pool them?",
+        "pro": "Regions, zones and sites; racks; ESXi hosts with model and size; vSphere and edge clusters; vSAN."
+      },
+      "types": [
+        "Location",
+        "Facility",
+        "Equipment",
+        "Node"
+      ],
+      "feed": [
+        "Location",
+        "Facility",
+        "Equipment",
+        "Node"
+      ],
+      "items": [
+        {
+          "ref": "2.1",
+          "title": "Sites and racks",
+          "purpose": "Each site and the racks that hold hosts.",
+          "ask": [
+            "Is any cluster stretched over two sites?"
+          ],
+          "good": "Every host is in a site; stretched clusters name both sites and the witness."
+        },
+        {
+          "ref": "2.2",
+          "title": "Clusters and hosts",
+          "purpose": "Each cluster, its hosts and what failure it survives.",
+          "ask": [
+            "How many host failures must each cluster survive?"
+          ],
+          "good": "Every vSAN cluster has at least three hosts, four where hosts go into maintenance.",
+          "fields": [
+            {
+              "key": "vcf:hosts",
+              "label": "hosts"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "platform",
+      "number": 3,
+      "title": "Domains and management",
+      "level": "L2 to L3",
+      "surface": "diagram",
+      "view": "vmw:logical",
+      "ask": {
+        "guided": "How is the platform split into domains, and what manages each?",
+        "pro": "Fleet, instances, management and workload domains; vCenter, NSX Manager, SDDC Manager and fleet services; their placement."
+      },
+      "types": [
+        "Grouping",
+        "Node",
+        "SystemSoftware"
+      ],
+      "feed": [
+        "Grouping",
+        "Node",
+        "SystemSoftware"
+      ],
+      "items": [
+        {
+          "ref": "3.1",
+          "title": "Domains",
+          "purpose": "The management domain and each workload domain, and why they are split.",
+          "ask": [
+            "Which workloads need their own domain?"
+          ],
+          "good": "Every instance has one management domain; every domain has its vCenter and a cluster."
+        },
+        {
+          "ref": "3.2",
+          "title": "Management components",
+          "purpose": "Where each management component runs and what it manages.",
+          "ask": [
+            "Do workload domains share an NSX Manager?"
+          ],
+          "good": "Every management component runs on the management domain's cluster."
+        }
+      ]
+    },
+    {
+      "id": "network",
+      "number": 4,
+      "title": "NSX networks",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "vmw:network",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A change note uses the segments and gateways that exist.",
+      "ask": {
+        "guided": "Which networks do the workloads use, and how do they reach the rest of the estate?",
+        "pro": "Segments (overlay or VLAN), Tier-1 and Tier-0 gateways, edge clusters, routing to the physical network."
+      },
+      "types": [
+        "CommunicationNetwork",
+        "Equipment",
+        "Node"
+      ],
+      "feed": [
+        "CommunicationNetwork",
+        "Equipment"
+      ]
+    },
+    {
+      "id": "workloads",
+      "number": 5,
+      "title": "Workload placement",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "vmw:workloads",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A change note follows the placement rules that exist.",
+      "ask": {
+        "guided": "Which virtual machines run where, on what storage and networks?",
+        "pro": "Virtual machines by cluster, datastore and segment; affinity rules; the applications they serve."
+      },
+      "types": [
+        "Node",
+        "CommunicationNetwork",
+        "ApplicationComponent"
+      ],
+      "feed": [
+        "Node"
+      ]
+    },
+    {
+      "id": "storage",
+      "number": 6,
+      "title": "Storage and protection",
+      "level": "L3",
+      "surface": "prose",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A change note uses the storage and backup that exist.",
+      "ask": {
+        "guided": "Where does data live, and how is it backed up and recovered?",
+        "pro": "vSAN architecture (OSA or ESA) and policies, other datastores, backup, replication and site recovery."
+      },
+      "types": [
+        "Node",
+        "TechnologyService"
+      ]
+    },
+    {
+      "id": "decisions",
+      "number": 7,
+      "title": "Design decisions",
+      "level": "L1 to L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "What did we choose, why, and what else did we look at?",
+        "pro": "Decision register: decision, justification, implication, alternatives and the requirements it meets."
+      },
+      "types": [
+        "Assessment",
+        "Principle"
+      ],
+      "items": [
+        {
+          "ref": "8.1",
+          "title": "Decision register",
+          "purpose": "Every choice that shapes the platform, traceable to requirements.",
+          "ask": [
+            "Which requirement does this decision meet?"
+          ],
+          "good": "Every decision meets a requirement and names an alternative.",
+          "types": [
+            "Assessment",
+            "Principle"
+          ],
+          "fields": [
+            {
+              "key": "justification",
+              "label": "justification"
+            },
+            {
+              "key": "implication",
+              "label": "implication"
+            }
+          ],
+          "surface": "decisions"
+        }
+      ]
+    },
+    {
+      "id": "operations",
+      "number": 8,
+      "title": "Lifecycle and operations",
+      "level": "L3",
+      "surface": "prose",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A change note follows the existing runbooks.",
+      "ask": {
+        "guided": "How will the platform be watched, updated and brought back after a failure?",
+        "pro": "Lifecycle through SDDC Manager, monitoring and logs, certificates and passwords, backup of management components, runbooks."
+      },
+      "types": [
+        "TechnologyService",
+        "TechnologyProcess"
+      ],
+      "feed": [
+        "TechnologyProcess"
+      ]
+    }
+  ]
+}

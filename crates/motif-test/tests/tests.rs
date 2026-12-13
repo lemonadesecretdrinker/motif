@@ -256,6 +256,23 @@ fn infrastructure_rules_follow_the_kind_an_element_stands_for() {
         .map(|c| c.name.clone())
         .collect();
     assert_eq!(vsan.len(), 2, "{vsan:?}");
+    // The blueprint's elements are VMware domain kinds, so the VMware rules
+    // test them; clusters state their host count, which the host rules
+    // accept in place of drawn hosts.
+    for id in [
+        "vmw.domain-vcenter",
+        "vmw.cluster-hosts",
+        "vmw.cluster-storage",
+    ] {
+        assert!(r.rules.iter().any(|x| x.id == id), "{id} ran");
+    }
+    for id in [
+        "vmw.cluster-hosts",
+        "infra.cluster-has-hosts",
+        "vmw.domain-vcenter",
+    ] {
+        assert_eq!(r.of_rule(id).count(), 0, "{id}: {}", motif_test::text(&r));
+    }
     // The design owes sections, so it fails a gate that asks for a
     // complete design.
     assert!(r.of_rule("completeness.idd").count() > 0);

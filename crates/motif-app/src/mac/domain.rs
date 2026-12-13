@@ -149,11 +149,15 @@ impl Delegate {
         }
         label("Vendors: their products and symbols", &mut y);
         for v in &vendors {
-            let typed = !motif_domain::symbols::domains_for(&v.id).is_empty();
-            let title = if typed {
-                format!("{} (typed to the Network domain)", v.name)
-            } else {
+            let typed: Vec<&str> = motif_domain::symbols::domains_for(&v.id)
+                .iter()
+                .filter_map(|d| motif_domain::domain(d))
+                .map(|d| d.name.as_str())
+                .collect();
+            let title = if typed.is_empty() {
                 v.name.clone()
+            } else {
+                format!("{} (typed to {})", v.name, typed.join(", "))
             };
             let b = unsafe {
                 NSButton::checkboxWithTitle_target_action(

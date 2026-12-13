@@ -16,7 +16,7 @@ fn model() -> Model {
 #[test]
 fn catalogue_has_every_scope_and_the_hld_works() {
     let c = catalogue();
-    assert_eq!(c.scopes.len(), 27);
+    assert_eq!(c.scopes.len(), 28);
     assert_eq!(c.families.len(), 3);
     for s in &c.scopes {
         assert!(c.families.iter().any(|f| f.id == s.family), "{}", s.id);
@@ -949,6 +949,28 @@ fn a_vcf_blueprint_builds_typed_archimate_that_feeds_the_infrastructure_design()
             .any(|s| s.types.iter().any(|t| t == c.ty.local_name()));
         assert!(fed, "no section takes {} ({})", c.name, c.ty);
     }
+    // Hosts, clusters and vCenters are also VMware domain kinds, typed with
+    // the domain's specialisations.
+    for kind in [
+        "VsphereCluster",
+        "VCenter",
+        "ManagementDomain",
+        "VsanDatastore",
+    ] {
+        let c = m
+            .visible(&a)
+            .find(|c| {
+                c.properties
+                    .iter()
+                    .any(|p| p.key == "vmw:type" && p.value == kind)
+            })
+            .unwrap_or_else(|| panic!("no {kind}"));
+        let spec = c.specialisation.as_ref().expect("a specialisation");
+        assert!(
+            m.meta().specialisations.iter().any(|s| &s.id == spec),
+            "{kind}"
+        );
+    }
     // Twice is fine: fresh ids.
     let again = motif_guide::blueprints::add(&m, &a, patterns[2].id).unwrap();
     m.apply(&a, again).unwrap();
@@ -1019,4 +1041,35 @@ fn a_network_lld_turns_on_the_network_domain_and_draws_its_views_for_it() {
     // owes no WAN section.
     assert!(design::section_view(&m, &a, "wireless").is_some());
     assert!(design::section_view(&m, &a, "wan").is_none());
+}
+
+#[test]
+fn a_vcf_lld_turns_on_the_vmware_domain_and_blueprints_land_as_its_kinds() {
+    let a = actor();
+    let mut m = Model::new(std::sync::Arc::new(motif_archimate::registry()));
+    let lld = scope_pack("vcf-lld").unwrap();
+    let t = vec!["new-platform".to_string()];
+    let start = design::start(&m, &a, &lld, "Platform", "A new VCF instance", &t);
+    m.apply(&a, start).unwrap();
+    let frame = motif_domain::frame::Frame::read(&m);
+    assert_eq!(frame.domains, ["vmw"]);
+    for (section, vp) in [
+        ("physical", "physical"),
+        ("platform", "logical"),
+        ("network", "network"),
+    ] {
+        let v = design::section_view(&m, &a, section).unwrap_or_else(|| panic!("{section}"));
+        assert_eq!(motif_domain::palette::domain_view(v).unwrap().1.id, vp);
+    }
+    let p = motif_guide::blueprints::patterns()[0].id;
+    m.apply(
+        &a,
+        motif_guide::blueprints::add_to_design(&m, &a, p).unwrap(),
+    )
+    .unwrap();
+    // The blueprint's clusters are VMware kinds.
+    assert!(m.visible(&a).any(|c| c
+        .properties
+        .iter()
+        .any(|p| p.key == "vmw:type" && p.value == "VsphereCluster")));
 }

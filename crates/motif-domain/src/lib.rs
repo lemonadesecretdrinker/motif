@@ -81,6 +81,12 @@ pub struct Kind {
     /// Words in a symbol's caption or an element's name that mean it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub words: Vec<String>,
+    /// Language types it also is (`vcf:EsxiHost`, `infra:Host`), so the
+    /// rules and translations of those languages apply to it, and an
+    /// element of one of them (from a blueprint or an import) is read as
+    /// this kind.
+    #[serde(default, rename = "is", skip_serializing_if = "Vec::is_empty")]
+    pub is: Vec<String>,
     /// Only a parent of narrower kinds; not offered on its own.
     #[serde(default, rename = "abstract")]
     pub is_abstract: bool,
@@ -129,10 +135,13 @@ pub struct DomainViewpoint {
 pub fn builtin() -> &'static [Domain] {
     static ALL: OnceLock<Vec<Domain>> = OnceLock::new();
     ALL.get_or_init(|| {
-        [include_str!("../domains/net.json")]
-            .into_iter()
-            .map(|t| serde_json::from_str(t).expect("built-in domains are valid"))
-            .collect()
+        [
+            include_str!("../domains/net.json"),
+            include_str!("../domains/vmw.json"),
+        ]
+        .into_iter()
+        .map(|t| serde_json::from_str(t).expect("built-in domains are valid"))
+        .collect()
     })
 }
 
@@ -146,11 +155,29 @@ pub fn kind_key(domain: &str) -> String {
     format!("{domain}:type")
 }
 
-/// The domain and kind an element stands for, if any.
+/// The domain and kind an element stands for, if any: its own
+/// `<domain>:type`, else a language type it keeps (`vcf:type =
+/// EsxiHost`) that a kind also is.
 pub fn kind_of(c: &Concept) -> Option<(&'static Domain, &'static Kind)> {
-    c.properties.iter().find_map(|p| {
+    let own = c.properties.iter().find_map(|p| {
         let d = domain(p.key.strip_suffix(":type")?)?;
         Some((d, d.kind(p.value.trim())?))
+    });
+    own.or_else(|| {
+        c.properties.iter().find_map(|p| {
+            let lang = p.key.strip_suffix(":type")?;
+            kind_also(&format!("{lang}:{}", p.value.trim()))
+        })
+    })
+}
+
+/// The kind that also is language type `ty` (`vcf:EsxiHost`), if any.
+pub fn kind_also(ty: &str) -> Option<(&'static Domain, &'static Kind)> {
+    builtin().iter().find_map(|d| {
+        d.kinds
+            .iter()
+            .find(|k| k.is.iter().any(|i| i == ty))
+            .map(|k| (d, k))
     })
 }
 
@@ -190,10 +217,11 @@ impl Domain {
         let mut concepts = IndexMap::new();
         for k in &self.kinds {
             let id = TypeRef::new(&self.id, &k.id);
-            let sup = match &k.parent {
+            let mut supertypes = vec![match &k.parent {
                 Some(p) => TypeRef::new(&self.id, p),
                 None => archimate(&k.core),
-            };
+            }];
+            supertypes.extend(k.is.iter().filter_map(|i| TypeRef::parse(i).ok()));
             concepts.insert(
                 id.clone(),
                 ConceptType {
@@ -201,7 +229,7 @@ impl Domain {
                     name: k.name.clone(),
                     kind: ConceptKind::Element,
                     is_abstract: k.is_abstract,
-                    supertypes: vec![sup],
+                    supertypes,
                     properties: vec![],
                 },
             );
@@ -281,51 +309,88 @@ pub fn create(model: &Model, domain: &Domain, kind: &Kind, name: &str) -> (Vec<C
 mod tests {
     use super::*;
 
-    #[test]
-    fn the_network_domain_is_consistent() {
-        let net = domain("net").unwrap();
-        let reg = motif_archimate::registry();
-        for k in &net.kinds {
+    /// Kinds are real types with known parents and `is` types; every join
+    /// and refusal names kinds; every join is legal in ArchiMate for every
+    /// pair of kinds it names; viewpoints show known kinds.
+    fn check(d: &Domain, reg: &motif_meta::Registry, langs: &motif_meta::Registry) {
+        for k in &d.kinds {
             assert!(reg.concept(&k.ty()).is_ok(), "{}: {}", k.id, k.archimate);
             if let Some(p) = &k.parent {
-                assert!(net.kind(p).is_some(), "{}: parent {p}", k.id);
+                assert!(d.kind(p).is_some(), "{}: parent {p}", k.id);
+            }
+            for i in &k.is {
+                let t = TypeRef::parse(i).unwrap();
+                assert!(langs.concept(&t).is_ok(), "{}: is {i}", k.id);
             }
         }
-        // Every join is legal in ArchiMate for every pair of kinds it names.
         let types = |names: &[String]| -> Vec<TypeRef> {
             names
                 .iter()
                 .flat_map(|n| match n.split_once(':') {
                     Some(_) => vec![archimate(n)],
-                    None => net
-                        .kinds
-                        .iter()
-                        .filter(|k| net.is_a(&k.id, n))
-                        .map(|k| k.ty())
-                        .collect(),
+                    None => {
+                        let all: Vec<TypeRef> = d
+                            .kinds
+                            .iter()
+                            .filter(|k| d.is_a(&k.id, n))
+                            .map(|k| k.ty())
+                            .collect();
+                        assert!(!all.is_empty(), "{}: no kind {n}", d.id);
+                        all
+                    }
                 })
                 .collect()
         };
-        for j in &net.joins {
+        let mut illegal = vec![];
+        for j in &d.joins {
             let rel = archimate(&format!("{}Relationship", j.relationship));
             for s in types(&j.from) {
                 for t in types(&j.to) {
-                    assert!(
-                        reg.check_relationship(&rel, &s, &t).is_ok(),
-                        "{} {} {}: {s} -> {t}",
-                        j.from.join("/"),
-                        j.verb,
-                        j.to.join("/")
-                    );
+                    if reg.check_relationship(&rel, &s, &t).is_err() {
+                        illegal.push(format!(
+                            "{}: {} {} {}: {} {s} -> {t}",
+                            d.id,
+                            j.from.join("/"),
+                            j.verb,
+                            j.to.join("/"),
+                            j.relationship
+                        ));
+                    }
                 }
             }
         }
-        for v in &net.viewpoints {
+        assert!(illegal.is_empty(), "{}", illegal.join("\n"));
+        for r in &d.refuse {
+            types(&r.from);
+            types(&r.to);
+        }
+        for v in &d.viewpoints {
             for k in &v.kinds {
-                assert!(net.kind(k).is_some(), "{}: {k}", v.id);
+                assert!(d.kind(k).is_some(), "{} {}: {k}", d.id, v.id);
             }
         }
+    }
+
+    #[test]
+    fn every_domain_is_consistent() {
+        let reg = motif_archimate::registry();
+        let mut langs = motif_meta::Registry::new();
+        for p in motif_infra::packages() {
+            langs.register(p).unwrap();
+        }
+        for d in builtin() {
+            check(d, &reg, &langs);
+        }
+        let net = domain("net").unwrap();
         assert!(net.is_a("AccessSwitch", "Device"));
         assert!(!net.is_a("Vlan", "Device"));
+        // A blueprint's VCF host is read as the VMware domain's host.
+        let mut host = Concept::element(TypeRef::new("archimate", "Node"), "esx01");
+        host.properties.push(Property {
+            key: "vcf:type".into(),
+            value: "EsxiHost".into(),
+        });
+        let (d, k) = kind_of(&host).unwrap();
+        assert_eq!((d.id.as_str(), k.id.as_str()), ("vmw", "EsxiHost"));
     }
 }

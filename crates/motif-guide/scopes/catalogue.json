@@ -747,6 +747,37 @@
    "wave": 3
   },
   {
+   "id": "vcf-lld",
+   "name": "VMware platform low-level design",
+   "family": "delivery",
+   "origin": "Motif platform method on the TARS ladder, read against the VCF 9 Design Guide",
+   "eyebrow": "L2 to L3",
+   "summary": "A VMware Cloud Foundation design: sites, hosts and clusters, domains and management, NSX networks, workload placement, storage and protection, with a decision register. Drawn as ArchiMate or VMware symbols, tested by the VMware domain's rules. VCF blueprints land in it.",
+   "sections": [
+    "Scope and requirements",
+    "Sites, hosts and clusters",
+    "Domains and management",
+    "NSX networks",
+    "Workload placement",
+    "Storage and protection",
+    "Design decisions",
+    "Lifecycle and operations"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "VMware domain",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
    "id": "dd",
    "name": "Detailed design",
    "family": "delivery",

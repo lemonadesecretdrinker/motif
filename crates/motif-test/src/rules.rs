@@ -91,6 +91,11 @@ pub struct Need {
     pub min: usize,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max: Option<usize>,
+    /// A property or attribute that states the count where the parts are
+    /// not drawn (`vcf:hosts = 8` on a cluster): the larger of it and the
+    /// related elements counts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count: Option<String>,
 }
 
 fn one() -> usize {
@@ -270,6 +275,26 @@ fn stated(c: &Concept, key: &str) -> bool {
         || c.attributes.contains_key(key)
 }
 
+/// A count an element states as a property or attribute, or 0.
+fn stated_count(c: &Concept, key: &str) -> usize {
+    let from_prop = c
+        .properties
+        .iter()
+        .find(|p| p.key == key)
+        .and_then(|p| p.value.trim().parse::<usize>().ok());
+    let local = key.split_once(':').map_or(key, |(_, k)| k);
+    let from_attr = c
+        .attributes
+        .get(key)
+        .or_else(|| c.attributes.get(local))
+        .and_then(|v| match v {
+            motif_meta::Value::Integer(i) => usize::try_from(*i).ok(),
+            motif_meta::Value::String(s) => s.trim().parse().ok(),
+            _ => None,
+        });
+    from_prop.or(from_attr).unwrap_or(0)
+}
+
 /// Run every rule of a pack.
 pub(crate) fn run_pack(run: &mut Run, pack: &RulePack) {
     for r in &pack.rules {
@@ -286,7 +311,10 @@ pub fn check(model: &Model, actor: &Actor, r: &RuleSpec) -> Vec<Finding> {
     {
         let mut problem = None;
         if let Some(need) = &r.need {
-            let n = count(model, actor, c, need);
+            let mut n = count(model, actor, c, need);
+            if let Some(key) = &need.count {
+                n = n.max(stated_count(c, key));
+            }
             if n < need.min {
                 problem = Some(String::new());
             } else if need.max.is_some_and(|max| n > max) {

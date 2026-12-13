@@ -73,6 +73,13 @@ pub fn add(model: &Model, actor: &Actor, id: &str) -> Result<Vec<Command>, Bluep
     let reg = registry(model);
     let prefix = format!("{}-{}", kind.id(), &ObjectId::new().0[..8]);
     let concepts = blueprint(kind, &prefix);
+    // What each element was in its own language, to read it as a domain
+    // kind once it is ArchiMate.
+    let source: std::collections::HashMap<ObjectId, String> = concepts
+        .iter()
+        .filter(|c| c.endpoints.is_none())
+        .map(|c| (c.id.clone(), c.ty.as_str().to_string()))
+        .collect();
     let mut infra = Model::new(reg.clone());
     let (els, rels): (Vec<_>, Vec<_>) = concepts.into_iter().partition(|c| c.endpoints.is_none());
     infra.apply(
@@ -93,15 +100,45 @@ pub fn add(model: &Model, actor: &Actor, id: &str) -> Result<Vec<Command>, Bluep
         ],
     );
     let out = tr.translate(&infra, actor, motif_archimate::PREFIX);
-    let (els, rels): (Vec<_>, Vec<_>) = out
+    let (mut els, rels): (Vec<_>, Vec<_>) = out
         .concepts
         .into_iter()
         .partition(|c| c.endpoints.is_none());
-    Ok(els
-        .into_iter()
-        .chain(rels)
-        .map(|c| Command::Create(Box::new(c)))
-        .collect())
+    // Each element is also its VMware domain kind, so the palette, the
+    // connect menu and the tests know it (an ESXi host, a vCenter).
+    let mut meta = model.meta().clone();
+    let mut grew = false;
+    for c in &mut els {
+        let Some((d, k)) = source.get(&c.id).and_then(|ty| motif_domain::kind_also(ty)) else {
+            continue;
+        };
+        if k.ty() != c.ty {
+            continue;
+        }
+        let (spec, added) = motif_domain::specialisation(&meta, &c.ty, &k.specialisation);
+        if let Some(m) = added {
+            meta = m;
+            grew = true;
+        }
+        c.specialisation.get_or_insert(spec);
+        let key = motif_domain::kind_key(&d.id);
+        if !c.properties.iter().any(|p| p.key == key) {
+            c.properties.push(motif_model::Property {
+                key,
+                value: k.id.clone(),
+            });
+        }
+    }
+    let mut commands = vec![];
+    if grew {
+        commands.push(Command::SetMeta(Box::new(meta)));
+    }
+    commands.extend(
+        els.into_iter()
+            .chain(rels)
+            .map(|c| Command::Create(Box::new(c))),
+    );
+    Ok(commands)
 }
 
 /// Add blueprint `id` to a design. A blueprint brings a physical design,
@@ -115,9 +152,22 @@ pub fn add_to_design(
 ) -> Result<Vec<Command>, BlueprintError> {
     let mut commands = add(model, actor, id)?;
     if let Some(d) = crate::Design::read(model).filter(|d| d.depth < 2) {
-        let mut meta = model.meta().clone();
-        meta.properties = crate::design::with_prop(&meta.properties, crate::design::DEPTH, "D2");
-        commands.push(Command::SetMeta(Box::new(meta)));
+        // On top of the details the blueprint already set, if any.
+        let set = commands.iter_mut().find_map(|c| match c {
+            Command::SetMeta(m) => Some(m),
+            _ => None,
+        });
+        match set {
+            Some(m) => {
+                m.properties = crate::design::with_prop(&m.properties, crate::design::DEPTH, "D2");
+            }
+            None => {
+                let mut meta = model.meta().clone();
+                meta.properties =
+                    crate::design::with_prop(&meta.properties, crate::design::DEPTH, "D2");
+                commands.insert(0, Command::SetMeta(Box::new(meta)));
+            }
+        }
         // The sections owed from depth 2 get their views.
         if let Some(pack) = crate::scope_pack(&d.scope) {
             commands.extend(crate::design::missing_section_views(

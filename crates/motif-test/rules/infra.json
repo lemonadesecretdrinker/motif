@@ -64,7 +64,8 @@
           "kind": [
             "infra:Host"
           ]
-        }
+        },
+        "count": "vcf:hosts"
       },
       "why": "Sizing and resilience are worked out from a cluster's hosts.",
       "fix": "Add its hosts, or state the host count as a quantity."

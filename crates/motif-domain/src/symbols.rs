@@ -14,6 +14,7 @@ pub const PRODUCT: &str = "Product";
 pub fn domains_for(set: &str) -> &'static [&'static str] {
     match set {
         "cisco" => &["net"],
+        "vmware" => &["vmw"],
         _ => &[],
     }
 }
@@ -26,6 +27,8 @@ pub fn kind_for(set: &str, icon: &Icon) -> Option<(&'static Domain, &'static Kin
         if let Some(k) = icon.also.iter().find_map(|a| {
             a.strip_prefix(&format!("{}:", d.id))
                 .and_then(|k| d.kind(k))
+                .or_else(|| d.kinds.iter().find(|k| k.is.iter().any(|i| i == a)))
+                .filter(|k| !k.is_abstract)
         }) {
             return Some((d, k));
         }
@@ -151,5 +154,29 @@ mod tests {
             "Router"
         );
         assert!(icon_for("cisco", "net", "AccessSwitch").is_some());
+    }
+
+    #[test]
+    fn vmware_symbols_are_typed_to_vcf_kinds() {
+        let set = Icons::set("vmware").unwrap();
+        let typed: Vec<(String, String)> = set
+            .icons
+            .iter()
+            .filter_map(|i| kind_for("vmware", i).map(|(_, k)| (i.file.clone(), k.id.clone())))
+            .collect();
+        eprintln!("{} of {}: {typed:?}", typed.len(), set.icons.len());
+        let of = |file: &str| {
+            typed
+                .iter()
+                .find(|(f, _)| f == file)
+                .map(|(_, k)| k.as_str())
+        };
+        assert_eq!(of("vm-server"), Some("EsxiHost"));
+        assert_eq!(of("vcenter-server"), Some("VCenter"));
+        assert_eq!(of("vm"), Some("VirtualMachine"));
+        assert_eq!(of("servers"), Some("VsphereCluster"));
+        assert_eq!(of("vxlan"), Some("NsxSegment"));
+        assert!(typed.len() >= 30);
+        assert!(icon_for("vmware", "vmw", "EsxiHost").is_some());
     }
 }
