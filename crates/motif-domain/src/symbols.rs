@@ -344,6 +344,24 @@ pub fn vendor(set: &str, icon: &Icon) -> String {
     }
 }
 
+/// ArchiMate technology-layer types: things a technology domain holds.
+fn is_technology(archimate: &str) -> bool {
+    archimate.starts_with("Technology")
+        || matches!(
+            archimate,
+            "Node"
+                | "Device"
+                | "SystemSoftware"
+                | "CommunicationNetwork"
+                | "Path"
+                | "Artifact"
+                | "Equipment"
+                | "Facility"
+                | "DistributionNetwork"
+                | "Material"
+        )
+}
+
 /// Every built-in vendor symbol, filed by ArchiMate type, shelf and
 /// vendor. Built once.
 pub fn filed() -> &'static [Filed] {
@@ -365,6 +383,15 @@ pub fn filed() -> &'static [Filed] {
                     None if set.id == "brands" => {
                         (icon.archimate.clone(), "", "Company logos".to_string())
                     }
+                    // A technology thing from a vendor of one field (a VMware
+                    // datastore, an AWS client) is that field's, even with
+                    // no kind of its own: it sits on the set's own shelf.
+                    None if is_technology(&icon.archimate) => match domains_for(&set.id).first() {
+                        Some(d) => (icon.archimate.clone(), *d, shelf(d)),
+                        None => (icon.archimate.clone(), "", "General".to_string()),
+                    },
+                    // People, pages and the like are the vendor's general
+                    // symbols, on no domain's shelf.
                     None => (icon.archimate.clone(), "", "General".to_string()),
                 };
                 out.push(Filed {
@@ -399,8 +426,9 @@ mod filed_tests {
         assert_eq!(router.shelf, "Networking");
         assert_eq!(router.vendor, "Cisco");
         assert_eq!(router.archimate, "Device");
-        // A symbol naming no kind is the vendor's general one, never on a
-        // domain shelf: Cisco's people are not networking.
+        // A symbol naming no kind and no technology is the vendor's
+        // general one, never on a domain shelf: Cisco's people are not
+        // networking.
         for f in all.iter().filter(|f| f.domain.is_empty()) {
             assert!(
                 f.shelf == "General" || f.shelf == "Company logos",
@@ -413,6 +441,11 @@ mod filed_tests {
             .iter()
             .filter(|f| f.archimate == "BusinessActor" && f.set == "cisco")
             .all(|f| f.shelf != "Networking"));
+        // Every VMware device sits on the virtualisation shelf, typed or not.
+        assert!(all
+            .iter()
+            .filter(|f| f.set == "vmware" && f.archimate == "Device")
+            .all(|f| f.shelf == "Virtualisation"));
         // VMware's symbols sit on the virtualisation shelf.
         assert!(all
             .iter()
