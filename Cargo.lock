@@ -872,6 +872,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "motif-domain"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "motif-archimate",
+ "motif-core",
+ "motif-infra",
+ "motif-meta",
+ "motif-model",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "motif-draft"
 version = "0.1.0"
 dependencies = [
@@ -982,6 +997,7 @@ dependencies = [
  "motif-archi",
  "motif-archimate",
  "motif-core",
+ "motif-domain",
  "motif-edit",
  "motif-infra",
  "motif-layout",
@@ -1165,6 +1181,7 @@ dependencies = [
  "motif-archi",
  "motif-archimate",
  "motif-core",
+ "motif-domain",
  "motif-edit",
  "motif-guide",
  "motif-infra",

@@ -16,7 +16,7 @@ fn model() -> Model {
 #[test]
 fn catalogue_has_every_scope_and_the_hld_works() {
     let c = catalogue();
-    assert_eq!(c.scopes.len(), 26);
+    assert_eq!(c.scopes.len(), 27);
     assert_eq!(c.families.len(), 3);
     for s in &c.scopes {
         assert!(c.families.iter().any(|f| f.id == s.family), "{}", s.id);
@@ -986,4 +986,37 @@ fn a_blueprint_raises_a_change_note_and_lands_on_the_section_diagrams() {
             .collect();
         assert!(left.is_empty(), "{id}: all of its diagram placed");
     }
+}
+
+#[test]
+fn a_network_lld_turns_on_the_network_domain_and_draws_its_views_for_it() {
+    let a = actor();
+    let mut m = Model::new(std::sync::Arc::new(motif_archimate::registry()));
+    let lld = scope_pack("net-lld").unwrap();
+    let t = vec!["new-site".to_string(), "wireless".to_string()];
+    let start = design::start(&m, &a, &lld, "Site A network", "A new office", &t);
+    m.apply(&a, start).unwrap();
+    let frame = motif_domain::frame::Frame::read(&m);
+    assert_eq!(frame.domains, ["net"]);
+    let physical = design::section_view(&m, &a, "physical").unwrap();
+    let (d, vp) = motif_domain::palette::domain_view(physical).unwrap();
+    assert_eq!((d.id.as_str(), vp.id.as_str()), ("net", "physical"));
+    let logical = design::section_view(&m, &a, "logical").unwrap();
+    assert_eq!(
+        motif_domain::palette::domain_view(logical).unwrap().1.id,
+        "logical"
+    );
+    // The palette on the physical view offers its kinds, nothing logical.
+    let labels: Vec<String> = motif_domain::palette::palette(Some(physical), &frame)
+        .unwrap()
+        .into_iter()
+        .flat_map(|g| g.choices)
+        .map(|c| c.label)
+        .collect();
+    assert!(labels.contains(&"Access switch".to_string()), "{labels:?}");
+    assert!(!labels.contains(&"VLAN".to_string()));
+    // Wi-Fi was ticked, so the wireless section is owed; a single site
+    // owes no WAN section.
+    assert!(design::section_view(&m, &a, "wireless").is_some());
+    assert!(design::section_view(&m, &a, "wan").is_none());
 }

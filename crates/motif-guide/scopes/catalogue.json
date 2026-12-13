@@ -711,6 +711,42 @@
    "wave": 3
   },
   {
+   "id": "net-lld",
+   "name": "Network low-level design",
+   "family": "delivery",
+   "origin": "Motif network method on the TARS ladder",
+   "eyebrow": "L2 to L3",
+   "summary": "A network design: sites, devices and cabling, VLANs and addressing, security zones, WAN, wireless and network services, with a decision register. Drawn as ArchiMate or Cisco symbols, tested by the Network domain's rules.",
+   "sections": [
+    "Scope and requirements",
+    "Sites and physical network",
+    "Logical network and addressing",
+    "Security zones",
+    "WAN and internet",
+    "Wireless",
+    "Network services",
+    "Design decisions",
+    "Management and operations"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "Network domain",
+     "to_write": false
+    },
+    {
+     "name": "Cisco symbols",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
    "id": "dd",
    "name": "Detailed design",
    "family": "delivery",

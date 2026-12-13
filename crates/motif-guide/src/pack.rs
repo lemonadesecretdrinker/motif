@@ -106,6 +106,10 @@ pub struct SectionDef {
     /// is owed only when one of them is selected. None: any design.
     #[serde(default)]
     pub modules: Vec<String>,
+    /// The domain viewpoint the section's diagram is drawn for, such as
+    /// `net:physical`: its palette offers that viewpoint's kinds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub view: Option<String>,
 }
 
 /// One piece of information a section must contain, from the method.
@@ -231,6 +235,10 @@ pub struct ScopePack {
     pub triggers: Vec<Trigger>,
     pub depths: Vec<Depth>,
     pub sections: Vec<SectionDef>,
+    /// Domains the scope works in (`net`): starting it adds them to the
+    /// design's frame.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub domains: Vec<String>,
 }
 
 /// A section as planned for one design: numbered if owed, struck out with
@@ -381,12 +389,13 @@ pub fn catalogue() -> Catalogue {
 }
 
 /// The built-in scope packs as written: (id, JSON).
-pub const SCOPE_SOURCES: [(&str, &str); 5] = [
+pub const SCOPE_SOURCES: [(&str, &str); 6] = [
     ("hld", include_str!("../scopes/hld.json")),
     ("lld", include_str!("../scopes/lld.json")),
     ("soap", include_str!("../scopes/soap.json")),
     ("tom", include_str!("../scopes/tom.json")),
     ("idd", include_str!("../scopes/idd.json")),
+    ("net-lld", include_str!("../scopes/net-lld.json")),
 ];
 
 /// The scope packs that can be worked today.

@@ -533,6 +533,9 @@ pub fn missing_views(model: &Model, actor: &Actor, design: &Design, out: &Output
         );
         v.properties = with_prop(&[], SECTION, &planned.def.id);
         v.properties = with_prop(&v.properties, OUTPUT, &out.key);
+        if let Some(dv) = &planned.def.view {
+            motif_domain::palette::set_domain_view(&mut v, Some(dv));
+        }
         commands.push(Command::CreateView(Box::new(v)));
     }
     commands
@@ -573,13 +576,28 @@ pub fn add_output(
                 part: part.cloned(),
                 struck: None,
                 added: added.map(str::to_string).filter(|s| !s.trim().is_empty()),
-                domains: vec![],
+                domains: crate::pack::scope_pack(pack)
+                    .map(|p| p.domains)
+                    .unwrap_or_default(),
             };
             outputs.push(o.clone());
             o
         }
     };
     let mut commands = vec![write_outputs(model, &outputs)];
+    // The output's domains join the design's frame.
+    if let Command::SetMeta(meta) = &mut commands[0] {
+        let mut frame = motif_domain::frame::Frame::from_meta(meta);
+        let before = frame.clone();
+        for dom in &out.domains {
+            if !frame.has_domain(dom) {
+                frame.toggle_domain(dom);
+            }
+        }
+        if frame != before {
+            **meta = frame.write(meta);
+        }
+    }
     let d = Design {
         outputs,
         ..design.clone()

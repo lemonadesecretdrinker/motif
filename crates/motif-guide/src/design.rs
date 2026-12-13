@@ -813,6 +813,16 @@ pub fn start(
         props = with_prop(&props, VERSION, "0.1");
     }
     meta.properties = props;
+    // The scope's domains join the design's frame.
+    if !pack.domains.is_empty() {
+        let mut frame = motif_domain::frame::Frame::from_meta(&meta);
+        for d in &pack.domains {
+            if !frame.has_domain(d) {
+                frame.toggle_domain(d);
+            }
+        }
+        meta = frame.write(&meta);
+    }
     let mut commands = vec![Command::SetMeta(Box::new(meta))];
     commands.extend(missing_section_views(
         model, actor, pack, depth, triggers, &prefix,
@@ -845,6 +855,9 @@ pub fn missing_section_views(
             ),
         );
         v.properties = with_prop(&[], SECTION, &planned.def.id);
+        if let Some(dv) = &planned.def.view {
+            motif_domain::palette::set_domain_view(&mut v, Some(dv));
+        }
         commands.push(Command::CreateView(Box::new(v)));
     }
     commands

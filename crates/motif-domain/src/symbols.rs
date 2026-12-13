@@ -1,0 +1,132 @@
+//! Vendor symbols typed to domain kinds. A Cisco router icon places a
+//! Network domain router: ArchiMate Device «Router» with `net:type =
+//! Router`, drawn with the icon, its caption kept as the product.
+
+use crate::{kind_key, specialisation, Domain, Kind};
+use motif_infra::icons::{Icon, Symbol};
+use motif_model::view::ModelMeta;
+use motif_model::Property;
+
+/// The property that keeps the product a symbol showed.
+pub const PRODUCT: &str = "Product";
+
+/// Which domains a vendor's symbols are typed to.
+pub fn domains_for(set: &str) -> &'static [&'static str] {
+    match set {
+        "cisco" => &["net"],
+        _ => &[],
+    }
+}
+
+/// The kind an icon stands for: one its `also` list names, else the kind
+/// whose words fit its caption best (the longest word wins, so "access
+/// switch" beats "switch").
+pub fn kind_for(set: &str, icon: &Icon) -> Option<(&'static Domain, &'static Kind)> {
+    for d in domains_for(set).iter().filter_map(|d| crate::domain(d)) {
+        if let Some(k) = icon.also.iter().find_map(|a| {
+            a.strip_prefix(&format!("{}:", d.id))
+                .and_then(|k| d.kind(k))
+        }) {
+            return Some((d, k));
+        }
+        let words: String = format!("{} {}", icon.caption, icon.specialisation)
+            .to_lowercase()
+            .chars()
+            .map(|c| {
+                if c.is_alphanumeric() || c == '.' {
+                    c
+                } else {
+                    ' '
+                }
+            })
+            .collect();
+        let text = format!(
+            " {} ",
+            words.split_whitespace().collect::<Vec<_>>().join(" ")
+        );
+        let best = d
+            .kinds
+            .iter()
+            .filter(|k| !k.is_abstract)
+            .flat_map(|k| k.words.iter().map(move |w| (k, w)))
+            .filter(|(_, w)| text.contains(&format!(" {w} ")))
+            .max_by_key(|(_, w)| w.len());
+        if let Some((k, _)) = best {
+            return Some((d, k));
+        }
+    }
+    None
+}
+
+/// Retype a placed symbol to its domain kind, if it has one: the kind's
+/// type and specialisation, the kind property, and the caption as the
+/// product. Returns whether it changed.
+pub fn type_symbol(meta: &ModelMeta, set: &str, icon: &Icon, symbol: &mut Symbol) -> bool {
+    let Some((d, k)) = kind_for(set, icon) else {
+        return false;
+    };
+    let base = symbol.meta.clone().unwrap_or_else(|| meta.clone());
+    let ty = k.ty();
+    let (spec, added) = specialisation(&base, &ty, &k.specialisation);
+    let e = &mut symbol.element;
+    e.ty = ty;
+    e.specialisation = Some(spec);
+    e.properties.retain(|p| !p.key.ends_with(":type"));
+    e.properties.push(Property {
+        key: kind_key(&d.id),
+        value: k.id.clone(),
+    });
+    if !icon.caption.is_empty() {
+        e.properties.push(Property {
+            key: PRODUCT.into(),
+            value: icon.caption.clone(),
+        });
+    }
+    if added.is_some() {
+        symbol.meta = added;
+    }
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use motif_infra::icons::Icons;
+
+    #[test]
+    fn cisco_symbols_are_typed_to_network_kinds() {
+        let cisco = Icons::set("cisco").unwrap();
+        let mut typed = 0;
+        let mut by: std::collections::BTreeMap<String, usize> = Default::default();
+        for i in &cisco.icons {
+            if let Some((_, k)) = kind_for("cisco", i) {
+                typed += 1;
+                *by.entry(k.id.clone()).or_default() += 1;
+            }
+        }
+        eprintln!("{typed} {by:?}");
+        assert!(typed > 120, "{typed} of {}: {by:?}", cisco.icons.len());
+        for k in ["Router", "Switch", "Firewall", "AccessPoint", "Server"] {
+            assert!(by.contains_key(k), "{k}: {by:?}");
+        }
+        let router = cisco
+            .icons
+            .iter()
+            .find(|i| i.caption.eq_ignore_ascii_case("router"))
+            .unwrap();
+        let mut s = cisco.symbol(&ModelMeta::default(), router);
+        assert!(type_symbol(&ModelMeta::default(), "cisco", router, &mut s));
+        assert!(s
+            .element
+            .properties
+            .iter()
+            .any(|p| p.key == "net:type" && p.value == "Router"));
+        let meta = s.meta.unwrap();
+        let spec = meta
+            .specialisations
+            .iter()
+            .find(|x| Some(&x.id) == s.element.specialisation.as_ref())
+            .unwrap();
+        assert_eq!(spec.name, "Router");
+    }
+}

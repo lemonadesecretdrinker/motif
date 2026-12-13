@@ -272,3 +272,48 @@ fn junit_marks_failing_rules() {
     assert!(gate_gap.contains("<failure message="));
     assert!(gate_gap.contains("practice.process-assigned"));
 }
+
+#[test]
+fn network_rules_test_elements_by_their_kind() {
+    let a = actor();
+    let mut m = empty();
+    let net = motif_domain::domain("net").unwrap();
+    let make = |m: &mut Model, kind: &str, name: &str| -> motif_model::Concept {
+        let (cmds, id) = motif_domain::create(m, net, net.kind(kind).unwrap(), name);
+        m.apply(&a, cmds).unwrap();
+        m.get(&a, &id).unwrap().clone()
+    };
+    let site = make(&mut m, "Site", "Site A");
+    let core = make(&mut m, "CoreSwitch", "CS1");
+    let access = make(&mut m, "AccessSwitch", "AS1");
+    let vlan = make(&mut m, "Vlan", "Users");
+    let join = |m: &mut Model, x: &motif_model::Concept, y: &motif_model::Concept, verb: &str| {
+        let motif_domain::connect::Answer::Joins(o) = motif_domain::connect::between(m, x, y)
+        else {
+            panic!("{verb}")
+        };
+        let o = o.iter().find(|o| o.join.verb == verb).unwrap();
+        let r = o.relationship(x, y);
+        m.apply(&actor(), vec![Command::Create(Box::new(r))])
+            .unwrap();
+    };
+    join(&mut m, &site, &core, "holds");
+    join(&mut m, &access, &core, "uplinks to");
+    let r = run(&m, &a, &Options::default());
+    let titles: Vec<&str> = r.findings.iter().map(|f| f.title.as_str()).collect();
+    // The access switch has one uplink and is in no site; the core is.
+    assert_eq!(r.of_rule("net.access-uplinks").count(), 1, "{titles:#?}");
+    let unplaced: Vec<_> = r.of_rule("net.device-placed").collect();
+    assert_eq!(unplaced.len(), 1, "{titles:#?}");
+    assert_eq!(unplaced[0].element.as_ref(), Some(&access.id));
+    // The VLAN states no number and carries no subnet.
+    assert!(r
+        .of_rule("net.vlan-id")
+        .any(|f| f.element.as_ref() == Some(&vlan.id)));
+    assert!(r.of_rule("net.vlan-subnet").count() == 1);
+    join(&mut m, &access, &core, "uplinks to");
+    join(&mut m, &site, &access, "holds");
+    let r = run(&m, &a, &Options::default());
+    assert_eq!(r.of_rule("net.access-uplinks").count(), 0);
+    assert_eq!(r.of_rule("net.device-placed").count(), 0);
+}

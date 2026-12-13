@@ -131,15 +131,26 @@ impl RulePack {
     }
 }
 
-/// The rule packs built in to Motif.
+/// The rule packs built in to Motif: good practice, infrastructure, and
+/// each built-in domain's rules. A domain's rules only ever select
+/// elements of its kinds, so they cost nothing in a model without them.
 pub fn builtin() -> Vec<RulePack> {
-    [
+    let mut packs: Vec<RulePack> = [
         include_str!("../rules/practice.json"),
         include_str!("../rules/infra.json"),
     ]
     .into_iter()
     .map(|t| RulePack::from_json(t).expect("built-in rule packs are valid"))
-    .collect()
+    .collect();
+    for d in motif_domain::builtin() {
+        if d.rules.is_null() {
+            continue;
+        }
+        packs.push(
+            serde_json::from_value(d.rules.clone()).expect("built-in domain rules are valid"),
+        );
+    }
+    packs
 }
 
 fn type_ref(name: &str) -> TypeRef {
@@ -192,6 +203,7 @@ fn kinds() -> &'static Registry {
         let mut r = Registry::new();
         let mut all = vec![motif_core::package()];
         all.extend(motif_infra::packages());
+        all.extend(motif_domain::builtin().iter().map(|d| d.package()));
         for p in all {
             if r.package(&p.prefix).is_none() {
                 let _ = r.register(p);

@@ -1,0 +1,231 @@
+//! What two elements may be joined by.
+//!
+//! When either end is of a domain kind, the domain decides: its joins that
+//! fit the two kinds and are legal in the language, read as plain verbs in
+//! the order the person drew (or reversed, when the join only runs the
+//! other way). When none fits, the answer says why and what to do instead.
+//! When neither end is of a domain kind, the language's own rules apply.
+
+use crate::{kind_key, kind_of, Domain, Join};
+use motif_meta::TypeRef;
+use motif_model::{Concept, Model, Property};
+
+/// One join on offer.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Offer {
+    pub domain: &'static Domain,
+    pub join: &'static Join,
+    /// The language relationship.
+    pub relationship: TypeRef,
+    /// The join runs from the second end to the first.
+    pub reversed: bool,
+}
+
+impl Offer {
+    /// "AS1 uplinks to CS1", in the join's own direction.
+    pub fn sentence(&self, first: &str, second: &str) -> String {
+        let (s, t) = if self.reversed {
+            (second, first)
+        } else {
+            (first, second)
+        };
+        format!("{s} {} {t}", self.join.verb)
+    }
+
+    /// The relationship to create between `first` and `second` (the ends as
+    /// drawn), with its kind kept when the join names one.
+    pub fn relationship(&self, first: &Concept, second: &Concept) -> Concept {
+        let (s, t) = if self.reversed {
+            (second, first)
+        } else {
+            (first, second)
+        };
+        let mut r = Concept::relationship(self.relationship.clone(), s.id.clone(), t.id.clone());
+        if let Some(k) = &self.join.kind {
+            r.properties.push(Property {
+                key: kind_key(&self.domain.id),
+                value: k.clone(),
+            });
+        }
+        r
+    }
+}
+
+/// The domain's answer for two ends.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Answer {
+    /// Neither end is of a domain kind: the language decides.
+    Language,
+    /// The joins on offer, forward ones first.
+    Joins(Vec<Offer>),
+    /// Nothing fits.
+    Refused {
+        why: String,
+        instead: String,
+        /// What the language alone would allow, for Pro.
+        language_allows: Vec<TypeRef>,
+    },
+}
+
+fn matches(model: &Model, d: &Domain, c: &Concept, specs: &[String]) -> bool {
+    let kind = kind_of(c).filter(|(dd, _)| dd.id == d.id).map(|(_, k)| k);
+    specs.iter().any(|s| match s.split_once(':') {
+        Some(_) => TypeRef::parse(s).is_ok_and(|t| c.ty == t || model.registry().is_a(&c.ty, &t)),
+        None => kind.is_some_and(|k| d.is_a(&k.id, s)),
+    })
+}
+
+fn article(name: &str) -> &'static str {
+    match name.chars().next().map(|c| c.to_ascii_lowercase()) {
+        Some('a' | 'e' | 'i' | 'o' | 'u') => "an",
+        _ => "a",
+    }
+}
+
+/// What `first` and `second`, in the order drawn, may be joined by.
+pub fn between(model: &Model, first: &Concept, second: &Concept) -> Answer {
+    let domains: Vec<&'static Domain> = [kind_of(first), kind_of(second)]
+        .into_iter()
+        .flatten()
+        .map(|(d, _)| d)
+        .collect();
+    let Some(&d) = domains.first() else {
+        return Answer::Language;
+    };
+    // A refusal is a statement about the pair, whichever way it is drawn,
+    // and wins over broader joins (a device connects to a device, but an
+    // access point does not join a router).
+    let language_allows = model.registry().allowed_relations(&first.ty, &second.ty);
+    for (s, t) in [(first, second), (second, first)] {
+        if let Some(r) = d
+            .refuse
+            .iter()
+            .find(|r| matches(model, d, s, &r.from) && matches(model, d, t, &r.to))
+        {
+            return Answer::Refused {
+                why: r.why.clone(),
+                instead: r.instead.clone(),
+                language_allows: language_allows.clone(),
+            };
+        }
+    }
+    let mut offers = vec![];
+    for reversed in [false, true] {
+        let (s, t) = if reversed {
+            (second, first)
+        } else {
+            (first, second)
+        };
+        for j in &d.joins {
+            if !matches(model, d, s, &j.from) || !matches(model, d, t, &j.to) {
+                continue;
+            }
+            let rel = TypeRef::new("archimate", &format!("{}Relationship", j.relationship));
+            if model
+                .registry()
+                .check_relationship(&rel, &s.ty, &t.ty)
+                .is_err()
+            {
+                continue;
+            }
+            offers.push(Offer {
+                domain: d,
+                join: j,
+                relationship: rel,
+                reversed,
+            });
+        }
+    }
+    if !offers.is_empty() {
+        return Answer::Joins(offers);
+    }
+    let name = |c: &Concept| -> String {
+        kind_of(c)
+            .map(|(_, k)| k.name.to_lowercase())
+            .unwrap_or_else(|| c.ty.local_name().to_lowercase())
+    };
+    let (a, b) = (name(first), name(second));
+    Answer::Refused {
+        why: format!(
+            "The {} domain has no join between {} {a} and {} {b}.",
+            d.name,
+            article(&a),
+            article(&b)
+        ),
+        instead: String::new(),
+        language_allows,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use motif_model::security::Actor;
+    use motif_model::Command;
+    use std::sync::Arc;
+
+    fn make(m: &mut Model, kind: &str, name: &str) -> Concept {
+        let d = crate::domain("net").unwrap();
+        let (cmds, id) = crate::create(m, d, d.kind(kind).unwrap(), name);
+        m.apply(&Actor::person("t"), cmds).unwrap();
+        m.get(&Actor::person("t"), &id).unwrap().clone()
+    }
+
+    #[test]
+    fn joins_read_as_the_domain_says() {
+        let mut m = Model::new(Arc::new(motif_archimate::registry()));
+        let access = make(&mut m, "AccessSwitch", "AS1");
+        let core = make(&mut m, "CoreSwitch", "CS1");
+        let site = make(&mut m, "Site", "Site A");
+        let ap = make(&mut m, "AccessPoint", "AP1");
+        let router = make(&mut m, "Router", "R1");
+        let Answer::Joins(o) = between(&m, &access, &core) else {
+            panic!()
+        };
+        let said: Vec<String> = o.iter().map(|x| x.sentence("AS1", "CS1")).collect();
+        assert!(said.contains(&"AS1 uplinks to CS1".to_string()), "{said:?}");
+        assert!(
+            said.contains(&"AS1 connects to over a link CS1".to_string())
+                || said.iter().any(|s| s.contains("connects"))
+        );
+        // Drawn from the device to the site, the join is reversed.
+        let Answer::Joins(o) = between(&m, &access, &site) else {
+            panic!()
+        };
+        assert!(o.iter().all(|x| x.reversed));
+        assert_eq!(o[0].sentence("AS1", "Site A"), "Site A holds AS1");
+        let rel = o[0].relationship(&access, &site);
+        assert_eq!(rel.endpoints.as_ref().unwrap().source, site.id);
+        m.apply(&Actor::person("t"), vec![Command::Create(Box::new(rel))])
+            .unwrap();
+        // Refused with advice.
+        let Answer::Refused {
+            why,
+            instead,
+            language_allows,
+        } = between(&m, &ap, &router)
+        else {
+            panic!()
+        };
+        assert!(why.contains("access point"));
+        assert!(instead.contains("access switch"));
+        assert!(
+            !language_allows.is_empty(),
+            "ArchiMate alone would allow it"
+        );
+        // Plain ArchiMate on both ends: the language decides.
+        let a = Concept::element(TypeRef::new("archimate", "Node"), "n");
+        let b = Concept::element(TypeRef::new("archimate", "Node"), "m");
+        assert_eq!(between(&m, &a, &b), Answer::Language);
+        // The uplink keeps its kind.
+        let Answer::Joins(o) = between(&m, &access, &core) else {
+            panic!()
+        };
+        let up = o.iter().find(|x| x.join.verb == "uplinks to").unwrap();
+        let r = up.relationship(&access, &core);
+        assert!(r
+            .properties
+            .iter()
+            .any(|p| p.key == "net:type" && p.value == "Uplink"));
+    }
+}
