@@ -102,6 +102,10 @@ pub struct SectionDef {
     /// answered before the section is complete: blank is not yes.
     #[serde(default)]
     pub items: Vec<Item>,
+    /// Discipline modules (TARS M1 to M18) that call for the section: it
+    /// is owed only when one of them is selected. None: any design.
+    #[serde(default)]
+    pub modules: Vec<String>,
 }
 
 /// One piece of information a section must contain, from the method.
@@ -135,6 +139,9 @@ pub struct Item {
     /// The working surface that shows it on the page, if any.
     #[serde(default)]
     pub surface: Option<Surface>,
+    /// Owed only when one of these discipline modules is selected.
+    #[serde(default)]
+    pub modules: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -147,11 +154,26 @@ fn one() -> u8 {
     1
 }
 
+/// Whether something gated by `needs` is owed with `selected` modules.
+pub fn module_gate(needs: &[String], selected: Option<&[String]>) -> bool {
+    match selected {
+        None => true,
+        Some(sel) => needs.is_empty() || needs.iter().any(|m| sel.contains(m)),
+    }
+}
+
 impl Item {
     /// Owed at this depth with these triggers ticked.
     pub fn owed(&self, depth: u8, ticked: &[String]) -> bool {
         depth >= self.min_depth
             && (self.triggers.is_empty() || self.triggers.iter().any(|t| ticked.contains(t)))
+    }
+
+    /// Owed at this depth, with these triggers ticked and these modules
+    /// selected (`None`: the design has not chosen modules, so none
+    /// gate anything).
+    pub fn owed_with(&self, depth: u8, ticked: &[String], modules: Option<&[String]>) -> bool {
+        self.owed(depth, ticked) && module_gate(&self.modules, modules)
     }
 
     /// Answered by elements rather than words.
@@ -161,7 +183,13 @@ impl Item {
 
     /// Why it is not owed, for the tailoring statement.
     pub fn not_owed_reason(&self, depth: u8) -> String {
-        if depth < self.min_depth {
+        self.not_owed_reason_with(depth, None)
+    }
+
+    pub fn not_owed_reason_with(&self, depth: u8, modules: Option<&[String]>) -> String {
+        if !module_gate(&self.modules, modules) {
+            format!("{} not selected", self.modules.join(" or "))
+        } else if depth < self.min_depth {
             format!("from D{}", self.min_depth)
         } else {
             "its triggers are not ticked".into()
@@ -175,6 +203,9 @@ pub struct Trigger {
     pub text: String,
     /// The depth ticking it asks for.
     pub depth: u8,
+    /// Discipline modules ticking it suggests (TARS §5.3).
+    #[serde(default)]
+    pub modules: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -250,6 +281,17 @@ impl ScopePack {
     /// Every section in order, numbered if owed at this depth with these
     /// triggers.
     pub fn plan(&self, depth: u8, ticked: &[String]) -> Vec<Planned<'_>> {
+        self.plan_with(depth, ticked, None)
+    }
+
+    /// As [`ScopePack::plan`], with the design's discipline modules: a
+    /// section a module calls for is owed only when it is selected.
+    pub fn plan_with(
+        &self,
+        depth: u8,
+        ticked: &[String],
+        modules: Option<&[String]>,
+    ) -> Vec<Planned<'_>> {
         let mut n = 0;
         self.sections
             .iter()
@@ -259,7 +301,7 @@ impl ScopePack {
                     Owed::Never => false,
                     Owed::Trigger(t) => ticked.iter().any(|x| x == t),
                     Owed::Depth(d) => depth >= *d,
-                };
+                } && module_gate(&def.modules, modules);
                 Planned {
                     def,
                     number: owed.then(|| {
@@ -339,8 +381,9 @@ pub fn catalogue() -> Catalogue {
 }
 
 /// The built-in scope packs as written: (id, JSON).
-pub const SCOPE_SOURCES: [(&str, &str); 4] = [
+pub const SCOPE_SOURCES: [(&str, &str); 5] = [
     ("hld", include_str!("../scopes/hld.json")),
+    ("lld", include_str!("../scopes/lld.json")),
     ("soap", include_str!("../scopes/soap.json")),
     ("tom", include_str!("../scopes/tom.json")),
     ("idd", include_str!("../scopes/idd.json")),

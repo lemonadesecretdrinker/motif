@@ -1,0 +1,707 @@
+{
+  "id": "lld",
+  "name": "Low-Level Design",
+  "short": "LLD",
+  "method": "TARS Template B (SiXworks Architecture Guidebook), as Motif's LLD method",
+  "levels": "L2 to L3",
+  "summary": "TARS Template B: what you chose and what it cost. Realises the High-Level Architecture: products, versions and protocols appear here first.",
+  "triggers": [
+    {
+      "id": "data",
+      "text": "Handles personal or financial data",
+      "depth": 2,
+      "modules": [
+        "M3"
+      ]
+    },
+    {
+      "id": "cust",
+      "text": "Customers use it directly",
+      "depth": 2,
+      "modules": [
+        "M13",
+        "M10"
+      ]
+    },
+    {
+      "id": "brown",
+      "text": "Changes an existing system",
+      "depth": 2,
+      "modules": [
+        "M12",
+        "M2"
+      ]
+    },
+    {
+      "id": "part",
+      "text": "Another organisation builds or runs part of it",
+      "depth": 2,
+      "modules": [
+        "M2"
+      ]
+    },
+    {
+      "id": "code",
+      "text": "Custom software is written",
+      "depth": 2,
+      "modules": [
+        "M1",
+        "M8"
+      ]
+    },
+    {
+      "id": "host",
+      "text": "Hosting or a platform is designed",
+      "depth": 2,
+      "modules": [
+        "M4"
+      ]
+    },
+    {
+      "id": "systems",
+      "text": "Spans several systems or business units",
+      "depth": 2,
+      "modules": [
+        "M15"
+      ]
+    },
+    {
+      "id": "harm",
+      "text": "A failure could harm someone",
+      "depth": 4,
+      "modules": [
+        "M17"
+      ]
+    },
+    {
+      "id": "exp",
+      "text": "A quick experiment to learn something",
+      "depth": 1,
+      "modules": [
+        "M16"
+      ]
+    }
+  ],
+  "depths": [
+    {
+      "depth": 1,
+      "name": "D1 Sketch",
+      "effort": "About 1 to 2 days"
+    },
+    {
+      "depth": 2,
+      "name": "D2 Standard",
+      "effort": "About 5 to 8 days"
+    },
+    {
+      "depth": 3,
+      "name": "D3 Engineered",
+      "effort": "About 15 to 25 days"
+    },
+    {
+      "depth": 4,
+      "name": "D4 Assured",
+      "effort": "About 30 days or more"
+    }
+  ],
+  "sections": [
+    {
+      "id": "realise",
+      "number": 2,
+      "title": "Realisation",
+      "level": "L2→L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "Which parts of the High-Level Architecture does this design make real, what did you choose for each, and what did each choice cost?",
+        "pro": "Scope against HLA L2 elements, technology selection with ADRs, Realisation Records (met, degraded, trade, rejected), patterns applied."
+      },
+      "types": [
+        "ApplicationComponent",
+        "ApplicationService",
+        "ApplicationInterface",
+        "DataObject",
+        "SystemSoftware",
+        "Node",
+        "Device",
+        "Artifact"
+      ],
+      "feed": [],
+      "items": [
+        {
+          "ref": "2.1",
+          "title": "Scope of this LLD",
+          "purpose": "Which L2 elements it realises.",
+          "ask": [
+            "List the L2 elements in scope. Anything not listed is not covered."
+          ],
+          "good": "Explicit list, matched against the HLA.",
+          "types": [
+            "ApplicationComponent",
+            "ApplicationService",
+            "ApplicationInterface",
+            "DataObject"
+          ],
+          "surface": "diagram"
+        },
+        {
+          "ref": "2.2",
+          "title": "Technology selection summary",
+          "purpose": "Chosen technology, the L2 requirement it satisfies, the ADR that chose it, and the alternatives rejected.",
+          "ask": [
+            "Every selection needs an ADR naming rejected alternatives.",
+            "\"Industry standard with a large community\" is marketing, not a rationale."
+          ],
+          "good": "Alternatives recorded for every choice.",
+          "types": [
+            "SystemSoftware",
+            "Node",
+            "Device",
+            "Artifact"
+          ],
+          "fields": [
+            {
+              "key": "motif:adr",
+              "label": "the decision record that chose it"
+            },
+            {
+              "key": "motif:rejected",
+              "label": "the alternatives rejected"
+            }
+          ]
+        },
+        {
+          "ref": "2.3",
+          "title": "Realisation Records",
+          "purpose": "One per L2 element: what was met, what was DEGRADED, the trade accepted, alternatives rejected, ADR, risk, test.",
+          "ask": [
+            "What did each choice cost you? That is the question reviewers actually ask.",
+            "A record with an empty \"degraded\" row is unreviewed, not perfect.",
+            "Where a physical constraint changed L2, say so: that is the reverse trip."
+          ],
+          "good": "Every L2 element has one. At least some record a degraded property."
+        },
+        {
+          "ref": "2.4",
+          "title": "Design principles and patterns applied",
+          "purpose": "Named patterns, each with the problem it solves here.",
+          "ask": [
+            "Name the pattern and the problem it solves in this system, not in general."
+          ],
+          "good": "Patterns tied to problems, not listed for their own sake.",
+          "min_depth": 2
+        }
+      ]
+    },
+    {
+      "id": "software",
+      "number": 3,
+      "title": "Software design",
+      "level": "L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "What are the real software parts, what does each one run on, and what happens when something it needs fails?",
+        "pro": "Deployables with runtime, state, interfaces, resource envelope and failure behaviour; physical interfaces; sequences; state; resilience; observability."
+      },
+      "types": [
+        "ApplicationComponent",
+        "ApplicationInterface",
+        "ApplicationProcess",
+        "ApplicationInteraction",
+        "ApplicationEvent"
+      ],
+      "feed": [
+        "ApplicationComponent",
+        "ApplicationInterface"
+      ],
+      "items": [
+        {
+          "ref": "3.1",
+          "title": "Component structure",
+          "purpose": "The deployable software units and how they relate.",
+          "ask": [
+            "Each component realises a named L2 element."
+          ],
+          "good": "Every component traces upward.",
+          "types": [
+            "ApplicationComponent"
+          ],
+          "surface": "diagram"
+        },
+        {
+          "ref": "3.2",
+          "title": "Component specifications",
+          "purpose": "One per deployable: responsibility, runtime, state, data store, interfaces, config, resource envelope, scaling, startup, FAILURE BEHAVIOUR, observability, security posture, SBOM, owner.",
+          "ask": [
+            "What happens when each dependency is unavailable? This is the part people omit.",
+            "What is the resource envelope? The platform team cannot size anything without it.",
+            "Who owns it?"
+          ],
+          "good": "Failure behaviour, concurrency model and resource envelope present. The class list is not the design.",
+          "types": [
+            "ApplicationComponent"
+          ],
+          "fields": [
+            {
+              "key": "motif:owner",
+              "label": "who owns it"
+            },
+            {
+              "key": "motif:failure",
+              "label": "what it does when a dependency fails"
+            },
+            {
+              "key": "motif:envelope",
+              "label": "its resource envelope"
+            }
+          ]
+        },
+        {
+          "ref": "3.3",
+          "title": "Interface specifications (physical)",
+          "purpose": "Protocol, endpoint, schema, error semantics, timeout, retry, idempotency, rate limit, versioning policy.",
+          "ask": [
+            "The machine-readable spec is authoritative. Reference it, do not retype it.",
+            "What is the versioning and deprecation policy, stated before first use?"
+          ],
+          "good": "Every interface has a machine-readable contract and stated error semantics.",
+          "types": [
+            "ApplicationInterface"
+          ],
+          "fields": [
+            {
+              "key": "motif:protocol",
+              "label": "protocol and contract"
+            }
+          ]
+        },
+        {
+          "ref": "3.4",
+          "title": "Sequence and interaction design",
+          "purpose": "One per mission thread from HLA 4.2.",
+          "ask": [
+            "Trace each mission thread through the physical components."
+          ],
+          "good": "Every mission thread has a sequence.",
+          "types": [
+            "ApplicationProcess",
+            "ApplicationInteraction",
+            "ApplicationEvent"
+          ]
+        },
+        {
+          "ref": "3.5",
+          "title": "State machines",
+          "purpose": "Anything with meaningful state, including the service modes from HLA 5.7.",
+          "ask": [
+            "Model the service modes here, with triggers and recovery paths."
+          ],
+          "good": "Every mode has a defined recovery path.",
+          "min_depth": 3
+        },
+        {
+          "ref": "3.6",
+          "title": "Algorithms and business rules",
+          "purpose": "Where non-trivial. State the algorithm, its assumptions and its failure modes.",
+          "ask": [
+            "What assumptions does the algorithm make about its input?",
+            "How does it fail?"
+          ],
+          "good": "Assumptions stated explicitly.",
+          "min_depth": 3
+        },
+        {
+          "ref": "3.7",
+          "title": "Concurrency, ordering and idempotency",
+          "purpose": "How out-of-order, duplicate and replayed messages are handled.",
+          "ask": [
+            "What happens to a duplicate message?",
+            "What happens to an out-of-order message?",
+            "What happens on replay after an outage?"
+          ],
+          "good": "Answered. A common source of field defects; do not omit.",
+          "min_depth": 3
+        },
+        {
+          "ref": "3.8",
+          "title": "Error handling and resilience",
+          "purpose": "Timeout budgets, retry with backoff and jitter, circuit breakers, bulkheads, dead-letter and poison message policy.",
+          "ask": [
+            "What is the end-to-end timeout budget, and does it add up?"
+          ],
+          "good": "Timeout budget sums to less than the user-facing requirement."
+        },
+        {
+          "ref": "3.9",
+          "title": "Observability design",
+          "purpose": "The health model: what \"healthy\" means, what is measured, what alerts, and what the operator does about it.",
+          "ask": [
+            "For each alert, what is the operator meant to do?"
+          ],
+          "good": "Every alert has an action. An alert with no action is noise."
+        }
+      ],
+      "modules": [
+        "M1"
+      ],
+      "not_owed": "M1 Software design is not selected"
+    },
+    {
+      "id": "data-design",
+      "number": 4,
+      "title": "Data design",
+      "level": "L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "How is the data stored, moved and kept right, and can you get it back after a failure?",
+        "pro": "Physical model, schemas, flows, consistency model, backup and recovery against HLA RTO/RPO, data quality, master data."
+      },
+      "types": [
+        "DataObject",
+        "Artifact"
+      ],
+      "feed": [
+        "Artifact"
+      ],
+      "items": [
+        {
+          "ref": "4.1",
+          "title": "Data design",
+          "purpose": "Physical model, message and event schemas, data flows, persistence and consistency, backup and recovery, data quality, master data.",
+          "ask": [
+            "What is the consistency model, especially if anything works offline?",
+            "Does backup and recovery meet the RTO and RPO in HLA 5.6?"
+          ],
+          "good": "Consistency model stated explicitly for anything distributed or offline-capable.",
+          "types": [
+            "DataObject",
+            "Artifact"
+          ]
+        }
+      ],
+      "modules": [
+        "M3"
+      ],
+      "not_owed": "M3 Data and information is not selected"
+    },
+    {
+      "id": "integration",
+      "number": 5,
+      "title": "Integration design",
+      "level": "L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "How does each part talk to the others and to partners, and what happens when the far end is slow or missing?",
+        "pro": "Pattern per interface, topology, standards conformance, mediation, partner ICDs, interoperability test, backpressure."
+      },
+      "types": [
+        "ApplicationInterface",
+        "TechnologyInterface",
+        "CommunicationNetwork"
+      ],
+      "feed": [],
+      "items": [
+        {
+          "ref": "5.1",
+          "title": "Integration design",
+          "purpose": "Pattern per interface, topology, standards conformance, transformation and mediation, partner ICDs, interoperability test, backpressure.",
+          "ask": [
+            "Units, datums, coordinate reference systems, time bases, enumerations: document them explicitly.",
+            "What happens when the far end is slow, absent or flooding?",
+            "Have you tested against the real partner system, not a mock?"
+          ],
+          "good": "An ICD per external party, jointly owned where a partner is involved.",
+          "types": [
+            "ApplicationInterface",
+            "TechnologyInterface",
+            "CommunicationNetwork"
+          ]
+        }
+      ],
+      "modules": [
+        "M2"
+      ],
+      "not_owed": "M2 Integration is not selected"
+    },
+    {
+      "id": "platform",
+      "number": 6,
+      "title": "Platform and infrastructure design",
+      "level": "L3",
+      "surface": "diagram",
+      "ask": {
+        "guided": "What does it run on, how big must that be, and what fails together?",
+        "pro": "Platform selection and topology, sizing arithmetic, storage, networking, HA and failure domains, capacity, lifecycle."
+      },
+      "types": [
+        "Node",
+        "Device",
+        "SystemSoftware",
+        "TechnologyService",
+        "TechnologyInterface",
+        "CommunicationNetwork",
+        "Path",
+        "Artifact"
+      ],
+      "feed": [
+        "Node",
+        "Device",
+        "SystemSoftware",
+        "TechnologyService",
+        "CommunicationNetwork",
+        "Path"
+      ],
+      "items": [
+        {
+          "ref": "6.1",
+          "title": "Platform and infrastructure design",
+          "purpose": "Platform selection and topology, compute sizing, virtualisation or container platform, storage, runtime networking, HA and failure domains, capacity, platform security, lifecycle.",
+          "ask": [
+            "Show the sizing arithmetic, not only the answer.",
+            "What fails together? What survives a node, rack, site or link loss?",
+            "How is it patched and upgraded, including when disconnected?",
+            "If VMware: an ADR addressing licence model and cost over the supported life is required."
+          ],
+          "good": "HA claim matched to actual failure domains. \"Highly available\" without a failure analysis is aspirational.",
+          "types": [
+            "Node",
+            "Device",
+            "SystemSoftware",
+            "TechnologyService",
+            "CommunicationNetwork",
+            "Path"
+          ],
+          "surface": "diagram"
+        }
+      ],
+      "modules": [
+        "M4"
+      ],
+      "not_owed": "M4 Platform is not selected"
+    },
+    {
+      "id": "security-design",
+      "number": 7,
+      "title": "Security design",
+      "level": "L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "How is each security control from the High-Level Architecture actually done?",
+        "pro": "Control-by-control realisation, identity and access, cryptography, network security, audit, vulnerability and supply chain, residual risk."
+      },
+      "types": [
+        "Requirement",
+        "Constraint"
+      ],
+      "feed": [],
+      "items": [
+        {
+          "ref": "7.1",
+          "title": "Security design",
+          "purpose": "Realisation of each HLA control, identity and access, cryptography, network security, audit, vulnerability management, supply chain, residual risk.",
+          "ask": [
+            "Control by control: how is each strategic control actually implemented?",
+            "What is in your software and where did it come from?",
+            "\"Zero trust\" needs named enforcement points or it is a slogan."
+          ],
+          "good": "Every control traces to a control objective and a test.",
+          "types": [
+            "Requirement",
+            "Constraint"
+          ]
+        }
+      ],
+      "modules": [
+        "M7"
+      ],
+      "not_owed": "M7 Security is always selected"
+    },
+    {
+      "id": "devsecops",
+      "number": 8,
+      "title": "DevSecOps and toolchain",
+      "level": "L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "How is it built, tested, deployed and rolled back?",
+        "pro": "Pipeline, environments, artefact management, test automation, deployment, rollback, configuration and secrets."
+      },
+      "types": [
+        "TechnologyProcess",
+        "Artifact"
+      ],
+      "feed": [],
+      "items": [
+        {
+          "ref": "8.1",
+          "title": "DevSecOps and toolchain",
+          "purpose": "Pipeline, environments, build and artefact management, test automation, deployment, rollback, configuration and secrets.",
+          "ask": [
+            "How does deployment work when there is no network?",
+            "What is the tested time-to-rollback?"
+          ],
+          "good": "The offline path is designed and tested if the target is disconnected.",
+          "types": [
+            "TechnologyProcess",
+            "Artifact"
+          ]
+        }
+      ],
+      "modules": [
+        "M8"
+      ],
+      "not_owed": "M8 DevSecOps is not selected"
+    },
+    {
+      "id": "ai",
+      "number": 9,
+      "title": "AI and autonomy",
+      "level": "L2–L4",
+      "surface": "prose",
+      "ask": {
+        "guided": "Where AI is used: what it may decide, where it is safe to use, and how you keep checking it.",
+        "pro": "JSP 936 principles and ODD, ethical risk and governance, data provenance, human/AI teaming, model card, AI V&V and drift monitoring."
+      },
+      "types": [],
+      "feed": [],
+      "items": [
+        {
+          "ref": "9.1",
+          "title": "AI ethical principles and Operational Design Domain",
+          "purpose": "A stated position against each of the five JSP 936 ethical principles, and the Operational Design Domain the AI is designed and evidenced to work within.",
+          "ask": [
+            "Human-centricity, responsibility, understanding, bias and harm mitigation, reliability: state a position on each. Do not skip one because it seems to fit \"later\".",
+            "Define the ODD before writing any requirement. Requirements written without one cannot state what \"correct\" means.",
+            "Demonstrate safe behaviour specifically for inputs outside the ODD. \"Undefined\" is not an acceptable answer.",
+            "If adopting a civilian or dual-use AI product, identify the military delta: how the Defence ODD differs from the one it was evidenced against."
+          ],
+          "good": "All five principles addressed; the ODD is stated in operational terms, not just technical ones."
+        },
+        {
+          "ref": "9.2",
+          "title": "AI ethical risk assessment and governance",
+          "purpose": "The risk rating that determines the approval pathway, and who has been told.",
+          "ask": [
+            "Rate the residual risk (after controls), not the inherent one, combining impact and likelihood.",
+            "AI in kinetic effects, or a novel or contentious application, always goes to the DAU, notifying the DAIC, whatever the rating says.",
+            "Has the client’s RAISO been identified? Medium or higher risk AI projects must inform them.",
+            "Repeat this at any material change of scope, not only at the start."
+          ],
+          "good": "A rating, a referral level, and a named RAISO who has actually been told."
+        },
+        {
+          "ref": "9.3",
+          "title": "Data lifecycle and provenance",
+          "purpose": "Training, test and verification data kept demonstrably separate, with provenance recorded from collection to ingestion.",
+          "ask": [
+            "Keep training, test and verification data separate. This is one of the most concrete and checkable JSP 936 requirements.",
+            "Verification data should be collected independently and cover the ODD, including edge and boundary conditions.",
+            "Is the data relevant, complete, balanced and accurate for the ODD?",
+            "If any training data was classified, the model inherits at least that classification, and aggregation may push it higher. Check explicitly."
+          ],
+          "good": "Three separate, provenanced data sets, not one dataset with a three-way split assumed to be fine."
+        },
+        {
+          "ref": "9.4",
+          "title": "Human/AI teaming",
+          "purpose": "The allocation of function between human and AI across every mode, and the training that lets an operator calibrate trust in it.",
+          "ask": [
+            "Analyse the allocation of function between human and AI for every mode and level of autonomy.",
+            "Show there is no accountability gap: a human remains in control and responsible for the effect.",
+            "Design explainability appropriate to each stakeholder group; not everyone needs the same explanation.",
+            "Train for edge cases and reversionary working, not only the nominal case. Show operators where the system is wrong, not only where it is right."
+          ],
+          "good": "No mode exists where responsibility for the outcome has nowhere to land."
+        },
+        {
+          "ref": "9.5",
+          "title": "Model development and model card",
+          "purpose": "The model as evidenced: assumptions, dependencies, known errors and weaknesses, and enough information for a risk owner to decide whether re-using or re-training it is safe.",
+          "ask": [
+            "What does the model recommend, and what does it decide? State the boundary explicitly.",
+            "What happens when confidence is low or inputs are out of distribution?",
+            "Can the operator disagree with it? On what basis?",
+            "Design interpretability in: measures of uncertainty a stakeholder can actually use, not a raw confidence score nobody has calibrated against."
+          ],
+          "good": "Decision boundary explicit, failure behaviour designed, a model card someone else could act on."
+        },
+        {
+          "ref": "9.6",
+          "title": "AI verification, validation and monitoring",
+          "purpose": "Evidence across the ODD including boundary and edge cases, full regression on every update, and the in-service drift monitoring that keeps it true.",
+          "ask": [
+            "Verify and validate across the whole ODD, not only the nominal case.",
+            "Every model update needs full regression testing, covering existing behaviour as well as new. Watch for catastrophic forgetting and model drift, which a change log will not catch.",
+            "Monitor operational use against the ODD at an appropriate rate. Drifting outside it in service is a finding.",
+            "Evidence should include ODD coverage, requirement coverage and performance metrics in context, not only an aggregate score."
+          ],
+          "good": "A regression suite that runs on every update, and a monitored drift trigger in service."
+        }
+      ],
+      "modules": [
+        "M9"
+      ],
+      "not_owed": "M9 AI/ML is not selected"
+    },
+    {
+      "id": "verify",
+      "number": 10,
+      "title": "Verification approach",
+      "level": "L3",
+      "surface": "moscow",
+      "ask": {
+        "guided": "Which requirements does this design meet, and how will you show each one?",
+        "pro": "Requirement to method (test, demonstration, inspection, analysis, certification) and test reference. Feeds the VCRM."
+      },
+      "types": [
+        "Requirement"
+      ],
+      "feed": [],
+      "items": [
+        {
+          "ref": "10",
+          "title": "Verification approach",
+          "purpose": "Which requirements this design satisfies and how each will be verified. Feeds the VCRM.",
+          "ask": [
+            "Test, demonstration, inspection, analysis or certification for each?"
+          ],
+          "good": "Every requirement has a method and a test reference.",
+          "types": [
+            "Requirement"
+          ],
+          "fields": [
+            {
+              "key": "motif:verify",
+              "label": "how it is verified"
+            }
+          ],
+          "surface": "moscow"
+        }
+      ]
+    },
+    {
+      "id": "deviations",
+      "number": 11,
+      "title": "Deviations from the High-Level Architecture",
+      "level": "L3",
+      "surface": "prose",
+      "ask": {
+        "guided": "Where can the real design not do what the High-Level Architecture asked, and who agreed to that?",
+        "pro": "Every point where L3 falls short of L2, with the trade, the approval and the risk. Empty is suspicious."
+      },
+      "types": [],
+      "feed": [],
+      "items": [
+        {
+          "ref": "11",
+          "title": "Deviations from HLA",
+          "purpose": "Any point where the physical design cannot meet the logical design, with the trade, the approval and the risk.",
+          "ask": [
+            "Where does the physical design fall short of the logical one?",
+            "Empty is suspicious."
+          ],
+          "good": "Populated, or its emptiness explicitly justified and signed."
+        }
+      ]
+    }
+  ]
+}

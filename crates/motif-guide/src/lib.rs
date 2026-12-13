@@ -14,6 +14,8 @@
 //! - [`surface`]: the MoSCoW board, RACI grid and goal cards a section
 //!   works with on the page.
 //! - [`ste`]: Simplified Technical English rules for assured writing.
+//! - [`set`]: the design set: many outputs (HLA, LLD per part...) of one
+//!   design about a whole system, chosen as TARS chooses them.
 //! - [`sample`]: a worked sample design.
 
 pub mod blueprints;
@@ -26,10 +28,11 @@ pub mod partner;
 pub mod prose;
 pub mod publish;
 pub mod sample;
+pub mod set;
 pub mod ste;
 pub mod surface;
 
 pub use checks::{checks, Card, CardKind, Fix};
-pub use design::{Design, Section, Status};
+pub use design::{Design, Output, Section, Status};
 pub use pack::{catalogue, scope_pack, Catalogue, ScopeCard, ScopePack, Surface};
 pub use publish::{document, Doc};

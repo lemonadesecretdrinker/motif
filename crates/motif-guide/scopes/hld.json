@@ -9,32 +9,77 @@
     {
       "id": "data",
       "text": "Handles personal or financial data",
-      "depth": 2
+      "depth": 2,
+      "modules": [
+        "M3"
+      ]
     },
     {
       "id": "cust",
       "text": "Customers use it directly",
-      "depth": 2
+      "depth": 2,
+      "modules": [
+        "M13",
+        "M10"
+      ]
     },
     {
       "id": "brown",
       "text": "Changes an existing system",
-      "depth": 2
+      "depth": 2,
+      "modules": [
+        "M12",
+        "M2"
+      ]
     },
     {
       "id": "part",
       "text": "Another organisation builds or runs part of it",
-      "depth": 2
+      "depth": 2,
+      "modules": [
+        "M2"
+      ]
+    },
+    {
+      "id": "code",
+      "text": "Custom software is written",
+      "depth": 2,
+      "modules": [
+        "M1",
+        "M8"
+      ]
+    },
+    {
+      "id": "host",
+      "text": "Hosting or a platform is designed",
+      "depth": 2,
+      "modules": [
+        "M4"
+      ]
+    },
+    {
+      "id": "systems",
+      "text": "Spans several systems or business units",
+      "depth": 2,
+      "modules": [
+        "M15"
+      ]
     },
     {
       "id": "harm",
       "text": "A failure could harm someone",
-      "depth": 4
+      "depth": 4,
+      "modules": [
+        "M17"
+      ]
     },
     {
       "id": "exp",
       "text": "A quick experiment to learn something",
-      "depth": 1
+      "depth": 1,
+      "modules": [
+        "M16"
+      ]
     }
   ],
   "depths": [
