@@ -1,0 +1,936 @@
+{
+  "id": "agent",
+  "name": "Agentic AI",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "Agents, tools, models, knowledge and the guardrails around them, as typed ArchiMate elements. Each kind is also its AI language type. Motif's own reading of current practice.",
+  "kinds": [
+    {
+      "id": "Agent",
+      "name": "AI agent",
+      "group": "Agents",
+      "archimate": "ApplicationComponent",
+      "specialisation": "AI Agent",
+      "core": "core:Component",
+      "meaning": "Software that plans and acts towards a goal using a model and tools.",
+      "is": [
+        "ai:Agent"
+      ],
+      "words": [
+        "ai agent",
+        "agent"
+      ]
+    },
+    {
+      "id": "Orchestrator",
+      "name": "Agent orchestrator",
+      "group": "Agents",
+      "archimate": "ApplicationComponent",
+      "specialisation": "Agent Orchestrator",
+      "core": "core:Component",
+      "meaning": "Directs several agents and passes work between them.",
+      "is": [
+        "ai:Orchestrator"
+      ],
+      "words": [
+        "orchestrator",
+        "agent orchestrator"
+      ]
+    },
+    {
+      "id": "McpClient",
+      "name": "MCP client",
+      "group": "Agents",
+      "archimate": "ApplicationComponent",
+      "specialisation": "MCP Client",
+      "core": "core:Component",
+      "meaning": "The part of an agent that talks to MCP servers.",
+      "is": [
+        "ai:McpClient"
+      ],
+      "words": [
+        "mcp client"
+      ]
+    },
+    {
+      "id": "McpServer",
+      "name": "MCP server",
+      "group": "Tools",
+      "archimate": "ApplicationComponent",
+      "specialisation": "MCP Server",
+      "core": "core:Component",
+      "meaning": "Gives agents tools and data over the Model Context Protocol.",
+      "is": [
+        "ai:McpServer"
+      ],
+      "words": [
+        "mcp server"
+      ]
+    },
+    {
+      "id": "Tool",
+      "name": "Agent tool",
+      "group": "Tools",
+      "archimate": "ApplicationService",
+      "specialisation": "Agent Tool",
+      "core": "core:Service",
+      "meaning": "Something an agent can call to act or look things up.",
+      "is": [
+        "ai:Tool"
+      ],
+      "words": [
+        "agent tool",
+        "tool"
+      ]
+    },
+    {
+      "id": "Workflow",
+      "name": "Agent workflow",
+      "group": "Agents",
+      "archimate": "ApplicationProcess",
+      "specialisation": "Agent Workflow",
+      "core": "core:Process",
+      "meaning": "The steps an agent or agents follow.",
+      "is": [
+        "ai:Workflow"
+      ],
+      "words": [
+        "agent workflow",
+        "workflow"
+      ]
+    },
+    {
+      "id": "Planning",
+      "name": "Planning",
+      "group": "Agents",
+      "archimate": "ApplicationFunction",
+      "specialisation": "Planning",
+      "core": "core:Function",
+      "meaning": "Breaking a goal into steps.",
+      "is": [
+        "ai:Planning"
+      ],
+      "words": [
+        "planning"
+      ]
+    },
+    {
+      "id": "Retrieval",
+      "name": "Retrieval",
+      "group": "Knowledge",
+      "archimate": "ApplicationFunction",
+      "specialisation": "Retrieval",
+      "core": "core:Function",
+      "meaning": "Finding the knowledge a step needs.",
+      "is": [
+        "ai:Retrieval"
+      ],
+      "words": [
+        "retrieval"
+      ]
+    },
+    {
+      "id": "Prompt",
+      "name": "Prompt",
+      "group": "Agents",
+      "archimate": "DataObject",
+      "specialisation": "Prompt",
+      "core": "core:Information",
+      "meaning": "Instructions given to a model.",
+      "is": [
+        "ai:Prompt"
+      ],
+      "words": [
+        "prompt"
+      ]
+    },
+    {
+      "id": "Memory",
+      "name": "Agent memory",
+      "group": "Agents",
+      "archimate": "DataObject",
+      "specialisation": "Agent Memory",
+      "core": "core:Information",
+      "meaning": "What an agent keeps between steps or sessions.",
+      "is": [
+        "ai:Memory"
+      ],
+      "words": [
+        "agent memory",
+        "memory"
+      ]
+    },
+    {
+      "id": "Model",
+      "name": "Language model",
+      "group": "Models",
+      "archimate": "SystemSoftware",
+      "specialisation": "Language Model",
+      "core": "core:Component",
+      "meaning": "A model that reads and writes language.",
+      "is": [
+        "ai:Model"
+      ],
+      "words": [
+        "language model",
+        "ai model",
+        "llm"
+      ]
+    },
+    {
+      "id": "ModelWeights",
+      "name": "Model weights",
+      "group": "Models",
+      "archimate": "Artifact",
+      "specialisation": "Model Weights",
+      "core": "core:Deployable",
+      "meaning": "The files that make up a model.",
+      "is": [
+        "ai:ModelArtifact"
+      ],
+      "words": [
+        "model weights"
+      ]
+    },
+    {
+      "id": "InferenceEndpoint",
+      "name": "Inference endpoint",
+      "group": "Models",
+      "archimate": "ApplicationInterface",
+      "specialisation": "Inference Endpoint",
+      "core": "core:Interface",
+      "meaning": "Where a model is called.",
+      "is": [
+        "ai:InferenceEndpoint"
+      ],
+      "words": [
+        "inference endpoint",
+        "ai inference"
+      ]
+    },
+    {
+      "id": "AiGateway",
+      "name": "AI gateway",
+      "group": "Models",
+      "archimate": "Node",
+      "specialisation": "AI Gateway",
+      "core": "core:Node",
+      "meaning": "Routes, limits and logs calls to models.",
+      "is": [
+        "ai:AiGateway"
+      ],
+      "words": [
+        "ai gateway"
+      ]
+    },
+    {
+      "id": "Accelerator",
+      "name": "GPU",
+      "group": "Models",
+      "archimate": "Device",
+      "specialisation": "GPU",
+      "core": "core:Equipment",
+      "meaning": "Hardware that runs models.",
+      "is": [
+        "ai:Accelerator"
+      ],
+      "words": [
+        "gpu",
+        "accelerator"
+      ]
+    },
+    {
+      "id": "Dataset",
+      "name": "Dataset",
+      "group": "Knowledge",
+      "archimate": "DataObject",
+      "specialisation": "Dataset",
+      "core": "core:Information",
+      "meaning": "Data used to train, tune or test a model.",
+      "is": [
+        "ai:Dataset"
+      ],
+      "words": [
+        "dataset"
+      ]
+    },
+    {
+      "id": "KnowledgeBase",
+      "name": "Knowledge base",
+      "group": "Knowledge",
+      "archimate": "DataObject",
+      "specialisation": "Knowledge Base",
+      "core": "core:Information",
+      "meaning": "Documents and facts agents may draw on.",
+      "is": [
+        "ai:KnowledgeBase"
+      ],
+      "words": [
+        "knowledge base"
+      ]
+    },
+    {
+      "id": "Embeddings",
+      "name": "Embeddings",
+      "group": "Knowledge",
+      "archimate": "DataObject",
+      "specialisation": "Embeddings",
+      "core": "core:Information",
+      "meaning": "Knowledge turned into vectors for search.",
+      "is": [
+        "ai:Embedding"
+      ],
+      "words": [
+        "embeddings"
+      ]
+    },
+    {
+      "id": "VectorStore",
+      "name": "Vector store",
+      "group": "Knowledge",
+      "archimate": "SystemSoftware",
+      "specialisation": "Vector Store",
+      "core": "core:Component",
+      "meaning": "Stores embeddings and finds the nearest.",
+      "is": [
+        "ai:VectorStore"
+      ],
+      "words": [
+        "vector store"
+      ]
+    },
+    {
+      "id": "Guardrail",
+      "name": "Guardrail",
+      "group": "Governance",
+      "archimate": "Constraint",
+      "specialisation": "Guardrail",
+      "core": "core:Constraint",
+      "meaning": "A limit on what goes in or comes out.",
+      "is": [
+        "ai:Guardrail"
+      ],
+      "words": [
+        "guardrail"
+      ]
+    },
+    {
+      "id": "Evaluation",
+      "name": "Evaluation",
+      "group": "Governance",
+      "archimate": "Assessment",
+      "specialisation": "AI Evaluation",
+      "core": "core:Assessment",
+      "meaning": "How well an agent or model does its job, measured.",
+      "is": [
+        "ai:Evaluation"
+      ],
+      "words": [
+        "evaluation"
+      ]
+    },
+    {
+      "id": "HumanReviewer",
+      "name": "Human reviewer",
+      "group": "Governance",
+      "archimate": "BusinessRole",
+      "specialisation": "Human Reviewer",
+      "core": "core:Role",
+      "meaning": "A person who approves or corrects what agents do.",
+      "is": [
+        "ai:HumanReviewer"
+      ],
+      "words": [
+        "human reviewer"
+      ]
+    },
+    {
+      "id": "Observability",
+      "name": "AI observability",
+      "group": "Governance",
+      "archimate": "ApplicationFunction",
+      "specialisation": "AI Observability",
+      "core": "core:Function",
+      "meaning": "Traces, costs and quality of agent and model calls.",
+      "is": [
+        "ai:Observability"
+      ],
+      "words": [
+        "ai observability"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "Orchestrator"
+      ],
+      "to": [
+        "Agent"
+      ],
+      "verb": "directs",
+      "relationship": "Association",
+      "kind": "Directs",
+      "why": "The agents it hands work to."
+    },
+    {
+      "from": [
+        "Agent"
+      ],
+      "to": [
+        "McpClient"
+      ],
+      "verb": "has",
+      "relationship": "Composition",
+      "why": "The client is part of the agent."
+    },
+    {
+      "from": [
+        "Agent",
+        "Orchestrator"
+      ],
+      "to": [
+        "Model",
+        "InferenceEndpoint",
+        "AiGateway"
+      ],
+      "verb": "calls",
+      "relationship": "Association",
+      "kind": "Calls",
+      "why": "The model it thinks with."
+    },
+    {
+      "from": [
+        "Model"
+      ],
+      "to": [
+        "InferenceEndpoint"
+      ],
+      "verb": "is served at",
+      "relationship": "Association",
+      "kind": "Exposes",
+      "why": "Where the model is called."
+    },
+    {
+      "from": [
+        "AiGateway"
+      ],
+      "to": [
+        "Model",
+        "InferenceEndpoint"
+      ],
+      "verb": "routes to",
+      "relationship": "Association",
+      "kind": "Routes",
+      "why": "Which models the gateway sends calls to."
+    },
+    {
+      "from": [
+        "ModelWeights"
+      ],
+      "to": [
+        "Model"
+      ],
+      "verb": "are the weights of",
+      "relationship": "Realization",
+      "why": "The files that make the model."
+    },
+    {
+      "from": [
+        "Accelerator"
+      ],
+      "to": [
+        "Model"
+      ],
+      "verb": "runs",
+      "relationship": "Assignment",
+      "why": "The hardware under the model."
+    },
+    {
+      "from": [
+        "Dataset"
+      ],
+      "to": [
+        "ModelWeights"
+      ],
+      "verb": "trains",
+      "relationship": "Association",
+      "kind": "Trains",
+      "why": "The data the model was trained or tuned on."
+    },
+    {
+      "from": [
+        "McpClient"
+      ],
+      "to": [
+        "McpServer"
+      ],
+      "verb": "connects to",
+      "relationship": "Association",
+      "kind": "Mcp",
+      "why": "The servers whose tools the agent may use."
+    },
+    {
+      "from": [
+        "McpServer"
+      ],
+      "to": [
+        "Tool"
+      ],
+      "verb": "provides",
+      "relationship": "Realization",
+      "why": "The tools the server offers."
+    },
+    {
+      "from": [
+        "Tool"
+      ],
+      "to": [
+        "Agent",
+        "Orchestrator"
+      ],
+      "verb": "serves",
+      "relationship": "Serving",
+      "why": "The agent can call it."
+    },
+    {
+      "from": [
+        "Tool"
+      ],
+      "to": [
+        "archimate:ApplicationComponent",
+        "archimate:ApplicationService",
+        "archimate:DataObject",
+        "archimate:SystemSoftware"
+      ],
+      "verb": "acts on",
+      "relationship": "Association",
+      "kind": "ActsOn",
+      "why": "The system the tool reads or changes."
+    },
+    {
+      "from": [
+        "Agent",
+        "Orchestrator"
+      ],
+      "to": [
+        "Planning",
+        "Retrieval",
+        "Observability"
+      ],
+      "verb": "performs",
+      "relationship": "Assignment",
+      "why": "What the agent does."
+    },
+    {
+      "from": [
+        "Agent",
+        "Orchestrator"
+      ],
+      "to": [
+        "Workflow"
+      ],
+      "verb": "carries out",
+      "relationship": "Assignment",
+      "why": "The steps it follows."
+    },
+    {
+      "from": [
+        "Retrieval"
+      ],
+      "to": [
+        "KnowledgeBase",
+        "Embeddings",
+        "Memory"
+      ],
+      "verb": "reads",
+      "relationship": "Access",
+      "why": "Where it finds what a step needs."
+    },
+    {
+      "from": [
+        "Retrieval"
+      ],
+      "to": [
+        "VectorStore"
+      ],
+      "verb": "searches",
+      "relationship": "Association",
+      "kind": "Searches",
+      "why": "The store it searches."
+    },
+    {
+      "from": [
+        "Agent",
+        "Orchestrator"
+      ],
+      "to": [
+        "Prompt",
+        "Memory",
+        "KnowledgeBase"
+      ],
+      "verb": "reads",
+      "relationship": "Association",
+      "kind": "Reads",
+      "why": "What it is told and remembers."
+    },
+    {
+      "from": [
+        "KnowledgeBase"
+      ],
+      "to": [
+        "Embeddings"
+      ],
+      "verb": "is embedded as",
+      "relationship": "Association",
+      "kind": "Embeds",
+      "why": "The vectors made from it."
+    },
+    {
+      "from": [
+        "VectorStore"
+      ],
+      "to": [
+        "Embeddings"
+      ],
+      "verb": "holds",
+      "relationship": "Association",
+      "kind": "Holds",
+      "why": "Where the vectors are kept."
+    },
+    {
+      "from": [
+        "Guardrail"
+      ],
+      "to": [
+        "Agent",
+        "Orchestrator",
+        "Model",
+        "Tool",
+        "Workflow"
+      ],
+      "verb": "constrains",
+      "relationship": "Association",
+      "kind": "Constrains",
+      "why": "What the guardrail limits."
+    },
+    {
+      "from": [
+        "Evaluation"
+      ],
+      "to": [
+        "Agent",
+        "Orchestrator",
+        "Model",
+        "Workflow"
+      ],
+      "verb": "assesses",
+      "relationship": "Association",
+      "kind": "Assesses",
+      "why": "What is measured."
+    },
+    {
+      "from": [
+        "HumanReviewer"
+      ],
+      "to": [
+        "Agent",
+        "Orchestrator",
+        "Workflow",
+        "Tool"
+      ],
+      "verb": "approves",
+      "relationship": "Association",
+      "kind": "Approves",
+      "why": "Where a person checks before it acts."
+    },
+    {
+      "from": [
+        "Observability"
+      ],
+      "to": [
+        "Agent",
+        "Orchestrator",
+        "Model",
+        "Tool"
+      ],
+      "verb": "watches",
+      "relationship": "Association",
+      "kind": "Watches",
+      "why": "What is traced."
+    },
+    {
+      "from": [
+        "Agent",
+        "Orchestrator"
+      ],
+      "to": [
+        "archimate:BusinessProcess",
+        "archimate:BusinessRole",
+        "archimate:BusinessActor"
+      ],
+      "verb": "helps",
+      "relationship": "Serving",
+      "why": "Whose work the agent supports."
+    }
+  ],
+  "refuse": [
+    {
+      "from": [
+        "Agent",
+        "Orchestrator"
+      ],
+      "to": [
+        "ModelWeights",
+        "Dataset"
+      ],
+      "why": "An agent reaches a model through its endpoint, not its weights or training data.",
+      "instead": "Call the model's inference endpoint or the AI gateway."
+    },
+    {
+      "from": [
+        "McpClient"
+      ],
+      "to": [
+        "Tool"
+      ],
+      "why": "A client reaches tools through an MCP server.",
+      "instead": "Connect the client to the MCP server that provides the tool."
+    },
+    {
+      "from": [
+        "Prompt"
+      ],
+      "to": [
+        "Accelerator"
+      ],
+      "why": "A prompt goes to a model, not to its hardware.",
+      "instead": "Join the prompt to the agent that sends it."
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "agents",
+      "name": "Agents and tools",
+      "concern": "Which agents there are, what they do, and which tools they may use.",
+      "kinds": [
+        "Agent",
+        "Orchestrator",
+        "McpClient",
+        "McpServer",
+        "Tool",
+        "Workflow",
+        "Planning",
+        "Retrieval",
+        "Prompt",
+        "Memory",
+        "Guardrail",
+        "HumanReviewer"
+      ]
+    },
+    {
+      "id": "models",
+      "name": "Models",
+      "concern": "Which models are used, where they run and how they are reached.",
+      "kinds": [
+        "Model",
+        "ModelWeights",
+        "InferenceEndpoint",
+        "AiGateway",
+        "Accelerator",
+        "Dataset",
+        "Evaluation",
+        "Agent"
+      ]
+    },
+    {
+      "id": "knowledge",
+      "name": "Knowledge",
+      "concern": "What agents know and how they find it.",
+      "kinds": [
+        "KnowledgeBase",
+        "Embeddings",
+        "VectorStore",
+        "Retrieval",
+        "Memory",
+        "Dataset",
+        "Agent"
+      ]
+    },
+    {
+      "id": "governance",
+      "name": "AI governance",
+      "concern": "What limits, checks and watches the agents.",
+      "kinds": [
+        "Guardrail",
+        "Evaluation",
+        "HumanReviewer",
+        "Observability",
+        "Agent",
+        "Orchestrator",
+        "Model",
+        "Tool",
+        "Workflow"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "agent",
+    "name": "Agentic AI",
+    "version": "0.1",
+    "description": "Agentic AI design rules: Motif's own reading of current practice.",
+    "rules": [
+      {
+        "id": "agent.agent-model",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every agent says which model it uses",
+        "title": "The agent \"{name}\" calls no model",
+        "for": {
+          "kind": [
+            "agent:Agent"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "agent:Model",
+              "agent:InferenceEndpoint",
+              "agent:AiGateway"
+            ]
+          }
+        },
+        "why": "The model sets cost, quality and where data goes.",
+        "fix": "Relate the model, endpoint or gateway it calls."
+      },
+      {
+        "id": "agent.agent-guardrail",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Every agent has a guardrail",
+        "title": "The agent \"{name}\" has no guardrail",
+        "for": {
+          "kind": [
+            "agent:Agent"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "agent:Guardrail"
+            ]
+          }
+        },
+        "why": "An agent with no limits can say or do anything its tools allow.",
+        "fix": "Relate the guardrails that limit it."
+      },
+      {
+        "id": "agent.agent-human",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Agents that act have a person in the loop",
+        "title": "The agent \"{name}\" has no human reviewer",
+        "for": {
+          "kind": [
+            "agent:Agent"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "agent:HumanReviewer"
+            ]
+          }
+        },
+        "why": "A person should approve actions that are hard to undo.",
+        "fix": "Relate the reviewer, or record why none is needed."
+      },
+      {
+        "id": "agent.agent-evaluated",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Agents are evaluated",
+        "title": "The agent \"{name}\" is not evaluated",
+        "for": {
+          "kind": [
+            "agent:Agent"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "agent:Evaluation"
+            ]
+          }
+        },
+        "why": "Without evaluation, nobody knows if a change made it better or worse.",
+        "fix": "Relate how it is evaluated."
+      },
+      {
+        "id": "agent.agent-observed",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Agents are observed",
+        "title": "Nothing traces the agent \"{name}\"",
+        "for": {
+          "kind": [
+            "agent:Agent"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "agent:Observability"
+            ]
+          }
+        },
+        "why": "Traces show what an agent did and why, and what it cost.",
+        "fix": "Relate the observability that traces it."
+      },
+      {
+        "id": "agent.tool-provided",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Tools say who provides them",
+        "title": "The tool \"{name}\" has no provider",
+        "for": {
+          "kind": [
+            "agent:Tool"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "agent:McpServer"
+            ]
+          }
+        },
+        "why": "The provider decides who owns, secures and changes the tool.",
+        "fix": "Relate the MCP server or system that provides it."
+      },
+      {
+        "id": "agent.model-hosted",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Models say where they run",
+        "title": "The model \"{name}\" runs nowhere in the model",
+        "for": {
+          "kind": [
+            "agent:Model"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "agent:InferenceEndpoint",
+              "agent:Accelerator",
+              "agent:AiGateway"
+            ]
+          }
+        },
+        "why": "Where a model runs decides where data goes and what it costs.",
+        "fix": "Relate its endpoint or hardware."
+      }
+    ]
+  }
+}

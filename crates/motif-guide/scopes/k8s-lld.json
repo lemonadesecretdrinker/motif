@@ -6,7 +6,8 @@
   "levels": "L2 to L3",
   "summary": "Clusters and their nodes; namespaces and who owns them; workloads and the images they run; services, ingress and network policy; storage; access; and every design decision. Elements are Kubernetes domain kinds on ArchiMate, drawn as ArchiMate, Kubernetes or Red Hat symbols.",
   "domains": [
-    "kube"
+    "kube",
+    "platform"
   ],
   "triggers": [
     {
@@ -272,8 +273,34 @@
       ]
     },
     {
+      "id": "automation",
+      "title": "Automation",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "platform:delivery",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A change note uses the existing pipelines and code.",
+      "ask": {
+        "guided": "How is this built and changed from code?",
+        "pro": "Repositories, pipelines, infrastructure code and what it provisions, policy checks, images and secrets."
+      },
+      "types": [
+        "Artifact",
+        "TechnologyProcess",
+        "SystemSoftware",
+        "Constraint"
+      ],
+      "feed": [
+        "Artifact",
+        "TechnologyProcess"
+      ],
+      "number": 8
+    },
+    {
       "id": "decisions",
-      "number": 8,
+      "number": 9,
       "title": "Design decisions",
       "level": "L1 to L3",
       "surface": "prose",
@@ -314,7 +341,7 @@
     },
     {
       "id": "operations",
-      "number": 9,
+      "number": 10,
       "title": "Lifecycle and operations",
       "level": "L3",
       "surface": "prose",

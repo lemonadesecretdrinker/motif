@@ -17,6 +17,8 @@ pub fn domains_for(set: &str) -> &'static [&'static str] {
         "vmware" => &["vmw"],
         "kubernetes" | "redhat" => &["kube"],
         "aws" | "azure" => &["cloud"],
+        "hashicorp" => &["platform"],
+        "agentic" => &["agent"],
         _ => &[],
     }
 }
@@ -222,6 +224,20 @@ mod tests {
             ] {
                 assert!(by.contains_key(k), "{set}: {k}");
             }
+        }
+    }
+
+    #[test]
+    fn hashicorp_and_agentic_symbols_are_typed() {
+        for (set, at_least) in [("hashicorp", 8), ("agentic", 22)] {
+            let icons = Icons::set(set).unwrap();
+            let typed: Vec<(String, String)> = icons
+                .icons
+                .iter()
+                .filter_map(|i| kind_for(set, i).map(|(_, k)| (i.caption.clone(), k.id.clone())))
+                .collect();
+            eprintln!("{set}: {} of {}: {typed:?}", typed.len(), icons.icons.len());
+            assert!(typed.len() >= at_least, "{set}");
         }
     }
 }

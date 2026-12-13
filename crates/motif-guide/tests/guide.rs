@@ -16,7 +16,7 @@ fn model() -> Model {
 #[test]
 fn catalogue_has_every_scope_and_the_hld_works() {
     let c = catalogue();
-    assert_eq!(c.scopes.len(), 30);
+    assert_eq!(c.scopes.len(), 31);
     assert_eq!(c.families.len(), 3);
     for s in &c.scopes {
         assert!(c.families.iter().any(|f| f.id == s.family), "{}", s.id);
@@ -1052,7 +1052,7 @@ fn a_vcf_lld_turns_on_the_vmware_domain_and_blueprints_land_as_its_kinds() {
     let start = design::start(&m, &a, &lld, "Platform", "A new VCF instance", &t);
     m.apply(&a, start).unwrap();
     let frame = motif_domain::frame::Frame::read(&m);
-    assert_eq!(frame.domains, ["vmw"]);
+    assert_eq!(frame.domains, ["vmw", "platform"]);
     for (section, vp) in [
         ("physical", "physical"),
         ("platform", "logical"),
@@ -1082,7 +1082,10 @@ fn a_kubernetes_lld_draws_its_views_for_the_kubernetes_domain() {
     let t = vec!["new-platform".to_string(), "stateful".to_string()];
     m.apply(&a, design::start(&m, &a, &lld, "Platform", "", &t))
         .unwrap();
-    assert_eq!(motif_domain::frame::Frame::read(&m).domains, ["kube"]);
+    assert_eq!(
+        motif_domain::frame::Frame::read(&m).domains,
+        ["kube", "platform"]
+    );
     for (section, vp) in [
         ("clusters", "cluster"),
         ("workloads", "workloads"),
@@ -1102,12 +1105,36 @@ fn a_cloud_lld_draws_its_views_for_the_cloud_domain() {
     let t = vec!["landing-zone".to_string()];
     m.apply(&a, design::start(&m, &a, &lld, "Cloud", "", &t))
         .unwrap();
-    assert_eq!(motif_domain::frame::Frame::read(&m).domains, ["cloud"]);
+    assert_eq!(
+        motif_domain::frame::Frame::read(&m).domains,
+        ["cloud", "platform"]
+    );
     for (section, vp) in [
         ("landing-zone", "landing-zone"),
         ("network", "network"),
         ("application", "application"),
         ("data", "data"),
+        ("automation", "delivery"),
+    ] {
+        let v = design::section_view(&m, &a, section).unwrap_or_else(|| panic!("{section}"));
+        assert_eq!(motif_domain::palette::domain_view(v).unwrap().1.id, vp);
+    }
+}
+
+#[test]
+fn an_ai_design_draws_its_views_for_the_agentic_domain() {
+    let a = actor();
+    let mut m = Model::new(std::sync::Arc::new(motif_archimate::registry()));
+    let pack = scope_pack("ai-design").unwrap();
+    let t = vec!["acts".to_string(), "rag".to_string()];
+    m.apply(&a, design::start(&m, &a, &pack, "Claims assistant", "", &t))
+        .unwrap();
+    assert_eq!(motif_domain::frame::Frame::read(&m).domains, ["agent"]);
+    for (section, vp) in [
+        ("agents", "agents"),
+        ("models", "models"),
+        ("knowledge", "knowledge"),
+        ("governance", "governance"),
     ] {
         let v = design::section_view(&m, &a, section).unwrap_or_else(|| panic!("{section}"));
         assert_eq!(motif_domain::palette::domain_view(v).unwrap().1.id, vp);

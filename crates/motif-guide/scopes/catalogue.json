@@ -760,6 +760,7 @@
     "NSX networks",
     "Workload placement",
     "Storage and protection",
+    "Automation",
     "Design decisions",
     "Lifecycle and operations"
    ],
@@ -792,6 +793,7 @@
     "Networking and ingress",
     "Storage",
     "Security and access",
+    "Automation",
     "Design decisions",
     "Lifecycle and operations"
    ],
@@ -825,6 +827,7 @@
     "Identity and security",
     "Resilience and recovery",
     "Cost",
+    "Automation",
     "Design decisions",
     "Operations"
    ],
@@ -837,6 +840,37 @@
    "packs": [
     {
      "name": "Cloud domain",
+     "to_write": false
+    }
+   ],
+   "wave": 3
+  },
+  {
+   "id": "ai-design",
+   "name": "Agentic AI solution design",
+   "family": "delivery",
+   "origin": "Motif agentic AI design method on the TARS level ladder",
+   "eyebrow": "L2 to L3",
+   "summary": "An agentic AI design: agents and tools, models and hosting, knowledge, guardrails and oversight, security and data, with a decision register. Drawn as ArchiMate or agentic symbols, tested by the Agentic AI domain's rules.",
+   "sections": [
+    "Scope and requirements",
+    "Agents and tools",
+    "Models and hosting",
+    "Knowledge",
+    "Guardrails and oversight",
+    "Security and data",
+    "Design decisions",
+    "Running the agents"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [
+    {
+     "name": "Agentic AI domain",
      "to_write": false
     }
    ],

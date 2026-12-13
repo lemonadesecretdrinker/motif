@@ -6,7 +6,8 @@
   "levels": "L2 to L3",
   "summary": "Sites, hosts and clusters; the fleet, instances, domains and their management components; NSX segments and gateways; storage; workload placement; and every design decision. Elements are VMware domain kinds on ArchiMate, drawn as ArchiMate or VMware symbols. VCF blueprints land as the same kinds.",
   "domains": [
-    "vmw"
+    "vmw",
+    "platform"
   ],
   "triggers": [
     {
@@ -255,8 +256,34 @@
       ]
     },
     {
+      "id": "automation",
+      "title": "Automation",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "platform:delivery",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A change note uses the existing pipelines and code.",
+      "ask": {
+        "guided": "How is this built and changed from code?",
+        "pro": "Repositories, pipelines, infrastructure code and what it provisions, policy checks, images and secrets."
+      },
+      "types": [
+        "Artifact",
+        "TechnologyProcess",
+        "SystemSoftware",
+        "Constraint"
+      ],
+      "feed": [
+        "Artifact",
+        "TechnologyProcess"
+      ],
+      "number": 7
+    },
+    {
       "id": "decisions",
-      "number": 7,
+      "number": 8,
       "title": "Design decisions",
       "level": "L1 to L3",
       "surface": "prose",
@@ -297,7 +324,7 @@
     },
     {
       "id": "operations",
-      "number": 8,
+      "number": 9,
       "title": "Lifecycle and operations",
       "level": "L3",
       "surface": "prose",

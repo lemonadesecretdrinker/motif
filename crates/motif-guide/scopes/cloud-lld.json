@@ -6,7 +6,8 @@
   "levels": "L2 to L3",
   "summary": "Accounts or subscriptions, regions and zones; virtual networks and the ways in and out; what runs the application and what it uses; data; identity, secrets and monitoring; resilience and cost; and every design decision. Elements are Cloud domain kinds on ArchiMate, drawn as ArchiMate, AWS or Azure symbols.",
   "domains": [
-    "cloud"
+    "cloud",
+    "platform"
   ],
   "triggers": [
     {
@@ -257,8 +258,34 @@
       "number": 8
     },
     {
+      "id": "automation",
+      "title": "Automation",
+      "level": "L3",
+      "surface": "diagram",
+      "view": "platform:delivery",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A change note uses the existing pipelines and code.",
+      "ask": {
+        "guided": "How is this built and changed from code?",
+        "pro": "Repositories, pipelines, infrastructure code and what it provisions, policy checks, images and secrets."
+      },
+      "types": [
+        "Artifact",
+        "TechnologyProcess",
+        "SystemSoftware",
+        "Constraint"
+      ],
+      "feed": [
+        "Artifact",
+        "TechnologyProcess"
+      ],
+      "number": 9
+    },
+    {
       "id": "decisions",
-      "number": 9,
+      "number": 10,
       "title": "Design decisions",
       "level": "L1 to L3",
       "surface": "prose",
@@ -317,7 +344,7 @@
       "feed": [
         "TechnologyProcess"
       ],
-      "number": 10
+      "number": 11
     }
   ]
 }

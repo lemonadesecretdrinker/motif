@@ -1,0 +1,605 @@
+{
+  "id": "platform",
+  "name": "Platform engineering",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "How infrastructure and software are built and run from code: repositories, pipelines, infrastructure as code, images, secrets and shared runtime services. HashiCorp symbols draw its kinds. Infrastructure code provisions what other domains design, which is where generation will hook in. Motif's own reading of common practice.",
+  "kinds": [
+    {
+      "id": "Environment",
+      "name": "Environment",
+      "group": "Delivery",
+      "archimate": "Grouping",
+      "specialisation": "Environment",
+      "core": "core:Grouping",
+      "meaning": "A place a release runs: development, test, production.",
+      "words": [
+        "environment"
+      ]
+    },
+    {
+      "id": "Repository",
+      "name": "Code repository",
+      "group": "Delivery",
+      "archimate": "Artifact",
+      "specialisation": "Code Repository",
+      "core": "core:Deployable",
+      "meaning": "Where code and definitions are kept and reviewed.",
+      "words": [
+        "repository",
+        "git",
+        "gitlab",
+        "github"
+      ]
+    },
+    {
+      "id": "Pipeline",
+      "name": "Pipeline",
+      "group": "Delivery",
+      "archimate": "TechnologyProcess",
+      "specialisation": "Pipeline",
+      "core": "core:Process",
+      "meaning": "Builds, tests and deploys from the repository.",
+      "words": [
+        "pipeline"
+      ]
+    },
+    {
+      "id": "DeveloperPortal",
+      "name": "Developer portal",
+      "group": "Delivery",
+      "archimate": "SystemSoftware",
+      "specialisation": "Developer Portal",
+      "core": "core:Component",
+      "meaning": "Where teams find templates and start deployments.",
+      "words": [
+        "waypoint",
+        "backstage",
+        "developer portal"
+      ]
+    },
+    {
+      "id": "IacModule",
+      "name": "Infrastructure code",
+      "group": "Infrastructure as code",
+      "archimate": "Artifact",
+      "specialisation": "IaC Module",
+      "core": "core:Deployable",
+      "meaning": "Code that describes infrastructure to build: a Terraform module or similar.",
+      "words": [
+        "module",
+        "terraform module"
+      ]
+    },
+    {
+      "id": "IacState",
+      "name": "Infrastructure state",
+      "group": "Infrastructure as code",
+      "archimate": "Artifact",
+      "specialisation": "IaC State",
+      "core": "core:Deployable",
+      "meaning": "What the provisioning tool last built, kept to plan the next change.",
+      "words": [
+        "state"
+      ]
+    },
+    {
+      "id": "ProvisioningTool",
+      "name": "Provisioning tool",
+      "group": "Infrastructure as code",
+      "archimate": "SystemSoftware",
+      "specialisation": "Provisioning Tool",
+      "core": "core:Component",
+      "meaning": "Builds infrastructure from code: Terraform, Ansible, Pulumi.",
+      "words": [
+        "terraform",
+        "ansible",
+        "pulumi"
+      ]
+    },
+    {
+      "id": "PolicyAsCode",
+      "name": "Policy as code",
+      "group": "Infrastructure as code",
+      "archimate": "Constraint",
+      "specialisation": "Policy as Code",
+      "core": "core:Constraint",
+      "meaning": "Rules checked automatically before a change goes in.",
+      "words": [
+        "sentinel",
+        "open policy agent",
+        "policy as code"
+      ]
+    },
+    {
+      "id": "ImageBuilder",
+      "name": "Image builder",
+      "group": "Images",
+      "archimate": "SystemSoftware",
+      "specialisation": "Image Builder",
+      "core": "core:Component",
+      "meaning": "Builds machine images from code: Packer.",
+      "words": [
+        "packer",
+        "image builder"
+      ]
+    },
+    {
+      "id": "MachineImage",
+      "name": "Machine image",
+      "group": "Images",
+      "archimate": "Artifact",
+      "specialisation": "Machine Image",
+      "core": "core:Deployable",
+      "meaning": "A prepared image new machines start from.",
+      "words": [
+        "golden image",
+        "machine image"
+      ]
+    },
+    {
+      "id": "SecretsStore",
+      "name": "Secrets store",
+      "group": "Runtime services",
+      "archimate": "SystemSoftware",
+      "specialisation": "Secrets Store",
+      "core": "core:Component",
+      "meaning": "Keeps and issues secrets, keys and certificates: Vault.",
+      "words": [
+        "vault",
+        "vault secrets"
+      ]
+    },
+    {
+      "id": "ServiceRegistry",
+      "name": "Service registry",
+      "group": "Runtime services",
+      "archimate": "SystemSoftware",
+      "specialisation": "Service Registry",
+      "core": "core:Component",
+      "meaning": "Finds services and joins them securely: Consul.",
+      "words": [
+        "consul",
+        "service registry"
+      ]
+    },
+    {
+      "id": "WorkloadScheduler",
+      "name": "Workload scheduler",
+      "group": "Runtime services",
+      "archimate": "SystemSoftware",
+      "specialisation": "Workload Scheduler",
+      "core": "core:Component",
+      "meaning": "Places and runs workloads on a pool of machines: Nomad.",
+      "words": [
+        "nomad"
+      ]
+    },
+    {
+      "id": "AccessBroker",
+      "name": "Access broker",
+      "group": "Runtime services",
+      "archimate": "SystemSoftware",
+      "specialisation": "Access Broker",
+      "core": "core:Component",
+      "meaning": "Gives people just-in-time access to machines: Boundary.",
+      "words": [
+        "boundary",
+        "access broker"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "Environment"
+      ],
+      "to": [
+        "Repository",
+        "Pipeline",
+        "IacModule",
+        "IacState",
+        "SecretsStore",
+        "ServiceRegistry",
+        "WorkloadScheduler",
+        "AccessBroker",
+        "archimate:Node",
+        "archimate:SystemSoftware",
+        "archimate:ApplicationComponent"
+      ],
+      "verb": "contains",
+      "relationship": "Aggregation",
+      "why": "What belongs to the environment."
+    },
+    {
+      "from": [
+        "Repository"
+      ],
+      "to": [
+        "IacModule",
+        "MachineImage"
+      ],
+      "verb": "holds",
+      "relationship": "Aggregation",
+      "why": "The code kept in the repository."
+    },
+    {
+      "from": [
+        "Repository"
+      ],
+      "to": [
+        "PolicyAsCode"
+      ],
+      "verb": "holds",
+      "relationship": "Association",
+      "kind": "Holds",
+      "why": "The policies kept in the repository."
+    },
+    {
+      "from": [
+        "Repository"
+      ],
+      "to": [
+        "Pipeline"
+      ],
+      "verb": "triggers",
+      "relationship": "Association",
+      "kind": "Triggers",
+      "why": "A change in the repository starts the pipeline."
+    },
+    {
+      "from": [
+        "Pipeline"
+      ],
+      "to": [
+        "ProvisioningTool",
+        "ImageBuilder"
+      ],
+      "verb": "uses",
+      "relationship": "Association",
+      "kind": "Uses",
+      "why": "The tools the pipeline runs."
+    },
+    {
+      "from": [
+        "Pipeline"
+      ],
+      "to": [
+        "Environment"
+      ],
+      "verb": "deploys to",
+      "relationship": "Association",
+      "kind": "Deploys",
+      "why": "Where the pipeline releases to."
+    },
+    {
+      "from": [
+        "ProvisioningTool"
+      ],
+      "to": [
+        "IacModule"
+      ],
+      "verb": "applies",
+      "relationship": "Association",
+      "kind": "Applies",
+      "why": "The code it turns into infrastructure."
+    },
+    {
+      "from": [
+        "ProvisioningTool"
+      ],
+      "to": [
+        "IacState"
+      ],
+      "verb": "keeps state in",
+      "relationship": "Association",
+      "kind": "State",
+      "why": "Where it records what it built."
+    },
+    {
+      "from": [
+        "IacModule"
+      ],
+      "to": [
+        "archimate:SystemSoftware",
+        "archimate:ApplicationComponent"
+      ],
+      "verb": "provisions",
+      "relationship": "Realization",
+      "why": "What the code builds: the link from design to automation."
+    },
+    {
+      "from": [
+        "IacModule"
+      ],
+      "to": [
+        "archimate:Node",
+        "archimate:Device",
+        "archimate:CommunicationNetwork"
+      ],
+      "verb": "provisions",
+      "relationship": "Association",
+      "kind": "Provisions",
+      "why": "What the code builds: the link from design to automation."
+    },
+    {
+      "from": [
+        "PolicyAsCode"
+      ],
+      "to": [
+        "IacModule",
+        "Pipeline"
+      ],
+      "verb": "checks",
+      "relationship": "Association",
+      "kind": "Checks",
+      "why": "What must pass the policy first."
+    },
+    {
+      "from": [
+        "ImageBuilder"
+      ],
+      "to": [
+        "MachineImage"
+      ],
+      "verb": "builds",
+      "relationship": "Association",
+      "kind": "Builds",
+      "why": "The image it produces."
+    },
+    {
+      "from": [
+        "MachineImage"
+      ],
+      "to": [
+        "archimate:SystemSoftware"
+      ],
+      "verb": "is the image for",
+      "relationship": "Realization",
+      "why": "What starts from the image."
+    },
+    {
+      "from": [
+        "MachineImage"
+      ],
+      "to": [
+        "archimate:Node"
+      ],
+      "verb": "is the image for",
+      "relationship": "Association",
+      "kind": "ImageFor",
+      "why": "What starts from the image."
+    },
+    {
+      "from": [
+        "SecretsStore"
+      ],
+      "to": [
+        "Pipeline",
+        "ProvisioningTool",
+        "archimate:SystemSoftware",
+        "archimate:CommunicationNetwork",
+        "archimate:ApplicationComponent"
+      ],
+      "verb": "holds secrets for",
+      "relationship": "Serving",
+      "why": "Secrets kept out of code."
+    },
+    {
+      "from": [
+        "ServiceRegistry"
+      ],
+      "to": [
+        "archimate:SystemSoftware",
+        "archimate:ApplicationComponent"
+      ],
+      "verb": "registers",
+      "relationship": "Serving",
+      "why": "Services found and joined through it."
+    },
+    {
+      "from": [
+        "WorkloadScheduler"
+      ],
+      "to": [
+        "archimate:SystemSoftware",
+        "archimate:ApplicationComponent"
+      ],
+      "verb": "schedules",
+      "relationship": "Serving",
+      "why": "The workloads it places and runs."
+    },
+    {
+      "from": [
+        "AccessBroker"
+      ],
+      "to": [
+        "archimate:Node",
+        "archimate:Device",
+        "archimate:SystemSoftware"
+      ],
+      "verb": "gives access to",
+      "relationship": "Serving",
+      "why": "The machines people reach through it."
+    },
+    {
+      "from": [
+        "DeveloperPortal"
+      ],
+      "to": [
+        "Pipeline"
+      ],
+      "verb": "starts",
+      "relationship": "Serving",
+      "why": "Teams start releases from the portal."
+    }
+  ],
+  "refuse": [
+    {
+      "from": [
+        "Pipeline"
+      ],
+      "to": [
+        "archimate:Node",
+        "archimate:Device"
+      ],
+      "why": "A pipeline should change infrastructure through code, not by hand.",
+      "instead": "Join the pipeline to the provisioning tool, and the code to what it provisions."
+    },
+    {
+      "from": [
+        "SecretsStore"
+      ],
+      "to": [
+        "Repository"
+      ],
+      "why": "Secrets must not be kept in the repository.",
+      "instead": "Keep them in the secrets store and let the pipeline read them."
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "delivery",
+      "name": "Delivery",
+      "concern": "How code becomes running infrastructure and software.",
+      "kinds": [
+        "Environment",
+        "Repository",
+        "Pipeline",
+        "DeveloperPortal",
+        "IacModule",
+        "IacState",
+        "ProvisioningTool",
+        "PolicyAsCode",
+        "ImageBuilder",
+        "MachineImage",
+        "SecretsStore"
+      ]
+    },
+    {
+      "id": "runtime",
+      "name": "Platform services",
+      "concern": "The shared services workloads use at run time.",
+      "kinds": [
+        "Environment",
+        "SecretsStore",
+        "ServiceRegistry",
+        "WorkloadScheduler",
+        "AccessBroker"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "platform",
+    "name": "Platform engineering",
+    "version": "0.1",
+    "description": "Platform engineering rules: Motif's own reading of common practice.",
+    "rules": [
+      {
+        "id": "platform.module-in-repo",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Infrastructure code is in a repository",
+        "title": "The infrastructure code \"{name}\" is in no repository",
+        "for": {
+          "kind": [
+            "platform:IacModule"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "platform:Repository"
+            ]
+          }
+        },
+        "why": "Code outside a repository cannot be reviewed or rebuilt.",
+        "fix": "Put it in its repository."
+      },
+      {
+        "id": "platform.module-provisions",
+        "layer": "domain",
+        "severity": "note",
+        "summary": "Infrastructure code says what it builds",
+        "title": "The infrastructure code \"{name}\" provisions nothing in the model",
+        "for": {
+          "kind": [
+            "platform:IacModule"
+          ]
+        },
+        "need": {
+          "relationship": [
+            "Realization",
+            "Association"
+          ],
+          "direction": "out"
+        },
+        "why": "Linking code to what it builds lets Motif check the code against the design, and later generate it.",
+        "fix": "Relate what it provisions."
+      },
+      {
+        "id": "platform.module-policy",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Infrastructure code is checked by policy",
+        "title": "The infrastructure code \"{name}\" has no policy check",
+        "for": {
+          "kind": [
+            "platform:IacModule"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "platform:PolicyAsCode"
+            ]
+          }
+        },
+        "why": "Policy checks stop unsafe changes before they are built.",
+        "fix": "Relate the policy that checks it."
+      },
+      {
+        "id": "platform.tool-state",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Provisioning tools keep state somewhere safe",
+        "title": "The provisioning tool \"{name}\" keeps no state",
+        "for": {
+          "kind": [
+            "platform:ProvisioningTool"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "platform:IacState"
+            ]
+          }
+        },
+        "why": "Lost or local state makes the next change guess.",
+        "fix": "Relate where it keeps state."
+      },
+      {
+        "id": "platform.pipeline-secrets",
+        "layer": "domain",
+        "severity": "warning",
+        "summary": "Pipelines read secrets from a store",
+        "title": "The pipeline \"{name}\" reads no secrets from a store",
+        "for": {
+          "kind": [
+            "platform:Pipeline"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "platform:SecretsStore"
+            ]
+          }
+        },
+        "why": "Secrets in pipeline settings leak and cannot be rotated.",
+        "fix": "Relate the secrets store it reads from."
+      }
+    ]
+  }
+}

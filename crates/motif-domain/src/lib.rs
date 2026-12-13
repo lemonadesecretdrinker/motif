@@ -140,6 +140,8 @@ pub fn builtin() -> &'static [Domain] {
             include_str!("../domains/vmw.json"),
             include_str!("../domains/kube.json"),
             include_str!("../domains/cloud.json"),
+            include_str!("../domains/platform.json"),
+            include_str!("../domains/agent.json"),
         ]
         .into_iter()
         .map(|t| serde_json::from_str(t).expect("built-in domains are valid"))
