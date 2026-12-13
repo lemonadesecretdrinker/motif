@@ -30,7 +30,7 @@ pub struct Choice {
 }
 
 impl Choice {
-    fn of(d: &Domain, k: &Kind) -> Choice {
+    pub fn of(d: &Domain, k: &Kind) -> Choice {
         Choice {
             label: k.name.clone(),
             meaning: k.meaning.clone(),

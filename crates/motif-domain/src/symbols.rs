@@ -13,11 +13,13 @@ pub const PRODUCT: &str = "Product";
 /// Which domains a vendor's symbols are typed to.
 pub fn domains_for(set: &str) -> &'static [&'static str] {
     match set {
-        "cisco" => &["net"],
-        "vmware" => &["vmw"],
-        "kubernetes" | "redhat" => &["kube"],
+        "cisco" => &["net", "euc"],
+        "vmware" => &["vmw", "euc"],
+        "kubernetes" => &["kube"],
+        "redhat" => &["kube", "euc"],
         "aws" | "azure" => &[
             "cloud", "sec", "netsec", "data", "dgov", "bi", "mlops", "integ", "devsec", "obs",
+            "euc",
         ],
         "brands" => &[
             "sec", "netsec", "data", "dgov", "bi", "mlops", "integ", "devsec", "obs", "agent",
@@ -66,7 +68,11 @@ pub fn kind_for(set: &str, icon: &Icon) -> Option<(&'static Domain, &'static Kin
     // earlier domain (the set's own) wins.
     let mut best: Option<(&'static Domain, &'static Kind, usize)> = None;
     for d in &domains {
-        for k in d.kinds.iter().filter(|k| !k.is_abstract) {
+        for k in d
+            .kinds
+            .iter()
+            .filter(|k| !k.is_abstract && same_sort(&icon.archimate, &k.archimate))
+        {
             for w in &k.words {
                 if text.contains(&format!(" {w} "))
                     && !matches!(best, Some((_, _, n)) if n >= w.len())
@@ -77,6 +83,19 @@ pub fn kind_for(set: &str, icon: &Icon) -> Option<(&'static Domain, &'static Kin
         }
     }
     best.map(|(d, k, _)| (d, k))
+}
+
+/// Whether an icon of one ArchiMate type may stand for a kind of another
+/// by its words: a physical device only for a physical kind (a "Mobile
+/// Engagement" service is no smartphone), a person only for people.
+fn same_sort(icon: &str, kind: &str) -> bool {
+    let physical = |t: &str| matches!(t, "Device" | "Equipment" | "Node");
+    let people = |t: &str| matches!(t, "BusinessActor" | "BusinessRole" | "Stakeholder");
+    let device = |t: &str| matches!(t, "Device" | "Equipment");
+    if device(kind) && !physical(icon) || device(icon) && !physical(kind) {
+        return false;
+    }
+    people(icon) == people(kind)
 }
 
 /// The symbol a vendor set draws a kind with: the icon named like the kind
@@ -344,24 +363,6 @@ pub fn vendor(set: &str, icon: &Icon) -> String {
     }
 }
 
-/// ArchiMate technology-layer types: things a technology domain holds.
-fn is_technology(archimate: &str) -> bool {
-    archimate.starts_with("Technology")
-        || matches!(
-            archimate,
-            "Node"
-                | "Device"
-                | "SystemSoftware"
-                | "CommunicationNetwork"
-                | "Path"
-                | "Artifact"
-                | "Equipment"
-                | "Facility"
-                | "DistributionNetwork"
-                | "Material"
-        )
-}
-
 /// Every built-in vendor symbol, filed by ArchiMate type, shelf and
 /// vendor. Built once.
 pub fn filed() -> &'static [Filed] {
@@ -383,15 +384,9 @@ pub fn filed() -> &'static [Filed] {
                     None if set.id == "brands" => {
                         (icon.archimate.clone(), "", "Company logos".to_string())
                     }
-                    // A technology thing from a vendor of one field (a VMware
-                    // datastore, an AWS client) is that field's, even with
-                    // no kind of its own: it sits on the set's own shelf.
-                    None if is_technology(&icon.archimate) => match domains_for(&set.id).first() {
-                        Some(d) => (icon.archimate.clone(), *d, shelf(d)),
-                        None => (icon.archimate.clone(), "", "General".to_string()),
-                    },
-                    // People, pages and the like are the vendor's general
-                    // symbols, on no domain's shelf.
+                    // Not known to be any domain's kind (a person, a page, a
+                    // generic client): the vendor's general symbols, on no
+                    // domain's shelf.
                     None => (icon.archimate.clone(), "", "General".to_string()),
                 };
                 out.push(Filed {
@@ -441,11 +436,23 @@ mod filed_tests {
             .iter()
             .filter(|f| f.archimate == "BusinessActor" && f.set == "cisco")
             .all(|f| f.shelf != "Networking"));
-        // Every VMware device sits on the virtualisation shelf, typed or not.
+        // Only a symbol of a domain's kind sits on that domain's shelf.
+        assert!(all.iter().all(|f| f.domain.is_empty() == f.kind.is_empty()));
+        // People's devices are end-user computing, whoever draws them.
+        let laptops: Vec<_> = all.iter().filter(|f| f.caption == "Laptop").collect();
+        assert!(laptops.len() >= 2);
+        for f in &laptops {
+            assert_eq!(
+                f.shelf, "End-user computing",
+                "{} {} {}",
+                f.set, f.archimate, f.kind
+            );
+        }
+        // A service named "mobile" is no smartphone.
         assert!(all
             .iter()
-            .filter(|f| f.set == "vmware" && f.archimate == "Device")
-            .all(|f| f.shelf == "Virtualisation"));
+            .filter(|f| f.kind == "Smartphone")
+            .all(|f| matches!(f.archimate.as_str(), "Device")));
         // VMware's symbols sit on the virtualisation shelf.
         assert!(all
             .iter()

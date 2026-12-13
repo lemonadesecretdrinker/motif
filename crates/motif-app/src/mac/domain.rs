@@ -292,7 +292,7 @@ impl Delegate {
             .unwrap_or_default()
     }
 
-    fn pro(&self) -> bool {
+    pub(super) fn pro(&self) -> bool {
         self.ivars().guide.borrow().pro
     }
 
@@ -576,50 +576,6 @@ impl Delegate {
             .iter()
             .find(|s| chosen.contains(s) && !motif_domain::symbols::domains_for(s).is_empty())
             .cloned()
-    }
-
-    /// The add menu's domain groups, with the language's own types and the
-    /// vendor symbols after them.
-    pub(super) fn domain_menu(&self, groups: Vec<Group>) -> Retained<NSMenu> {
-        let mtm = self.mtm();
-        let pro = self.pro();
-        let vendor = self.view_vendor();
-        let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Add Element"));
-        let mut all = vec![];
-        for g in groups {
-            let head = NSMenuItem::new(mtm);
-            head.setTitle(&NSString::from_str(&g.name));
-            head.setEnabled(false);
-            menu.addItem(&head);
-            for c in g.choices {
-                let label = if pro {
-                    format!("{}  \u{2014}  {}", c.label, c.pro_label())
-                } else {
-                    c.label.clone()
-                };
-                let item = self.menu_item(&label, sel!(addDomainChoice:));
-                item.setToolTip(Some(&NSString::from_str(&c.meaning)));
-                if let (Some(set), Some((d, k))) = (&vendor, &c.kind) {
-                    if let Some(icon) = motif_domain::symbols::icon_for(set, d, k) {
-                        let file = format!("images/{}.svg", icon.file);
-                        if let Some(img) = self
-                            .ivars()
-                            .images
-                            .borrow()
-                            .data_uri(set, &file)
-                            .and_then(|h| super::pictures::menu_image(&h))
-                        {
-                            item.setImage(Some(&img));
-                        }
-                    }
-                }
-                item.setTag(all.len() as isize);
-                menu.addItem(&item);
-                all.push(c);
-            }
-        }
-        self.ivars().edit.borrow_mut().domain_choices = all;
-        menu
     }
 
     /// The add menu's domain choice: place at the context menu's point, or

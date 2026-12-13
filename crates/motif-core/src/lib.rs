@@ -74,9 +74,10 @@ const fn td(
 }
 
 /// The technology domains, in display order (the order shelves show in).
-pub const DOMAINS: [TechDomain; 16] = [
+pub const DOMAINS: [TechDomain; 17] = [
     td("net", "Network", "Networking", "infrastructure", "Routing, switching, addressing and links that carry traffic between places and systems."),
     td("vmw", "Virtualisation", "Virtualisation", "infrastructure", "Hypervisors, virtual machines, software-defined storage and networks, and their management (VMware Cloud Foundation and kin)."),
+    td("euc", "End-user computing", "End-user computing", "infrastructure", "People's work devices (desktops, laptops, phones, tablets, printers), what they run, how they are managed and virtual desktops: classes of device, not an asset register."),
     td("cloud", "Cloud", "Cloud", "infrastructure", "Public cloud accounts, regions, networks and managed services, said the same way for any provider."),
     td("kube", "Containers", "Containers", "platform", "Container platforms: clusters, namespaces, workloads and their delivery (Kubernetes, OpenShift)."),
     td("platform", "Platform engineering", "Platform engineering", "platform", "Infrastructure as code, golden paths and the platform teams' own services."),
