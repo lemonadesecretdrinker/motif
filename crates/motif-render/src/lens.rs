@@ -205,6 +205,7 @@ fn scene_in(
                     target_head: th,
                     label: None,
                     label_at: None,
+                    ends: [None, None],
                 });
             }
             Edge::Via { a, b, through } => {
@@ -225,6 +226,7 @@ fn scene_in(
                         position: Align::Centre,
                     }),
                     label_at: None,
+                    ends: [None, None],
                 });
             }
         }

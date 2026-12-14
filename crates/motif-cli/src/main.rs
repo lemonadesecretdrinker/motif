@@ -329,6 +329,25 @@ enum Command {
         #[arg(long = "view", required = true)]
         views: Vec<String>,
     },
+    /// List relationships with their cardinality (one to many, many to
+    /// many...), or set one's. Setting saves the model folder; Archi keeps
+    /// the values as properties.
+    Cardinality {
+        model: PathBuf,
+        /// The relationship: its id, its name, or "Source -> Target" by the
+        /// names of its ends. Left out, every relationship is listed.
+        relationship: Option<String>,
+        /// The source end: 1, 0..1, 1..*, 0..* (or *), or "none" to clear.
+        #[arg(long)]
+        source: Option<String>,
+        /// The target end, as for --source.
+        #[arg(long)]
+        target: Option<String>,
+        /// Both ends at once: one-to-one, one-to-many, many-to-one or
+        /// many-to-many.
+        #[arg(long, conflicts_with_all = ["source", "target"])]
+        kind: Option<String>,
+    },
     /// Write a view's many-to-many relationships as matrices (SVG), one
     /// file per relationship type, in place of their tangled lines.
     Matrix {
@@ -1403,6 +1422,13 @@ fn run(cli: Cli) -> Result<()> {
                 .save(&m, &a, &folder)
                 .map_err(|e| format!("{}: {e}", folder.display()))?;
         }
+        Command::Cardinality {
+            model,
+            relationship,
+            source,
+            target,
+            kind,
+        } => cardinality_cmd(&model, relationship, source, target, kind)?,
         Command::Explore {
             model,
             element,
@@ -2288,5 +2314,142 @@ fn graffle(command: GraffleCommand) -> Result<()> {
             print!("{}", motif_graffle::rules::BUILTIN);
         }
     }
+    Ok(())
+}
+
+/// `motif cardinality`: list relationships' cardinality, or set one's.
+fn cardinality_cmd(
+    path: &Path,
+    relationship: Option<String>,
+    source: Option<String>,
+    target: Option<String>,
+    kind: Option<String>,
+) -> Result<()> {
+    use motif_model::cardinality::{self, Cardinality, Ends, Kind};
+    let mut m = load(path, false)?;
+    let a = actor();
+    let name = |m: &Model, id: &motif_model::ObjectId| {
+        m.get(&a, id).map(|c| c.name.clone()).unwrap_or_default()
+    };
+    let line = |m: &Model, c: &motif_model::Concept| {
+        let e = c.endpoints.as_ref().expect("relationship");
+        let ends = cardinality::of(c);
+        let show = |x: Option<Cardinality>| x.map_or("-".to_string(), |c| c.to_string());
+        format!(
+            "{}  {} [{}] --{}--> [{}] {}{}",
+            c.id.0,
+            name(m, &e.source),
+            show(ends.source),
+            motif_render::verb(c),
+            show(ends.target),
+            name(m, &e.target),
+            ends.kind()
+                .map(|k| format!("  ({})", k.words()))
+                .unwrap_or_default()
+        )
+    };
+    let Some(wanted) = relationship else {
+        if source.is_some() || target.is_some() || kind.is_some() {
+            return Err("name the relationship to set its cardinality".into());
+        }
+        for c in m.visible(&a).filter(|c| c.endpoints.is_some()) {
+            println!("{}", line(&m, c));
+            for p in cardinality::check(c) {
+                println!("    ! {p}");
+            }
+        }
+        return Ok(());
+    };
+    let matches: Vec<motif_model::ObjectId> = m
+        .visible(&a)
+        .filter(|c| {
+            let Some(e) = &c.endpoints else { return false };
+            if c.id.0 == wanted || (!c.name.is_empty() && c.name == wanted) {
+                return true;
+            }
+            wanted.split_once("->").is_some_and(|(s, t)| {
+                name(&m, &e.source) == s.trim() && name(&m, &e.target) == t.trim()
+            })
+        })
+        .map(|c| c.id.clone())
+        .collect();
+    let id = match matches.as_slice() {
+        [one] => one.clone(),
+        [] => return Err(format!("no relationship {wanted}")),
+        more => {
+            let list: Vec<String> = more
+                .iter()
+                .filter_map(|id| m.get(&a, id).ok())
+                .map(|c| format!("  {}", line(&m, c)))
+                .collect();
+            return Err(format!(
+                "{wanted} names {} relationships; give an id:\n{}",
+                more.len(),
+                list.join("\n")
+            ));
+        }
+    };
+    let c = m.get(&a, &id).map_err(|e| e.to_string())?.clone();
+    if source.is_none() && target.is_none() && kind.is_none() {
+        println!("{}", line(&m, &c));
+        return Ok(());
+    }
+    let end = |v: &str| -> Result<Option<Cardinality>> {
+        if matches!(v, "none" | "-" | "") {
+            return Ok(None);
+        }
+        Cardinality::parse(v)
+            .map(Some)
+            .ok_or_else(|| format!("{v} is not a cardinality: use 1, 0..1, 1..* or 0..*"))
+    };
+    let mut ends = cardinality::declared(&c);
+    if let Some(k) = kind {
+        let k = match k.replace(['_', ' '], "-").to_lowercase().as_str() {
+            "one-to-one" | "1:1" => Kind::OneToOne,
+            "one-to-many" | "1:n" => Kind::OneToMany,
+            "many-to-one" | "n:1" => Kind::ManyToOne,
+            "many-to-many" | "m:n" | "n:m" => Kind::ManyToMany,
+            other => {
+                return Err(format!(
+                    "{other} is not one-to-one, one-to-many, many-to-one or many-to-many"
+                ))
+            }
+        };
+        ends = Ends::of_kind(k);
+    }
+    if let Some(s) = &source {
+        ends.source = end(s)?;
+    }
+    if let Some(t) = &target {
+        ends.target = end(t)?;
+    }
+    if !ends.is_empty() && !cardinality::applies_to(c.ty.local_name()) {
+        return Err(
+            "a specialisation relates two types, not things, so it has no cardinality".into(),
+        );
+    }
+    let properties = cardinality::with_ends(&c.properties, ends);
+    m.apply(
+        &a,
+        vec![motif_model::Command::SetProperties {
+            id: id.clone(),
+            properties,
+        }],
+    )
+    .map_err(|e| e.to_string())?;
+    let c = m.get(&a, &id).map_err(|e| e.to_string())?;
+    for p in cardinality::check(c) {
+        println!("! {p}");
+    }
+    println!("{}", line(&m, c));
+    if !path.is_dir() {
+        return Err(format!(
+            "{}: setting cardinality saves Motif folders; import the file first",
+            path.display()
+        ));
+    }
+    motif_format::Store::default()
+        .save(&m, &a, path)
+        .map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(())
 }

@@ -179,6 +179,11 @@ pub const NOTATION_KEY: &str = "motif:notation";
 pub const ROUTER_KEY: &str = "connectionRouterType";
 pub const ROUTER_MANHATTAN: &str = "2";
 
+/// The view feature saying what an unnamed line says: `types` (the
+/// default) words each relationship by its type ("serves", "realises"),
+/// `names` shows only names the lines were given, as Archi does.
+pub const LINE_LABELS_KEY: &str = "motif:lineLabels";
+
 impl View {
     /// The notation the view is drawn in, when it is not its language's
     /// own: `Some("c4")` for C4.
@@ -204,6 +209,26 @@ impl View {
     /// Whether the view is drawn in C4 notation.
     pub fn is_c4(&self) -> bool {
         self.notation() == Some("c4")
+    }
+
+    /// Whether an unnamed relationship line says what it is ("serves",
+    /// "realises"). On unless the view asks for names only.
+    pub fn shows_relationship_types(&self) -> bool {
+        !self
+            .features
+            .iter()
+            .any(|f| f.key == LINE_LABELS_KEY && f.value == "names")
+    }
+
+    /// Word unnamed lines by their type, or show only given names.
+    pub fn set_shows_relationship_types(&mut self, on: bool) {
+        self.features.retain(|f| f.key != LINE_LABELS_KEY);
+        if !on {
+            self.features.push(Property {
+                key: LINE_LABELS_KEY.into(),
+                value: "names".into(),
+            });
+        }
     }
 
     /// Whether lines are drawn Manhattan style: only across and down, with

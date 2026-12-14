@@ -394,11 +394,21 @@ fn along(points: &[Point]) -> impl Fn(f64) -> Point + '_ {
 /// Where a line's label can sit: the first spot along it, from the middle
 /// out, where the label covers no shape and no other label.
 pub(crate) fn label_spot(points: &[Point], w: f64, h: f64, taken: &[Rect]) -> Option<Point> {
+    spot_within(points, w, h, taken, 3)
+}
+
+/// As [`label_spot`], but only on the line or just beside it, so a word
+/// that says what the line is never floats away from it.
+pub(crate) fn label_spot_near(points: &[Point], w: f64, h: f64, taken: &[Rect]) -> Option<Point> {
+    spot_within(points, w, h, taken, 1)
+}
+
+fn spot_within(points: &[Point], w: f64, h: f64, taken: &[Rect], tiers: usize) -> Option<Point> {
     if points.len() < 2 {
         return None;
     }
     let at = along(points);
-    candidates(&at, h)
+    candidates(&at, h, tiers)
         .into_iter()
         .map(|p| (p, box_at(p, w, h)))
         .find(|(_, r)| !taken.iter().any(|o| o.overlaps(r)))
@@ -416,7 +426,7 @@ fn box_at(p: Point, w: f64, h: f64) -> Rect {
 
 /// Spots along a line for its label, best first: on the line near its
 /// middle, then just beside it on either side.
-fn candidates(at: &dyn Fn(f64) -> Point, h: f64) -> Vec<Point> {
+fn candidates(at: &dyn Fn(f64) -> Point, h: f64, tiers: usize) -> Vec<Point> {
     let ts = [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78, 0.15, 0.85, 0.08, 0.92];
     let mut out: Vec<Point> = ts.iter().map(|t| at(*t)).collect();
     for t in ts {
@@ -430,7 +440,7 @@ fn candidates(at: &dyn Fn(f64) -> Point, h: f64) -> Vec<Point> {
             (0.0, 1.0)
         };
         let p = at(t);
-        for step in [h * 0.85, h * 1.7, h * 2.6] {
+        for step in [h * 0.85, h * 1.7, h * 2.6].into_iter().take(tiers) {
             for side in [1.0, -1.0] {
                 out.push(Point {
                     x: p.x + nx * step * side,
@@ -465,7 +475,7 @@ pub(crate) fn least_crowded(
         taken.iter().map(|o| area(r, o)).sum::<f64>()
             + soft.iter().map(|o| area(r, o) / 3.0).sum::<f64>()
     };
-    candidates(&at, h)
+    candidates(&at, h, 3)
         .into_iter()
         .map(|p| (p, overlap(&box_at(p, w, h))))
         .min_by(|a, b| a.1.total_cmp(&b.1))

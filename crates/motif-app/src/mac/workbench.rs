@@ -11,7 +11,7 @@ use super::{actor, display_name, Delegate, Document, INSPECTOR_W, STATUS_H};
 use motif_edit::view::{self as edit_view, Align, Point as ViewPoint};
 use motif_model::security::Actor;
 use motif_model::{Model, ObjectId};
-use motif_render::{Item, Scene};
+use motif_render::Item;
 use objc2::runtime::AnyObject;
 use objc2::{msg_send, sel, DefinedClass};
 use objc2_foundation::{NSPoint, NSRect};
@@ -38,45 +38,6 @@ pub fn verb(local: &str) -> (&'static str, &'static str) {
         "Specialization" => ("is a kind of", "is the general form of"),
         _ => ("is related to", "is related to"),
     }
-}
-
-/// Label each relationship line with what it means.
-pub fn verbs(
-    scene: &mut Scene,
-    model: &Model,
-    a: &Actor,
-    lines: &HashMap<ObjectId, Option<ObjectId>>,
-) {
-    let mut added = std::collections::HashSet::new();
-    for item in &mut scene.items {
-        if let Item::Line { id, label, .. } = item {
-            let Some(Some(rel)) = lines.get(id) else {
-                continue;
-            };
-            let Ok(c) = model.get(a, rel) else { continue };
-            let text = verb(c.ty.local_name()).0.to_string();
-            match label {
-                Some(l) if !l.text.trim().is_empty() => {}
-                Some(l) => {
-                    l.text = text;
-                    added.insert(id.clone());
-                }
-                None => {
-                    added.insert(id.clone());
-                    *label = Some(motif_render::Label {
-                        text,
-                        colour: theme::INK2,
-                        size: 9.0,
-                        align: motif_render::Align::Centre,
-                        position: motif_render::Align::Centre,
-                    })
-                }
-            }
-        }
-    }
-    // Where the verbs go: clear of shapes, or left out where there is no
-    // room for them.
-    motif_render::place_line_labels(&mut scene.items, |id| added.contains(id));
 }
 
 /// Views (by index) showing `concept`, in the app's view order.
@@ -944,7 +905,11 @@ impl Delegate {
                 match which {
                     "impact" => o.impact = !o.impact,
                     "changes" => o.changes = !o.changes,
-                    "verbs" => o.verbs = !o.verbs,
+                    "verbs" => {
+                        drop(w);
+                        self.toggle_relationship_types();
+                        return true;
+                    }
                     "quiet" => o.quiet = Some(!o.quiet_now),
                     _ => return false,
                 }
