@@ -149,6 +149,27 @@ enum Command {
     },
     /// Write a model as an Archi .archimate file (zipped if it has images).
     Export { model: PathBuf, archimate: PathBuf },
+    /// Publish the model as one HTML report: every view drawn, with words
+    /// that say what it shows, and every matrix the model can give
+    /// (relationship, derived, coverage and property matrices).
+    Publish {
+        model: PathBuf,
+        /// The page to write; standard output when left out.
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Title in place of the model's name.
+        #[arg(long)]
+        title: Option<String>,
+        /// More image packs to draw with (repeatable).
+        #[arg(long = "pack")]
+        packs: Vec<PathBuf>,
+        /// Leave out the derived matrices.
+        #[arg(long)]
+        no_derived: bool,
+        /// Leave out every matrix.
+        #[arg(long)]
+        no_matrices: bool,
+    },
     /// Draw views as SVG files, one per view.
     Svg {
         model: PathBuf,
@@ -859,6 +880,49 @@ fn run(cli: Cli) -> Result<()> {
         } => naf::dictionary(model, html, markdown, ste)?,
         Command::Graffle { command } => graffle(command)?,
         Command::Bpmn { command } => bpmn(command)?,
+        Command::Publish {
+            model,
+            out,
+            title,
+            packs,
+            no_derived,
+            no_matrices,
+        } => {
+            let m = load(&model, false)?;
+            let a = actor();
+            let images = images_for(&model, &packs, m.registry())?;
+            let report = motif_report::publish(
+                &m,
+                &a,
+                &motif_report::Options {
+                    title,
+                    derived: !no_derived,
+                    matrices: !no_matrices,
+                },
+            );
+            let figure = |v: &motif_model::ObjectId| {
+                motif_render::scene_with(&m, &a, v, &images)
+                    .ok()
+                    .map(|s| motif_render::svg(&s))
+            };
+            let source = model
+                .file_name()
+                .map(|f| f.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let html = report.to_html(&figure, &format!("Published by Motif from {source}"));
+            match &out {
+                Some(p) => {
+                    std::fs::write(p, html).map_err(|e| format!("{}: {e}", p.display()))?;
+                    eprintln!(
+                        "wrote {} views and {} matrices to {}",
+                        report.views.len(),
+                        report.matrices.len(),
+                        p.display()
+                    );
+                }
+                None => print!("{html}"),
+            }
+        }
         Command::Test {
             model,
             format,

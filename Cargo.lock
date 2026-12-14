@@ -786,6 +786,7 @@ dependencies = [
  "motif-onto",
  "motif-pack",
  "motif-render",
+ "motif-report",
  "motif-test",
  "objc2",
  "objc2-app-kit",
@@ -864,6 +865,7 @@ dependencies = [
  "motif-onto",
  "motif-pack",
  "motif-render",
+ "motif-report",
  "motif-test",
  "serde_json",
  "tempfile",
@@ -1169,6 +1171,18 @@ dependencies = [
  "quick-xml",
  "serde_json",
  "thiserror",
+]
+
+[[package]]
+name = "motif-report"
+version = "0.1.0"
+dependencies = [
+ "motif-archi",
+ "motif-archimate",
+ "motif-explore",
+ "motif-meta",
+ "motif-model",
+ "motif-render",
 ]
 
 [[package]]

@@ -3573,6 +3573,16 @@ fn menu(mtm: MainThreadMarker, delegate: &Delegate) -> Retained<NSMenu> {
         Some(sel!(saveDocumentAs:)),
         ns_string!("S"),
     ));
+    let publish = mine(
+        ns_string!("Publish Model…"),
+        Some(sel!(exportAs:)),
+        ns_string!("p"),
+    );
+    publish.setTag(files::MODEL_REPORT);
+    publish.setKeyEquivalentModifierMask(
+        objc2_app_kit::NSEventModifierFlags::Command | objc2_app_kit::NSEventModifierFlags::Option,
+    );
+    file_menu.addItem(&publish);
     file_menu.addItem(&files::export_menu(mtm, delegate));
     file_menu.addItem(&NSMenuItem::separatorItem(mtm));
     file_menu.addItem(&mine(

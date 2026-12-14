@@ -1,0 +1,18 @@
+[package]
+name = "motif-report"
+description = "Publish a model: every view drawn with words that say what it shows, and every matrix the model can give"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+motif-meta.workspace = true
+motif-model.workspace = true
+motif-archimate.workspace = true
+motif-render.workspace = true
+motif-explore.workspace = true
+
+[dev-dependencies]
+
+motif-archi.workspace = true
