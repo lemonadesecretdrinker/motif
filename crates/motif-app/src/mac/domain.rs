@@ -223,6 +223,65 @@ impl Delegate {
         self.refresh_guide();
     }
 
+    /// Attribute an element to one of the core's technology domains (or
+    /// none). The domain rides on the element in every language.
+    pub(super) fn pick_tech_domain(&self, id: &motif_model::ObjectId) {
+        let concept = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let Ok(c) = doc.model().get(&actor(), id) else {
+                return;
+            };
+            c.clone()
+        };
+        let now = motif_domain::domain_of(&concept).map(|d| d.id);
+        let mtm = self.mtm();
+        let alert = NSAlert::new(mtm);
+        alert.setMessageText(&NSString::from_str(&format!(
+            "Technology domain of {}",
+            if concept.name.is_empty() {
+                "this element"
+            } else {
+                &concept.name
+            }
+        )));
+        alert.setInformativeText(ns_string!(
+            "The core metamodel's domains. The choice is kept in every language the model is shown in, and the add menu files symbols by it."
+        ));
+        let pop = objc2_app_kit::NSPopUpButton::initWithFrame_pullsDown(
+            objc2_app_kit::NSPopUpButton::alloc(mtm),
+            super::draw::rect(0.0, 0.0, 320.0, 26.0),
+            false,
+        );
+        pop.addItemWithTitle(ns_string!("None"));
+        let mut ids: Vec<Option<&str>> = vec![None];
+        for (fam, label) in motif_core::DOMAIN_FAMILIES {
+            for dd in motif_core::DOMAINS.iter().filter(|x| x.family == fam) {
+                pop.addItemWithTitle(&NSString::from_str(&format!(
+                    "{label} \u{203a} {}",
+                    dd.label
+                )));
+                ids.push(Some(dd.id));
+            }
+        }
+        if let Some(i) = ids.iter().position(|x| *x == now) {
+            pop.selectItemAtIndex(i as isize);
+        }
+        alert.setAccessoryView(Some(&pop));
+        alert.addButtonWithTitle(ns_string!("Set"));
+        alert.addButtonWithTitle(ns_string!("Cancel"));
+        if alert.runModal() != NSAlertFirstButtonReturn {
+            return;
+        }
+        let Some(pick) = ids.get(pop.indexOfSelectedItem().max(0) as usize).copied() else {
+            return;
+        };
+        if pick == now {
+            return;
+        }
+        self.apply_edit(vec![motif_domain::attribute(&concept, pick)], None);
+    }
+
     /// The open model's design frame.
     pub(super) fn frame(&self) -> Frame {
         self.ivars()
@@ -233,7 +292,7 @@ impl Delegate {
             .unwrap_or_default()
     }
 
-    fn pro(&self) -> bool {
+    pub(super) fn pro(&self) -> bool {
         self.ivars().guide.borrow().pro
     }
 
@@ -517,50 +576,6 @@ impl Delegate {
             .iter()
             .find(|s| chosen.contains(s) && !motif_domain::symbols::domains_for(s).is_empty())
             .cloned()
-    }
-
-    /// The add menu's domain groups, with the language's own types and the
-    /// vendor symbols after them.
-    pub(super) fn domain_menu(&self, groups: Vec<Group>) -> Retained<NSMenu> {
-        let mtm = self.mtm();
-        let pro = self.pro();
-        let vendor = self.view_vendor();
-        let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Add Element"));
-        let mut all = vec![];
-        for g in groups {
-            let head = NSMenuItem::new(mtm);
-            head.setTitle(&NSString::from_str(&g.name));
-            head.setEnabled(false);
-            menu.addItem(&head);
-            for c in g.choices {
-                let label = if pro {
-                    format!("{}  \u{2014}  {}", c.label, c.pro_label())
-                } else {
-                    c.label.clone()
-                };
-                let item = self.menu_item(&label, sel!(addDomainChoice:));
-                item.setToolTip(Some(&NSString::from_str(&c.meaning)));
-                if let (Some(set), Some((d, k))) = (&vendor, &c.kind) {
-                    if let Some(icon) = motif_domain::symbols::icon_for(set, d, k) {
-                        let file = format!("images/{}.svg", icon.file);
-                        if let Some(img) = self
-                            .ivars()
-                            .images
-                            .borrow()
-                            .data_uri(set, &file)
-                            .and_then(|h| super::pictures::menu_image(&h))
-                        {
-                            item.setImage(Some(&img));
-                        }
-                    }
-                }
-                item.setTag(all.len() as isize);
-                menu.addItem(&item);
-                all.push(c);
-            }
-        }
-        self.ivars().edit.borrow_mut().domain_choices = all;
-        menu
     }
 
     /// The add menu's domain choice: place at the context menu's point, or

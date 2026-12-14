@@ -1,0 +1,435 @@
+{
+  "id": "hpc",
+  "name": "High performance compute",
+  "version": "0.1",
+  "language": "archimate",
+  "description": "HPC and AI training clusters: head, login, compute and GPU nodes, the interconnect, parallel file systems, schedulers, partitions, jobs, MPI and container runtimes. Motif's own reading of common practice.",
+  "kinds": [
+    {
+      "id": "Cluster",
+      "name": "HPC cluster",
+      "group": "Cluster",
+      "archimate": "Node",
+      "specialisation": "HPC Cluster",
+      "core": "core:Node",
+      "meaning": "A set of nodes run as one machine for parallel jobs.",
+      "words": [
+        "hpc cluster",
+        "parallel cluster",
+        "supercomputer",
+        "hpc",
+        "parallelcluster",
+        "parallel computing service",
+        "hpc workbench",
+        "cyclecloud"
+      ]
+    },
+    {
+      "id": "HeadNode",
+      "name": "Head node",
+      "group": "Nodes",
+      "archimate": "Device",
+      "specialisation": "Head Node",
+      "core": "core:Equipment",
+      "meaning": "Runs the scheduler and cluster management.",
+      "words": [
+        "head node",
+        "master node",
+        "management node"
+      ]
+    },
+    {
+      "id": "LoginNode",
+      "name": "Login node",
+      "group": "Nodes",
+      "archimate": "Device",
+      "specialisation": "Login Node",
+      "core": "core:Equipment",
+      "meaning": "Where users sign in, build code and submit jobs.",
+      "words": [
+        "login node",
+        "submit node"
+      ]
+    },
+    {
+      "id": "ComputeNode",
+      "name": "Compute node",
+      "group": "Nodes",
+      "archimate": "Device",
+      "specialisation": "Compute Node",
+      "core": "core:Equipment",
+      "meaning": "Runs the jobs: CPU nodes.",
+      "words": [
+        "compute node",
+        "cpu node",
+        "worker node"
+      ]
+    },
+    {
+      "id": "GpuNode",
+      "name": "GPU node",
+      "group": "Nodes",
+      "archimate": "Device",
+      "specialisation": "GPU Node",
+      "core": "core:Equipment",
+      "meaning": "A compute node with GPUs for AI or simulation.",
+      "words": [
+        "gpu node",
+        "accelerated node"
+      ]
+    },
+    {
+      "id": "DataTransferNode",
+      "name": "Data transfer node",
+      "group": "Nodes",
+      "archimate": "Device",
+      "specialisation": "Data Transfer Node",
+      "core": "core:Equipment",
+      "meaning": "Moves large data sets in and out of the cluster (Globus).",
+      "words": [
+        "data transfer node",
+        "dtn",
+        "globus"
+      ]
+    },
+    {
+      "id": "Interconnect",
+      "name": "Interconnect",
+      "group": "Fabric",
+      "archimate": "CommunicationNetwork",
+      "specialisation": "Interconnect",
+      "core": "core:Network",
+      "meaning": "The low-latency fabric between nodes: InfiniBand, Slingshot, Omni-Path, RoCE.",
+      "words": [
+        "interconnect",
+        "infiniband",
+        "slingshot",
+        "omni path",
+        "roce",
+        "nvlink"
+      ]
+    },
+    {
+      "id": "ParallelFileSystem",
+      "name": "Parallel file system",
+      "group": "Storage",
+      "archimate": "SystemSoftware",
+      "specialisation": "Parallel File System",
+      "core": "core:Component",
+      "meaning": "Storage all nodes read and write at once: Lustre, GPFS (Storage Scale), BeeGFS, WekaFS.",
+      "words": [
+        "lustre",
+        "gpfs",
+        "spectrum scale",
+        "storage scale",
+        "beegfs",
+        "weka",
+        "parallel file system",
+        "fsx for lustre"
+      ]
+    },
+    {
+      "id": "BurstBuffer",
+      "name": "Burst buffer",
+      "group": "Storage",
+      "archimate": "Node",
+      "specialisation": "Burst Buffer",
+      "core": "core:Node",
+      "meaning": "Fast flash storage that soaks up checkpoints and I/O peaks.",
+      "words": [
+        "burst buffer"
+      ]
+    },
+    {
+      "id": "Scheduler",
+      "name": "Scheduler",
+      "group": "Workload",
+      "archimate": "SystemSoftware",
+      "specialisation": "Scheduler",
+      "core": "core:Component",
+      "meaning": "Queues and places jobs on nodes: Slurm, PBS Pro, LSF, Grid Engine, AWS Batch.",
+      "words": [
+        "slurm",
+        "pbs",
+        "pbs pro",
+        "lsf",
+        "grid engine",
+        "hpc scheduler",
+        "batch scheduler",
+        "aws batch",
+        "batch accounts",
+        "batch ai"
+      ]
+    },
+    {
+      "id": "Partition",
+      "name": "Partition",
+      "group": "Workload",
+      "archimate": "Grouping",
+      "specialisation": "Partition",
+      "core": "core:Grouping",
+      "meaning": "A queue of nodes with its own limits, such as gpu or long.",
+      "words": [
+        "partition",
+        "queue"
+      ]
+    },
+    {
+      "id": "Job",
+      "name": "Job",
+      "group": "Workload",
+      "archimate": "TechnologyProcess",
+      "specialisation": "Job",
+      "core": "core:Process",
+      "meaning": "A piece of work the scheduler runs on nodes.",
+      "words": [
+        "hpc job",
+        "batch job",
+        "array job",
+        "slurm job"
+      ]
+    },
+    {
+      "id": "MpiLibrary",
+      "name": "MPI library",
+      "group": "Software",
+      "archimate": "SystemSoftware",
+      "specialisation": "MPI Library",
+      "core": "core:Component",
+      "meaning": "How a job's processes talk across nodes: Open MPI, MPICH, Intel MPI.",
+      "words": [
+        "mpi",
+        "open mpi",
+        "mpich",
+        "intel mpi"
+      ]
+    },
+    {
+      "id": "ContainerRuntime",
+      "name": "HPC container runtime",
+      "group": "Software",
+      "archimate": "SystemSoftware",
+      "specialisation": "HPC Container Runtime",
+      "core": "core:Component",
+      "meaning": "Runs containers on shared clusters: Apptainer (Singularity), Enroot, Podman.",
+      "words": [
+        "apptainer",
+        "singularity",
+        "enroot"
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "from": [
+        "Cluster"
+      ],
+      "to": [
+        "HeadNode",
+        "LoginNode",
+        "ComputeNode",
+        "GpuNode",
+        "DataTransferNode",
+        "BurstBuffer"
+      ],
+      "verb": "is made of",
+      "relationship": "Composition",
+      "why": "The nodes that make up the cluster."
+    },
+    {
+      "from": [
+        "HeadNode"
+      ],
+      "to": [
+        "Scheduler"
+      ],
+      "verb": "runs",
+      "relationship": "Assignment",
+      "why": "Where the scheduler runs."
+    },
+    {
+      "from": [
+        "Scheduler"
+      ],
+      "to": [
+        "Job"
+      ],
+      "verb": "runs",
+      "relationship": "Assignment",
+      "why": "The jobs it queues and places."
+    },
+    {
+      "from": [
+        "ComputeNode",
+        "GpuNode"
+      ],
+      "to": [
+        "Job"
+      ],
+      "verb": "executes",
+      "relationship": "Assignment",
+      "why": "Where the job's processes run."
+    },
+    {
+      "from": [
+        "Partition"
+      ],
+      "to": [
+        "ComputeNode",
+        "GpuNode"
+      ],
+      "verb": "includes",
+      "relationship": "Aggregation",
+      "why": "The nodes in the queue."
+    },
+    {
+      "from": [
+        "ParallelFileSystem"
+      ],
+      "to": [
+        "ComputeNode",
+        "GpuNode",
+        "LoginNode",
+        "DataTransferNode"
+      ],
+      "verb": "is mounted on",
+      "relationship": "Serving",
+      "why": "Which nodes read and write it."
+    },
+    {
+      "from": [
+        "Interconnect"
+      ],
+      "to": [
+        "ComputeNode",
+        "GpuNode",
+        "HeadNode",
+        "BurstBuffer"
+      ],
+      "verb": "links",
+      "relationship": "Association",
+      "why": "The nodes on the fabric."
+    },
+    {
+      "from": [
+        "MpiLibrary",
+        "ContainerRuntime"
+      ],
+      "to": [
+        "Job"
+      ],
+      "verb": "serves",
+      "relationship": "Serving",
+      "why": "What the job uses to run."
+    }
+  ],
+  "refuse": [],
+  "viewpoints": [
+    {
+      "id": "cluster",
+      "name": "Cluster",
+      "concern": "What the cluster is made of, how its nodes are linked and what storage they share.",
+      "kinds": [
+        "Cluster",
+        "HeadNode",
+        "LoginNode",
+        "ComputeNode",
+        "GpuNode",
+        "DataTransferNode",
+        "Interconnect",
+        "ParallelFileSystem",
+        "BurstBuffer"
+      ]
+    },
+    {
+      "id": "workload",
+      "name": "Workload",
+      "concern": "How jobs are queued, placed and run.",
+      "kinds": [
+        "Scheduler",
+        "Partition",
+        "Job",
+        "MpiLibrary",
+        "ContainerRuntime",
+        "ComputeNode",
+        "GpuNode"
+      ]
+    }
+  ],
+  "rules": {
+    "id": "hpc",
+    "name": "High performance compute",
+    "version": "0.1",
+    "description": "HPC design rules: Motif's own reading of common practice.",
+    "rules": [
+      {
+        "id": "hpc.scheduler",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "A cluster has a scheduler",
+        "title": "The cluster \"{name}\" has no head node running a scheduler",
+        "for": {
+          "kind": [
+            "hpc:Cluster"
+          ]
+        },
+        "need": {
+          "to": {
+            "kind": [
+              "hpc:HeadNode"
+            ],
+            "type": []
+          }
+        },
+        "why": "Without a scheduler nobody can share the cluster.",
+        "fix": "Add a head node and the scheduler it runs."
+      },
+      {
+        "id": "hpc.fabric",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Compute nodes sit on the interconnect",
+        "title": "\"{name}\" is on no interconnect",
+        "for": {
+          "kind": [
+            "hpc:ComputeNode",
+            "hpc:GpuNode"
+          ]
+        },
+        "need": {
+          "from": {
+            "kind": [
+              "hpc:Interconnect"
+            ],
+            "type": []
+          }
+        },
+        "why": "Parallel jobs are only as fast as the fabric between nodes.",
+        "fix": "Link the node to the interconnect."
+      },
+      {
+        "id": "hpc.storage",
+        "layer": "domain",
+        "severity": "gap",
+        "summary": "Compute nodes mount shared storage",
+        "title": "\"{name}\" mounts no parallel file system",
+        "for": {
+          "kind": [
+            "hpc:ComputeNode",
+            "hpc:GpuNode"
+          ]
+        },
+        "need": {
+          "from": {
+            "kind": [
+              "hpc:ParallelFileSystem"
+            ],
+            "type": []
+          }
+        },
+        "why": "Jobs need the same data on every node.",
+        "fix": "Relate the parallel file system mounted on it."
+      }
+    ]
+  }
+}

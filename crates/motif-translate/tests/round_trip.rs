@@ -212,3 +212,40 @@ fn archimate_lifts_to_the_core() {
         .iter()
         .any(|p| p.key == motif_core::LEVEL_KEY && p.value == "logical"));
 }
+
+#[test]
+fn the_technology_domain_axis_survives_every_language() {
+    let r = registry();
+    let actor = Actor::person("test");
+    let tr = translator(&r);
+    let mut original = claims(&r, &actor);
+    let server = original
+        .visible(&actor)
+        .find(|c| c.id.0 == "server")
+        .unwrap()
+        .clone();
+    let mut properties = server.properties.clone();
+    properties.push(Property {
+        key: motif_core::DOMAIN_KEY.into(),
+        value: "vmw".into(),
+    });
+    original
+        .apply(
+            &actor,
+            vec![Command::SetProperties {
+                id: server.id.clone(),
+                properties,
+            }],
+        )
+        .unwrap();
+    for lang in ["sysml", "core"] {
+        let t = tr.translate(&original, &actor, lang);
+        let s = t.concepts.iter().find(|c| c.id.0 == "server").unwrap();
+        assert!(
+            s.properties
+                .iter()
+                .any(|p| p.key == motif_core::DOMAIN_KEY && p.value == "vmw"),
+            "{lang}"
+        );
+    }
+}

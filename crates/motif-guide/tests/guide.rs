@@ -1155,6 +1155,7 @@ fn domain_outputs_draw_each_section_for_its_domain_viewpoint() {
         "sec-design",
         "data-design",
         "ml-design",
+        "hpc-design",
         "app-design",
         "devsecops-design",
         "ops-design",

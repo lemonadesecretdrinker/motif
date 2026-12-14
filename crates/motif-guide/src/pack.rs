@@ -419,6 +419,7 @@ pub const SCOPE_SOURCES: [(&str, &str); 18] = [
     ("sec-design", include_str!("../scopes/sec-design.json")),
     ("data-design", include_str!("../scopes/data-design.json")),
     ("ml-design", include_str!("../scopes/ml-design.json")),
+    ("hpc-design", include_str!("../scopes/hpc-design.json")),
     ("app-design", include_str!("../scopes/app-design.json")),
     (
         "devsecops-design",

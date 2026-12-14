@@ -13,11 +13,13 @@ pub const PRODUCT: &str = "Product";
 /// Which domains a vendor's symbols are typed to.
 pub fn domains_for(set: &str) -> &'static [&'static str] {
     match set {
-        "cisco" => &["net"],
-        "vmware" => &["vmw"],
-        "kubernetes" | "redhat" => &["kube"],
+        "cisco" => &["net", "euc"],
+        "vmware" => &["vmw", "euc", "compute", "net"],
+        "kubernetes" => &["kube"],
+        "redhat" => &["kube", "euc", "compute", "hpc", "net"],
         "aws" | "azure" => &[
             "cloud", "sec", "netsec", "data", "dgov", "bi", "mlops", "integ", "devsec", "obs",
+            "euc", "hpc", "compute", "net",
         ],
         "brands" => &[
             "sec", "netsec", "data", "dgov", "bi", "mlops", "integ", "devsec", "obs", "agent",
@@ -66,7 +68,14 @@ pub fn kind_for(set: &str, icon: &Icon) -> Option<(&'static Domain, &'static Kin
     // earlier domain (the set's own) wins.
     let mut best: Option<(&'static Domain, &'static Kind, usize)> = None;
     for d in &domains {
-        for k in d.kinds.iter().filter(|k| !k.is_abstract) {
+        for k in d.kinds.iter().filter(|k| {
+            !k.is_abstract
+                    && same_sort(&icon.archimate, &k.archimate)
+                    && borrowable(set, &d.id, &k.id)
+                    // A virtual server is no physical device.
+                    && !(k.archimate == "Device"
+                        && icon.caption.to_lowercase().contains("virtual"))
+        }) {
             for w in &k.words {
                 if text.contains(&format!(" {w} "))
                     && !matches!(best, Some((_, _, n)) if n >= w.len())
@@ -77,6 +86,44 @@ pub fn kind_for(set: &str, icon: &Icon) -> Option<(&'static Domain, &'static Kin
         }
     }
     best.map(|(d, k, _)| (d, k))
+}
+
+/// Whether a set that only borrows a domain (VMware's or AWS's icons on
+/// the network shelf) may type to this kind: only the kinds that are
+/// unmistakably that domain's (a router, a switch, a firewall), not its
+/// broad ones (a server, storage, a gateway) that would catch anything.
+fn borrowable(set: &str, domain: &str, kind: &str) -> bool {
+    if domain != "net" || set == "cisco" {
+        return true;
+    }
+    matches!(
+        kind,
+        "Router"
+            | "Switch"
+            | "CoreSwitch"
+            | "DistributionSwitch"
+            | "AccessSwitch"
+            | "Firewall"
+            | "LoadBalancer"
+            | "WirelessController"
+            | "AccessPoint"
+            | "Vlan"
+            | "Subnet"
+            | "WanCircuit"
+    )
+}
+
+/// Whether an icon of one ArchiMate type may stand for a kind of another
+/// by its words: a physical device only for a physical kind (a "Mobile
+/// Engagement" service is no smartphone), a person only for people.
+fn same_sort(icon: &str, kind: &str) -> bool {
+    let physical = |t: &str| matches!(t, "Device" | "Equipment" | "Node");
+    let people = |t: &str| matches!(t, "BusinessActor" | "BusinessRole" | "Stakeholder");
+    let device = |t: &str| matches!(t, "Device" | "Equipment");
+    if device(kind) && !physical(icon) || device(icon) && !physical(kind) {
+        return false;
+    }
+    people(icon) == people(kind)
 }
 
 /// The symbol a vendor set draws a kind with: the icon named like the kind
@@ -110,10 +157,15 @@ pub fn type_symbol(meta: &ModelMeta, set: &str, icon: &Icon, symbol: &mut Symbol
     let e = &mut symbol.element;
     e.ty = ty;
     e.specialisation = Some(spec);
-    e.properties.retain(|p| !p.key.ends_with(":type"));
+    e.properties
+        .retain(|p| !p.key.ends_with(":type") && p.key != motif_core::DOMAIN_KEY);
     e.properties.push(Property {
         key: kind_key(&d.id),
         value: k.id.clone(),
+    });
+    e.properties.push(Property {
+        key: motif_core::DOMAIN_KEY.into(),
+        value: d.id.clone(),
     });
     if !icon.caption.is_empty() {
         e.properties.push(Property {
@@ -286,6 +338,192 @@ mod tests {
             ("aws", "AWS Key Management Service", "cloud:KeyVault"),
         ] {
             assert_eq!(typed(set, caption), want, "{set}: {caption}");
+        }
+    }
+}
+
+/// A vendor symbol filed where the add menu shows it: under the ArchiMate
+/// type it makes, then its domain's shelf ("Networking"), then its vendor.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Filed {
+    /// The ArchiMate type a placed symbol has (its kind's, when typed).
+    pub archimate: String,
+    /// The domain it is typed to (or the set's own), by id.
+    pub domain: &'static str,
+    /// The shelf's label, such as "Networking" or "Virtualisation".
+    pub shelf: String,
+    /// The vendor, such as "Cisco"; for a logo, the brand itself.
+    pub vendor: String,
+    pub set: String,
+    pub file: String,
+    pub caption: String,
+    /// The vendor's own group for it ("Compute"), for long vendor lists.
+    pub group: String,
+    /// The domain kind it is typed to ("Router"), or empty.
+    pub kind: String,
+}
+
+/// The shelf a domain's symbols sit on in the add menu: the core
+/// metamodel's word for the technology domain.
+pub fn shelf(domain: &str) -> String {
+    motif_core::tech_domain(domain)
+        .map(|d| d.shelf.to_string())
+        .or_else(|| crate::domain(domain).map(|x| x.name.clone()))
+        .unwrap_or_else(|| "General".into())
+}
+
+/// The vendor a set's symbols are filed under.
+pub fn vendor(set: &str, icon: &Icon) -> String {
+    match set {
+        "cisco" => "Cisco".into(),
+        "vmware" => "VMware".into(),
+        "azure" => "Microsoft Azure".into(),
+        "aws" => "AWS".into(),
+        "kubernetes" => "Kubernetes".into(),
+        "redhat" => "Red Hat".into(),
+        "hashicorp" => "HashiCorp".into(),
+        "agentic" => "Agentic AI".into(),
+        // Logos: each brand is its own vendor.
+        "brands" => icon.caption.clone(),
+        other => motif_infra::icons::Icons::set(other)
+            .map(|s| s.name)
+            .unwrap_or_else(|| other.to_string()),
+    }
+}
+
+/// Every built-in vendor symbol, filed by ArchiMate type, shelf and
+/// vendor. Built once.
+pub fn filed() -> &'static [Filed] {
+    static FILED: std::sync::OnceLock<Vec<Filed>> = std::sync::OnceLock::new();
+    FILED.get_or_init(|| {
+        let mut out = vec![];
+        for set in motif_infra::icons::Icons::sets() {
+            for icon in &set.icons {
+                let kind = kind_for(&set.id, icon)
+                    .map(|(_, k)| k.name.clone())
+                    .unwrap_or_default();
+                // A symbol typed to a domain kind sits on that domain's
+                // shelf. One that names no kind is the vendor's general
+                // symbol (a person, a page, a key): it stays under its own
+                // type on the General shelf, never on a domain it does not
+                // belong to. A logo naming no kind is a company.
+                let (archimate, domain, shelf_label) = match kind_for(&set.id, icon) {
+                    Some((d, k)) => (k.archimate.clone(), d.id.as_str(), shelf(&d.id)),
+                    None if set.id == "brands" => (icon.archimate.clone(), "", "Logos".to_string()),
+                    // Not known to be any domain's kind (a person, a page, a
+                    // generic client): the vendor's general symbols, on no
+                    // domain's shelf.
+                    // A virtual server is a node, whatever its picture says.
+                    None if icon.archimate == "Device"
+                        && icon.caption.to_lowercase().contains("virtual") =>
+                    {
+                        ("Node".to_string(), "", "General".to_string())
+                    }
+                    None => (icon.archimate.clone(), "", "General".to_string()),
+                };
+                out.push(Filed {
+                    archimate,
+                    domain,
+                    shelf: shelf_label,
+                    vendor: vendor(&set.id, icon),
+                    set: set.id.clone(),
+                    file: icon.file.clone(),
+                    caption: icon.caption.clone(),
+                    group: icon.group.clone(),
+                    kind,
+                });
+            }
+        }
+        // One entry per picture name under a type: some sets ship the
+        // same icon twice.
+        let mut seen = std::collections::HashSet::new();
+        out.retain(|f| seen.insert((f.set.clone(), f.caption.clone(), f.archimate.clone())));
+        out
+    })
+}
+
+#[cfg(test)]
+mod filed_tests {
+    use super::*;
+
+    #[test]
+    fn symbols_are_filed_by_type_then_shelf_then_vendor() {
+        let all = filed();
+        assert!(all.len() > 500, "{}", all.len());
+        let router = all
+            .iter()
+            .find(|f| f.set == "cisco" && f.caption.eq_ignore_ascii_case("router"))
+            .expect("a Cisco router");
+        assert_eq!(router.shelf, "Networking");
+        assert_eq!(router.vendor, "Cisco");
+        assert_eq!(router.archimate, "Device");
+        // A symbol naming no kind and no technology is the vendor's
+        // general one, never on a domain shelf: Cisco's people are not
+        // networking.
+        for f in all.iter().filter(|f| f.domain.is_empty()) {
+            assert!(
+                f.shelf == "General" || f.shelf == "Logos",
+                "{} {}",
+                f.caption,
+                f.shelf
+            );
+        }
+        assert!(all
+            .iter()
+            .filter(|f| f.archimate == "BusinessActor" && f.set == "cisco")
+            .all(|f| f.shelf != "Networking"));
+        // A virtual server is never filed as a device, and no picture twice.
+        assert!(!all.iter().any(
+            |f| f.archimate == "Device" && f.caption.to_lowercase().contains("virtual server")
+        ));
+        let mut keys = std::collections::HashSet::new();
+        assert!(all
+            .iter()
+            .all(|f| keys.insert((&f.set, &f.caption, &f.archimate))));
+        // Only a symbol of a domain's kind sits on that domain's shelf.
+        assert!(all.iter().all(|f| f.domain.is_empty() == f.kind.is_empty()));
+        // People's devices are end-user computing, whoever draws them.
+        let laptops: Vec<_> = all.iter().filter(|f| f.caption == "Laptop").collect();
+        assert!(laptops.len() >= 2);
+        for f in &laptops {
+            assert_eq!(
+                f.shelf, "End-user computing",
+                "{} {} {}",
+                f.set, f.archimate, f.kind
+            );
+        }
+        // HPC clusters and parallel file systems from the cloud vendors.
+        assert!(all
+            .iter()
+            .any(|f| f.caption == "AWS Parallel Cluster" && f.kind == "HPC cluster"));
+        assert!(
+            all.iter()
+                .any(|f| f.caption == "Amazon FSx for Lustre"
+                    && f.shelf == "High performance compute")
+        );
+        // A service named "mobile" is no smartphone.
+        assert!(all
+            .iter()
+            .filter(|f| f.kind == "Smartphone")
+            .all(|f| matches!(f.archimate.as_str(), "Device")));
+        // VMware's symbols sit on the virtualisation shelf.
+        assert!(all
+            .iter()
+            .any(|f| f.set == "vmware" && f.shelf == "Virtualisation"));
+        // Every symbol is filed under a real ArchiMate element type.
+        let reg = motif_archimate::registry();
+        for f in all {
+            assert!(
+                reg.instantiable(
+                    &motif_archimate::t(&f.archimate),
+                    motif_meta::ConceptKind::Element
+                )
+                .is_ok(),
+                "{} {}: {}",
+                f.set,
+                f.caption,
+                f.archimate
+            );
         }
     }
 }
