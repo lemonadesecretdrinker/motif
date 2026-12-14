@@ -45,10 +45,11 @@ use objc2_app_kit::{
     NSAppearance, NSAppearanceNameAqua, NSApplication, NSApplicationActivationPolicy,
     NSApplicationDelegate, NSApplicationTerminateReply, NSAutoresizingMaskOptions,
     NSBackingStoreType, NSBezelStyle, NSBitmapImageFileType, NSBorderType, NSButton,
-    NSCellImagePosition, NSControl, NSEvent, NSEventModifierFlags, NSImage, NSMenu, NSMenuItem, NSModalResponseOK, NSOpenPanel,
-    NSScrollView, NSScrollViewDidEndLiveMagnifyNotification, NSSegmentedControl, NSToolbar,
-    NSToolbarDelegate, NSToolbarDisplayMode, NSToolbarFlexibleSpaceItemIdentifier, NSToolbarItem,
-    NSView, NSWindow, NSWindowDelegate, NSWindowStyleMask, NSWindowToolbarStyle,
+    NSCellImagePosition, NSControl, NSEvent, NSEventModifierFlags, NSImage, NSMenu, NSMenuItem,
+    NSModalResponseOK, NSOpenPanel, NSScrollView, NSScrollViewDidEndLiveMagnifyNotification,
+    NSSegmentedControl, NSToolbar, NSToolbarDelegate, NSToolbarDisplayMode,
+    NSToolbarFlexibleSpaceItemIdentifier, NSToolbarItem, NSView, NSWindow, NSWindowDelegate,
+    NSWindowStyleMask, NSWindowToolbarStyle,
 };
 use objc2_foundation::{
     ns_string, NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSObject,
@@ -2439,12 +2440,8 @@ impl Delegate {
         let c = ivars.canvas.borrow();
         if let Some(r) = c.rect_of(id) {
             let o = c.to_view(motif_render::Point { x: r.x, y: r.y });
-            ui.canvas.scrollRectToVisible(rect(
-                o.x - 120.0,
-                o.y - 90.0,
-                r.w + 240.0,
-                r.h + 180.0,
-            ));
+            ui.canvas
+                .scrollRectToVisible(rect(o.x - 120.0, o.y - 90.0, r.w + 240.0, r.h + 180.0));
         }
     }
 
