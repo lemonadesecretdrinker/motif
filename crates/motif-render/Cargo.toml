@@ -16,6 +16,7 @@ motif-core.workspace = true
 motif-c4.workspace = true
 motif-sysml.workspace = true
 motif-uml.workspace = true
+motif-bpmn.workspace = true
 motif-infra.workspace = true
 motif-translate.workspace = true
 motif-edit.workspace = true

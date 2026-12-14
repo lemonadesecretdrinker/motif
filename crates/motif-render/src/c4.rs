@@ -144,6 +144,7 @@ pub fn registry(model: &Model) -> Arc<Registry> {
         motif_infra::ai::package(),
         motif_sysml::package(),
         motif_uml::package(),
+        motif_bpmn::package(),
     ] {
         if r.package(&p.prefix).is_none() {
             let _ = r.register(p);
@@ -152,8 +153,8 @@ pub fn registry(model: &Model) -> Arc<Registry> {
     Arc::new(r)
 }
 
-/// A translator between ArchiMate, C4, infrastructure, VCF, SysML v2 and
-/// UML.
+/// A translator between ArchiMate, C4, infrastructure, VCF, SysML v2, UML
+/// and BPMN.
 pub fn translator(registry: Arc<Registry>) -> Translator {
     Translator::new(
         registry,
@@ -166,6 +167,7 @@ pub fn translator(registry: Arc<Registry>) -> Translator {
             motif_infra::ai::mapping(),
             motif_sysml::mapping(),
             motif_uml::mapping(),
+            motif_bpmn::mapping(),
         ],
     )
 }

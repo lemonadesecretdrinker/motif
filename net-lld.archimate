@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<archimate:model xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:archimate="http://www.archimatetool.com/archimate" name="Network low-level design" version="5.0.0">
+  <folder name="Views" id="id-0f789524340a47248747a595713dc4c8" type="diagrams">
+    <element xsi:type="archimate:ArchimateDiagramModel" name="1. Scope and requirements" id="id-53fb7be7088b4b7c932b3ed8f41d9e6f">
+      <property key="motif:section" value="scope"/>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="2. Sites and physical network" id="id-454e6a19122c4a0aab8def5b5f38e6bf">
+      <property key="motif:section" value="physical"/>
+      <property key="motif:domain-view" value="net:physical"/>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="3. Logical network and addressing" id="id-374b95a256af4ad4b606049f7c18e6f1">
+      <property key="motif:section" value="logical"/>
+      <property key="motif:domain-view" value="net:logical"/>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="4. Security zones" id="id-9aba89dbb9f94e13900db92e4a42525c">
+      <property key="motif:section" value="zones"/>
+      <property key="motif:domain-view" value="net:logical"/>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="5. WAN and internet" id="id-f7706de53ca442e1a6a33876ba2270a5">
+      <property key="motif:section" value="wan"/>
+      <property key="motif:domain-view" value="net:physical"/>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="6. Wireless" id="id-721181447e144973a0fe07e67e560a1d">
+      <property key="motif:section" value="wireless"/>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="7. Network services" id="id-34a74168afd74f7da738b8f2473e06bb">
+      <property key="motif:section" value="services"/>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="8. Design decisions" id="id-325ec3a9a2a94f7c8adc81f6242a0b84">
+      <property key="motif:section" value="decisions"/>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="9. Management and operations" id="id-4736c9cb31344aa9ad26b0e7f9af15d7">
+      <property key="motif:section" value="operations"/>
+    </element>
+  </folder>
+  <property key="motif:scope" value="net-lld"/>
+  <property key="motif:depth" value="D3"/>
+  <property key="motif:triggers" value="new-site,refresh,segment,multi-site,wireless"/>
+  <property key="motif:brief" value="Sites, devices and cabling; VLANs, subnets, routing and security zones; WAN, wireless and network services; and every design decision. Elements are Network domain kinds on ArchiMate, drawn as ArchiMate or vendor symbols."/>
+  <property key="motif:version" value="0.1"/>
+  <property key="motif:language" value="archimate"/>
+  <property key="motif:domains" value="net"/>
+</archimate:model>

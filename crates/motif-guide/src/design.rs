@@ -908,6 +908,13 @@ pub fn missing_section_views(
         if let Some(dv) = &planned.def.view {
             motif_domain::palette::set_domain_view(&mut v, Some(dv));
         }
+        if let Some(n) = &planned.def.notation {
+            v.set_notation(Some(n));
+            // Processes read across and down, with square bends.
+            if n == "bpmn" {
+                v.set_manhattan(true);
+            }
+        }
         commands.push(Command::CreateView(Box::new(v)));
     }
     commands

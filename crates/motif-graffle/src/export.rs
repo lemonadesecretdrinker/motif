@@ -81,6 +81,7 @@ fn arrow(h: Head) -> &'static str {
         Head::FilledDiamond => "FilledDiamond",
         Head::HollowDiamond => "Diamond",
         Head::Dot => "FilledBall",
+        Head::Circle => "Ball",
     }
 }
 

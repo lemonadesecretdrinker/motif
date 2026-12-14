@@ -824,6 +824,7 @@ dependencies = [
  "motif-core",
  "motif-meta",
  "motif-model",
+ "quick-xml",
 ]
 
 [[package]]
@@ -1152,6 +1153,7 @@ version = "0.1.0"
 dependencies = [
  "motif-archi",
  "motif-archimate",
+ "motif-bpmn",
  "motif-c4",
  "motif-core",
  "motif-edit",
@@ -1185,13 +1187,16 @@ version = "0.1.0"
 dependencies = [
  "motif-archi",
  "motif-archimate",
+ "motif-bpmn",
  "motif-core",
  "motif-domain",
  "motif-edit",
+ "motif-graffle",
  "motif-guide",
  "motif-infra",
  "motif-meta",
  "motif-model",
+ "motif-render",
  "serde",
  "serde_json",
  "thiserror",

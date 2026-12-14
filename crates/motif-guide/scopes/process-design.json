@@ -1,0 +1,353 @@
+{
+  "id": "process-design",
+  "name": "Business process design",
+  "short": "Process",
+  "method": "Motif process design method on the TARS level ladder, with flows drawn in BPMN 2.0",
+  "levels": "L1 to L3",
+  "summary": "Which processes deliver the value in scope; how each one runs, drawn in BPMN (pools, lanes, tasks, events, decisions and the messages between parties); who does what; the information each step reads and writes; the applications that support it; and how it is measured and controlled. Every BPMN shape is typed in ArchiMate through the baseline core, and BPMN's own rules test the flows.",
+  "domains": [],
+  "triggers": [
+    {
+      "id": "new-process",
+      "text": "A new or redesigned business process",
+      "depth": 2
+    },
+    {
+      "id": "automate",
+      "text": "A process to automate or move onto new applications",
+      "depth": 3
+    },
+    {
+      "id": "change",
+      "text": "A change to one step, role or rule of a process",
+      "depth": 1
+    }
+  ],
+  "depths": [
+    {
+      "depth": 1,
+      "name": "P1 Change note",
+      "effort": "About a day"
+    },
+    {
+      "depth": 2,
+      "name": "P2 Standard design",
+      "effort": "About a week"
+    },
+    {
+      "depth": 3,
+      "name": "P3 Full design",
+      "effort": "About three weeks"
+    }
+  ],
+  "sections": [
+    {
+      "id": "scope",
+      "number": 1,
+      "title": "Scope and purpose",
+      "level": "L0 to L1",
+      "surface": "prose",
+      "ask": {
+        "guided": "Which process is this, who is it for, and what must it achieve?",
+        "pro": "Process in scope, customers and stakeholders, outcomes, requirements, constraints and assumptions."
+      },
+      "types": [
+        "Requirement",
+        "Constraint",
+        "Goal",
+        "Outcome",
+        "Stakeholder",
+        "Driver"
+      ],
+      "feed": [
+        "Requirement",
+        "Constraint"
+      ],
+      "items": [
+        {
+          "ref": "1.1",
+          "title": "Scope",
+          "purpose": "Where the process starts and ends, and what is out of scope.",
+          "ask": [
+            "What starts it, and when is it done?"
+          ],
+          "good": "The trigger and the end result are named; what is out is said."
+        },
+        {
+          "ref": "1.2",
+          "title": "Outcomes and requirements",
+          "purpose": "What the process must achieve, with priority.",
+          "ask": [
+            "How fast, how often, how right must it be?"
+          ],
+          "good": "Every requirement has a priority and a measure."
+        }
+      ]
+    },
+    {
+      "id": "landscape",
+      "number": 2,
+      "title": "Process landscape",
+      "level": "L1",
+      "surface": "diagram",
+      "ask": {
+        "guided": "Which processes deliver the value, and what services do they give?",
+        "pro": "Value stream stages, the processes realising them, the business services they offer and to whom."
+      },
+      "types": [
+        "ValueStream",
+        "BusinessProcess",
+        "BusinessService",
+        "BusinessActor"
+      ],
+      "feed": [
+        "ValueStream",
+        "BusinessService"
+      ],
+      "items": [
+        {
+          "ref": "2.1",
+          "title": "Processes and services",
+          "purpose": "The processes in scope and what each offers.",
+          "ask": [
+            "Which processes does a customer meet?"
+          ],
+          "good": "Every process serves a service or a value stream stage.",
+          "surface": "diagram",
+          "types": [
+            "BusinessProcess",
+            "BusinessService",
+            "ValueStream"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flow",
+      "number": 3,
+      "title": "Process flows",
+      "level": "L2",
+      "surface": "diagram",
+      "notation": "bpmn",
+      "ask": {
+        "guided": "Walk through the process step by step: who does what, and where does it branch?",
+        "pro": "BPMN 2.0 flow per process: pools and lanes, tasks, start, intermediate and end events, gateways with conditions, message flows between parties."
+      },
+      "types": [
+        "BusinessProcess",
+        "BusinessEvent",
+        "Junction",
+        "BusinessRole",
+        "BusinessActor",
+        "BusinessObject",
+        "BusinessCollaboration"
+      ],
+      "feed": [
+        "BusinessEvent",
+        "Junction",
+        "BusinessRole",
+        "BusinessCollaboration"
+      ],
+      "items": [
+        {
+          "ref": "3.1",
+          "title": "Happy path",
+          "purpose": "The usual way through, start to end.",
+          "ask": [
+            "What happens first, and what happens next?"
+          ],
+          "good": "A start event, an end event, and every step reachable between them.",
+          "surface": "diagram",
+          "types": [
+            "BusinessProcess",
+            "BusinessEvent",
+            "Junction",
+            "BusinessRole",
+            "BusinessActor",
+            "BusinessObject",
+            "BusinessCollaboration"
+          ]
+        },
+        {
+          "ref": "3.2",
+          "title": "Decisions and exceptions",
+          "purpose": "Each decision, its conditions, and what happens when things go wrong.",
+          "ask": [
+            "Where can it go another way, and when?"
+          ],
+          "good": "Every decision's ways out say when each is taken; every path ends."
+        },
+        {
+          "ref": "3.3",
+          "title": "Hand-offs",
+          "purpose": "Messages to and from customers, partners and other teams.",
+          "ask": [
+            "Who else is told, or must reply?"
+          ],
+          "good": "Every message between parties is a message flow between pools."
+        }
+      ]
+    },
+    {
+      "id": "roles",
+      "number": 4,
+      "title": "Roles and responsibilities",
+      "level": "L2",
+      "surface": "raci",
+      "ask": {
+        "guided": "For each step, who does it, who answers for it, who is asked and who is told?",
+        "pro": "RACI of roles (lanes) against activities."
+      },
+      "types": [
+        "BusinessRole",
+        "BusinessActor",
+        "BusinessProcess"
+      ],
+      "feed": [
+        "BusinessRole"
+      ],
+      "items": [
+        {
+          "ref": "4.1",
+          "title": "RACI",
+          "purpose": "Who is responsible and accountable for each step.",
+          "ask": [
+            "Who answers for the result?"
+          ],
+          "good": "Every step has one accountable role."
+        }
+      ]
+    },
+    {
+      "id": "information",
+      "number": 5,
+      "title": "Information used",
+      "level": "L2",
+      "surface": "diagram",
+      "owed": {
+        "depth": 2
+      },
+      "not_owed": "A change note keeps the information the process already uses.",
+      "ask": {
+        "guided": "What information does each step read or write?",
+        "pro": "Business objects and data objects accessed by each step, with read and write access."
+      },
+      "types": [
+        "BusinessObject",
+        "DataObject",
+        "BusinessProcess",
+        "Representation"
+      ],
+      "feed": [
+        "BusinessObject",
+        "Representation"
+      ],
+      "items": [
+        {
+          "ref": "5.1",
+          "title": "Information",
+          "purpose": "What each step reads and writes.",
+          "ask": [
+            "Where does each step get what it needs?"
+          ],
+          "good": "Every business object is written by some step before it is read.",
+          "surface": "diagram",
+          "types": [
+            "BusinessObject",
+            "DataObject",
+            "BusinessProcess"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "systems",
+      "number": 6,
+      "title": "Supporting applications",
+      "level": "L2 to L3",
+      "surface": "diagram",
+      "owed": {
+        "depth": 3
+      },
+      "not_owed": "Only a design that automates the process or changes its applications needs this.",
+      "ask": {
+        "guided": "Which applications support each step, and what is automated?",
+        "pro": "Application services serving each task, the components realising them, service and script tasks automated end to end."
+      },
+      "types": [
+        "ApplicationService",
+        "ApplicationComponent",
+        "ApplicationProcess",
+        "ApplicationInterface",
+        "BusinessProcess"
+      ],
+      "feed": [
+        "ApplicationService",
+        "ApplicationComponent",
+        "ApplicationProcess"
+      ],
+      "items": [
+        {
+          "ref": "6.1",
+          "title": "Automation",
+          "purpose": "What runs without a person, and on what.",
+          "ask": [
+            "Which steps should a system do?"
+          ],
+          "good": "Every service task is served by an application service.",
+          "surface": "diagram",
+          "types": [
+            "ApplicationService",
+            "ApplicationComponent",
+            "BusinessProcess"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "measures",
+      "number": 7,
+      "title": "Measures and controls",
+      "level": "L1 to L2",
+      "surface": "goals",
+      "ask": {
+        "guided": "How will you know the process works well, and what keeps it safe?",
+        "pro": "Process KPIs with baseline and target, controls and checks within the flow, service levels."
+      },
+      "types": [
+        "Goal",
+        "Outcome",
+        "Requirement",
+        "Constraint",
+        "Assessment"
+      ],
+      "items": [
+        {
+          "ref": "7.1",
+          "title": "Measures",
+          "purpose": "Each measure with today's value and the target.",
+          "ask": [
+            "What would tell you it got better?"
+          ],
+          "good": "Every measure has a baseline, a target and an owner."
+        }
+      ]
+    },
+    {
+      "id": "decisions",
+      "number": 8,
+      "title": "Design decisions",
+      "level": "L1 to L3",
+      "surface": "decisions",
+      "ask": {
+        "guided": "What did you choose, and why?",
+        "pro": "Decision register: choices made about the process, alternatives and reasons."
+      },
+      "types": [
+        "Assessment",
+        "Principle"
+      ],
+      "items": []
+    }
+  ]
+}

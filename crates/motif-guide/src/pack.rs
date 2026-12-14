@@ -121,6 +121,11 @@ pub struct SectionDef {
     /// away. Kept on the view as `motif:matrix`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub matrix: Vec<String>,
+    /// The notation the section's diagram is drawn in (`bpmn`, `c4`...),
+    /// when not the model's own. Appearance only: its palette and joins
+    /// follow the notation, typed in the model's language.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notation: Option<String>,
 }
 
 /// One piece of information a section must contain, from the method.
@@ -400,7 +405,7 @@ pub fn catalogue() -> Catalogue {
 }
 
 /// The built-in scope packs as written: (id, JSON).
-pub const SCOPE_SOURCES: [(&str, &str); 18] = [
+pub const SCOPE_SOURCES: [(&str, &str); 19] = [
     ("hld", include_str!("../scopes/hld.json")),
     ("lld", include_str!("../scopes/lld.json")),
     ("soap", include_str!("../scopes/soap.json")),
@@ -421,6 +426,10 @@ pub const SCOPE_SOURCES: [(&str, &str); 18] = [
         include_str!("../scopes/devsecops-design.json"),
     ),
     ("ops-design", include_str!("../scopes/ops-design.json")),
+    (
+        "process-design",
+        include_str!("../scopes/process-design.json"),
+    ),
     (
         "control-statement",
         include_str!("../scopes/control-statement.json"),

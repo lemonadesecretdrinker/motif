@@ -22,6 +22,7 @@ const VIEW_SVG: isize = 10;
 const VIEW_PNG: isize = 11;
 const VIEW_PDF: isize = 12;
 const ALL_SVG: isize = 13;
+const VIEW_BPMN: isize = 14;
 const DOC_HTML: isize = 20;
 const DOC_MD: isize = 21;
 
@@ -75,6 +76,7 @@ pub(super) fn export_menu(
     add("Current View as PNG…", VIEW_PNG, "");
     add("Current View as PDF…", VIEW_PDF, "");
     add("All Views as SVG…", ALL_SVG, "");
+    add("Current View as BPMN 2.0…", VIEW_BPMN, "");
     menu.addItem(&NSMenuItem::separatorItem(mtm));
     heading("Document");
     add("Document as HTML…", DOC_HTML, "");
@@ -146,6 +148,7 @@ impl Delegate {
         match tag {
             VIEW_SVG | VIEW_PNG | VIEW_PDF => self.export_view(tag),
             ALL_SVG => self.export_all_views(),
+            VIEW_BPMN => self.export_bpmn(),
             DOC_HTML => self.export_html(),
             DOC_MD => self.export_markdown(),
             n => {
@@ -244,6 +247,54 @@ impl Delegate {
         };
         if !ok {
             self.alert("The view could not be written", &path.display().to_string());
+        }
+    }
+
+    /// The view on the canvas as BPMN 2.0 XML, with its drawing, for
+    /// Camunda Modeler, bpmn.io and other BPMN tools.
+    fn export_bpmn(&self) {
+        let Some(view) = self.current_view() else {
+            self.alert(
+                "There is no view to export",
+                "Open a view in Model first, then export it.",
+            );
+            return;
+        };
+        let written = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let name = doc
+                .model()
+                .visible_views(&actor())
+                .find(|v| v.id == view)
+                .map(|v| v.name.clone())
+                .unwrap_or_default();
+            motif_graffle::bpmn::export(doc.model(), &actor(), &view).map(|x| (name, x))
+        };
+        let (name, (xml, left)) = match written {
+            Ok(x) => x,
+            Err(e) => {
+                self.alert("The BPMN file could not be made", &e);
+                return;
+            }
+        };
+        let Some(mut path) = self.ask_path(
+            "Write the view as a BPMN 2.0 process. Motif keeps saving to its own folder.",
+            &format!("{}.bpmn", safe_name(&name)),
+            "Export",
+        ) else {
+            return;
+        };
+        if path.extension().is_none_or_not("bpmn") {
+            path.set_extension("bpmn");
+        }
+        if std::fs::write(&path, xml).is_err() {
+            self.alert("The view could not be written", &path.display().to_string());
+        } else if !left.is_empty() {
+            self.alert(
+                "Written; BPMN has no place for some elements",
+                &format!("Left out: {}.", left.join(", ")),
+            );
         }
     }
 

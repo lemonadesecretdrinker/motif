@@ -444,6 +444,29 @@ enum Command {
         #[command(subcommand)]
         command: GraffleCommand,
     },
+    /// BPMN 2.0 XML (Camunda Modeler, bpmn.io, Signavio...): read a process
+    /// into a typed model, or write a view as a process with its drawing.
+    Bpmn {
+        #[command(subcommand)]
+        command: BpmnCommand,
+    },
+}
+
+#[derive(Subcommand)]
+enum BpmnCommand {
+    /// Read a .bpmn file. Every pool, lane, task, event, gateway and flow is
+    /// typed in BPMN and translated through the core into ArchiMate; the
+    /// diagram becomes a view drawn in BPMN. Writes an Archi file (when
+    /// `out` ends in .archimate) or a Motif folder.
+    Import { bpmn: PathBuf, out: PathBuf },
+    /// Write one view of a model as BPMN 2.0 XML with its drawing.
+    Export {
+        model: PathBuf,
+        bpmn: PathBuf,
+        /// The view's name or id; the first view drawn in BPMN if left out.
+        #[arg(long)]
+        view: Option<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -741,6 +764,15 @@ fn load(path: &Path, repair: bool) -> Result<Model> {
     } else if is_graffle(path) {
         let got = motif_graffle::import_path(path, &Default::default()).map_err(|e| at(&e))?;
         Ok(got.model)
+    } else if path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("bpmn"))
+    {
+        let xml = std::fs::read_to_string(path).map_err(|e| at(&e))?;
+        let name = path.file_stem().unwrap_or_default().to_string_lossy();
+        Ok(motif_graffle::bpmn::import(&xml, &name)
+            .map_err(|e| at(&e))?
+            .0)
     } else {
         let bytes = std::fs::read(path).map_err(|e| at(&e))?;
         let options = motif_archi::ImportOptions { repair };
@@ -826,6 +858,7 @@ fn run(cli: Cli) -> Result<()> {
             ste,
         } => naf::dictionary(model, html, markdown, ste)?,
         Command::Graffle { command } => graffle(command)?,
+        Command::Bpmn { command } => bpmn(command)?,
         Command::Test {
             model,
             format,
@@ -2110,6 +2143,64 @@ fn slug(s: &str) -> String {
         .filter(|p| !p.is_empty())
         .collect::<Vec<_>>()
         .join("-")
+}
+
+fn bpmn(command: BpmnCommand) -> Result<()> {
+    let a = actor();
+    match command {
+        BpmnCommand::Import { bpmn, out } => {
+            let xml =
+                std::fs::read_to_string(&bpmn).map_err(|e| format!("{}: {e}", bpmn.display()))?;
+            let name = bpmn.file_stem().unwrap_or_default().to_string_lossy();
+            let (m, r) = motif_graffle::bpmn::import(&xml, &name)
+                .map_err(|e| format!("{}: {e}", bpmn.display()))?;
+            println!(
+                "{} elements and {} relationships, typed in ArchiMate",
+                r.elements, r.relationships
+            );
+            for s in &r.stand_ins {
+                println!("stand-in: {s}");
+            }
+            for s in &r.skipped {
+                println!("not read: {s}");
+            }
+            if out
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("archimate"))
+            {
+                let bytes = motif_archi::export(&m, &a).map_err(|e| e.to_string())?;
+                std::fs::write(&out, bytes).map_err(|e| format!("{}: {e}", out.display()))?;
+            } else {
+                motif_format::Store::default()
+                    .save(&m, &a, &out)
+                    .map_err(|e| format!("{}: {e}", out.display()))?;
+            }
+            println!("imported {} into {}", summary(&m), out.display());
+        }
+        BpmnCommand::Export { model, bpmn, view } => {
+            let m = load(&model, false)?;
+            let v = match &view {
+                Some(name) => m
+                    .visible_views(&a)
+                    .find(|v| &v.name == name || v.id.0 == *name)
+                    .ok_or_else(|| format!("no view named `{name}`"))?,
+                None => m
+                    .visible_views(&a)
+                    .find(|v| {
+                        motif_render::notation::Notation::of(v)
+                            == motif_render::notation::Notation::Bpmn
+                    })
+                    .ok_or("no view is drawn in BPMN; name one with --view")?,
+            };
+            let (xml, left) = motif_graffle::bpmn::export(&m, &a, &v.id)?;
+            std::fs::write(&bpmn, xml).map_err(|e| format!("{}: {e}", bpmn.display()))?;
+            for l in &left {
+                println!("not in BPMN: {l}");
+            }
+            println!("exported view `{}` to {}", v.name, bpmn.display());
+        }
+    }
+    Ok(())
 }
 
 fn graffle(command: GraffleCommand) -> Result<()> {

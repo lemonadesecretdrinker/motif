@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_claim" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_claim" name="Handle claim">
+    <bpmn:participant id="Pool_customer" name="Customer" />
+    <bpmn:participant id="Pool_archisurance" name="ArchiSurance" processRef="Process_claim" />
+    <bpmn:messageFlow id="Msg_claim" name="Claim form" sourceRef="Pool_customer" targetRef="Start_claim" />
+    <bpmn:messageFlow id="Msg_reject" name="Rejection letter" sourceRef="Task_reject" targetRef="Pool_customer" />
+    <bpmn:messageFlow id="Msg_paid" name="Payment advice" sourceRef="Task_notify" targetRef="Pool_customer" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_claim" name="Handle claim" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_claims" name="Claims handling">
+        <bpmn:flowNodeRef>Start_claim</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_register</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_assess</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_valid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_reject</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_rejected</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_finance" name="Finance">
+        <bpmn:flowNodeRef>Task_pay</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_notify</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_paid</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_claim" name="Claim received">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Med_1" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="Task_register" name="Register claim">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="Out_claim"><bpmn:targetRef>Data_claim</bpmn:targetRef></bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:businessRuleTask id="Task_assess" name="Assess claim">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+      <bpmn:property id="Property_assess" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="In_policy"><bpmn:sourceRef>Store_policy</bpmn:sourceRef><bpmn:targetRef>Property_assess</bpmn:targetRef></bpmn:dataInputAssociation>
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="Gw_valid" name="Claim valid?">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="Task_reject" name="Reject claim">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="End_rejected" name="Claim rejected">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Task_pay" name="Pay claim">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="Task_notify" name="Notify customer">
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="End_paid" name="Claim paid">
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataObjectReference id="Data_claim" name="Claim" dataObjectRef="DataObject_claim" />
+    <bpmn:dataObject id="DataObject_claim" />
+    <bpmn:dataStoreReference id="Store_policy" name="Policy database" />
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_claim" targetRef="Task_register" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_register" targetRef="Task_assess" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_assess" targetRef="Gw_valid" />
+    <bpmn:sequenceFlow id="Flow_4" name="no" sourceRef="Gw_valid" targetRef="Task_reject" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_reject" targetRef="End_rejected" />
+    <bpmn:sequenceFlow id="Flow_6" name="yes" sourceRef="Gw_valid" targetRef="Task_pay" />
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Task_pay" targetRef="Task_notify" />
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="Task_notify" targetRef="End_paid" />
+    <bpmn:textAnnotation id="Note_1"><bpmn:text>Claims over 10,000 need a second check</bpmn:text></bpmn:textAnnotation>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_claim">
+      <bpmndi:BPMNShape id="Pool_customer_di" bpmnElement="Pool_customer" isHorizontal="true"><dc:Bounds x="120" y="60" width="900" height="100" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_archisurance_di" bpmnElement="Pool_archisurance" isHorizontal="true"><dc:Bounds x="120" y="200" width="900" height="380" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_claims_di" bpmnElement="Lane_claims" isHorizontal="true"><dc:Bounds x="150" y="200" width="870" height="220" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_finance_di" bpmnElement="Lane_finance" isHorizontal="true"><dc:Bounds x="150" y="420" width="870" height="160" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_claim_di" bpmnElement="Start_claim"><dc:Bounds x="182" y="252" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_register_di" bpmnElement="Task_register"><dc:Bounds x="260" y="230" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_assess_di" bpmnElement="Task_assess"><dc:Bounds x="420" y="230" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_valid_di" bpmnElement="Gw_valid" isMarkerVisible="true"><dc:Bounds x="575" y="245" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_reject_di" bpmnElement="Task_reject"><dc:Bounds x="690" y="230" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_rejected_di" bpmnElement="End_rejected"><dc:Bounds x="852" y="252" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_pay_di" bpmnElement="Task_pay"><dc:Bounds x="690" y="460" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_notify_di" bpmnElement="Task_notify"><dc:Bounds x="840" y="460" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_paid_di" bpmnElement="End_paid"><dc:Bounds x="972" y="482" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Data_claim_di" bpmnElement="Data_claim"><dc:Bounds x="292" y="340" width="36" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Store_policy_di" bpmnElement="Store_policy"><dc:Bounds x="445" y="340" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Msg_claim_di" bpmnElement="Msg_claim"><di:waypoint x="200" y="160" /><di:waypoint x="200" y="252" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_reject_di" bpmnElement="Msg_reject"><di:waypoint x="740" y="230" /><di:waypoint x="740" y="160" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_paid_di" bpmnElement="Msg_paid"><di:waypoint x="890" y="460" /><di:waypoint x="890" y="160" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="218" y="270" /><di:waypoint x="260" y="270" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="360" y="270" /><di:waypoint x="420" y="270" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="520" y="270" /><di:waypoint x="575" y="270" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="625" y="270" /><di:waypoint x="690" y="270" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="790" y="270" /><di:waypoint x="852" y="270" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6"><di:waypoint x="600" y="295" /><di:waypoint x="600" y="500" /><di:waypoint x="690" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7"><di:waypoint x="790" y="500" /><di:waypoint x="840" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8"><di:waypoint x="940" y="500" /><di:waypoint x="972" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Out_claim_di" bpmnElement="Out_claim"><di:waypoint x="310" y="310" /><di:waypoint x="310" y="340" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="In_policy_di" bpmnElement="In_policy"><di:waypoint x="470" y="340" /><di:waypoint x="470" y="310" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

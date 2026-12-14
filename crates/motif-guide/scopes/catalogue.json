@@ -1382,6 +1382,32 @@
     }
    ],
    "wave": 4
+  },
+  {
+   "id": "process-design",
+   "name": "Business process design",
+   "family": "delivery",
+   "origin": "Motif process design method on the TARS level ladder",
+   "eyebrow": "L1 to L3",
+   "summary": "A business process design: the process landscape, each flow drawn in BPMN 2.0 with pools, lanes, events and decisions, roles, information, supporting applications and measures. Tested by BPMN's own rules.",
+   "sections": [
+    "Scope and purpose",
+    "Process landscape",
+    "Process flows",
+    "Roles and responsibilities",
+    "Information used",
+    "Supporting applications",
+    "Measures and controls",
+    "Design decisions"
+   ],
+   "uses": [
+    "HLD"
+   ],
+   "feeds": [
+    "Detailed design"
+   ],
+   "packs": [],
+   "wave": 3
   }
  ]
 }
