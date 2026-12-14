@@ -382,7 +382,9 @@ enum Command {
         /// Also draw the picture Lens shows, as an SVG file.
         #[arg(long)]
         svg: Option<PathBuf>,
-        /// Picture layout: orbit, layers or 3d.
+        /// Picture layout: orbit, layers, flow or 3d; add +nest to draw
+        /// made-of, groups and assigned-to as nesting, +manhattan for
+        /// square lines (e.g. layers+nest+manhattan).
         #[arg(long, default_value = "orbit")]
         layout: String,
     },
@@ -399,7 +401,9 @@ enum Command {
         /// Also draw the picture Lens shows, as an SVG file.
         #[arg(long)]
         svg: Option<PathBuf>,
-        /// Picture layout: orbit, layers or 3d.
+        /// Picture layout: orbit, layers, flow or 3d; add +nest to draw
+        /// made-of, groups and assigned-to as nesting, +manhattan for
+        /// square lines (e.g. layers+nest+manhattan).
         #[arg(long, default_value = "layers")]
         layout: String,
     },
@@ -2117,12 +2121,23 @@ fn draw_lens(
     out: &Path,
     registry: &motif_meta::Registry,
 ) -> Result<()> {
-    let arrangement = match layout {
+    let mut parts = layout.split('+');
+    let arrangement = match parts.next().unwrap_or_default() {
         "orbit" => motif_explore::Arrangement::Orbit,
         "layers" => motif_explore::Arrangement::Layers,
+        "flow" => motif_explore::Arrangement::Flow,
         "3d" | "depth" => motif_explore::Arrangement::Depth,
-        other => return Err(format!("--layout {other:?}: use orbit, layers or 3d")),
+        other => return Err(format!("--layout {other:?}: use orbit, layers, flow or 3d")),
     };
+    let mut s = s.clone();
+    for p in parts {
+        match p {
+            "nest" => s.nest = true,
+            "manhattan" => s.manhattan = true,
+            other => return Err(format!("--layout +{other}: use +nest or +manhattan")),
+        }
+    }
+    let s = &s;
     let (w, h) = motif_render::lens::SIZE;
     let placement = motif_explore::place(g, s, arrangement, motif_explore::BoxSize { w, h });
     let ls = if arrangement == motif_explore::Arrangement::Depth {

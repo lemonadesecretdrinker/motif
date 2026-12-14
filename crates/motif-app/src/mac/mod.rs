@@ -2979,8 +2979,17 @@ impl Delegate {
                 .as_deref()
             {
                 Some("layers") => l.arrangement = motif_explore::Arrangement::Layers,
+                Some("flow") => l.arrangement = motif_explore::Arrangement::Flow,
                 Some("3d") | Some("depth") => l.arrangement = motif_explore::Arrangement::Depth,
                 _ => {}
+            }
+            // `MOTIF_LENS_TIDY=nest,manhattan` for snapshots.
+            for part in env("MOTIF_LENS_TIDY").unwrap_or_default().split(',') {
+                match part.trim() {
+                    "nest" => l.session.nest = true,
+                    "manhattan" => l.session.manhattan = true,
+                    _ => {}
+                }
             }
             for part in env("MOTIF_LENS_HIDE").unwrap_or_default().split(',') {
                 if let Some(layer) = motif_explore::Layer::parse(part.trim()) {
