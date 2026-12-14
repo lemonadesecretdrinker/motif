@@ -120,19 +120,24 @@ fn scene_in(
     let (w, h) = size;
     let pos = |n: Node| at.get(&n).or(placement.at.get(&n)).copied();
     let scale = |n: Node| depth.and_then(|d| d.scale.get(&n)).copied().unwrap_or(1.0);
-    // Each box keeps its place and grows taller until its name fits.
+    let holds = |n: Node| placement.size.contains_key(&n);
+    // Each box keeps its place and grows taller until its name fits. A box
+    // that holds others is the size the layout made it.
     let rect_of = |n: Node| {
         let k = scale(n);
         pos(n).map(|(x, y)| {
-            let r = crate::fit::taller(
-                Rect {
-                    x: x - w / 2.0,
-                    y: y - h / 2.0,
-                    w,
-                    h,
-                },
-                &g.node(n).name,
-            );
+            let (bw, bh) = placement.size.get(&n).copied().unwrap_or((w, h));
+            let r = Rect {
+                x: x - bw / 2.0,
+                y: y - bh / 2.0,
+                w: bw,
+                h: bh,
+            };
+            let r = if holds(n) {
+                r
+            } else {
+                crate::fit::taller(r, &g.node(n).name)
+            };
             let c = r.centre();
             Rect {
                 x: c.x - r.w * k / 2.0,
@@ -153,8 +158,45 @@ fn scene_in(
     // Lines first, so boxes sit on top.
     let edges = s.edges(g);
     let mut pair_count: HashMap<(Node, Node), usize> = HashMap::new();
+    // Manhattan lines go round the boxes they do not join (flat only).
+    let mut router = (s.manhattan && depth.is_none()).then(crate::route::Router::new);
+    let all_rects: Vec<(Node, Rect)> = s
+        .shown
+        .iter()
+        .filter_map(|n| rect_of(*n).map(|r| (*n, r)))
+        .collect();
+    let mut routed: HashMap<ObjectId, (Rect, Rect)> = HashMap::new();
+    // Short lines first: they take the straight runs.
+    let mut edges = edges;
+    if router.is_some() {
+        let span = |e: &Edge| {
+            let (a, b) = ends(g, e);
+            match (rect_of(a), rect_of(b)) {
+                (Some(p), Some(q)) => {
+                    let (p, q) = (p.centre(), q.centre());
+                    (p.x - q.x).abs() + (p.y - q.y).abs()
+                }
+                _ => f64::MAX,
+            }
+        };
+        edges.sort_by(|a, b| span(a).total_cmp(&span(b)));
+    }
+    let within = |n: Node, of: Node| {
+        let mut cur = placement.parent.get(&n);
+        while let Some(&c) = cur {
+            if c == of {
+                return true;
+            }
+            cur = placement.parent.get(&c);
+        }
+        false
+    };
     for e in &edges {
         let (a, b) = ends(g, e);
+        // Nesting says it already, as in Archi.
+        if placement.nested_pair(a, b) {
+            continue;
+        }
         let (Some(ra), Some(rb)) = (rect_of(a), rect_of(b)) else {
             continue;
         };
@@ -172,10 +214,44 @@ fn scene_in(
             x: (ca.x + cb.x) / 2.0 - dy / d * bend,
             y: (ca.y + cb.y) / 2.0 + dx / d * bend,
         };
-        let points = if bend == 0.0 {
+        let straight = if bend == 0.0 {
             vec![ra.edge_towards(cb), rb.edge_towards(ca)]
         } else {
             vec![ra.edge_towards(mid), mid, rb.edge_towards(mid)]
+        };
+        let manhattan = router.as_mut().and_then(|router| {
+            // Avoid every box but the two ends, what holds them and what
+            // they hold.
+            let avoid: Vec<Rect> = all_rects
+                .iter()
+                .filter(|(n, _)| {
+                    *n != a
+                        && *n != b
+                        && !within(a, *n)
+                        && !within(b, *n)
+                        && !within(*n, a)
+                        && !within(*n, b)
+                })
+                .map(|(_, r)| *r)
+                .collect();
+            router.route(
+                crate::route::End::Rect(ra),
+                crate::route::End::Rect(rb),
+                &avoid,
+            )
+        });
+        let points = match manhattan {
+            Some(p) => {
+                let id = match e {
+                    Edge::Direct(r) => g.rel(*r).id.clone(),
+                    Edge::Via { a, b, .. } => {
+                        ObjectId(format!("via:{}:{}", g.node(*a).id, g.node(*b).id))
+                    }
+                };
+                routed.insert(id, (ra, rb));
+                p
+            }
+            None => straight,
         };
         match e {
             Edge::Direct(r) => {
@@ -230,11 +306,41 @@ fn scene_in(
         }
     }
 
+    if router.is_some() {
+        // Lines sharing a stretch are pulled apart so each can be followed.
+        let shapes: Vec<Rect> = all_rects.iter().map(|(_, r)| *r).collect();
+        let mut nudged: Vec<crate::route::Nudged> = vec![];
+        for i in items.iter_mut() {
+            if let Item::Line { id, points, .. } = i {
+                if let Some(&(ra, rb)) = routed.get(id) {
+                    // Lines run source to target; the ends follow suit.
+                    let first = points.first().copied();
+                    let (src, tgt) = match first {
+                        Some(p) if near(rb, p) && !near(ra, p) => (rb, ra),
+                        _ => (ra, rb),
+                    };
+                    nudged.push(crate::route::Nudged {
+                        points,
+                        source: Some(src),
+                        target: Some(tgt),
+                        fixed: false,
+                    });
+                }
+            }
+        }
+        crate::route::nudge(&mut nudged, &shapes);
+    }
+
     let mut nodes = vec![];
-    // Farthest first, so nearer elements cover them.
+    // Farthest first, so nearer elements cover them; flat, holders first
+    // so what they hold sits on top.
     let order: Vec<Node> = match depth {
         Some(d) => d.order.clone(),
-        None => s.shown.iter().copied().collect(),
+        None => {
+            let mut o: Vec<Node> = s.shown.iter().copied().collect();
+            o.sort_by_key(|n| placement.depth_of(*n));
+            o
+        }
     };
     for n in order {
         let Some(r) = rect_of(n) else { continue };
@@ -268,9 +374,20 @@ fn scene_in(
             label: Some(Label {
                 text: info.name.clone(),
                 colour: INK,
-                size: 12.0 * scale(n),
+                // A holder's name is one line over what it holds: smaller
+                // type if it must, never over its contents.
+                size: if holds(n) {
+                    let fits = (r.w - 16.0) / (info.name.chars().count().max(1) as f64 * 0.58);
+                    fits.clamp(9.0, 12.0) * scale(n)
+                } else {
+                    12.0 * scale(n)
+                },
                 align: Align::Centre,
-                position: Align::Centre,
+                position: if holds(n) {
+                    Align::Start
+                } else {
+                    Align::Centre
+                },
             }),
         });
         nodes.push(LensNode {
@@ -714,4 +831,9 @@ pub const SIZE: (f64, f64) = (156.0, 46.0);
 /// The layer names, for toolbars.
 pub fn layer_names() -> Vec<(Layer, &'static str)> {
     Layer::ALL.iter().map(|l| (*l, l.name())).collect()
+}
+
+/// Whether a point sits on (or by) a box's edge.
+fn near(r: Rect, p: Point) -> bool {
+    p.x >= r.x - 1.0 && p.x <= r.x + r.w + 1.0 && p.y >= r.y - 1.0 && p.y <= r.y + r.h + 1.0
 }

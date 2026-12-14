@@ -32,6 +32,10 @@ pub enum BarAction {
     Lens(Lens),
     Grow(Grow),
     Layer(Layer),
+    /// Draw "made of", "groups" and "assigned to" as nesting, or as lines.
+    Nest,
+    /// Manhattan lines, or straight.
+    Manhattan,
     Trail(Node),
     Exit,
     Save,
@@ -253,10 +257,21 @@ impl LensUi {
         at: &HashMap<Node, (f64, f64)>,
         registry: &Registry,
     ) -> motif_render::lens::LensScene {
+        // Routing every frame would slow the animation: lines run straight
+        // while things move, and go round the boxes once they settle.
+        let still;
+        let session = if self.session.manhattan && self.animating() {
+            let mut s = self.session.clone();
+            s.manhattan = false;
+            still = s;
+            &still
+        } else {
+            &self.session
+        };
         if self.arrangement == Arrangement::Depth {
             motif_render::lens::scene_3d(
                 &self.graph,
-                &self.session,
+                session,
                 &self.target,
                 at,
                 (BOX.w, BOX.h),
@@ -266,7 +281,7 @@ impl LensUi {
         } else {
             motif_render::lens::scene(
                 &self.graph,
-                &self.session,
+                session,
                 &self.target,
                 at,
                 (BOX.w, BOX.h),
@@ -703,18 +718,32 @@ pub fn paint_bar(ui: &mut LensUi, bounds: NSRect) {
     // group moves to the next row whole when it does not fit, and layers
     // always start the last row.
     let layout = vec![Ctl::Seg(
-        vec!["Orbit".into(), "Layers".into(), "3D".into()],
+        vec!["Orbit".into(), "Layers".into(), "Flow".into(), "3D".into()],
         match ui.arrangement {
             Arrangement::Orbit => 0,
             Arrangement::Layers => 1,
-            Arrangement::Depth => 2,
+            Arrangement::Flow => 2,
+            Arrangement::Depth => 3,
         },
         vec![
             BarAction::Layout(Arrangement::Orbit),
             BarAction::Layout(Arrangement::Layers),
+            BarAction::Layout(Arrangement::Flow),
             BarAction::Layout(Arrangement::Depth),
         ],
     )];
+    // As a diagram view's "Fewer lines": nesting and Manhattan lines. 3D
+    // keeps its floors flat, so neither applies there.
+    let flat = ui.arrangement != Arrangement::Depth;
+    let tidy = vec![
+        Ctl::Chip("Nesting".into(), s.nest && flat, None, BarAction::Nest),
+        Ctl::Chip(
+            "Manhattan".into(),
+            s.manhattan && flat,
+            None,
+            BarAction::Manhattan,
+        ),
+    ];
     let show: Vec<Ctl> = [
         ("Dependency", Lens::DEPENDENCY),
         ("Structure", Lens::STRUCTURE),
@@ -753,6 +782,7 @@ pub fn paint_bar(ui: &mut LensUi, bounds: NSRect) {
         ("Layout", layout, false),
         ("Show", show, false),
         ("Grow", grow, false),
+        ("Tidy", tidy, false),
         ("Layers", layers, true),
     ];
     let rows = [46.0, 78.0];
@@ -838,6 +868,17 @@ pub fn act(ui: &mut LensUi, a: BarAction) -> Option<String> {
         BarAction::Exit => {
             s.back_to_explore(g);
             None
+        }
+        BarAction::Nest => {
+            s.nest = !s.nest;
+            (s.nest && ui.arrangement == Arrangement::Depth).then(|| {
+                "Nesting shows in Orbit, Layers and Flow; 3D keeps its floors flat.".into()
+            })
+        }
+        BarAction::Manhattan => {
+            s.manhattan = !s.manhattan;
+            (s.manhattan && ui.arrangement == Arrangement::Depth)
+                .then(|| "Manhattan lines show in Orbit, Layers and Flow.".into())
         }
         BarAction::Save => return None,
     };

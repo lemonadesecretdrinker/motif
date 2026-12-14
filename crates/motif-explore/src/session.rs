@@ -36,6 +36,11 @@ pub struct Session {
     /// Earlier centres, oldest first; the last is the current centre.
     pub trail: Vec<Node>,
     pub selected: Option<Node>,
+    /// Draw "made of", "groups" and "assigned to" as one box inside
+    /// another instead of a line (see [`crate::layout::nesting`]).
+    pub nest: bool,
+    /// Draw lines across and down, round the boxes they do not join.
+    pub manhattan: bool,
 }
 
 impl Session {
@@ -49,6 +54,8 @@ impl Session {
             mode: Mode::Explore,
             trail: vec![centre],
             selected: Some(centre),
+            nest: false,
+            manhattan: false,
         };
         s.reset_shown(g);
         s
@@ -394,30 +401,45 @@ impl Session {
             .copied()
             .filter(|n| !g.node(*n).is_relationship && placement.at.contains_key(n))
             .collect();
+        // Each box's top-left corner, from its centre and size.
+        let corner = |n: Node| {
+            let (x, y) = placement.at[&n];
+            let (w, h) = placement.box_of(n, size);
+            (x - w / 2.0, y - h / 2.0)
+        };
+        let top = |n: &Node| !placement.parent.contains_key(n);
         let x0 = shown
             .iter()
-            .map(|n| placement.at[n].0)
+            .filter(|n| top(n))
+            .map(|n| corner(*n).0)
             .fold(f64::MAX, f64::min);
         let y0 = shown
             .iter()
-            .map(|n| placement.at[n].1)
+            .filter(|n| top(n))
+            .map(|n| corner(*n).1)
             .fold(f64::MAX, f64::min);
         // Shape ids carry the view's id, so saving twice never repeats one.
         let view_id = ObjectId::new();
         let shape_id = |n: Node| ObjectId(format!("{}-{}", view_id, g.node(n).id));
-        let mut objects: Vec<ViewObject> = shown
+        let mut objects: std::collections::HashMap<Node, ViewObject> = shown
             .iter()
             .map(|&n| {
-                let (x, y) = placement.at[&n];
-                ViewObject {
+                let (x, y) = corner(n);
+                // Archi keeps a nested shape's place relative to its holder.
+                let (ox, oy) = match placement.parent.get(&n) {
+                    Some(p) => corner(*p),
+                    None => (x0 - 24.0, y0 - 24.0),
+                };
+                let (w, h) = placement.box_of(n, size);
+                let o = ViewObject {
                     id: shape_id(n),
                     ty: t("DiagramObject"),
                     name: String::new(),
                     bounds: Some(Bounds {
-                        x: Some((x - x0 + 24.0).round() as i32),
-                        y: Some((y - y0 + 24.0).round() as i32),
-                        width: Some(size.w.round() as i32),
-                        height: Some(size.h.round() as i32),
+                        x: Some((x - ox).round() as i32),
+                        y: Some((y - oy).round() as i32),
+                        width: Some(w.round() as i32),
+                        height: Some(h.round() as i32),
                     }),
                     concept: Some(g.node(n).id.clone()),
                     view_ref: None,
@@ -428,18 +450,24 @@ impl Session {
                     features: vec![],
                     children: vec![],
                     connections: vec![],
-                }
+                };
+                (n, o)
             })
             .collect();
-        let index: std::collections::HashMap<Node, usize> =
-            shown.iter().enumerate().map(|(i, n)| (*n, i)).collect();
         for e in self.edges(g) {
             let Edge::Direct(r) = e else { continue };
             let rel = g.rel(r);
-            let (Some(&si), Some(_)) = (index.get(&rel.source), index.get(&rel.target)) else {
+            if !objects.contains_key(&rel.target) {
+                continue;
+            }
+            // The nesting already says it, as in Archi.
+            if placement.nested_pair(rel.source, rel.target) {
+                continue;
+            }
+            let Some(o) = objects.get_mut(&rel.source) else {
                 continue;
             };
-            objects[si].connections.push(ViewConnection {
+            o.connections.push(ViewConnection {
                 id: ObjectId(format!("{}-{}", view_id, rel.id)),
                 ty: t("Connection"),
                 name: String::new(),
@@ -454,6 +482,18 @@ impl Session {
                 connections: vec![],
             });
         }
+        // Put nested shapes inside their holders, deepest first.
+        let mut nested: Vec<Node> = shown.iter().copied().filter(|n| !top(n)).collect();
+        nested.sort_by_key(|n| std::cmp::Reverse(placement.depth_of(*n)));
+        for n in nested {
+            let p = placement.parent[&n];
+            if let Some(o) = objects.remove(&n) {
+                if let Some(holder) = objects.get_mut(&p) {
+                    holder.children.push(o);
+                }
+            }
+        }
+        let objects: Vec<ViewObject> = shown.iter().filter_map(|n| objects.remove(n)).collect();
         let mut v = View::new(view_id.clone(), t("ArchimateDiagramModel"), name);
         v.documentation = format!("Saved from Lens, centred on {}.", g.node(self.centre).name);
         v.children = objects;
