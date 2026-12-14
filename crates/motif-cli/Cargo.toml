@@ -28,6 +28,7 @@ motif-graffle.workspace = true
 motif-infra.workspace = true
 motif-naf.workspace = true
 motif-test.workspace = true
+motif-report.workspace = true
 motif-domain.workspace = true
 motif-guide.workspace = true
 motif-onto.workspace = true

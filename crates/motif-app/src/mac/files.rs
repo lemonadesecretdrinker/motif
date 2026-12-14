@@ -25,6 +25,8 @@ const ALL_SVG: isize = 13;
 const VIEW_BPMN: isize = 14;
 const DOC_HTML: isize = 20;
 const DOC_MD: isize = 21;
+/// The whole model as one report: views explained, every matrix.
+pub(super) const MODEL_REPORT: isize = 22;
 
 /// Space round a view in a picture.
 const MARGIN: f64 = 20.0;
@@ -81,6 +83,11 @@ pub(super) fn export_menu(
     heading("Document");
     add("Document as HTML…", DOC_HTML, "");
     add("Document as Markdown…", DOC_MD, "");
+    add(
+        "Model Report (Views and Matrices) as HTML…",
+        MODEL_REPORT,
+        "",
+    );
     // SAFETY: an item with no action, holding the submenu.
     let item = unsafe {
         NSMenuItem::initWithTitle_action_keyEquivalent(
@@ -151,6 +158,7 @@ impl Delegate {
             VIEW_BPMN => self.export_bpmn(),
             DOC_HTML => self.export_html(),
             DOC_MD => self.export_markdown(),
+            MODEL_REPORT => self.export_model_report(),
             n => {
                 if let Some(f) = usize::try_from(n).ok().and_then(|i| Format::ALL.get(i)) {
                     self.export_model(*f);
@@ -367,6 +375,50 @@ impl Delegate {
         };
         if let Err(e) = result {
             self.alert("The views could not be written", &e);
+        }
+    }
+
+    /// File > Publish Model: every view drawn as it shows on the canvas
+    /// (pictures included), with words that say what it shows, and every
+    /// matrix the model gives. One page, no other files.
+    fn export_model_report(&self) {
+        let (html, name, views, matrices) = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else {
+                drop(doc);
+                self.alert(
+                    "There is no model to publish",
+                    "Open or start a model first, then publish it.",
+                );
+                return;
+            };
+            let model = doc.model();
+            let a = actor();
+            let images = self.ivars().images.borrow();
+            let report = motif_report::publish(model, &a, &motif_report::Options::default());
+            let figure = |v: &ObjectId| {
+                motif_render::scene_with(model, &a, v, &images)
+                    .ok()
+                    .map(|s| motif_render::svg(&s))
+            };
+            let name = self.model_name();
+            let html = report.to_html(&figure, &format!("Published by Motif from {name}"));
+            (html, name, report.views.len(), report.matrices.len())
+        };
+        let Some(mut path) = self.ask_path(
+            &format!(
+                "Publish the model as one web page: {views} views, each with words that say what it shows, and {matrices} matrices. It opens in any browser and prints to PDF."
+            ),
+            &format!("{} report.html", safe_name(&name)),
+            "Publish",
+        ) else {
+            return;
+        };
+        if path.extension().is_none_or_not("html") {
+            path.set_extension("html");
+        }
+        if let Err(e) = std::fs::write(&path, html) {
+            self.alert("The report could not be written", &e.to_string());
         }
     }
 

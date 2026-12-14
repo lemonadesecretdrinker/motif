@@ -27,6 +27,7 @@ motif-ai.workspace = true
 motif-ingest.workspace = true
 motif-pack.workspace = true
 motif-guide.workspace = true
+motif-report.workspace = true
 motif-library.workspace = true
 motif-layout.workspace = true
 motif-naf.workspace = true
