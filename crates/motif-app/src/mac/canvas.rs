@@ -587,6 +587,7 @@ fn paint_items(
                 target_head,
                 label,
                 label_at,
+                ends,
             } => {
                 let selected = selected == Some(id);
                 let colour = if selected || ghost.contains(id) {
@@ -614,7 +615,13 @@ fn paint_items(
                         line_label(
                             &l.text,
                             label_at.unwrap_or_else(|| motif_render::midpoint(points)),
+                            l.colour == motif_render::TYPE_INK,
                         );
+                    }
+                }
+                for (text, at) in ends.iter().zip(motif_render::end_spots(points, ends)) {
+                    if let (Some(text), Some(at)) = (text, at) {
+                        end_label(text, at, colour);
                     }
                 }
             }
@@ -1771,8 +1778,14 @@ fn head(shape: &HeadShape, colour: Colour, width: f64) {
     path.stroke();
 }
 
-fn line_label(text: &str, at: Point) {
-    let st = Style::new(11.0, Weight::Regular, theme::INK2);
+/// A line's label. Words Motif adds to say what an unnamed line is are
+/// lighter than names the modeller gave.
+fn line_label(text: &str, at: Point, type_word: bool) {
+    let st = Style::new(
+        if type_word { 10.0 } else { 11.0 },
+        Weight::Regular,
+        if type_word { theme::INK3 } else { theme::INK2 },
+    );
     let w = draw::width_of(text, st).min(180.0);
     let h = st.line_height();
     let pill = rounded(
@@ -1786,6 +1799,16 @@ fn line_label(text: &str, at: Point) {
     );
     nsa(theme::CANVAS, 0.92).setFill();
     pill.fill();
+    draw::text(text, rect(at.x - w / 2.0, at.y - h / 2.0, w, h), st);
+}
+
+/// A cardinality (`1`, `0..*`) beside a line's end, in the line's colour.
+fn end_label(text: &str, at: Point, colour: Colour) {
+    let st = Style::new(10.0, Weight::Medium, colour);
+    let w = draw::width_of(text, st);
+    let h = st.line_height();
+    nsa(theme::CANVAS, 0.92).setFill();
+    rounded(rect(at.x - w / 2.0 - 2.0, at.y - h / 2.0, w + 4.0, h), 3.0).fill();
     draw::text(text, rect(at.x - w / 2.0, at.y - h / 2.0, w, h), st);
 }
 

@@ -433,7 +433,13 @@ fn sheet_of(
         gid.insert(id.clone(), g);
         let mut data = vec![(keys::SHAPE.to_string(), l.id.to_string())];
         let mut notes = String::new();
-        let mut name = label.as_ref().map(|x| x.text.clone()).unwrap_or_default();
+        // Words Motif adds to say what an unnamed line is stay out: on the
+        // way back in, a line's words become its name.
+        let mut name = label
+            .as_ref()
+            .filter(|x| x.colour != motif_render::TYPE_INK)
+            .map(|x| x.text.clone())
+            .unwrap_or_default();
         match l
             .relationship
             .as_ref()

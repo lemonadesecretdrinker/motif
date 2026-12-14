@@ -121,8 +121,14 @@ impl<'a> Printer<'a> {
         let pad = "    ".repeat(depth);
         let Some(e) = &r.endpoints else { return };
         let (s, t) = (self.name(&e.source), self.name(&e.target));
+        // Cardinality as SysML multiplicity, `[1]`, `[0..*]`.
+        let ends = motif_model::cardinality::of(r);
+        let mult = |c: Option<motif_model::cardinality::Cardinality>| {
+            c.map(|c| format!("[{c}]")).unwrap_or_default()
+        };
+        let (ms, mt) = (mult(ends.source), mult(ends.target));
         let line = match r.ty.local_name() {
-            "ReferenceMember" => format!("ref {t};"),
+            "ReferenceMember" => format!("ref {t}{mt};"),
             "Perform" => format!("perform {t};"),
             "Exhibit" => format!("exhibit {t};"),
             "Succession" => format!("first {s} then {t};"),
@@ -130,7 +136,17 @@ impl<'a> Printer<'a> {
             "Satisfy" => format!("satisfy {t} by {s};"),
             "Verify" => format!("verify {t};"),
             "Allocation" => format!("allocate {s} to {t};"),
-            "ConnectionUsage" => format!("connect {s} to {t};"),
+            "ConnectionUsage" if ends.is_empty() => format!("connect {s} to {t};"),
+            "ConnectionUsage" => {
+                let end = |m: &str| {
+                    if m.is_empty() {
+                        String::new()
+                    } else {
+                        format!("{m} ")
+                    }
+                };
+                format!("connect {}{s} to {}{t};", end(&ms), end(&mt))
+            }
             _ => format!("dependency from {s} to {t};"),
         };
         let _ = writeln!(self.out, "{pad}{line}");
@@ -215,6 +231,31 @@ mod tests {
     use motif_meta::Registry;
     use motif_model::{Command, Property};
     use std::sync::Arc;
+
+    #[test]
+    fn prints_cardinality_as_multiplicity() {
+        let mut r = Registry::new();
+        r.register(package()).unwrap();
+        let mut m = Model::new(Arc::new(r));
+        let a = Actor::person("t");
+        let car = Concept::element(t("PartUsage"), "car").with_id("car");
+        let wheel = Concept::element(t("PartUsage"), "wheel").with_id("wheel");
+        let mut link = Concept::relationship(t("ConnectionUsage"), "car".into(), "wheel".into());
+        link.properties = motif_model::cardinality::with_ends(
+            &[],
+            motif_model::cardinality::Ends::new(
+                motif_model::cardinality::Cardinality::parse("1"),
+                motif_model::cardinality::Cardinality::parse("4"),
+            ),
+        );
+        let cmds = [car, wheel, link]
+            .into_iter()
+            .map(|c| Command::Create(Box::new(c)))
+            .collect();
+        m.apply(&a, cmds).unwrap();
+        let s = to_text(&m, &a);
+        assert!(s.contains("connect [1] car to [4] wheel;"), "{s}");
+    }
 
     #[test]
     fn prints_nesting_typing_and_statements() {

@@ -203,6 +203,26 @@ impl Delegate {
         self.apply_edit(change, None);
     }
 
+    /// Word this view's unnamed lines by their relationship type
+    /// ("serves", "realises"), or show only the names lines were given,
+    /// as Archi does. One undo step, saved with the view.
+    pub(super) fn toggle_relationship_types(&self) {
+        let Some(view) = self.current_view() else {
+            return;
+        };
+        let change = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let Ok(v) = doc.model().view(&actor(), &view) else {
+                return;
+            };
+            let mut new = v.clone();
+            new.set_shows_relationship_types(!v.shows_relationship_types());
+            vec![Command::ReplaceView(Box::new(new))]
+        };
+        self.apply_edit(change, None);
+    }
+
     /// Show one relationship type's lines on this view as a matrix, or
     /// as lines again. Only how the view looks this session changes.
     pub(super) fn toggle_matrix(&self, ty: &str) {
