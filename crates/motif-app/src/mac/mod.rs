@@ -45,7 +45,7 @@ use objc2_app_kit::{
     NSAppearance, NSAppearanceNameAqua, NSApplication, NSApplicationActivationPolicy,
     NSApplicationDelegate, NSApplicationTerminateReply, NSAutoresizingMaskOptions,
     NSBackingStoreType, NSBezelStyle, NSBitmapImageFileType, NSBorderType, NSButton,
-    NSCellImagePosition, NSControl, NSImage, NSMenu, NSMenuItem, NSModalResponseOK, NSOpenPanel,
+    NSCellImagePosition, NSControl, NSEvent, NSEventModifierFlags, NSImage, NSMenu, NSMenuItem, NSModalResponseOK, NSOpenPanel,
     NSScrollView, NSScrollViewDidEndLiveMagnifyNotification, NSSegmentedControl, NSToolbar,
     NSToolbarDelegate, NSToolbarDisplayMode, NSToolbarFlexibleSpaceItemIdentifier, NSToolbarItem,
     NSView, NSWindow, NSWindowDelegate, NSWindowStyleMask, NSWindowToolbarStyle,
@@ -124,6 +124,9 @@ pub struct DelegateIvars {
     images: RefCell<motif_pack::Images>,
     /// A Lens animation frame is queued.
     ticking: Cell<bool>,
+    /// The person zoomed Lens themselves: growing keeps their zoom instead
+    /// of fitting the whole picture again.
+    lens_zoomed: Cell<bool>,
     /// Pictures or ArchiMate for every view this session, once chosen:
     /// moving to another view keeps the look. Each view still saves its own.
     pictures_everywhere: Cell<Option<bool>>,
@@ -576,6 +579,7 @@ define_class!(
 
         #[unsafe(method(magnifyEnded:))]
         fn magnify_ended(&self, _n: &NSNotification) {
+            self.note_lens_zoom();
             self.refit();
             self.show_zoom();
         }
@@ -637,6 +641,7 @@ impl Delegate {
             pictures: RefCell::new(None),
             images: RefCell::default(),
             ticking: Cell::new(false),
+            lens_zoomed: Cell::new(false),
             pictures_everywhere: Cell::new(None),
             hits: Rc::default(),
             lens: Rc::default(),
@@ -1106,6 +1111,10 @@ impl Delegate {
             let menu = weak.clone();
             canvas.on_menu(Box::new(move |_, at| {
                 menu.load().and_then(|d| d.context_menu(at))
+            }));
+            let wheel = weak.clone();
+            canvas.on_wheel(Box::new(move |_, at, event| {
+                wheel.load().is_some_and(|d| d.canvas_wheel(at, event))
             }));
         }
         let scroll = NSScrollView::initWithFrame(
@@ -2124,6 +2133,12 @@ impl Delegate {
                 visible.origin.x + visible.size.width / 2.0,
                 visible.origin.y + visible.size.height / 2.0,
             );
+            if self.ivars().lens.borrow().is_some() {
+                self.ivars().lens_zoomed.set(matches!(
+                    action,
+                    ZoomAction::In | ZoomAction::Out | ZoomAction::Actual
+                ));
+            }
             match action {
                 ZoomAction::In => scroll.setMagnification_centeredAtPoint(now * 1.25, centre),
                 ZoomAction::Out => scroll.setMagnification_centeredAtPoint(now / 1.25, centre),
@@ -2366,7 +2381,7 @@ impl Delegate {
     }
 
     /// Pan the canvas by a mouse movement.
-    fn pan(&self, dx: f64, dy: f64) {
+    pub(super) fn pan(&self, dx: f64, dy: f64) {
         let ui = self.ivars().ui.borrow();
         let Some(ui) = ui.as_ref() else { return };
         let clip = ui.scroll.contentView();
@@ -2378,6 +2393,59 @@ impl Delegate {
             .origin;
         clip.scrollToPoint(to);
         ui.scroll.reflectScrolledClipView(&clip);
+    }
+
+    /// The wheel on the canvas. Plain, it scrolls (the scroll view does
+    /// that). With Command or Control held, it zooms about the pointer, as
+    /// a pinch does.
+    fn canvas_wheel(&self, at: NSPoint, event: &NSEvent) -> bool {
+        let zoom_keys = NSEventModifierFlags::Command | NSEventModifierFlags::Control;
+        if !event.modifierFlags().intersects(zoom_keys) {
+            return false;
+        }
+        let dy = event.scrollingDeltaY();
+        if dy.abs() < 0.01 {
+            return true;
+        }
+        let step = painted::wheel_step(event, dy);
+        {
+            let ui = self.ivars().ui.borrow();
+            let Some(ui) = ui.as_ref() else { return true };
+            let scroll = &ui.scroll;
+            let now = scroll.magnification();
+            let to = (now * (step * 0.01).exp())
+                .clamp(scroll.minMagnification(), scroll.maxMagnification());
+            scroll.setMagnification_centeredAtPoint(to, at);
+        }
+        self.note_lens_zoom();
+        self.refit();
+        self.show_zoom();
+        true
+    }
+
+    /// Remember that the person set Lens's zoom themselves.
+    fn note_lens_zoom(&self) {
+        if self.ivars().lens.borrow().is_some() {
+            self.ivars().lens_zoomed.set(true);
+        }
+    }
+
+    /// Bring a Lens element into sight, with room round it, without
+    /// changing the zoom.
+    fn reveal_in_lens(&self, id: &ObjectId) {
+        let ivars = self.ivars();
+        let ui = ivars.ui.borrow();
+        let Some(ui) = ui.as_ref() else { return };
+        let c = ivars.canvas.borrow();
+        if let Some(r) = c.rect_of(id) {
+            let o = c.to_view(motif_render::Point { x: r.x, y: r.y });
+            ui.canvas.scrollRectToVisible(rect(
+                o.x - 120.0,
+                o.y - 90.0,
+                r.w + 240.0,
+                r.h + 180.0,
+            ));
+        }
     }
 
     /// The Layers and History tabs' buttons. True when `key` was theirs.
@@ -2510,6 +2578,9 @@ impl Delegate {
             return;
         };
         let was_on = ivars.lens.borrow().is_some();
+        if !was_on {
+            ivars.lens_zoomed.set(false);
+        }
         self.cancel_gesture();
         *ivars.lens.borrow_mut() = Some(made);
         ivars.canvas.borrow_mut().anchored = false;
@@ -2609,8 +2680,18 @@ impl Delegate {
             l.animating()
         };
         self.lens_frame();
-        if fit {
+        if fit && !ivars.lens_zoomed.get() {
             self.zoom(ZoomAction::Fit);
+        } else if fit {
+            // The person chose this zoom: keep it, and keep the element
+            // they are working on in sight.
+            let keep = ivars.lens.borrow().as_ref().and_then(|l| {
+                l.selected_id()
+                    .or_else(|| Some(l.graph.node(l.session.centre).id.clone()))
+            });
+            if let Some(id) = keep {
+                self.reveal_in_lens(&id);
+            }
         }
         self.refresh_all();
         if let Some(ui) = ivars.ui.borrow().as_ref() {
@@ -2700,11 +2781,16 @@ impl Delegate {
         self.show_lens(moved);
     }
 
-    /// Dragging turns the 3D picture, or pans with the hand tool.
+    /// Dragging pans with the hand tool. In Lens a drag pans round the
+    /// picture, except in 3D, where it turns the picture and Option-drag
+    /// pans.
     fn canvas_drag(&self, dx: f64, dy: f64) {
-        if self.ivars().lens.borrow().is_none()
-            && self.ivars().work.borrow().tool == ToolState::Hand
-        {
+        let hand = self.ivars().work.borrow().tool == ToolState::Hand;
+        let lens_pans = self.ivars().lens.borrow().as_ref().map(|l| {
+            l.arrangement != motif_explore::Arrangement::Depth
+                || NSEvent::modifierFlags_class().contains(NSEventModifierFlags::Option)
+        });
+        if lens_pans.unwrap_or(hand) {
             self.pan(dx, dy);
             return;
         }
@@ -2804,6 +2890,9 @@ impl Delegate {
         if a == lens::BarAction::Save {
             self.save_lens();
             return;
+        }
+        if matches!(a, lens::BarAction::Layout(_)) {
+            self.ivars().lens_zoomed.set(false);
         }
         {
             let mut lens = self.ivars().lens.borrow_mut();

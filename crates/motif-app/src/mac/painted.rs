@@ -20,6 +20,9 @@ pub type PointFn = Box<dyn Fn(&Painted, NSPoint)>;
 /// Called with a key's code, its characters and the modifier flags.
 /// Returns whether the key was handled.
 pub type KeyFn = Box<dyn Fn(&Painted, u16, String, NSEventModifierFlags) -> bool>;
+/// Called for a scroll-wheel or trackpad scroll at a point, with the event.
+/// Returns whether it was handled; if not, the view scrolls as usual.
+pub type WheelFn = Box<dyn Fn(&Painted, NSPoint, &NSEvent) -> bool>;
 /// Builds the context menu for a right-click at a point.
 pub type MenuFn = Box<dyn Fn(&Painted, NSPoint) -> Option<Retained<NSMenu>>>;
 
@@ -32,6 +35,7 @@ pub struct PaintedIvars {
     released: RefCell<Option<PointFn>>,
     key: RefCell<Option<KeyFn>>,
     menu: RefCell<Option<MenuFn>>,
+    wheel: RefCell<Option<WheelFn>>,
 }
 
 define_class!(
@@ -86,6 +90,21 @@ define_class!(
             }
         }
 
+        #[unsafe(method(scrollWheel:))]
+        fn scroll_wheel(&self, event: &NSEvent) {
+            let at = self.convertPoint_fromView(event.locationInWindow(), None);
+            let handled = self
+                .ivars()
+                .wheel
+                .borrow()
+                .as_ref()
+                .is_some_and(|f| f(self, at, event));
+            if handled || self.wheel_across(event) {
+                return;
+            }
+            unsafe { msg_send![super(self), scrollWheel: event] }
+        }
+
         #[unsafe(method(acceptsFirstResponder))]
         fn accepts_first_responder(&self) -> bool {
             self.ivars().key.borrow().is_some()
@@ -125,6 +144,7 @@ impl Painted {
             released: RefCell::new(None),
             key: RefCell::new(None),
             menu: RefCell::new(None),
+            wheel: RefCell::new(None),
         });
         let frame = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(100.0, 100.0));
         unsafe { msg_send![super(this), initWithFrame: frame] }
@@ -154,7 +174,48 @@ impl Painted {
         *self.ivars().menu.borrow_mut() = Some(f);
     }
 
+    pub fn on_wheel(&self, f: WheelFn) {
+        *self.ivars().wheel.borrow_mut() = Some(f);
+    }
+
+    /// A mouse wheel only turns up and down. Where this view scrolls only
+    /// across (the view drawer), turn that into scrolling across, so the
+    /// wheel scrolls everywhere. True when the event was used.
+    fn wheel_across(&self, event: &NSEvent) -> bool {
+        let Some(scroll) = self.enclosingScrollView() else {
+            return false;
+        };
+        let (dx, dy) = (event.scrollingDeltaX(), event.scrollingDeltaY());
+        if dx.abs() > 0.01 || dy.abs() < 0.01 {
+            return false;
+        }
+        let clip = scroll.contentView();
+        let room = clip.bounds();
+        let size = self.frame().size;
+        let only_across =
+            size.height <= room.size.height + 0.5 && size.width > room.size.width + 0.5;
+        if !only_across {
+            return false;
+        }
+        let step = wheel_step(event, dy);
+        let to = NSPoint::new(room.origin.x - step, room.origin.y);
+        let to = clip.constrainBoundsRect(NSRect::new(to, room.size)).origin;
+        clip.scrollToPoint(to);
+        scroll.reflectScrolledClipView(&clip);
+        true
+    }
+
     pub fn redraw(&self) {
         self.setNeedsDisplay(true);
+    }
+}
+
+/// How far a wheel turn moves, in points: a trackpad gives points already,
+/// a mouse wheel gives lines.
+pub fn wheel_step(event: &NSEvent, delta: f64) -> f64 {
+    if event.hasPreciseScrollingDeltas() {
+        delta
+    } else {
+        delta * 12.0
     }
 }

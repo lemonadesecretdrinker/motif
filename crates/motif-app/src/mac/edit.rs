@@ -1687,7 +1687,17 @@ impl Delegate {
     /// Keys on the canvas.
     pub(super) fn canvas_key(&self, code: u16, flags: NSEventModifierFlags) -> bool {
         if self.ivars().lens.borrow().is_some() {
-            return false;
+            // In Lens the arrow keys move round the picture.
+            let step = 80.0;
+            let (dx, dy) = match code {
+                123 => (step, 0.0),
+                124 => (-step, 0.0),
+                125 => (0.0, -step),
+                126 => (0.0, step),
+                _ => return false,
+            };
+            self.pan(dx, dy);
+            return true;
         }
         let plain = !flags.intersects(
             NSEventModifierFlags::Command
