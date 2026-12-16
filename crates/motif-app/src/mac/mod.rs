@@ -2140,10 +2140,10 @@ impl Delegate {
                 ZoomAction::In => scroll.setMagnification_centeredAtPoint(now * 1.25, centre),
                 ZoomAction::Out => scroll.setMagnification_centeredAtPoint(now / 1.25, centre),
                 ZoomAction::Actual => scroll.setMagnification_centeredAtPoint(1.0, centre),
-                ZoomAction::Fit | ZoomAction::FitWidth | ZoomAction::Fill => {
+                ZoomAction::Fit | ZoomAction::FitWidth => {
                     let room = scroll.contentSize();
                     let width_only = action != ZoomAction::Fit;
-                    // Fit and Fill may enlarge a small diagram; opening keeps actual size.
+                    // Fit may enlarge a small diagram; opening keeps actual size.
                     let most = if action == ZoomAction::FitWidth {
                         1.0
                     } else {
@@ -2172,10 +2172,7 @@ impl Delegate {
             }
         }
         self.refit();
-        if matches!(
-            action,
-            ZoomAction::Fit | ZoomAction::FitWidth | ZoomAction::Fill
-        ) {
+        if matches!(action, ZoomAction::Fit | ZoomAction::FitWidth) {
             if let Some(ui) = self.ivars().ui.borrow().as_ref() {
                 ui.canvas.scrollPoint(NSPoint::new(0.0, 0.0));
             }
