@@ -36,7 +36,7 @@ const OFF_CENTRE: f64 = 0.2;
 /// Line ends keep this far from a shape's corners.
 const INSET: f64 = 8.0;
 /// How far apart lines sharing a stretch are pulled.
-const SPACING: f64 = 8.0;
+const SPACING: f64 = 12.0;
 
 /// Where a line ends: on a shape's edge, or at a point (on another line).
 #[derive(Clone, Copy, Debug)]
@@ -190,7 +190,14 @@ impl Router {
             }
         }
         let obs: Vec<Rect> = avoid.iter().map(|r| inflate(r, CLEAR)).collect();
-        let soft: Vec<Rect> = avoid.iter().map(|r| inflate(r, MARGIN)).collect();
+        // Lines keep a margin from their own ends too, once they have left
+        // them, so they do not run along a shape's edge.
+        let mut soft: Vec<Rect> = avoid.iter().map(|r| inflate(r, MARGIN)).collect();
+        for e in [s, t] {
+            if let End::Rect(r) = e {
+                soft.push(inflate(&r, MARGIN));
+            }
+        }
         // Grid lines: the shapes' margins, the ends' sides and middles,
         // and the middle of every gap, so lines can run down channels.
         let (mut xs, mut ys) = (vec![], vec![]);
@@ -604,41 +611,49 @@ pub fn nudge(lines: &mut [Nudged], shapes: &[Rect]) {
             }
         }
         segs.sort_by(|a, b| a.2.total_cmp(&b.2).then(a.3.total_cmp(&b.3)));
-        // Groups: same coordinate, overlapping spans.
-        let mut groups: Vec<Vec<usize>> = vec![];
-        let mut i = 0;
-        while i < segs.len() {
-            let mut j = i;
-            while j + 1 < segs.len() && (segs[j + 1].2 - segs[i].2).abs() < 0.5 {
-                j += 1;
+        // Groups: stretches closer than the spacing whose spans overlap,
+        // joined in chains.
+        let n_segs = segs.len();
+        let mut root: Vec<usize> = (0..n_segs).collect();
+        fn find(r: &mut [usize], x: usize) -> usize {
+            let mut x = x;
+            while r[x] != x {
+                r[x] = r[r[x]];
+                x = r[x];
             }
-            // Within segs[i..=j], chain overlapping spans.
-            let mut run: Vec<usize> = vec![i];
-            let mut reach = segs[i].4;
-            for (k, seg) in segs.iter().enumerate().take(j + 1).skip(i + 1) {
-                if seg.3 < reach - 0.5 {
-                    run.push(k);
-                    reach = reach.max(seg.4);
-                } else {
-                    groups.push(std::mem::take(&mut run));
-                    run.push(k);
-                    reach = seg.4;
+            x
+        }
+        for i in 0..n_segs {
+            for j in i + 1..n_segs {
+                if segs[j].2 - segs[i].2 >= SPACING - 0.5 {
+                    break;
+                }
+                let overlap = segs[i].4.min(segs[j].4) - segs[i].3.max(segs[j].3);
+                if overlap > 0.5 && segs[i].0 != segs[j].0 {
+                    let (a, b) = (find(&mut root, i), find(&mut root, j));
+                    root[a] = b;
                 }
             }
-            groups.push(run);
-            i = j + 1;
         }
-        for g in groups {
-            let mut members: Vec<(usize, usize)> =
-                g.iter().map(|&k| (segs[k].0, segs[k].1)).collect();
-            members.sort();
+        let mut by_root: std::collections::BTreeMap<usize, Vec<usize>> = Default::default();
+        for i in 0..n_segs {
+            let r = find(&mut root, i);
+            by_root.entry(r).or_default().push(i);
+        }
+        for g in by_root.into_values() {
+            // (line, segment, where it is now)
+            let mut members: Vec<(usize, usize, f64)> = g
+                .iter()
+                .map(|&k| (segs[k].0, segs[k].1, segs[k].2))
+                .collect();
+            members.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
             members.dedup_by_key(|m| m.0);
             if members.len() < 2 {
                 continue;
             }
             // Order across the stretch by where each line comes from and
             // goes to, so they do not cross on leaving it.
-            let side = |&(k, s): &(usize, usize)| -> f64 {
+            let side = |&(k, s, _): &(usize, usize, f64)| -> f64 {
                 let p = &lines[k].points;
                 let before = if s > 0 { Some(p[s - 1]) } else { None };
                 let after = p.get(s + 2).copied();
@@ -654,17 +669,24 @@ pub fn nudge(lines: &mut [Nudged], shapes: &[Rect]) {
                 let b = after.map_or(0.0, v).signum();
                 a + b
             };
-            members.sort_by(|a, b| side(a).total_cmp(&side(b)).then(a.cmp(b)));
+            members.sort_by(|a, b| {
+                side(a)
+                    .total_cmp(&side(b))
+                    .then(a.2.total_cmp(&b.2))
+                    .then(a.0.cmp(&b.0))
+            });
             let n = members.len();
             let step = SPACING.min(2.0 * (MARGIN - CLEAR) / (n - 1) as f64);
-            let mut offs: Vec<f64> = (0..n)
-                .map(|m| (m as f64 - (n as f64 - 1.0) / 2.0) * step)
+            let base = members.iter().map(|m| m.2).sum::<f64>() / n as f64;
+            let mut want: Vec<f64> = (0..n)
+                .map(|m| base + (m as f64 - (n as f64 - 1.0) / 2.0) * step)
                 .collect();
-            if let Some(f) = members.iter().position(|&(k, _)| lines[k].fixed) {
-                let o = offs[f];
-                offs.iter_mut().for_each(|v| *v -= o);
+            if let Some(f) = members.iter().position(|&(k, _, _)| lines[k].fixed) {
+                let o = want[f] - members[f].2;
+                want.iter_mut().for_each(|v| *v -= o);
             }
-            for (&(k, s), off) in members.iter().zip(offs) {
+            let offs: Vec<f64> = members.iter().zip(&want).map(|(m, w)| w - m.2).collect();
+            for (&(k, s, _), off) in members.iter().zip(offs) {
                 if off.abs() < 0.01 || lines[k].fixed {
                     continue;
                 }
@@ -719,6 +741,8 @@ pub struct Quality {
     pub crossings: usize,
     pub through_shapes: usize,
     pub bends: usize,
+    /// Pairs of lines that run on top of each other for a stretch.
+    pub overlaps: usize,
 }
 
 /// Measure a scene. A line "passes through" a shape when it enters the
@@ -754,6 +778,26 @@ pub fn quality(items: &[Item], ends: &dyn Fn(&crate::ObjectId) -> Vec<crate::Obj
     }
     for a in 0..lines.len() {
         for b in a + 1..lines.len() {
+            let shared = lines[a].1.windows(2).any(|s| {
+                lines[b].1.windows(2).any(|t| {
+                    let flat = |p: &[Point]| (p[0].y - p[1].y).abs() < 0.01;
+                    let upright = |p: &[Point]| (p[0].x - p[1].x).abs() < 0.01;
+                    let span = |lo: f64, hi: f64, c: f64, d: f64| {
+                        lo.max(c.min(d)) < hi.min(c.max(d)) - 2.0
+                    };
+                    (flat(s)
+                        && flat(t)
+                        && (s[0].y - t[0].y).abs() < 2.0
+                        && span(s[0].x.min(s[1].x), s[0].x.max(s[1].x), t[0].x, t[1].x))
+                        || (upright(s)
+                            && upright(t)
+                            && (s[0].x - t[0].x).abs() < 2.0
+                            && span(s[0].y.min(s[1].y), s[0].y.max(s[1].y), t[0].y, t[1].y))
+                })
+            });
+            if shared {
+                q.overlaps += 1;
+            }
             for s in lines[a].1.windows(2) {
                 for t in lines[b].1.windows(2) {
                     if proper_cross(s[0], s[1], t[0], t[1]) {

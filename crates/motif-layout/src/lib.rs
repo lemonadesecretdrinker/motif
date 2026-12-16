@@ -299,8 +299,8 @@ impl LayoutEngine for Layered {
         };
         let s = Settings {
             direction,
-            node_gap: number(options, options::NODE_SPACING, 20.0)?,
-            layer_gap: number(options, options::LAYER_SPACING, 50.0)?,
+            node_gap: number(options, options::NODE_SPACING, 30.0)?,
+            layer_gap: number(options, options::LAYER_SPACING, 80.0)?,
             padding: number(options, options::PADDING, 12.0)?,
         };
         // Edges between nested shapes act between the top-level ancestors
@@ -450,38 +450,58 @@ fn place_level(
             p.1 = used_along - p.1 - along[p.0];
         }
     }
+    // From here on in plain x and y.
+    let mut boxes: Vec<(usize, f64, f64)> = placed
+        .into_iter()
+        .map(|(i, a, c)| if horizontal { (i, a, c) } else { (i, c, a) })
+        .collect();
+    let (mut width, mut height) = if horizontal {
+        (used_along, used_across)
+    } else {
+        (used_across, used_along)
+    };
     if !lone.is_empty() {
-        let cell_along = lone.iter().map(|&i| along[i]).fold(0.0, f64::max);
-        let cell_across = lone.iter().map(|&i| across[i]).fold(0.0, f64::max);
-        let fit = ((used_across + s.node_gap) / (cell_across + s.node_gap)).floor() as usize;
-        let per = fit.max(wrap_at(lone.len())).min(lone.len()).max(1);
-        let top = if used_along > 0.0 {
-            used_along + s.layer_gap
+        // Shapes with no lines fill rows below the rest, each row as tall as
+        // its tallest shape, so one big shape (a container) does not make
+        // every slot big. Rows are as wide as the rest, or roughly square
+        // when there is nothing else.
+        let area: f64 = lone
+            .iter()
+            .map(|&i| (sizes[i].0 + s.node_gap) * (sizes[i].1 + s.node_gap))
+            .sum();
+        let widest = lone.iter().map(|&i| sizes[i].0).fold(0.0, f64::max);
+        let target = if width > 0.0 {
+            width.max(widest)
+        } else {
+            (area.sqrt() * 2.0).max(widest)
+        };
+        let top = if height > 0.0 {
+            height + s.layer_gap
         } else {
             0.0
         };
-        for (k, &i) in lone.iter().enumerate() {
-            let (row, col) = (k / per, k % per);
-            let a = top + row as f64 * (cell_along + s.node_gap) + (cell_along - along[i]) / 2.0;
-            let c = col as f64 * (cell_across + s.node_gap);
-            placed.push((i, a, c));
+        let (mut x, mut y, mut row_h) = (0.0_f64, top, 0.0_f64);
+        for &i in &lone {
+            let (w, h) = sizes[i];
+            if x > 0.0 && x + w > target {
+                y += row_h + s.node_gap;
+                x = 0.0;
+                row_h = 0.0;
+            }
+            boxes.push((i, x, y));
+            x += w + s.node_gap;
+            row_h = row_h.max(h);
+            width = width.max(x - s.node_gap);
         }
-        let rows = lone.len().div_ceil(per);
-        used_along = top + rows as f64 * (cell_along + s.node_gap) - s.node_gap;
-        used_across = used_across.max(per as f64 * (cell_across + s.node_gap) - s.node_gap);
+        height = y + row_h;
     }
-    for (i, a, c) in placed {
-        let (x, y) = if horizontal { (a, c) } else { (c, a) };
+    for (i, x, y) in boxes {
         out.nodes.insert(
             nodes[i].id.clone(),
             (origin.0 + x, origin.1 + y, sizes[i].0, sizes[i].1),
         );
     }
-    if horizontal {
-        (used_along, used_across)
-    } else {
-        (used_across, used_along)
-    }
+    (width, height)
 }
 
 /// One group of joined shapes, Sugiyama style: rank along the lines, add
@@ -841,13 +861,6 @@ fn all_crossings(layers: &[Vec<usize>], down: &[Vec<usize>], total: usize) -> us
         }
     }
     c
-}
-
-/// How many shapes a layer of `n` holds before wrapping: about the square
-/// root, so a set of unconnected shapes comes out roughly square, and never
-/// fewer than four.
-fn wrap_at(n: usize) -> usize {
-    ((n as f64).sqrt().ceil() as usize).max(4)
 }
 
 /// Longest-path ranks, ignoring edges that close a cycle.

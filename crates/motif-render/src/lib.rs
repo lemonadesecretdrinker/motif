@@ -547,6 +547,10 @@ pub fn scene_of(
     })
 }
 
+/// How much of the top of a shape holding others its name takes, which
+/// Manhattan lines keep clear of.
+const TITLE_BAND: f64 = 20.0;
+
 /// Each shape's parent shape on the view.
 pub(crate) fn parents(v: &View) -> HashMap<ObjectId, ObjectId> {
     fn walk(objs: &[ViewObject], p: Option<&ObjectId>, out: &mut HashMap<ObjectId, ObjectId>) {
@@ -1092,12 +1096,26 @@ impl Builder<'_> {
             }
             false
         };
-        let avoid: Vec<Rect> = self
+        let mut avoid: Vec<Rect> = self
             .rects
             .iter()
             .filter(|(id, _)| !skip.contains(id) && !inside(id))
             .map(|(_, r)| *r)
             .collect();
+        // A line may cross into a shape holding one of its ends, but not
+        // through the name across that shape's top.
+        let holders: HashSet<&ObjectId> = self.parent.values().collect();
+        for id in &skip {
+            if *id == &l.source || *id == &l.target || !holders.contains(id) {
+                continue;
+            }
+            if let Some(r) = self.rects.get(*id) {
+                avoid.push(Rect {
+                    h: r.h.min(TITLE_BAND),
+                    ..*r
+                });
+            }
+        }
         let points = self.router.as_mut()?.route(*s, *t, &avoid)?;
         let rect = |e: &route::End| match e {
             route::End::Rect(r) => Some(*r),
@@ -1603,6 +1621,29 @@ pub fn place_line_labels(items: &mut [Item], optional: impl Fn(&ObjectId) -> boo
             });
         }
     }
+    // Every line's stretches, so a label keeps off other lines too.
+    let stretches: Vec<(ObjectId, Rect)> = items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Line { id, points, .. } => Some((id, points)),
+            _ => None,
+        })
+        .flat_map(|(id, ps)| {
+            ps.windows(2).map(move |w| {
+                let (x0, x1) = (w[0].x.min(w[1].x), w[0].x.max(w[1].x));
+                let (y0, y1) = (w[0].y.min(w[1].y), w[0].y.max(w[1].y));
+                (
+                    id.clone(),
+                    Rect {
+                        x: x0 - 1.0,
+                        y: y0 - 1.0,
+                        w: x1 - x0 + 2.0,
+                        h: y1 - y0 + 2.0,
+                    },
+                )
+            })
+        })
+        .collect();
     for item in items.iter_mut() {
         let Item::Line {
             id,
@@ -1618,12 +1659,20 @@ pub fn place_line_labels(items: &mut [Item], optional: impl Fn(&ObjectId) -> boo
         let w = text_width(&l.text, l.size.min(12.0)) + 10.0;
         let h = l.size.min(12.0) * 1.4;
         let all: Vec<Rect> = taken.iter().chain(&bands).copied().collect();
-        let spot = match fit::label_spot(points, w, h, &all) {
+        let others: Vec<Rect> = all
+            .iter()
+            .copied()
+            .chain(stretches.iter().filter(|(o, _)| o != id).map(|(_, r)| *r))
+            .collect();
+        let spot = match fit::label_spot(points, w, h, &others) {
             Some(p) => Some(p),
-            None if optional(id) => None,
-            // A name the line was given is always shown, where it covers
-            // least.
-            None => fit::least_crowded(points, w, h, &taken, &bands),
+            None => match fit::label_spot(points, w, h, &all) {
+                Some(p) => Some(p),
+                None if optional(id) => None,
+                // A name the line was given is always shown, where it
+                // covers least.
+                None => fit::least_crowded(points, w, h, &taken, &bands),
+            },
         };
         match spot {
             Some(p) => {

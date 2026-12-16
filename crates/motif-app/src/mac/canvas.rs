@@ -463,6 +463,7 @@ fn paint_items(
     let mut titles: Vec<(Rect, String, Swatch)> = vec![];
     // C4 boundary and node names, also on top of the lines.
     let mut c4_titles: Vec<(Rect, motif_render::Label)> = vec![];
+    let mut labels: Vec<(&str, Point)> = vec![];
     let mut selection: Option<Rect> = None;
     for item in &scene.items {
         if let Item::Box { id, rect: r, .. } = item {
@@ -611,14 +612,18 @@ fn paint_items(
                 }
                 if let Some(l) = label {
                     if !l.text.is_empty() {
-                        line_label(
-                            &l.text,
+                        labels.push((
+                            l.text.as_str(),
                             label_at.unwrap_or_else(|| motif_render::midpoint(points)),
-                        );
+                        ));
                     }
                 }
             }
         }
+    }
+    // Labels after every line, so no later line is drawn across one.
+    for (text, at) in labels {
+        line_label(text, at);
     }
     for (r, name, swatch) in titles {
         group_title(&r, &name, swatch);

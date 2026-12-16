@@ -1098,8 +1098,8 @@ fn run(cli: Cli) -> Result<()> {
                 if tidiness {
                     let q = motif_render::route::view_quality(&scene, v);
                     println!(
-                        "{}: {} crossings, {} through shapes, {} bends",
-                        v.name, q.crossings, q.through_shapes, q.bends
+                        "{}: {} crossings, {} through shapes, {} bends, {} overlapping",
+                        v.name, q.crossings, q.through_shapes, q.bends, q.overlaps
                     );
                 }
                 let path = out.join(format!("{}.svg", file_name(&v.name, &v.id.0)));

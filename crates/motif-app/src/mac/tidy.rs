@@ -178,7 +178,8 @@ impl Delegate {
         match made {
             Ok(c) => {
                 self.apply_edit(c, None);
-                self.zoom(super::panels::ZoomAction::Fill);
+                // The whole view, so nothing laid out is off screen.
+                self.zoom(super::panels::ZoomAction::Fit);
             }
             Err(e) => self.alert("The view could not be arranged", &e),
         }
