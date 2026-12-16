@@ -31,7 +31,10 @@ if [ ${#targets[@]} -eq 0 ]; then
 fi
 echo "Building for: ${targets[*]}" >&2
 for t in "${targets[@]}"; do
-    cargo build --release --locked -p motif-app -p motif-cli --target "$t"
+    cargo build --release --locked -p motif-app --target "$t"
+    # On a disk that ignores case, "motif" and "Motif" would be one file in
+    # the same folder, so the command builds into a folder of its own.
+    cargo build --release --locked -p motif-cli --target "$t" --target-dir target/cli
 done
 
 dist="$root/dist"
@@ -40,13 +43,17 @@ rm -rf "$dist"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/bin"
 
 # One binary for both kinds of Mac.
-bins() { for t in "${targets[@]}"; do echo "target/$t/release/$1"; done; }
+bins() { for t in "${targets[@]}"; do echo "target/${2:-}$t/release/$1"; done; }
 # shellcheck disable=SC2046
 lipo -create -output "$app/Contents/MacOS/Motif" $(bins Motif)
-# The `motif` command, kept apart from the app binary: on a disk that ignores
-# case, "motif" and "Motif" are the same file.
+# The `motif` command, kept apart from the app binary.
 # shellcheck disable=SC2046
-lipo -create -output "$app/Contents/Resources/bin/motif" $(bins motif)
+lipo -create -output "$app/Contents/Resources/bin/motif" $(bins motif cli/)
+# Never the app twice.
+if cmp -s "$app/Contents/Resources/bin/motif" "$app/Contents/MacOS/Motif"; then
+    echo "bin/motif is the app, not the command-line tool" >&2
+    exit 1
+fi
 
 # Icon.
 iconset="$dist/Motif.iconset"
