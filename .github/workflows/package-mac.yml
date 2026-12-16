@@ -1,0 +1,42 @@
+name: Package for Mac
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, claude/project-thread-uq1xjx]
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  package:
+    name: Motif.app and disk image
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - name: Build and package
+        id: pkg
+        run: echo "dmg=$(packaging/mac/package.sh | tail -1)" >> "$GITHUB_OUTPUT"
+      - name: Check the app starts
+        run: |
+          file dist/Motif.app/Contents/MacOS/Motif
+          dist/Motif.app/Contents/Resources/bin/motif --help | head -5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Motif-mac
+          path: |
+            dist/*.dmg
+            dist/*.zip
+      # A pre-release in this private repository, so the disk image can be
+      # downloaded from the Releases page. Each run replaces the last one.
+      - name: Publish the latest build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=mac-latest
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" dist/*.dmg dist/*.zip --prerelease \
+            --target "$GITHUB_SHA" --title "Motif for Mac (latest build)" \
+            --notes "Built from ${GITHUB_REF_NAME} at ${GITHUB_SHA::7}. Open the .dmg, drag Motif to Applications, then Control-click it and choose Open the first time. See 'Read me first' in the disk image."

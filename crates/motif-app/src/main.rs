@@ -10,7 +10,11 @@ mod mac;
 
 #[cfg(target_os = "macos")]
 fn main() {
-    mac::run(std::env::args_os().nth(1).map(std::path::PathBuf::from));
+    // Finder on older macOS passes a `-psn_…` process number; it is not a model.
+    let path = std::env::args_os()
+        .nth(1)
+        .filter(|a| !a.to_string_lossy().starts_with("-psn"));
+    mac::run(path.map(std::path::PathBuf::from));
 }
 
 #[cfg(not(target_os = "macos"))]
