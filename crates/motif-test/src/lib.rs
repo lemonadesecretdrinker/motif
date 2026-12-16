@@ -235,6 +235,7 @@ pub fn run(model: &Model, actor: &Actor, options: &Options) -> Report {
     };
     builtin::legal(&mut run);
     builtin::consistency(&mut run);
+    builtin::cardinality(&mut run);
     bpmn::rules(&mut run);
     let mut packs = if options.no_builtin_packs {
         vec![]

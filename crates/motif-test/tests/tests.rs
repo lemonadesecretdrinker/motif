@@ -389,3 +389,62 @@ fn control_catalogues_flag_uncovered_controls() {
         .iter()
         .all(|f| f.element.as_ref() != Some(&fw) || !f.rule.starts_with("controls.")));
 }
+
+#[test]
+fn cardinality_reads_fits_and_is_kept() {
+    use motif_model::cardinality::{self, Cardinality, Ends, Kind};
+    use motif_model::Property;
+    let mut m = empty();
+    let el = |n: &str| Concept::element(t("ApplicationComponent"), n);
+    let (a, b, c) = (
+        add(&mut m, el("A")),
+        add(&mut m, el("B")),
+        add(&mut m, el("C")),
+    );
+    // C is part of two wholes: ArchiMate's composition says one only.
+    add(
+        &mut m,
+        Concept::relationship(t("CompositionRelationship"), a.clone(), c.clone()),
+    );
+    add(
+        &mut m,
+        Concept::relationship(t("CompositionRelationship"), b.clone(), c.clone()),
+    );
+    // A serves B and C, but says it serves exactly one.
+    let mut serving = Concept::relationship(t("ServingRelationship"), a.clone(), b.clone());
+    serving.properties = cardinality::with_ends(&[], Ends::new(None, Some(Cardinality::ONE)));
+    add(&mut m, serving);
+    add(
+        &mut m,
+        Concept::relationship(t("ServingRelationship"), a.clone(), c.clone()),
+    );
+    // A flow with a cardinality Motif cannot read.
+    let mut flow = Concept::relationship(t("FlowRelationship"), b.clone(), a.clone());
+    flow.properties = vec![Property {
+        key: cardinality::TARGET.into(),
+        value: "lots".into(),
+    }];
+    add(&mut m, flow);
+    let mut ok = Concept::relationship(t("FlowRelationship"), c.clone(), a.clone());
+    ok.properties = cardinality::with_ends(&[], Ends::of_kind(Kind::ManyToMany));
+    add(&mut m, ok);
+
+    let r = run(&m, &actor(), &Options::default());
+    let legal: Vec<_> = r.of_rule("legal.cardinality").collect();
+    assert_eq!(legal.len(), 1, "{legal:#?}");
+    assert!(legal[0].title.contains("\"lots\""));
+    let kept: Vec<_> = r
+        .of_rule("consistency.cardinality")
+        .map(|f| &f.title)
+        .collect();
+    assert_eq!(kept.len(), 2, "{kept:#?}");
+    assert!(
+        kept.iter()
+            .any(|t| t.starts_with("C: a composition comes from 2")),
+        "{kept:?}"
+    );
+    assert!(
+        kept.iter().any(|t| t.starts_with("A: a serving goes to 2")),
+        "{kept:?}"
+    );
+}

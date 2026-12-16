@@ -19,6 +19,7 @@ pub mod ov1;
 pub mod route;
 
 use motif_meta::{Registry, TypeRef};
+use motif_model::cardinality;
 use motif_model::security::Actor;
 use motif_model::view::{PictureChoice, View, ViewConnection, ViewObject};
 use motif_model::{Concept, Model, ModelError, ObjectId};
@@ -187,6 +188,10 @@ pub enum Item {
         /// Where the label's centre goes: a spot along the line clear of
         /// shapes and other labels. `None` puts it at the line's middle.
         label_at: Option<Point>,
+        /// What sits at the source and target ends: the relationship's
+        /// cardinality, such as `1` and `0..*`. Drawn beside each end at
+        /// [`end_spots`].
+        ends: [Option<String>; 2],
     },
 }
 
@@ -640,6 +645,8 @@ pub(crate) fn extent(items: &[Item]) -> Rect {
 /// Views with at most this many lines label them with plain verbs when
 /// shown as pictures; busier views would drown in words.
 const VERB_LINES: usize = 12;
+/// The colour of the words Motif adds to say what an unnamed line is.
+pub const TYPE_INK: Colour = Colour(0x60, 0x60, 0x60);
 
 struct Builder<'m> {
     /// The view is drawn in C4 notation.
@@ -1125,6 +1132,23 @@ impl Builder<'_> {
         Some(points)
     }
 
+    /// The cardinality to write at a relationship line's two ends. Only a
+    /// relationship that declares one shows it; an end the language
+    /// implies (a composition's whole) then shows too.
+    fn line_ends(&self, rel: Option<&Concept>) -> [Option<String>; 2] {
+        let Some(r) = rel.filter(|r| r.endpoints.is_some()) else {
+            return [None, None];
+        };
+        if cardinality::declared(r).is_empty() {
+            return [None, None];
+        }
+        let e = cardinality::of(r);
+        [
+            e.source.map(|c| c.to_string()),
+            e.target.map(|c| c.to_string()),
+        ]
+    }
+
     /// Another line on the view runs between the same two shapes (or
     /// shapes nested in them), so the two were bowed apart.
     fn has_twin(&self, l: &ViewConnection) -> bool {
@@ -1281,12 +1305,23 @@ impl Builder<'_> {
         } else {
             rel.as_ref().map(|r| r.name.clone()).unwrap_or_default()
         };
-        if soft && text.is_empty() && self.verbs {
+        // An unnamed relationship says what it is, as a lighter word that
+        // gives way where there is no room for it.
+        let mut colour = Colour::BLACK;
+        if text.is_empty() && (self.view.shows_relationship_types() || soft && self.verbs) {
             if let Some(r) = &rel {
                 text = verb(r).to_string();
+                colour = TYPE_INK;
                 self.worded.insert(l.id.clone());
             }
         }
+        // Archi adds an influence's strength (+, ++, -, 5...) to its label.
+        if let Some(strength) = rel.as_ref().and_then(influence_strength) {
+            if !text.contains(&strength) {
+                text = format!("{text} {strength}").trim().to_string();
+            }
+        }
+        let ends = self.line_ends(rel.as_ref());
         let mid = midpoint(&points);
         let (stroke, width) = if soft {
             (SOFT_LINE, 1.6)
@@ -1314,10 +1349,11 @@ impl Builder<'_> {
                 text,
                 align: Align::Centre,
                 position: Align::Centre,
-                colour: Colour::BLACK,
+                colour,
                 size: font_size(l.style.get("font")),
             }),
             label_at: None,
+            ends,
         });
         Some(mid)
     }
@@ -1353,6 +1389,7 @@ impl Builder<'_> {
         } else {
             c4::line_text(&words, tech.as_deref())
         };
+        let ends = self.line_ends(rel);
         let mid = midpoint(&points);
         self.items.push(Item::Line {
             id: l.id.clone(),
@@ -1370,6 +1407,7 @@ impl Builder<'_> {
                 size: 11.0,
             }),
             label_at: None,
+            ends,
         });
         mid
     }
@@ -1447,6 +1485,7 @@ impl Builder<'_> {
             rel.map(|r| r.name.clone()).unwrap_or_default()
         };
         let text = notation::line_text(&name, role);
+        let ends = self.line_ends(rel);
         let mid = midpoint(&points);
         self.items.push(Item::Line {
             id: l.id.clone(),
@@ -1464,6 +1503,7 @@ impl Builder<'_> {
                 size: font_size(l.style.get("font")),
             }),
             label_at: None,
+            ends,
         });
         mid
     }
@@ -1644,6 +1684,22 @@ pub fn place_line_labels(items: &mut [Item], optional: impl Fn(&ObjectId) -> boo
             })
         })
         .collect();
+    // Cardinality at line ends is kept clear too.
+    for i in items.iter() {
+        if let Item::Line { points, ends, .. } = i {
+            for (text, at) in ends.iter().zip(end_spots(points, ends)) {
+                if let (Some(t), Some(p)) = (text, at) {
+                    let w = text_width(t, 10.0) + 4.0;
+                    taken.push(Rect {
+                        x: p.x - w / 2.0,
+                        y: p.y - 7.0,
+                        w,
+                        h: 14.0,
+                    });
+                }
+            }
+        }
+    }
     for item in items.iter_mut() {
         let Item::Line {
             id,
@@ -1664,11 +1720,17 @@ pub fn place_line_labels(items: &mut [Item], optional: impl Fn(&ObjectId) -> boo
             .copied()
             .chain(stretches.iter().filter(|(o, _)| o != id).map(|(_, r)| *r))
             .collect();
-        let spot = match fit::label_spot(points, w, h, &others) {
+        let found = if optional(id) {
+            fit::label_spot_near(points, w, h, &others)
+                .or_else(|| fit::label_spot_near(points, w, h, &all))
+        } else {
+            fit::label_spot(points, w, h, &others)
+        };
+        let spot = match found {
             Some(p) => Some(p),
+            None if optional(id) => None,
             None => match fit::label_spot(points, w, h, &all) {
                 Some(p) => Some(p),
-                None if optional(id) => None,
                 // A name the line was given is always shown, where it
                 // covers least.
                 None => fit::least_crowded(points, w, h, &taken, &bands),
@@ -1728,6 +1790,61 @@ pub fn verb(r: &Concept) -> &'static str {
         "SpecializationRelationship" => "a kind of",
         _ => "linked to",
     }
+}
+
+/// An influence's strength (`+`, `++`, `-`, `5`...), when it has one.
+pub fn influence_strength(r: &Concept) -> Option<String> {
+    if r.ty.local_name() != "InfluenceRelationship" {
+        return None;
+    }
+    match r.attributes.get("strength")? {
+        motif_meta::Value::String(s) if !s.trim().is_empty() => Some(s.trim().to_string()),
+        _ => None,
+    }
+}
+
+/// Where a line's end labels (its cardinality) go: just along the line
+/// from each end and off to one side, above a level line and to the
+/// right of an upright one, so they sit clear of the arrowhead. Where the
+/// two would meet on a short line, the target's goes to the other side.
+pub fn end_spots(points: &[Point], ends: &[Option<String>; 2]) -> [Option<Point>; 2] {
+    let spot = |tip: Point, next: Point, flip: bool| {
+        let (dx, dy) = (next.x - tip.x, next.y - tip.y);
+        let len = (dx * dx + dy * dy).sqrt();
+        if len < 1.0 {
+            return None;
+        }
+        let (ux, uy) = (dx / len, dy / len);
+        // Across the line, to the upper side (or the right when upright).
+        let (mut px, mut py) = (-uy, ux);
+        if py > 0.3 || (py.abs() <= 0.3 && px < 0.0) {
+            px = -px;
+            py = -py;
+        }
+        if flip {
+            px = -px;
+            py = -py;
+        }
+        let along = 16.0_f64.min(len / 2.0);
+        Some(Point {
+            x: tip.x + ux * along + px * 9.0,
+            y: tip.y + uy * along + py * 9.0,
+        })
+    };
+    let [first, second, ..] = points else {
+        return [None, None];
+    };
+    let n = points.len();
+    let (last, before) = (points[n - 1], points[n - 2]);
+    let s = spot(*first, *second, false);
+    let mut t = spot(last, before, false);
+    if let (Some(a), Some(b), Some(sa), Some(tb)) = (s, t, &ends[0], &ends[1]) {
+        let half = (text_width(sa, 10.0) + text_width(tb, 10.0)) / 2.0 + 4.0;
+        if (a.x - b.x).abs() < half && (a.y - b.y).abs() < 14.0 {
+            t = spot(last, before, true);
+        }
+    }
+    [s, t]
 }
 
 /// The point halfway along a polyline, where line labels go.
@@ -1904,6 +2021,7 @@ pub fn svg(scene: &Scene) -> String {
                 target_head,
                 label,
                 label_at,
+                ends,
             } => draw_line(
                 &mut s,
                 id,
@@ -1915,6 +2033,7 @@ pub fn svg(scene: &Scene) -> String {
                 *target_head,
                 label.as_ref(),
                 *label_at,
+                ends,
             ),
         }
     }
@@ -2455,6 +2574,7 @@ fn draw_line(
     target_head: Head,
     label: Option<&Label>,
     label_at: Option<Point>,
+    ends: &[Option<String>; 2],
 ) {
     let st = stroke.hex();
     let d: Vec<String> = points
@@ -2496,6 +2616,18 @@ fn draw_line(
             l.colour.hex(),
             esc(&l.text)
         );
+    }
+    for (text, at) in ends.iter().zip(end_spots(points, ends)) {
+        if let (Some(text), Some(at)) = (text, at) {
+            let _ = write!(
+                s,
+                r#"<text class="cardinality" x="{}" y="{}" font-size="10" fill="{}" text-anchor="middle" stroke="white" stroke-width="3" stroke-linejoin="round" paint-order="stroke">{}</text>"#,
+                n(at.x),
+                n(at.y + 3.5),
+                st,
+                esc(text)
+            );
+        }
     }
     s.push_str("</g>\n");
 }

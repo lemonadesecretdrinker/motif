@@ -128,6 +128,96 @@ pub(crate) fn legal(run: &mut Run) {
     );
 }
 
+/// Cardinality (one to many, many to many...) on relationships: each end
+/// reads, fits its type, and the model keeps to it.
+pub(crate) fn cardinality(run: &mut Run) {
+    use motif_model::cardinality;
+    run.rule(
+        "legal.cardinality",
+        Layer::Legal,
+        "language",
+        "Each relationship's cardinality reads and fits its type",
+        |m, a| {
+            let mut out = vec![];
+            for c in m.visible(a) {
+                let Some(e) = &c.endpoints else { continue };
+                for problem in cardinality::check(c) {
+                    let mut f = finding(
+                        "legal.cardinality",
+                        Layer::Legal,
+                        Severity::Error,
+                        format!(
+                            "{} → {}: {}",
+                            name_of(m, a, &e.source),
+                            name_of(m, a, &e.target),
+                            problem
+                        ),
+                    );
+                    f.why =
+                        "Cardinality says how many things go at each end of a relationship.".into();
+                    f.element = Some(c.id.clone());
+                    out.push(f);
+                }
+            }
+            out
+        },
+    );
+    run.rule(
+        "consistency.cardinality",
+        Layer::Consistency,
+        "core",
+        "The model has no more relationships than their cardinality allows",
+        |m, a| {
+            // Relationships of one type arriving at, and leaving, each element.
+            let mut into: HashMap<(&ObjectId, &str), BTreeSet<&ObjectId>> = HashMap::new();
+            let mut from: HashMap<(&ObjectId, &str), BTreeSet<&ObjectId>> = HashMap::new();
+            let rels: Vec<&Concept> = m.visible(a).filter(|c| c.endpoints.is_some()).collect();
+            for c in &rels {
+                let e = c.endpoints.as_ref().expect("relationship");
+                let ty = c.ty.local_name();
+                into.entry((&e.target, ty)).or_default().insert(&e.source);
+                from.entry((&e.source, ty)).or_default().insert(&e.target);
+            }
+            let mut out = vec![];
+            let mut seen = BTreeSet::new();
+            for c in rels {
+                let e = c.endpoints.as_ref().expect("relationship");
+                let ty = c.ty.local_name();
+                let ends = cardinality::of(c);
+                let checks = [
+                    (ends.source, &e.target, into.get(&(&e.target, ty)), "comes from"),
+                    (ends.target, &e.source, from.get(&(&e.source, ty)), "goes to"),
+                ];
+                for (end, at, others, verb) in checks {
+                    let (Some(end), Some(others)) = (end, others) else { continue };
+                    let Some(max) = end.max else { continue };
+                    if others.len() as u32 <= max || !seen.insert((at.clone(), ty, verb)) {
+                        continue;
+                    }
+                    let mut f = finding(
+                        "consistency.cardinality",
+                        Layer::Consistency,
+                        Severity::Warning,
+                        format!(
+                            "{}: a {} {} {} things, but its cardinality allows {}",
+                            name_of(m, a, at),
+                            ty.trim_end_matches("Relationship").to_lowercase(),
+                            verb,
+                            others.len(),
+                            end.words()
+                        ),
+                    );
+                    f.why = "A relationship's cardinality says how many things may sit at each end.".into();
+                    f.fix = "Remove the extra relationships, or loosen the cardinality (for example to 0..*).".into();
+                    f.element = Some(at.clone());
+                    out.push(f);
+                }
+            }
+            out
+        },
+    );
+}
+
 pub(crate) fn consistency(run: &mut Run) {
     run.rule(
         "consistency.nesting",

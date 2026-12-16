@@ -689,7 +689,7 @@ pub fn layers(state: &WorkState, bounds: NSRect, draw_it: bool, hits: &mut Hits)
             o.changes,
             "overlay:changes",
         ),
-        ("Relationship verbs", o.verbs, "overlay:verbs"),
+        ("Relationship types on lines", o.verbs, "overlay:verbs"),
         ("Lines only for the selection", o.quiet_now, "overlay:quiet"),
     ] {
         let r = rect(8.0, y, w - 16.0, ROW);

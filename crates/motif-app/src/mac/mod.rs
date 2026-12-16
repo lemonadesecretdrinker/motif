@@ -5,6 +5,7 @@
 mod art;
 mod c4;
 mod canvas;
+mod cardinality;
 mod domain;
 mod draw;
 mod edit;
@@ -1919,12 +1920,9 @@ impl Delegate {
         if let Some(sc) = scene.as_mut().filter(|_| art.is_none()) {
             workspace::hide(sc, view, model, &ivars.work.borrow());
         }
-        let verbs = ivars.work.borrow().overlays.verbs;
-        if let Some(sc) = scene.as_mut().filter(|_| art.is_none()) {
-            if verbs {
-                workbench::verbs(sc, model, &a, &lines);
-            }
-        }
+        // The overlay row mirrors the view's own setting: the renderer
+        // words unnamed lines by their type unless the view says not to.
+        ivars.work.borrow_mut().overlays.verbs = view.shows_relationship_types();
         {
             let mut c = ivars.canvas.borrow_mut();
             c.scene = scene;
@@ -2817,6 +2815,10 @@ impl Delegate {
             self.toggle_pack(id);
             return;
         }
+        if let Some(rest) = key.strip_prefix("card:") {
+            self.pick_cardinality(rest);
+            return;
+        }
         if let Some(id) = key.strip_prefix("tech-domain:") {
             self.pick_tech_domain(&ObjectId(id.to_string()));
             return;
@@ -3495,6 +3497,13 @@ fn concept_blocks(model: &Model, actor: &Actor, c: &Concept, proposed: bool) -> 
         b.push(Block::Section("Connects".into()));
         b.push(Block::Field("From".into(), name_of(&e.source)));
         b.push(Block::Field("To".into(), name_of(&e.target)));
+        b.push(Block::Muted(format!(
+            "{} {} {}.",
+            name_of(&e.source),
+            motif_render::verb(c),
+            name_of(&e.target)
+        )));
+        cardinality::blocks(&mut b, c, &name_of(&e.source), &name_of(&e.target));
     }
     for (key, value) in &c.attributes {
         b.push(Block::Field(theme::type_label(key), value_text(value)));
@@ -3528,7 +3537,11 @@ fn concept_blocks(model: &Model, actor: &Actor, c: &Concept, proposed: bool) -> 
     let rest: Vec<motif_model::Property> = c
         .properties
         .iter()
-        .filter(|p| !provenance.contains(&p.key.as_str()))
+        .filter(|p| {
+            !provenance.contains(&p.key.as_str())
+                && p.key != motif_model::cardinality::SOURCE
+                && p.key != motif_model::cardinality::TARGET
+        })
         .cloned()
         .collect();
     properties(&mut b, &rest);
