@@ -2964,6 +2964,24 @@ pub(crate) fn esc(t: &str) -> String {
         .replace('"', "&quot;")
 }
 
+/// The file (no folder or extension) a vendor symbol set draws a domain
+/// kind with, worked out once per set and kind.
+fn kind_icon(set: &str, domain: &str, kind: &str) -> Option<String> {
+    use std::sync::{Mutex, OnceLock};
+    type Cache = Mutex<HashMap<(String, String, String), Option<String>>>;
+    static CACHE: OnceLock<Cache> = OnceLock::new();
+    let cache = CACHE.get_or_init(Default::default);
+    let key = (set.to_string(), domain.to_string(), kind.to_string());
+    if let Some(hit) = cache.lock().ok().and_then(|c| c.get(&key).cloned()) {
+        return hit;
+    }
+    let file = motif_domain::symbols::icon_for(set, domain, kind).map(|i| i.file);
+    if let Ok(mut c) = cache.lock() {
+        c.insert(key, file.clone());
+    }
+    file
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2990,22 +3008,4 @@ mod tests {
         let p = r.edge_towards(Point { x: 300.0, y: 25.0 });
         assert_eq!((p.x, p.y), (100.0, 25.0));
     }
-}
-
-/// The file (no folder or extension) a vendor symbol set draws a domain
-/// kind with, worked out once per set and kind.
-fn kind_icon(set: &str, domain: &str, kind: &str) -> Option<String> {
-    use std::sync::{Mutex, OnceLock};
-    type Cache = Mutex<HashMap<(String, String, String), Option<String>>>;
-    static CACHE: OnceLock<Cache> = OnceLock::new();
-    let cache = CACHE.get_or_init(Default::default);
-    let key = (set.to_string(), domain.to_string(), kind.to_string());
-    if let Some(hit) = cache.lock().ok().and_then(|c| c.get(&key).cloned()) {
-        return hit;
-    }
-    let file = motif_domain::symbols::icon_for(set, domain, kind).map(|i| i.file);
-    if let Ok(mut c) = cache.lock() {
-        c.insert(key, file.clone());
-    }
-    file
 }
