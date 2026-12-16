@@ -922,6 +922,27 @@ fn the_document_exports_as_one_web_page() {
 }
 
 #[test]
+fn document_control_is_section_one_when_the_method_starts_at_two() {
+    let a = actor();
+    let m = model();
+    let hld = scope_pack("hld").unwrap();
+    assert_eq!(hld.control_number(), Some(1));
+    // Packs numbered from 1 keep document control unnumbered.
+    assert_eq!(scope_pack("net-lld").unwrap().control_number(), None);
+    assert_eq!(scope_pack("tom").unwrap().control_number(), None);
+    let d = Design::read(&m).unwrap();
+    let doc = document(&m, &a, &hld, &d, None);
+    assert_eq!(
+        doc.control_heading().as_deref(),
+        Some("1. Document control")
+    );
+    let md = doc.to_markdown();
+    let control = md.find("## 1. Document control").expect("numbered control");
+    let first = md.find("## 2. Introduction and method").expect("section 2");
+    assert!(control < first);
+}
+
+#[test]
 fn a_vcf_blueprint_builds_typed_archimate_that_feeds_the_infrastructure_design() {
     let a = actor();
     let mut m = Model::new(std::sync::Arc::new(motif_archimate::registry()));

@@ -298,6 +298,14 @@ impl ScopePack {
         self.depths.iter().find(|d| d.depth == depth)
     }
 
+    /// The number document control takes, when the method numbers its
+    /// sections from 2 and keeps 1 for it (TARS Template A): the first
+    /// section of the document is then 1, not 2.
+    pub fn control_number(&self) -> Option<usize> {
+        let first = self.sections.iter().filter_map(|s| s.number).min()?;
+        (first > 1).then_some(1)
+    }
+
     pub fn section(&self, id: &str) -> Option<&SectionDef> {
         self.sections.iter().find(|s| s.id == id)
     }

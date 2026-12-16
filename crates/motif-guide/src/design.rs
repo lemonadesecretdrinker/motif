@@ -979,6 +979,26 @@ pub fn set_ste(model: &Model, strength: u8) -> Command {
     Command::SetMeta(Box::new(meta))
 }
 
+/// The model property naming the Word template documents are written
+/// in: a path relative to the model folder (so the team shares it through
+/// Git) or, outside it, an absolute path.
+pub const WORD_TEMPLATE: &str = "motif:word-template";
+
+/// The design's Word template, as stored.
+pub fn word_template(model: &Model) -> Option<String> {
+    prop(&model.meta().properties, WORD_TEMPLATE)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+}
+
+/// Set the design's Word template; empty clears it (Motif's own look).
+pub fn set_word_template(model: &Model, path: &str) -> Command {
+    let mut meta = model.meta().clone();
+    meta.properties = with_prop(&meta.properties, WORD_TEMPLATE, path.trim());
+    Command::SetMeta(Box::new(meta))
+}
+
 /// Set the author's words for one of a section's items.
 pub fn set_item_words(view: &View, reference: &str, text: &str) -> Command {
     let mut v = view.clone();
