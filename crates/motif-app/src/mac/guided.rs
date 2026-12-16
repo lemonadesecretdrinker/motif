@@ -126,6 +126,8 @@ pub enum Hit {
     ScopeTab(String),
     /// Add a scope to this design.
     AddScope,
+    /// Take a scope into, or out of, the scopes built together.
+    Choose(String),
     /// Open or close the design set sheet.
     OpenSet,
     CloseSet,
@@ -287,7 +289,11 @@ pub struct Gallery {
     pub open: bool,
     pub catalogue: Catalogue,
     pub packs: Vec<ScopePack>,
+    /// The scope whose details show.
     pub pick: String,
+    /// The scopes to build together, in the order chosen; the first leads
+    /// the design. Never empty while the gallery is open.
+    pub chosen: Vec<String>,
     pub ticked: Vec<String>,
     /// Where the name and brief fields go, in gallery coordinates.
     pub fields: Option<(NSRect, NSRect)>,
@@ -306,6 +312,7 @@ impl Default for Gallery {
             catalogue: motif_guide::catalogue(),
             packs: motif_guide::pack::scope_packs(),
             pick: "hld".into(),
+            chosen: vec!["hld".into()],
             ticked: vec!["data".into(), "cust".into(), "brown".into()],
             fields: None,
             adding: false,
@@ -318,6 +325,56 @@ impl Default for Gallery {
 impl Gallery {
     pub fn workable(&self) -> Option<&ScopePack> {
         self.packs.iter().find(|p| p.id == self.pick)
+    }
+
+    /// Show one scope and choose it alone, as a plain click on a card does
+    /// while at most one scope is chosen.
+    pub fn pick_one(&mut self, id: &str) {
+        self.pick = id.to_string();
+        self.chosen = vec![id.to_string()];
+    }
+
+    /// A click on a card: show it; while only one scope is chosen, choose
+    /// this one instead, so a single pick works as it always did.
+    pub fn click(&mut self, id: &str) {
+        if self.chosen.len() <= 1 {
+            self.pick_one(id);
+        } else {
+            self.pick = id.to_string();
+        }
+    }
+
+    /// Take a ready scope into the build, or out of it. The last one
+    /// chosen stays: there is always something to build.
+    pub fn choose(&mut self, id: &str) {
+        if !self.packs.iter().any(|p| p.id == id) {
+            self.pick = id.to_string();
+            return;
+        }
+        // A lone pick that is not ready yet gives way.
+        self.chosen
+            .retain(|c| self.packs.iter().any(|p| &p.id == c));
+        match self.chosen.iter().position(|c| c == id) {
+            Some(i) if self.chosen.len() > 1 => {
+                self.chosen.remove(i);
+                if self.pick == id {
+                    self.pick = self.chosen[0].clone();
+                }
+            }
+            Some(_) => self.pick = id.to_string(),
+            None => {
+                self.chosen.push(id.to_string());
+                self.pick = id.to_string();
+            }
+        }
+    }
+
+    /// The ready packs chosen, in order.
+    pub fn chosen_packs(&self) -> Vec<&ScopePack> {
+        self.chosen
+            .iter()
+            .filter_map(|id| self.packs.iter().find(|p| &p.id == id))
+            .collect()
     }
 }
 
@@ -2498,6 +2555,43 @@ pub fn ask_box(state: &GuideState, bounds: NSRect) {
 
 const CARD_H: f64 = 54.0;
 
+/// Under the build button: which scopes build together, or how to choose
+/// more. Returns the y below it.
+fn together(chosen: &[String], x: f64, y: f64, w: f64, draw_it: bool) -> f64 {
+    let text = if chosen.len() > 1 {
+        let names: Vec<String> = chosen
+            .iter()
+            .enumerate()
+            .map(|(i, name)| {
+                let lead = if i == 0 { " (leads)" } else { "" };
+                format!("{}. {name}{lead}", i + 1)
+            })
+            .collect();
+        format!(
+            "Builds together on one model, sharing its elements: {}. Each scope keeps its own answers; click a card to tick what is true for it.",
+            names.join("  ")
+        )
+    } else {
+        "Tick the box on other ready cards to build several scopes together, such as a strategy beside the design.".to_string()
+    };
+    let s = st(11.5, Weight::Regular, theme::INK2).wrapped();
+    let h = draw::measure(&text, w, s).height;
+    if draw_it {
+        draw::text(&text, rect(x, y - 6.0, w, h + 2.0), s);
+    }
+    y + h + 6.0
+}
+
+/// Where a gallery card's choose box sits: top right.
+fn choose_box(card: NSRect) -> NSRect {
+    rect(
+        card.origin.x + card.size.width - 26.0,
+        card.origin.y + 8.0,
+        16.0,
+        16.0,
+    )
+}
+
 /// Paint the scope gallery. Returns the height used.
 /// The packs browser: every pack in columns by kind, and the picked one
 /// as written.
@@ -3168,16 +3262,42 @@ pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
                 let path = rounded(r, 9.0);
                 ns(PAPER).setFill();
                 path.fill();
-                let picked = card.id == g.pick;
-                ns(if picked {
+                let chosen = g.chosen.contains(&card.id);
+                let shown = card.id == g.pick;
+                ns(if chosen {
                     theme::ACCENT
+                } else if shown {
+                    theme::INK3
                 } else {
                     theme::HAIRLINE
                 })
                 .setStroke();
-                path.setLineWidth(if picked { 2.0 } else { 1.0 });
+                path.setLineWidth(if chosen || shown { 2.0 } else { 1.0 });
                 path.stroke();
                 let works = g.packs.iter().any(|p| p.id == card.id);
+                if works {
+                    // The box that takes the scope into the build.
+                    let b = choose_box(r);
+                    let bp = rounded(b, 4.0);
+                    ns(if chosen { theme::ACCENT } else { theme::WHITE }).setFill();
+                    bp.fill();
+                    ns(if chosen { theme::ACCENT } else { theme::INK3 }).setStroke();
+                    bp.setLineWidth(1.0);
+                    bp.stroke();
+                    if chosen {
+                        let n = g.chosen.iter().position(|c| *c == card.id).unwrap_or(0);
+                        let mark = if g.chosen.len() > 1 {
+                            (n + 1).to_string()
+                        } else {
+                            "✓".to_string()
+                        };
+                        draw::text(
+                            &mark,
+                            rect(b.origin.x, b.origin.y + 1.0, b.size.width, 14.0),
+                            st(10.5, Weight::Bold, theme::WHITE).aligned(NSTextAlignment::Center),
+                        );
+                    }
+                }
                 let eyebrow = if in_design.contains(&card.id) {
                     format!("{} · in this design", card.eyebrow)
                 } else if works {
@@ -3187,7 +3307,7 @@ pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
                 };
                 draw::text(
                     &eyebrow,
-                    rect(r.origin.x + 12.0, r.origin.y + 9.0, card_w - 24.0, 14.0),
+                    rect(r.origin.x + 12.0, r.origin.y + 9.0, card_w - 46.0, 14.0),
                     st(
                         11.0,
                         Weight::Regular,
@@ -3201,6 +3321,14 @@ pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
                 );
             }
             hits.push((r, Hit::Pick(card.id.clone())));
+            if g.packs.iter().any(|p| p.id == card.id) {
+                // A wider target than the box itself.
+                let b = choose_box(r);
+                hits.push((
+                    rect(b.origin.x - 8.0, r.origin.y, b.size.width + 16.0, 30.0),
+                    Hit::Choose(card.id.clone()),
+                ));
+            }
         }
         let n = g.catalogue.family(&fam.id).count();
         gy += n.div_ceil(2) as f64 * (CARD_H + 8.0) + 14.0;
@@ -3212,6 +3340,17 @@ pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
     let card = g.catalogue.card(&g.pick).cloned();
     let pack = g.workable().cloned();
     let ticked = g.ticked.clone();
+    // The ready scopes chosen to build together, by name.
+    let chosen: Vec<String> = g
+        .chosen_packs()
+        .iter()
+        .map(|p| {
+            g.catalogue
+                .card(&p.id)
+                .map(|c| c.name.clone())
+                .unwrap_or_else(|| p.short_name().to_string())
+        })
+        .collect();
     let box_top = dy;
     let pad = 16.0;
     let iw = dw - 2.0 * pad;
@@ -3383,7 +3522,12 @@ pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
                     );
                 }
                 let br = rect(ix + iw - 150.0, dy + 4.0, 150.0, 28.0);
-                let label = if !adding {
+                let several = chosen.len() > 1;
+                let label = if several && !adding {
+                    "Build them together"
+                } else if several {
+                    "Add them to this design"
+                } else if !adding {
                     "Build the design"
                 } else if in_design.contains(&pack.id) {
                     "Retailor this scope"
@@ -3393,6 +3537,7 @@ pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
                 button(label, br, true, draw_it);
                 hits.push((br, Hit::Build));
                 dy += 48.0;
+                dy = together(&chosen, ix, dy, iw, draw_it);
                 if adding {
                     return dy - box_top - 8.0;
                 }
@@ -3430,6 +3575,22 @@ pub fn gallery(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
                     );
                 }
                 dy += 56.0;
+                if chosen.len() > 1 {
+                    let br = rect(ix + iw - 170.0, dy, 170.0, 28.0);
+                    button(
+                        if adding {
+                            "Add them to this design"
+                        } else {
+                            "Build them together"
+                        },
+                        br,
+                        true,
+                        draw_it,
+                    );
+                    hits.push((br, Hit::Build));
+                    dy += 40.0;
+                    dy = together(&chosen, ix, dy, iw, draw_it);
+                }
             }
         }
         dy - box_top + 4.0

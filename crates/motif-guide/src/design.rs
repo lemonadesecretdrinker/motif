@@ -815,6 +815,56 @@ pub fn progress(sections: &[Section<'_>]) -> (usize, usize) {
     (done, all.len())
 }
 
+/// Start a design with several scopes at once, as one undo step: the first
+/// pack leads (or joins the design already on the model), and each further
+/// pack joins it as [`start`] would, one after another. Every pack shares
+/// the same elements; each gets its own sections.
+pub fn start_many(
+    model: &Model,
+    actor: &Actor,
+    packs: &[&ScopePack],
+    title: &str,
+    brief: &str,
+    triggers: &[String],
+) -> Vec<Command> {
+    match packs {
+        [] => vec![],
+        [one] => start(model, actor, one, title, brief, triggers),
+        _ => {
+            // Work on a scratch copy of what `start` reads (the model's
+            // properties and its section views), so each pack sees the
+            // ones before it.
+            let mut scratch = Model::new(model.shared_registry());
+            let mut seed = vec![Command::SetMeta(Box::new(model.meta().clone()))];
+            for v in model.visible_views(actor) {
+                if prop(&v.properties, SECTION).is_some() {
+                    let mut bare = v.clone();
+                    bare.children.clear();
+                    seed.push(Command::CreateView(Box::new(bare)));
+                }
+            }
+            if scratch.apply(actor, seed).is_err() {
+                return start(model, actor, packs[0], title, brief, triggers);
+            }
+            let mut meta = None;
+            let mut views = vec![];
+            for pack in packs {
+                let commands = start(&scratch, actor, pack, title, brief, triggers);
+                if scratch.apply(actor, commands.clone()).is_err() {
+                    break;
+                }
+                for c in commands {
+                    match c {
+                        Command::SetMeta(m) => meta = Some(Command::SetMeta(m)),
+                        other => views.push(other),
+                    }
+                }
+            }
+            meta.into_iter().chain(views).collect()
+        }
+    }
+}
+
 /// Start a design on a model: record the scope, depth, triggers and brief,
 /// and make a view for each owed section the model does not have yet. One
 /// undo step.
