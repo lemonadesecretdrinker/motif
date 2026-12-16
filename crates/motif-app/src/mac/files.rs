@@ -341,6 +341,31 @@ impl Delegate {
         png.is_some_and(|data| data.writeToFile_atomically(&out, true))
     }
 
+    /// A scene drawn off screen as PNG bytes at `scale` (2 keeps it sharp
+    /// in print), with its size in points.
+    pub(super) fn scene_png(
+        &self,
+        scene: &Scene,
+        decor: HashMap<ObjectId, Decor>,
+        scale: f64,
+    ) -> Option<(Vec<u8>, f64, f64)> {
+        let (pw, ph) = (scene.bounds.w + 2.0 * MARGIN, scene.bounds.h + 2.0 * MARGIN);
+        let (w, h) = (pw * scale, ph * scale);
+        let shown = scene.clone();
+        let view = Painted::new(
+            self.mtm(),
+            Box::new(move |_, _| canvas::paint_plain(&shown, &decor, scale, MARGIN)),
+        );
+        view.setFrameSize(NSSize::new(w, h));
+        let bounds = rect(0.0, 0.0, w, h);
+        let rep = view.bitmapImageRepForCachingDisplayInRect(bounds)?;
+        view.cacheDisplayInRect_toBitmapImageRep(bounds, &rep);
+        let png = unsafe {
+            rep.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new())
+        }?;
+        Some((png.to_vec(), pw, ph))
+    }
+
     fn export_all_views(&self) {
         let Some(dir) = self.ask_folder() else {
             return;

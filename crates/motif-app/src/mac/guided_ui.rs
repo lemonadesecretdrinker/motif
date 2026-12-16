@@ -1022,6 +1022,8 @@ impl Delegate {
                 self.refresh_guide();
             }
             Hit::ExportMarkdown => self.export_markdown(),
+            Hit::ExportWord => self.export_word(None),
+            Hit::WordTemplate => self.choose_word_template(),
             Hit::ReqCard(id, _) => self.guide_hit(Hit::Chip(id), clicks),
             Hit::MoscowColumn(..) => self.guide_hit(Hit::Deselect, clicks),
             Hit::Verify(id) => {
@@ -1927,6 +1929,186 @@ impl Delegate {
         }
     }
 
+    /// The design's Word template as a path on this Mac: relative paths
+    /// are inside the model folder.
+    fn word_template_path(&self) -> Option<PathBuf> {
+        let stored = self.ivars().guide.borrow().word_template.clone()?;
+        let p = PathBuf::from(&stored);
+        if p.is_absolute() {
+            return Some(p);
+        }
+        let doc = self.ivars().doc.borrow();
+        doc.as_ref()?.folder().map(|f| f.join(p))
+    }
+
+    /// Choose the Word template (.dotx or .docx) the design's documents
+    /// are written in. Kept in the model, relative to the model folder
+    /// when it is inside it, so the team shares it through Git.
+    pub(super) fn choose_word_template(&self) {
+        let current = self.ivars().guide.borrow().word_template.clone();
+        if current.is_some() {
+            let alert = NSAlert::new(self.mtm());
+            alert.setMessageText(ns_string!("Word template"));
+            alert.setInformativeText(&NSString::from_str(&format!(
+                "Documents are written in {}. Choose another, or use Motif's own plain look.",
+                current.as_deref().unwrap_or_default()
+            )));
+            alert.addButtonWithTitle(ns_string!("Choose Another…"));
+            alert.addButtonWithTitle(ns_string!("Use Motif's Own"));
+            alert.addButtonWithTitle(ns_string!("Cancel"));
+            match alert.runModal() {
+                r if r == NSAlertFirstButtonReturn => {}
+                r if r == objc2_app_kit::NSAlertSecondButtonReturn => {
+                    let commands = {
+                        let doc = self.ivars().doc.borrow();
+                        let Some(doc) = doc.as_ref() else { return };
+                        vec![design::set_word_template(doc.model(), "")]
+                    };
+                    self.apply_edit(commands, None);
+                    return;
+                }
+                _ => return,
+            }
+        }
+        let panel = objc2_app_kit::NSOpenPanel::openPanel(self.mtm());
+        panel.setCanChooseFiles(true);
+        panel.setCanChooseDirectories(false);
+        panel.setAllowsMultipleSelection(false);
+        panel.setMessage(Some(ns_string!(
+            "Choose a Word template (.dotx) or document (.docx). Put {{content}} where the design goes, and {{title}}, {{version}}, {{date}} where you want them."
+        )));
+        if panel.runModal() != NSModalResponseOK {
+            return;
+        }
+        let Some(path) = panel
+            .URLs()
+            .firstObject()
+            .and_then(|u| u.path())
+            .map(|p| PathBuf::from(p.to_string()))
+        else {
+            return;
+        };
+        self.set_word_template(&path);
+    }
+
+    fn set_word_template(&self, path: &std::path::Path) {
+        let bytes = match std::fs::read(path) {
+            Ok(b) => b,
+            Err(e) => {
+                self.alert("The template could not be read", &e.to_string());
+                return;
+            }
+        };
+        if let Err(e) = motif_word::template_info(&bytes) {
+            self.alert("That is not a Word template Motif can use", &e.to_string());
+            return;
+        }
+        let commands = {
+            let doc = self.ivars().doc.borrow();
+            let Some(doc) = doc.as_ref() else { return };
+            let stored = doc
+                .folder()
+                .and_then(|f| path.strip_prefix(f).ok())
+                .map(|r| r.to_string_lossy().into_owned())
+                .unwrap_or_else(|| path.to_string_lossy().into_owned());
+            vec![design::set_word_template(doc.model(), &stored)]
+        };
+        self.apply_edit(commands, None);
+    }
+
+    /// Write the document as Word (.docx): in the design's template, with
+    /// a table of contents and lists of figures and tables that Word
+    /// brings up to date as it opens. `to`: where, without asking.
+    pub(super) fn export_word(&self, to: Option<PathBuf>) {
+        let template = match self.word_template_path() {
+            Some(p) => match std::fs::read(&p) {
+                Ok(b) => Some(b),
+                Err(e) => {
+                    self.alert(
+                        "The Word template could not be read",
+                        &format!("{}: {e}. Choose it again with Word template.", p.display()),
+                    );
+                    return;
+                }
+            },
+            None => None,
+        };
+        let (doc, name, figures) = {
+            let s = self.ivars().guide.borrow();
+            let Some(doc) = s.doc.clone() else { return };
+            let name = s
+                .design
+                .as_ref()
+                .map(|d| d.title.clone())
+                .unwrap_or_else(|| "Design".into());
+            let figures: Vec<(
+                ObjectId,
+                motif_render::Scene,
+                std::collections::HashMap<ObjectId, super::canvas::Decor>,
+            )> = s
+                .figures
+                .iter()
+                .map(|(v, d)| (v.clone(), d.scene.clone(), d.decor.clone()))
+                .collect();
+            (doc, name, figures)
+        };
+        // Each figure drawn as the canvas draws it, at twice size for print.
+        let mut drawn: std::collections::HashMap<ObjectId, motif_word::Figure> = Default::default();
+        for (view, scene, decor) in figures {
+            if let Some((png, w, h)) = self.scene_png(&scene, decor, 2.0) {
+                drawn.insert(
+                    view,
+                    motif_word::Figure {
+                        png,
+                        svg: Some(motif_render::svg(&scene)),
+                        width_pt: w,
+                        height_pt: h,
+                    },
+                );
+            }
+        }
+        let date = today();
+        let written = motif_word::write(
+            &doc,
+            template.as_deref(),
+            &|v| drawn.get(v).cloned(),
+            &motif_word::Options {
+                date,
+                ..Default::default()
+            },
+        );
+        let written = match written {
+            Ok(w) => w,
+            Err(e) => {
+                self.alert("The Word document could not be made", &e.to_string());
+                return;
+            }
+        };
+        let path = match to {
+            Some(p) => p,
+            None => {
+                let Some(mut p) = self.ask_path(
+                    "Write the document for Word. Word fills in page numbers in the contents as it opens.",
+                    &format!("{name}.docx"),
+                    "Export",
+                ) else {
+                    return;
+                };
+                if p.extension().map_or(true, |e| e != "docx") {
+                    p.set_extension("docx");
+                }
+                p
+            }
+        };
+        if let Err(e) = std::fs::write(&path, &written.bytes) {
+            self.alert("The document could not be written", &e.to_string());
+        } else if std::env::var_os("MOTIF_SNAPSHOT").is_some() {
+            for n in &written.notes {
+                eprintln!("Motif: {n}");
+            }
+        }
+    }
+
     /// Hooks for checking the guided window without a person at the
     /// screen: `MOTIF_MODE=write|model|publish|gallery`, `MOTIF_PRO=1`,
     /// `MOTIF_SECTION=<id>` scrolls to a section, `MOTIF_CHIP=<name>`
@@ -1961,6 +2143,14 @@ impl Delegate {
         }
         if !commands.is_empty() {
             self.apply_edit(commands, None);
+        }
+        // MOTIF_WORD_TEMPLATE=<path> sets the design's Word template, and
+        // MOTIF_WORD=<out.docx> writes the document for Word.
+        if let Some(t) = std::env::var_os("MOTIF_WORD_TEMPLATE") {
+            self.set_word_template(std::path::Path::new(&t));
+        }
+        if let Some(out) = std::env::var_os("MOTIF_WORD") {
+            self.export_word(Some(PathBuf::from(out)));
         }
         if std::env::var_os("MOTIF_PRO").is_some() {
             self.set_pro(true);
@@ -2081,4 +2271,37 @@ enum Lanes {
     Board(surface::Board),
     /// The plateaus, in lane order.
     Plateaus(Vec<ObjectId>),
+}
+
+/// Today as "16 December 2026", for `{{date}}` in a template.
+fn today() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    // Civil date from days since 1970 (Howard Hinnant's algorithm).
+    let z = secs.div_euclid(86_400) + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    const MONTHS: [&str; 12] = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ];
+    format!("{d} {} {y}", MONTHS[(m - 1) as usize])
 }

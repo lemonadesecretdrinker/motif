@@ -35,6 +35,9 @@ pub enum Block {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Doc {
     pub title: String,
+    /// The section number of document control, when the method keeps
+    /// one for it (TARS: section 1). None: it is shown without a number.
+    pub control_number: Option<usize>,
     /// Document control rows: (label, value).
     pub control: Vec<(String, String)>,
     pub blocks: Vec<Block>,
@@ -551,6 +554,7 @@ pub fn document(
     }
     Doc {
         title,
+        control_number: pack.control_number(),
         control,
         blocks,
         open,
@@ -652,15 +656,26 @@ table{border-collapse:collapse;width:100%;margin:.8em 0}td,th{border:1px solid #
 th{background:#f5f5f7}.missing{color:#b25000}figure{margin:1em 0}figure svg{max-width:100%;height:auto}\
 figcaption{color:#6e6e73;font-size:.9em}@media print{body{margin:0}}";
 
+pub const CONTROL_TITLE: &str = "Document control";
+
 impl Doc {
+    /// "1. Document control", when the method numbers it.
+    pub fn control_heading(&self) -> Option<String> {
+        self.control_number.map(|n| format!("{n}. {CONTROL_TITLE}"))
+    }
+
     /// The document as one HTML page, with each figure drawn inline by
     /// `figure` (an SVG for the view), so it opens, prints and converts
     /// to PDF or Word without other files.
     pub fn to_html(&self, figure: &dyn Fn(&ObjectId) -> Option<String>) -> String {
         let mut out = format!(
-            "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>{t}</title><style>{HTML_STYLE}</style></head><body>\n<h1>{t}</h1>\n<table>\n",
+            "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>{t}</title><style>{HTML_STYLE}</style></head><body>\n<h1>{t}</h1>\n",
             t = html(&self.title)
         );
+        if let Some(h) = self.control_heading() {
+            out.push_str(&format!("<h2>{}</h2>\n", html(&h)));
+        }
+        out.push_str("<table>\n");
         for (k, v) in &self.control {
             out.push_str(&format!(
                 "<tr><th>{}</th><td>{}</td></tr>\n",
@@ -719,7 +734,11 @@ impl Doc {
     }
 
     pub fn to_markdown(&self) -> String {
-        let mut out = format!("# {}\n\n| | |\n|---|---|\n", self.title);
+        let mut out = format!("# {}\n\n", self.title);
+        if let Some(h) = self.control_heading() {
+            out.push_str(&format!("## {h}\n\n"));
+        }
+        out.push_str("| | |\n|---|---|\n");
         for (k, v) in &self.control {
             out.push_str(&format!("| {} | {} |\n", md_cell(k), md_cell(v)));
         }

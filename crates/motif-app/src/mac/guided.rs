@@ -86,6 +86,10 @@ pub enum Hit {
     OpenGallery,
     // Publish.
     ExportMarkdown,
+    /// Write the document as Word, in the design's Word template.
+    ExportWord,
+    /// Choose (or clear) the design's Word template.
+    WordTemplate,
     // Surfaces.
     /// A requirement card, and the MoSCoW column it is in.
     ReqCard(ObjectId, usize),
@@ -390,6 +394,8 @@ pub struct GuideState {
     pub selected: Option<Chip>,
     pub current: Option<String>,
     pub doc: Option<Doc>,
+    /// The design's Word template, as stored (a path).
+    pub word_template: Option<String>,
     /// The published document's figures, by view.
     pub figures: HashMap<ObjectId, Diagram>,
     pub owners: Vec<String>,
@@ -740,6 +746,7 @@ impl GuideState {
             }
         }
         self.doc = Some(doc);
+        self.word_template = design::word_template(model);
         if let Some(sel) = &self.selected {
             self.selected = model
                 .get(actor, &sel.id)
@@ -1611,6 +1618,24 @@ pub fn spine(state: &mut GuideState, bounds: NSRect, draw_it: bool) -> f64 {
     head("Sections", y);
     y += 22.0;
     let pro = state.pro;
+    // Document control, when the method numbers it (TARS: section 1):
+    // the first written section is then 2, as in the method.
+    if let Some(title) = state.doc.as_ref().and_then(|d| d.control_heading()) {
+        let ts = st(12.5, Weight::Medium, theme::INK).wrapped();
+        let title_w = inner - 74.0;
+        let th = draw::measure(&title, title_w, ts).height.max(16.0);
+        let row_h = (th + 12.0).max(30.0);
+        let r = rect(x, y, inner, row_h);
+        if draw_it {
+            if state.current.as_deref() == Some(CONTROL) {
+                ns(TINT).setFill();
+                rounded(r, 7.0).fill();
+            }
+            draw::text(&title, rect(x + 30.0, y + 6.0, title_w, th + 2.0), ts);
+        }
+        hits.push((r, Hit::Section(CONTROL.into())));
+        y += row_h + 2.0;
+    }
     for s in &state.sections {
         let owed = s.number.is_some();
         let title = match s.number {
@@ -1801,6 +1826,23 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
         y += 20.0;
     }
     state.tops.clear();
+    // Document control: the same rows Publish shows, numbered as the
+    // method numbers it.
+    if let Some(doc) = state.doc.clone() {
+        if let Some(title) = doc.control_heading() {
+            y += 30.0;
+            state.tops.push((CONTROL.into(), y - 16.0));
+            if draw_it {
+                draw::text(
+                    &title,
+                    rect(x, y, w - 60.0, 24.0),
+                    st(19.0, Weight::Bold, theme::INK),
+                );
+            }
+            y += 32.0;
+            y = control_rows(&doc.control, x, y, w, draw_it);
+        }
+    }
     let sections = state.sections.clone();
     for s in sections.iter().filter(|s| s.number.is_some()) {
         y += 30.0;
@@ -2042,6 +2084,29 @@ pub fn page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) 
 // ---------------------------------------------------------------------------
 // Publish
 
+/// The id the spine and page use for document control.
+pub const CONTROL: &str = "motif:control";
+
+/// The document control table: label, value. Returns the y below it.
+fn control_rows(control: &[(String, String)], x: f64, mut y: f64, w: f64, draw_it: bool) -> f64 {
+    let ls = st(12.5, Weight::Regular, theme::INK2);
+    let vs = st(12.5, Weight::Regular, theme::INK).wrapped();
+    let lw = (w * 0.28).round();
+    for (k, v) in control {
+        let vh = draw::measure(v, w - lw - 16.0, vs).height.max(16.0);
+        if draw_it {
+            let r = rect(x, y, w, vh + 10.0);
+            ns(theme::HAIRLINE).setStroke();
+            objc2_app_kit::NSBezierPath::strokeRect(r);
+            hairline(p(x + lw, y), p(x + lw, y + vh + 10.0), theme::HAIRLINE);
+            draw::text(k, rect(x + 8.0, y + 5.0, lw - 12.0, 16.0), ls);
+            draw::text(v, rect(x + lw + 8.0, y + 5.0, w - lw - 16.0, vh + 2.0), vs);
+        }
+        y += vh + 10.0;
+    }
+    y
+}
+
 pub fn publish_page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it: bool) -> f64 {
     let mut hits = std::mem::take(&mut state.page_hits);
     hits.clear();
@@ -2085,10 +2150,37 @@ pub fn publish_page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it
         }
         cx += w + 6.0;
     }
-    let er = rect(cx + 8.0, y0, 128.0, 24.0);
-    button("Export Markdown…", er, true, draw_it);
-    hits.push((er, Hit::ExportMarkdown));
-    let top = y0 + 38.0;
+    let _ = cx;
+    // Ways out: Word (in the design's template, with contents and lists
+    // of figures and tables) and Markdown.
+    let template = match state.word_template.as_deref() {
+        Some(t) => {
+            let name = std::path::Path::new(t)
+                .file_stem()
+                .map(|s| s.to_string_lossy().into_owned())
+                .unwrap_or_else(|| t.to_string());
+            let short: String = name.chars().take(28).collect();
+            let more = if name.chars().count() > 28 { "…" } else { "" };
+            format!("Template: {short}{more}")
+        }
+        None => "Word template…".to_string(),
+    };
+    let outs2 = [
+        ("Export Word…".to_string(), Hit::ExportWord, true),
+        (template, Hit::WordTemplate, false),
+        ("Export Markdown…".to_string(), Hit::ExportMarkdown, false),
+    ];
+    let y1 = y0 + 32.0;
+    let total2: f64 = outs2.iter().map(|(t, ..)| button_w(t) + 8.0).sum::<f64>() - 8.0;
+    let mut bx = (bounds.size.width - total2) / 2.0;
+    for (t, hit, primary) in outs2 {
+        let bw = button_w(&t);
+        let r = rect(bx, y1, bw, 24.0);
+        button(&t, r, primary, draw_it);
+        hits.push((r, hit));
+        bx += bw + 8.0;
+    }
+    let top = y1 + 38.0;
     sheet_top(sx, sw, top, height - top - 40.0, draw_it);
     let x = sx + SHEET_PAD;
     let w = sw - 2.0 * SHEET_PAD;
@@ -2104,21 +2196,18 @@ pub fn publish_page(state: &mut GuideState, bounds: NSRect, height: f64, draw_it
     }
     y += th + 14.0;
     // Document control.
-    let ls = st(12.5, Weight::Regular, theme::INK2);
-    let vs = st(12.5, Weight::Regular, theme::INK).wrapped();
-    let lw = (w * 0.28).round();
-    for (k, v) in &doc.control {
-        let vh = draw::measure(v, w - lw - 16.0, vs).height.max(16.0);
+    if let Some(title) = doc.control_heading() {
+        y += 8.0;
         if draw_it {
-            let r = rect(x, y, w, vh + 10.0);
-            ns(theme::HAIRLINE).setStroke();
-            objc2_app_kit::NSBezierPath::strokeRect(r);
-            hairline(p(x + lw, y), p(x + lw, y + vh + 10.0), theme::HAIRLINE);
-            draw::text(k, rect(x + 8.0, y + 5.0, lw - 12.0, 16.0), ls);
-            draw::text(v, rect(x + lw + 8.0, y + 5.0, w - lw - 16.0, vh + 2.0), vs);
+            draw::text(
+                &title,
+                rect(x, y, w, 22.0),
+                st(17.0, Weight::Bold, theme::INK),
+            );
         }
-        y += vh + 10.0;
+        y += 30.0;
     }
+    y = control_rows(&doc.control, x, y, w, draw_it);
     for b in &doc.blocks {
         match b {
             Block::Heading(h) => {
