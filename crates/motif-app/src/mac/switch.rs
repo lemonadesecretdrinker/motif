@@ -1,11 +1,13 @@
-//! The toolbar's Show As switch (notation | Pictures) and the three ways
-//! it offers the notations: ArchiMate, C4, SysML v2, UML and OmniGraffle.
+//! The toolbar's Show As switch (notation | domain symbols | pictures).
+//! Each segment holds a menu: the notations (ArchiMate, C4, SysML v2, UML,
+//! OmniGraffle), a tick list of domain symbol sets (VMware, Cisco...) and
+//! a tick list of picture packs. Three ways open a segment's menu:
 //!
-//! - Right-click or control-click anywhere on it. A toolbar takes those
+//! - Right-click or control-click on the segment. A toolbar takes those
 //!   for itself before the control sees them, so an event monitor catches
 //!   them first ([`install_monitor`]).
-//! - Click the first segment when it is already chosen.
-//! - Click and hold the first segment (AppKit's own segment menu).
+//! - Click the segment when it is already chosen.
+//! - Click and hold the segment (AppKit's own segment menu).
 //!
 //! `MOTIF_PROBE_SWITCH=1` sends each of those as real events through the
 //! app's event queue, says on stderr whether a menu opened, and quits. It
@@ -55,21 +57,22 @@ define_class!(
                 return;
             }
             let before = self.selectedSegment();
+            let at = self.segment_at(event);
             let started = Instant::now();
             // AppKit tracks the click, shows the held segment's menu, and
             // sends the action.
             let _: () = unsafe { msg_send![super(self), mouseDown: event] };
             let quick = started.elapsed().as_secs_f64() < 0.45;
-            // A quick click on the notation that is already chosen offers
-            // the other notations.
-            if quick && before == 0 && self.selectedSegment() == 0 && self.on_first(event) {
-                self.drop_down();
+            // A quick click on the segment that is already chosen opens its
+            // menu: the other notations, or its tick list.
+            if quick && before == at && self.selectedSegment() == at {
+                self.drop_down(at);
             }
         }
 
         #[unsafe(method_id(menuForEvent:))]
-        fn menu_for_event(&self, _event: &NSEvent) -> Option<Retained<NSMenu>> {
-            self.menu()
+        fn menu_for_event(&self, event: &NSEvent) -> Option<Retained<NSMenu>> {
+            self.menuForSegment(self.segment_at(event)).or_else(|| self.menu())
         }
     }
 );
@@ -79,41 +82,72 @@ impl NotationSwitch {
         unsafe { msg_send![Self::alloc(mtm), init] }
     }
 
-    /// Whether the event is over the first segment.
-    fn on_first(&self, event: &NSEvent) -> bool {
-        let at = self.convertPoint_fromView(event.locationInWindow(), None);
-        let width = match self.widthForSegment(0) {
-            w if w > 0.0 => w,
+    /// Where each segment starts and how wide it is.
+    fn spans(&self) -> Vec<(f64, f64)> {
+        let n = self.segmentCount().max(1);
+        let fixed: Vec<f64> = (0..n).map(|i| self.widthForSegment(i)).collect();
+        let widths: Vec<f64> = if fixed.iter().all(|w| *w > 0.0) {
+            fixed
+        } else {
             // Sized to fit: share out by the labels' lengths.
-            _ => {
-                let len = |i| {
+            let len: Vec<f64> = (0..n)
+                .map(|i| {
                     self.labelForSegment(i)
-                        .map(|s| s.length() as f64 + 2.0)
+                        .map(|s| s.length() as f64 + 3.0)
                         .unwrap_or(1.0)
-                };
-                self.bounds().size.width * len(0) / (len(0) + len(1))
-            }
+                })
+                .collect();
+            let total: f64 = len.iter().sum();
+            len.iter()
+                .map(|l| self.bounds().size.width * l / total)
+                .collect()
         };
-        at.x <= width
+        let mut x = 0.0;
+        widths
+            .into_iter()
+            .map(|w| {
+                let s = (x, w);
+                x += w;
+                s
+            })
+            .collect()
+    }
+
+    /// The segment under the event.
+    fn segment_at(&self, event: &NSEvent) -> isize {
+        let at = self.convertPoint_fromView(event.locationInWindow(), None);
+        let spans = self.spans();
+        spans
+            .iter()
+            .position(|(x, w)| at.x < x + w)
+            .unwrap_or(spans.len().saturating_sub(1)) as isize
     }
 
     fn pop(&self, event: &NSEvent, route: &'static str) {
-        if let Some(menu) = self.menu() {
+        let menu = self
+            .menuForSegment(self.segment_at(event))
+            .or_else(|| self.menu());
+        if let Some(menu) = menu {
             OPENED.set(Some(route));
             NSMenu::popUpContextMenu_withEvent_forView(&menu, event, self);
         }
     }
 
-    /// The notations as a menu under the first segment.
-    fn drop_down(&self) {
-        if let Some(menu) = self.menuForSegment(0) {
+    /// A segment's menu, dropped down under it.
+    fn drop_down(&self, segment: isize) {
+        if let Some(menu) = self.menuForSegment(segment) {
             OPENED.set(Some("click on the chosen notation"));
             let y = if self.isFlipped() {
                 self.bounds().size.height + 4.0
             } else {
                 -4.0
             };
-            menu.popUpMenuPositioningItem_atLocation_inView(None, NSPoint::new(0.0, y), Some(self));
+            let x = self
+                .spans()
+                .get(segment.max(0) as usize)
+                .map(|s| s.0)
+                .unwrap_or(0.0);
+            menu.popUpMenuPositioningItem_atLocation_inView(None, NSPoint::new(x, y), Some(self));
         }
     }
 }
@@ -158,6 +192,7 @@ fn over(switch: &NotationSwitch, ev: &NSEvent) -> bool {
         return false;
     }
     let at = switch.convertPoint_fromView(ev.locationInWindow(), None);
+    // (Any segment: each holds its own menu.)
     let b = switch.bounds();
     at.x >= 0.0 && at.y >= 0.0 && at.x <= b.size.width && at.y <= b.size.height
 }
@@ -291,7 +326,7 @@ fn report_hit(p: &Probe) {
 fn first_segment(p: &Probe) -> NSPoint {
     let b = p.switch.bounds();
     p.switch
-        .convertPoint_toView(NSPoint::new(b.size.width * 0.25, b.size.height / 2.0), None)
+        .convertPoint_toView(NSPoint::new(b.size.width * 0.12, b.size.height / 2.0), None)
 }
 
 fn press(p: &Probe, case: &str) {

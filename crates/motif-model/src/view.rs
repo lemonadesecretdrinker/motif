@@ -47,13 +47,51 @@ pub enum Representation {
     /// The metamodel's own notation (ArchiMate figures).
     #[default]
     Notation,
+    /// Domain-specific symbols (VMware, Cisco, AWS...) from the symbol sets
+    /// the view chooses. An element with no symbol in those sets keeps its
+    /// notation figure.
+    Domain,
     /// Pictures from image packs, in place of the figures.
     Pictures,
 }
 
 impl Representation {
+    pub const ALL: [Representation; 3] = [
+        Representation::Notation,
+        Representation::Domain,
+        Representation::Pictures,
+    ];
+
     pub fn is_notation(&self) -> bool {
         *self == Representation::Notation
+    }
+
+    /// The word saved for it (Archi feature, CLI).
+    pub fn key(&self) -> &'static str {
+        match self {
+            Representation::Notation => "notation",
+            Representation::Domain => "domain",
+            Representation::Pictures => "pictures",
+        }
+    }
+
+    /// Read a saved word; also takes the CLI's older words.
+    pub fn parse(s: &str) -> Option<Representation> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "notation" | "archimate" | "off" => Some(Representation::Notation),
+            "domain" | "symbols" | "vendor" => Some(Representation::Domain),
+            "pictures" | "on" => Some(Representation::Pictures),
+            _ => None,
+        }
+    }
+
+    /// Its place on the Show As switch.
+    pub fn index(&self) -> usize {
+        match self {
+            Representation::Notation => 0,
+            Representation::Domain => 1,
+            Representation::Pictures => 2,
+        }
     }
 }
 
@@ -103,6 +141,29 @@ pub struct ViewObject {
     /// Lines that start at this shape.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub connections: Vec<ViewConnection>,
+}
+
+/// Domain symbol sets built in: a shape pinned to one of these shows the
+/// vendor's symbol only when its view shows domain symbols.
+pub const SYMBOL_SETS: [&str; 9] = [
+    "vmware",
+    "cisco",
+    "aws",
+    "azure",
+    "kubernetes",
+    "redhat",
+    "hashicorp",
+    "agentic",
+    "brands",
+];
+
+impl ViewObject {
+    /// Whether the shape's own picture is a vendor symbol (set by placing
+    /// a symbol in earlier versions), not a picture chosen by hand.
+    pub fn picture_is_symbol(&self) -> bool {
+        matches!(&self.picture, Some(PictureChoice::PackImage { pack, .. })
+            if SYMBOL_SETS.contains(&pack.as_str()))
+    }
 }
 
 /// A line on a view.
@@ -267,13 +328,21 @@ impl View {
         }
     }
 
-    /// Whether a shape is drawn as a picture: its own choice if it has one,
-    /// otherwise the view's representation.
+    /// Whether a shape is drawn as a picture (or a domain symbol): its own
+    /// choice if it has one, otherwise the view's representation. A choice
+    /// of a symbol from a domain symbol set (`symbol_sets`) is the element's
+    /// identity, not a look, so it never turns a notation view into
+    /// pictures.
     pub fn shows_picture(&self, shape: &ViewObject) -> bool {
-        match shape.picture {
+        match &shape.picture {
             Some(PictureChoice::Notation) => false,
+            Some(PictureChoice::PackImage { .. })
+                if self.representation == Representation::Notation =>
+            {
+                !shape.picture_is_symbol()
+            }
             Some(_) => true,
-            None => self.representation == Representation::Pictures,
+            None => self.representation != Representation::Notation,
         }
     }
 

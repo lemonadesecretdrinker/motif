@@ -5,6 +5,7 @@
   "version": "@rhds/icons 2.3.1 (standard set)",
   "description": "Red Hat's standard icons for hardware, software and technologies (cloud, containers, OpenShift building blocks, agentic AI and MCP), people and buildings, each typed against ArchiMate, the core and, where one fits, the infrastructure, Kubernetes and agentic AI languages. Red Hat's product and technology logos are not in this set.",
   "by_default": false,
+  "symbols": true,
   "provides": [
     {
       "kind": "image",

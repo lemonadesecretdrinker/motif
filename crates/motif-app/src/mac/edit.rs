@@ -1189,12 +1189,25 @@ impl Delegate {
         let pro = self.pro();
         // In pictures, each type shows the picture it will be drawn with:
         // picking one still creates an element of that type.
-        let pictures = self.view_shows_pictures();
+        let shown = self.shown_as();
+        let pictures = shown == motif_model::view::Representation::Pictures;
+        // Showing domain symbols, the menu holds only the ticked sets'
+        // symbols, in the same places; otherwise no vendor symbols at all.
+        let domain = shown == motif_model::view::Representation::Domain;
+        let view_packs = self
+            .current_view_clone()
+            .map(|v| v.packs)
+            .unwrap_or_default();
         let images = self.ivars().images.borrow();
+        let ticked: Vec<String> = images
+            .symbols_of(&view_packs)
+            .iter()
+            .map(|p| p.id().to_string())
+            .collect();
         // Vendor symbols the app has pictures for, filed by type.
         let filed: Vec<&motif_domain::symbols::Filed> = motif_domain::symbols::filed()
             .iter()
-            .filter(|f| images.pack(&f.set).is_some())
+            .filter(|f| domain && images.pack(&f.set).is_some() && ticked.contains(&f.set))
             .collect();
         // Shelves in the core metamodel's order of technology domains.
         let shelf_rank = |d: &str| {
@@ -1242,11 +1255,15 @@ impl Delegate {
                     motif_domain::builtin()
                         .iter()
                         .flat_map(|d| d.kinds.iter().map(move |k| (d, k)))
-                        .filter(|(_, k)| !k.is_abstract && k.archimate == ty.local_name())
+                        .filter(|(_, k)| {
+                            !domain && !k.is_abstract && k.archimate == ty.local_name()
+                        })
                         .collect();
                 if mine.is_empty() && kinds.is_empty() {
-                    sub.addItem(&plain(&label));
-                    types.push(ty);
+                    if !domain {
+                        sub.addItem(&plain(&label));
+                        types.push(ty);
+                    }
                     continue;
                 }
                 mine.sort_by(|a, b| {
@@ -1273,9 +1290,11 @@ impl Delegate {
                 }
                 shelves.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
                 let typed = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(&label));
-                typed.addItem(&plain(&format!("{label} (ArchiMate)")));
-                types.push(ty);
-                typed.addItem(&NSMenuItem::separatorItem(mtm));
+                if !domain {
+                    typed.addItem(&plain(&format!("{label} (ArchiMate)")));
+                    types.push(ty);
+                    typed.addItem(&NSMenuItem::separatorItem(mtm));
+                }
                 for (_, shelf, dom) in &shelves {
                     let shelf_menu =
                         NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(shelf));
@@ -1388,10 +1407,21 @@ impl Delegate {
                 holder.setSubmenu(Some(&typed));
                 sub.addItem(&holder);
             }
+            if sub.numberOfItems() == 0 {
+                continue;
+            }
             let holder = NSMenuItem::new(mtm);
             holder.setTitle(&NSString::from_str(g.name));
             holder.setSubmenu(Some(&sub));
             types_into.addItem(&holder);
+        }
+        if domain && types_into.numberOfItems() == 0 {
+            let none = NSMenuItem::new(mtm);
+            none.setTitle(ns_string!(
+                "The ticked symbol sets have nothing this view can hold"
+            ));
+            none.setEnabled(false);
+            types_into.addItem(&none);
         }
         drop(images);
         {
@@ -1464,8 +1494,8 @@ impl Delegate {
     }
 
     /// Place a vendor symbol centred on `q`: a typed element (the icon's
-    /// ArchiMate type and specialisation) whose shape is always drawn with
-    /// the icon.
+    /// ArchiMate type and specialisation, its domain kind, and the icon it
+    /// was placed as), drawn the way the view shows things.
     pub(super) fn place_symbol(&self, set: &str, file: &str, q: Point) {
         let Some(view) = self.current_view() else {
             return;
@@ -1492,13 +1522,11 @@ impl Delegate {
                 .ok()
                 .cloned()
                 .map(|mut v| {
+                    // The symbol is the element's identity (its icon and
+                    // kind), not the shape's look: the view shows it as a
+                    // symbol, in its notation, or as a picture.
                     edit_view::put_shape(&mut v, &symbol.element.id, at, (w, h), parent.as_ref())
-                        .map(|shape| {
-                            if let Some(o) = v.object_mut(&shape) {
-                                o.picture = Some(symbol.picture.clone());
-                            }
-                            (v, shape, symbol)
-                        })
+                        .map(|shape| (v, shape, symbol))
                 })
         };
         match made {

@@ -475,7 +475,8 @@ impl Delegate {
         self.run_tests();
     }
 
-    /// Turn the frame's vendor symbol sets on for the open view.
+    /// Turn the frame's vendor symbol sets on for the open view, and show
+    /// it with them.
     fn use_frame_vendors(&self) {
         let frame = self.frame();
         let Some(v) = self.current_view_clone() else {
@@ -493,55 +494,9 @@ impl Delegate {
                 self.toggle_pack(set);
             }
         }
-        self.dress_with_vendor();
-    }
-
-    /// Draw each element of a domain kind on the open view with the
-    /// view's vendor symbol for its kind, where the shape has no picture
-    /// of its own: a blueprint's ESXi hosts show as VMware hosts.
-    pub(super) fn dress_with_vendor(&self) {
-        let (Some(set), Some(view)) = (self.view_vendor(), self.current_view()) else {
-            return;
-        };
-        let replaced = {
-            let doc = self.ivars().doc.borrow();
-            let Some(doc) = doc.as_ref() else { return };
-            let m = doc.model();
-            let Ok(v) = m.view(&actor(), &view) else {
-                return;
-            };
-            let mut v = v.clone();
-            let mut changed = false;
-            fn walk(
-                objs: &mut [motif_model::view::ViewObject],
-                m: &motif_model::Model,
-                set: &str,
-                changed: &mut bool,
-            ) {
-                for o in objs {
-                    if o.picture.is_none() {
-                        let icon = o
-                            .concept
-                            .as_ref()
-                            .and_then(|id| m.get(&actor(), id).ok())
-                            .and_then(motif_domain::kind_of)
-                            .and_then(|(d, k)| motif_domain::symbols::icon_for(set, &d.id, &k.id));
-                        if let Some(icon) = icon {
-                            o.picture = Some(motif_model::view::PictureChoice::PackImage {
-                                pack: set.to_string(),
-                                file: format!("images/{}.svg", icon.file),
-                            });
-                            *changed = true;
-                        }
-                    }
-                    walk(&mut o.children, m, set, changed);
-                }
-            }
-            walk(&mut v.children, m, &set, &mut changed);
-            changed.then_some(v)
-        };
-        if let Some(v) = replaced {
-            self.apply_edit(vec![Command::ReplaceView(Box::new(v))], None);
+        // A frame that names vendors shows their symbols.
+        if !frame.vendors.is_empty() {
+            self.set_view_shown(motif_model::view::Representation::Domain);
         }
     }
 
@@ -558,24 +513,6 @@ impl Delegate {
         let doc = self.ivars().doc.borrow();
         let Some(doc) = doc.as_ref() else { return true };
         palette::allows(doc.model(), self.current_view_clone().as_ref(), ty)
-    }
-
-    /// The vendor set that draws the open view's kinds: one of the frame's
-    /// vendors whose symbols the view uses.
-    fn view_vendor(&self) -> Option<String> {
-        let frame = self.frame();
-        let v = self.current_view_clone()?;
-        let images = self.ivars().images.borrow();
-        let chosen: Vec<String> = images
-            .chosen(&v.packs)
-            .iter()
-            .map(|p| p.id().to_string())
-            .collect();
-        frame
-            .vendors
-            .iter()
-            .find(|s| chosen.contains(s) && !motif_domain::symbols::domains_for(s).is_empty())
-            .cloned()
     }
 
     /// The add menu's domain choice: place at the context menu's point, or
@@ -610,7 +547,8 @@ impl Delegate {
     }
 
     /// Place a new element of a domain kind centred on `q`: typed, with its
-    /// kind kept, drawn with the view's vendor symbol when it has one.
+    /// kind kept. Showing domain symbols, the view draws it with the ticked
+    /// sets' symbol for its kind.
     pub(super) fn place_domain(&self, choice: &Choice, q: Point) {
         let Some(view) = self.current_view() else {
             return;
@@ -618,7 +556,6 @@ impl Delegate {
         let Some((d, k)) = choice.domain_kind() else {
             return;
         };
-        let vendor = self.view_vendor();
         let (w, h) = edit_view::DEFAULT_SIZE;
         let at = ViewPoint {
             x: super::edit::snap(q.x - w as f64 / 2.0),
@@ -635,15 +572,6 @@ impl Delegate {
                 .cloned()
                 .map(|mut v| {
                     edit_view::put_shape(&mut v, &id, at, (w, h), parent.as_ref()).map(|shape| {
-                        let icon = vendor.as_deref().and_then(|s| {
-                            motif_domain::symbols::icon_for(s, &d.id, &k.id).map(|i| (s, i))
-                        });
-                        if let (Some((set, icon)), Some(o)) = (icon, v.object_mut(&shape)) {
-                            o.picture = Some(motif_model::view::PictureChoice::PackImage {
-                                pack: set.to_string(),
-                                file: format!("images/{}.svg", icon.file),
-                            });
-                        }
                         commands.push(Command::ReplaceView(Box::new(v)));
                         (commands, shape)
                     })

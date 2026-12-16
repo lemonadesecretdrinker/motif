@@ -285,6 +285,7 @@ impl Icons {
             version: self.version.clone(),
             description: self.description.clone(),
             by_default: self.by_default,
+            symbols: true,
             provides,
         }
     }
@@ -1150,9 +1151,22 @@ mod tests {
         let r = reg();
         let pack = motif_pack::Pack::load(&done.dir, &r).unwrap();
         let images = motif_pack::Images::new(vec![pack]);
+        // A vendor set is domain symbols: it answers for symbols, never
+        // for pictures.
+        assert!(images
+            .picture(
+                &[],
+                &motif_pack::Query {
+                    ty: &TypeRef::new("archimate", "Device"),
+                    specialisation: Some("Switch"),
+                    properties: &[],
+                    name: "Core 1",
+                },
+            )
+            .is_none());
         let pick = |ty: TypeRef, spec: Option<&str>, props: &[(&str, &str)], name: &str| {
             images
-                .picture(
+                .symbol(
                     &[],
                     &motif_pack::Query {
                         ty: &ty,

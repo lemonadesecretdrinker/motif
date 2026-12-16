@@ -5,6 +5,7 @@
   "version": "lucide-static 1.91.0",
   "description": "Symbols for agentic AI designs: agents, orchestrators, models, inference endpoints, AI gateways, tools, MCP servers and clients, prompts, knowledge bases, vector stores, memory, retrieval, guardrails, evaluations and human review, each typed against ArchiMate, the core and the agentic AI language.",
   "by_default": false,
+  "symbols": true,
   "provides": [
     {
       "kind": "image",

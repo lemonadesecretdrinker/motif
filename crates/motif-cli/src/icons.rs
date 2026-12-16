@@ -352,6 +352,21 @@ pub fn sample() -> Result<motif_model::Model> {
         }
         shapes.push(ids);
     }
+    // The first view shows domain symbols from every set it uses; the
+    // second stays ArchiMate.
+    {
+        let mut v = m.view(&actor, &view).map_err(|e| e.to_string())?.clone();
+        v.representation = motif_model::view::Representation::Domain;
+        let mut sets: Vec<String> = vec![];
+        for (set, _, _) in rows.iter().flat_map(|r| r.iter()) {
+            if !sets.iter().any(|s| s == set) {
+                sets.push(set.to_string());
+            }
+        }
+        v.packs = sets;
+        m.apply(&actor, vec![Command::ReplaceView(Box::new(v))])
+            .map_err(|e| e.to_string())?;
+    }
     let prefer = [
         "AssignmentRelationship",
         "RealizationRelationship",

@@ -222,9 +222,9 @@ fn sheet_of(
     if options.c4 {
         view.set_notation(Some("c4"));
     }
-    if view.representation == motif_model::view::Representation::Pictures {
+    if view.representation != motif_model::view::Representation::Notation {
         report.near(
-            "views shown as pictures are drawn in their notation (pictures are appearance only)",
+            "views shown as pictures or domain symbols are drawn in their notation (pictures are appearance only)",
             v.name.clone(),
         );
     }
@@ -233,7 +233,7 @@ fn sheet_of(
         actor,
         &view,
         &motif_pack::Images::default(),
-        Some(false),
+        Some(motif_model::view::Representation::Notation),
     ) {
         Ok(s) => s,
         Err(e) => {

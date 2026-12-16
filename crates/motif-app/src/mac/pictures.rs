@@ -353,38 +353,43 @@ pub fn images_for(doc: &Document) -> motif_pack::Images {
 
 /// The inspector's "Pictures" section for a view: how it is shown and
 /// which packs it draws from. Each pack row turns that pack on or off.
-/// `pictures` is what the canvas shows now, which may be the session's
+/// `shown` is what the canvas shows now, which may be the session's
 /// choice rather than the view's saved one.
 pub fn view_section(
     b: &mut Vec<Block>,
     view: &View,
     images: &motif_pack::Images,
-    pictures: bool,
+    shown: Representation,
     scene: Option<&str>,
 ) {
     let drawn_in = motif_render::notation::Notation::of(view).label();
-    b.push(Block::Section("Pictures".into()));
+    let pictures = shown == Representation::Pictures;
+    b.push(Block::Section("Show As".into()));
     b.push(Block::Field(
         "Showing".into(),
-        match (pictures, scene) {
-            (true, Some(_)) => "Operational scene",
-            (true, None) => "Pictures",
-            _ => drawn_in,
-        }
-        .into(),
+        match (shown, scene) {
+            (Representation::Pictures, Some(_)) => "Operational scene".to_string(),
+            (Representation::Pictures, None) => "Pictures".to_string(),
+            (Representation::Domain, _) => domain_label(view, images),
+            _ => drawn_in.to_string(),
+        },
     ));
     if let (true, Some(kit)) = (pictures, scene) {
         b.push(Block::Field("Scene".into(), kit.to_string()));
     }
-    b.push(Block::Button {
-        label: if pictures {
-            format!("Show as {drawn_in}")
-        } else {
-            "Show as Pictures".into()
-        },
-        key: "pictures".into(),
-        primary: false,
-    });
+    for (r, label) in [
+        (Representation::Notation, format!("Show as {drawn_in}")),
+        (Representation::Domain, "Show as Domain Symbols".to_string()),
+        (Representation::Pictures, "Show as Pictures".to_string()),
+    ] {
+        if r != shown {
+            b.push(Block::Button {
+                label,
+                key: format!("show:{}", r.key()),
+                primary: false,
+            });
+        }
+    }
     if pictures {
         // A scene kit fits, or the view has turned its scene off.
         let off = motif_render::ov1::wanted(view).is_none();
@@ -400,18 +405,28 @@ pub fn view_section(
             });
         }
     }
-    // Packs with no rules (such as ArchiSense's drawings) choose nothing on
-    // their own; their pictures are offered for one shape at a time.
-    for p in images
-        .packs()
+    let symbols: Vec<&str> = images
+        .symbols_of(&view.packs)
         .iter()
-        .filter(|p| p.images().next().is_some())
-    {
-        let on = if view.packs.is_empty() {
-            p.manifest.by_default
-        } else {
-            view.packs.iter().any(|id| id == p.id())
-        };
+        .map(|p| p.id())
+        .collect();
+    let pics: Vec<&str> = images
+        .pictures_of(&view.packs)
+        .iter()
+        .map(|p| p.id())
+        .collect();
+    b.push(Block::Section("Domain Symbols".into()));
+    for p in symbol_sets(images) {
+        let on = symbols.contains(&p.id());
+        b.push(Block::Row {
+            label: short_name(p),
+            note: if on { "On".into() } else { "Off".into() },
+            key: format!("pack:{}", p.id()),
+        });
+    }
+    b.push(Block::Section("Pictures".into()));
+    for p in picture_packs(images) {
+        let on = pics.contains(&p.id());
         b.push(Block::Row {
             label: p.manifest.name.clone(),
             note: if on { "On".into() } else { "Off".into() },
@@ -419,8 +434,60 @@ pub fn view_section(
         });
     }
     b.push(Block::Muted(
-        "Pictures change how elements look, never what they are. Later packs win.".into(),
+        "Symbols and pictures change how elements look, never what they are. Later packs win."
+            .into(),
     ));
+}
+
+/// Tags of the picture tick list start here; the symbol sets' at 0.
+const PICTURE_TAG: usize = 1000;
+
+/// The domain symbol sets installed (VMware, Cisco, AWS...), in order.
+pub fn symbol_sets(images: &motif_pack::Images) -> Vec<&motif_pack::Pack> {
+    images
+        .packs()
+        .iter()
+        .filter(|p| p.manifest.symbols)
+        .collect()
+}
+
+/// The picture packs a view can draw from. Packs with no rules (such as
+/// ArchiSense's drawings) choose nothing on their own; their pictures are
+/// offered for one shape at a time.
+pub fn picture_packs(images: &motif_pack::Images) -> Vec<&motif_pack::Pack> {
+    images
+        .packs()
+        .iter()
+        .filter(|p| !p.manifest.symbols && p.images().next().is_some())
+        .collect()
+}
+
+/// A symbol set's short name, as the switch and its tick list say it.
+pub fn short_name(p: &motif_pack::Pack) -> String {
+    match p.id() {
+        "vmware" => "VMware",
+        "cisco" => "Cisco",
+        "aws" => "AWS",
+        "azure" => "Microsoft Azure",
+        "kubernetes" => "Kubernetes",
+        "redhat" => "Red Hat",
+        "hashicorp" => "HashiCorp",
+        "agentic" => "Agentic AI",
+        "brands" => "Logos",
+        _ => return p.manifest.name.clone(),
+    }
+    .into()
+}
+
+/// What the switch's middle segment says: the view's symbol sets.
+pub fn domain_label(view: &View, images: &motif_pack::Images) -> String {
+    let on = images.symbols_of(&view.packs);
+    match on.as_slice() {
+        [] => "Domain".into(),
+        [one] => short_name(one),
+        [a, b] => format!("{} + {}", short_name(a), short_name(b)),
+        [a, rest @ ..] => format!("{} +{}", short_name(a), rest.len()),
+    }
 }
 
 /// For a selected shape drawn as a picture: what the picture is and where
@@ -467,26 +534,42 @@ pub fn shape_section(
 }
 
 impl Delegate {
-    /// Show the view on the canvas as pictures (`Some(true)`), as ArchiMate
-    /// (`Some(false)`), or the other way from now (`None`). One undo step.
-    /// Whether the canvas shows pictures now: the session's choice, else
-    /// the current view's own.
-    pub(super) fn pictures_on(&self) -> bool {
+    /// How the canvas shows the view now: the session's choice, else the
+    /// current view's own.
+    pub(super) fn shown_as(&self) -> Representation {
         self.ivars().pictures_everywhere.get().unwrap_or_else(|| {
             self.current_view_clone()
-                .is_some_and(|v| v.representation == Representation::Pictures)
+                .map(|v| v.representation)
+                .unwrap_or_default()
         })
     }
 
+    /// Whether the canvas shows pictures now.
+    pub(super) fn pictures_on(&self) -> bool {
+        self.shown_as() == Representation::Pictures
+    }
+
+    /// Show the view on the canvas as pictures (`Some(true)`), in its
+    /// notation (`Some(false)`), or flip between the two (`None`).
     pub(super) fn set_view_pictures(&self, pictures: Option<bool>) {
+        let want = match pictures.unwrap_or(!self.pictures_on()) {
+            true => Representation::Pictures,
+            false => Representation::Notation,
+        };
+        self.set_view_shown(want);
+    }
+
+    /// Show the view in its notation, as domain symbols, or as pictures.
+    /// The choice holds as you move between views, and is saved with this
+    /// one. One undo step.
+    pub(super) fn set_view_shown(&self, want: Representation) {
+        self.ivars().pictures_everywhere.set(Some(want));
+        if let Some(seg) = self.ivars().pictures.borrow().as_ref() {
+            seg.setSelectedSegment(want.index() as isize);
+        }
         // In Lens the switch changes how Lens draws, and Lens stays.
         if self.ivars().lens.borrow().is_some() {
-            let want = pictures.unwrap_or(!self.pictures_on());
-            self.ivars().pictures_everywhere.set(Some(want));
-            if let Some(seg) = self.ivars().pictures.borrow().as_ref() {
-                seg.setSelectedSegment(want as isize);
-            }
-            self.ivars().work.borrow_mut().pictures_on = want;
+            self.ivars().work.borrow_mut().pictures_on = want == Representation::Pictures;
             self.lens_frame();
             if let Some(ui) = self.ivars().ui.borrow().as_ref() {
                 ui.canvas.redraw();
@@ -497,25 +580,122 @@ impl Delegate {
         let Some(mut view) = self.current_view_clone() else {
             return;
         };
-        let now = self
-            .ivars()
-            .pictures_everywhere
-            .get()
-            .unwrap_or(view.representation == Representation::Pictures);
-        let want = pictures.unwrap_or(!now);
-        // The choice holds as you move between views, and is saved with
-        // this one.
-        self.ivars().pictures_everywhere.set(Some(want));
-        if want == (view.representation == Representation::Pictures) {
+        if want == view.representation {
             self.after_edit(None);
             return;
         }
-        view.representation = if want {
-            Representation::Pictures
-        } else {
-            Representation::Notation
-        };
+        view.representation = want;
         self.apply_edit(vec![Command::ReplaceView(Box::new(view))], None);
+    }
+
+    /// The Show As switch's tick list for the open view: domain symbol
+    /// sets (`symbols`) or picture packs.
+    pub(super) fn tick_menu(&self, symbols: bool) -> Retained<objc2_app_kit::NSMenu> {
+        match self.current_view_clone() {
+            Some(v) => self.tick_menu_for(&v, symbols),
+            None => {
+                let none = View::new(
+                    ObjectId(String::new()),
+                    motif_archimate::t("ArchimateDiagramModel"),
+                    "",
+                );
+                self.tick_menu_for(&none, symbols)
+            }
+        }
+    }
+
+    /// The tick list for `view`. Each item turns its pack on or off and
+    /// shows the view that way; at least one stays ticked.
+    pub(super) fn tick_menu_for(
+        &self,
+        view: &View,
+        symbols: bool,
+    ) -> Retained<objc2_app_kit::NSMenu> {
+        use objc2::{sel, MainThreadOnly};
+        use objc2_app_kit::{NSControlStateValueOff, NSControlStateValueOn, NSMenu, NSMenuItem};
+        use objc2_foundation::NSString;
+        let mtm = self.mtm();
+        let title = if symbols {
+            "Domain Symbols"
+        } else {
+            "Pictures"
+        };
+        let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(title));
+        menu.setAutoenablesItems(false);
+        let images = self.ivars().images.borrow();
+        let (packs, on): (Vec<&motif_pack::Pack>, Vec<&str>) = if symbols {
+            (
+                symbol_sets(&images),
+                images
+                    .symbols_of(&view.packs)
+                    .iter()
+                    .map(|p| p.id())
+                    .collect(),
+            )
+        } else {
+            (
+                picture_packs(&images),
+                images
+                    .pictures_of(&view.packs)
+                    .iter()
+                    .map(|p| p.id())
+                    .collect(),
+            )
+        };
+        let header = NSMenuItem::new(mtm);
+        header.setTitle(&NSString::from_str(if symbols {
+            "Show symbols from"
+        } else {
+            "Show pictures from"
+        }));
+        header.setEnabled(false);
+        menu.addItem(&header);
+        for (i, p) in packs.iter().enumerate() {
+            let label = if symbols {
+                short_name(p)
+            } else {
+                p.manifest.name.clone()
+            };
+            let item = unsafe {
+                NSMenuItem::initWithTitle_action_keyEquivalent(
+                    NSMenuItem::alloc(mtm),
+                    &NSString::from_str(&label),
+                    Some(sel!(tickPack:)),
+                    &NSString::from_str(""),
+                )
+            };
+            unsafe { item.setTarget(Some(self)) };
+            item.setTag(if symbols { i } else { PICTURE_TAG + i } as isize);
+            item.setState(if on.contains(&p.id()) {
+                NSControlStateValueOn
+            } else {
+                NSControlStateValueOff
+            });
+            if !p.manifest.description.is_empty() {
+                item.setToolTip(Some(&NSString::from_str(&p.manifest.description)));
+            }
+            menu.addItem(&item);
+        }
+        menu
+    }
+
+    /// A tick list item was chosen.
+    pub(super) fn tick_pack_tag(&self, tag: isize) {
+        let id = {
+            let images = self.ivars().images.borrow();
+            let tag = tag.max(0) as usize;
+            let p = if tag >= PICTURE_TAG {
+                picture_packs(&images)
+                    .get(tag - PICTURE_TAG)
+                    .map(|p| p.id().to_string())
+            } else {
+                symbol_sets(&images).get(tag).map(|p| p.id().to_string())
+            };
+            p
+        };
+        if let Some(id) = id {
+            self.tick_pack(&id);
+        }
     }
 
     /// Turn the view's operational scene off (plain pictures) or back on.
@@ -555,28 +735,42 @@ impl Delegate {
         self.apply_edit(vec![Command::ReplaceView(Box::new(view))], Some(shape));
     }
 
-    /// Turn one pack on or off for the view on the canvas.
+    /// Turn one pack (a picture pack or a domain symbol set) on or off for
+    /// the view on the canvas. The last pack of its kind stays on.
     pub(super) fn toggle_pack(&self, id: &str) {
-        let Some(mut view) = self.current_view_clone() else {
+        let Some(view) = self.current_view_clone() else {
             return;
         };
+        let Some(packs) = self.packs_toggled(&view, id) else {
+            return;
+        };
+        let mut view = view;
+        view.packs = packs;
+        self.apply_edit(vec![Command::ReplaceView(Box::new(view))], None);
+    }
+
+    /// The view's pack list with `id` turned on or off, or `None` when it
+    /// is the last of its kind still on.
+    fn packs_toggled(&self, view: &View, id: &str) -> Option<Vec<String>> {
         let images = self.ivars().images.borrow();
         let all: Vec<String> = images.packs().iter().map(|p| p.id().to_string()).collect();
-        let defaults: Vec<String> = images
-            .chosen(&[])
-            .iter()
-            .map(|p| p.id().to_string())
-            .collect();
-        drop(images);
-        // An empty list means the packs that are on by default; spell it
-        // out before changing it.
-        let mut on = if view.packs.is_empty() {
-            defaults.clone()
-        } else {
-            view.packs.clone()
+        let ids = |ps: Vec<&motif_pack::Pack>| -> Vec<String> {
+            ps.iter().map(|p| p.id().to_string()).collect()
         };
+        // An empty list (or no pack of one kind) means the packs on by
+        // default; spell it out before changing it.
+        let defaults = ids(images.chosen(&[]));
+        let mut on = ids(images.chosen(&view.packs));
+        let symbols = images.is_symbols(id);
         match on.iter().position(|p| p == id) {
             Some(i) => {
+                let same_kind = on
+                    .iter()
+                    .filter(|p| images.is_symbols(p) == symbols)
+                    .count();
+                if same_kind <= 1 {
+                    return None;
+                }
                 on.remove(i);
             }
             None => {
@@ -585,7 +779,51 @@ impl Delegate {
                 on.sort_by_key(|p| all.iter().position(|a| a == p).unwrap_or(usize::MAX));
             }
         }
-        view.packs = if on == defaults { vec![] } else { on };
+        Some(if on == defaults { vec![] } else { on })
+    }
+
+    /// The Show As switch's tick lists: turn a domain symbol set or a
+    /// picture pack on or off, and show the view that way. One undo step.
+    pub(super) fn tick_pack(&self, id: &str) {
+        let Some(mut view) = self.current_view_clone() else {
+            return;
+        };
+        let want = if self.ivars().images.borrow().is_symbols(id) {
+            Representation::Domain
+        } else {
+            Representation::Pictures
+        };
+        // Ticking while the view shows the other way first shows it this
+        // way, with the pack as it was.
+        let showing = self.shown_as() == want;
+        if showing {
+            match self.packs_toggled(&view, id) {
+                Some(p) => view.packs = p,
+                None => {
+                    self.ivars().status.borrow_mut().hint =
+                        Some("At least one stays ticked.".into());
+                    if let Some(ui) = self.ivars().ui.borrow().as_ref() {
+                        ui.status.redraw();
+                    }
+                    return;
+                }
+            }
+        } else {
+            let on = self
+                .ivars()
+                .images
+                .borrow()
+                .chosen(&view.packs)
+                .iter()
+                .any(|p| p.id() == id);
+            if !on {
+                if let Some(p) = self.packs_toggled(&view, id) {
+                    view.packs = p;
+                }
+            }
+        }
+        self.ivars().pictures_everywhere.set(Some(want));
+        view.representation = want;
         self.apply_edit(vec![Command::ReplaceView(Box::new(view))], None);
     }
 
@@ -594,15 +832,6 @@ impl Delegate {
         let doc = self.ivars().doc.borrow();
         let doc = doc.as_ref()?;
         doc.model().view(&super::actor(), &id).ok().cloned()
-    }
-
-    /// Whether the view on the canvas is shown as pictures.
-    pub(super) fn view_shows_pictures(&self) -> bool {
-        if let Some(p) = self.ivars().pictures_everywhere.get() {
-            return p;
-        }
-        self.current_view_clone()
-            .is_some_and(|v| v.representation == Representation::Pictures)
     }
 
     /// The pack picture for a type, as the current view would draw it.

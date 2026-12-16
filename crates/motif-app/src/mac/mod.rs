@@ -131,7 +131,7 @@ pub struct DelegateIvars {
     lens_zoomed: Cell<bool>,
     /// Pictures or ArchiMate for every view this session, once chosen:
     /// moving to another view keeps the look. Each view still saves its own.
-    pictures_everywhere: Cell<Option<bool>>,
+    pictures_everywhere: Cell<Option<Representation>>,
     /// Where the inspector's buttons are.
     hits: Rc<RefCell<Hits>>,
     /// The Lens session, while Lens is showing.
@@ -290,7 +290,25 @@ define_class!(
 
         #[unsafe(method(picturesChanged:))]
         fn pictures_changed(&self, sender: &NSSegmentedControl) {
-            self.set_view_pictures(Some(sender.selectedSegment() == 1));
+            let i = sender.selectedSegment().max(0) as usize;
+            if let Some(&r) = Representation::ALL.get(i) {
+                self.set_view_shown(r);
+            }
+        }
+
+        #[unsafe(method(tickPack:))]
+        fn tick_pack_item(&self, sender: &NSMenuItem) {
+            self.tick_pack_tag(sender.tag());
+        }
+
+        #[unsafe(method(toggleDomainSymbols:))]
+        fn toggle_domain_symbols(&self, _sender: Option<&AnyObject>) {
+            let want = if self.shown_as() == Representation::Domain {
+                Representation::Notation
+            } else {
+                Representation::Domain
+            };
+            self.set_view_shown(want);
         }
 
         #[unsafe(method(togglePictures:))]
@@ -696,21 +714,27 @@ impl Delegate {
             // How the view on the canvas is drawn. Pictures change the
             // drawing only; every shape keeps its type.
             let seg: Retained<NSSegmentedControl> = switch::NotationSwitch::new(mtm).into_super();
-            seg.setSegmentCount(2);
-            for (i, label) in ["ArchiMate", "Pictures"].iter().enumerate() {
+            seg.setSegmentCount(3);
+            for (i, label) in ["ArchiMate", "VMware", "Pictures"].iter().enumerate() {
                 seg.setLabel_forSegment(&NSString::from_str(label), i as isize);
             }
             seg.setToolTip_forSegment(
                 Some(ns_string!(
-                    "Draw this view in its notation. Right-click for ArchiMate, C4, SysML v2, UML or OmniGraffle."
+                    "Draw this view in its notation. Click again for ArchiMate, C4, SysML v2, UML or OmniGraffle."
                 )),
                 0,
             );
             seg.setToolTip_forSegment(
                 Some(ns_string!(
-                    "Draw this view as pictures from image packs (⇧⌘P). Elements keep their types."
+                    "Draw this view with domain symbols (VMware, Cisco, AWS...). Click again to tick the sets. Elements keep their types."
                 )),
                 1,
+            );
+            seg.setToolTip_forSegment(
+                Some(ns_string!(
+                    "Draw this view as pictures from image packs (⇧⌘P). Click again to tick the packs. Elements keep their types."
+                )),
+                2,
             );
             seg.setSelectedSegment(0);
             seg.sizeToFit();
@@ -723,8 +747,14 @@ impl Delegate {
             let notations = c4::notation_menu(mtm, self);
             unsafe { seg.setMenu(Some(&notations)) };
             seg.setMenu_forSegment(Some(&c4::notation_menu(mtm, self)), 0);
+            // The other two segments hold tick lists: the symbol sets and
+            // the picture packs. They are built afresh with each view.
+            seg.setMenu_forSegment(Some(&self.tick_menu(true)), 1);
+            seg.setMenu_forSegment(Some(&self.tick_menu(false)), 2);
             // A small arrow says the segment has a menu (click and hold).
-            seg.setShowsMenuIndicator_forSegment(true, 0);
+            for i in 0..3 {
+                seg.setShowsMenuIndicator_forSegment(true, i);
+            }
             item.setView(Some(&seg));
             item.setLabel(ns_string!("Show As"));
             self.ivars()
@@ -1427,6 +1457,7 @@ impl Delegate {
                 match step {
                     "pictures" => self.set_view_pictures(Some(true)),
                     "archimate" => self.set_view_pictures(Some(false)),
+                    "domain" => self.set_view_shown(Representation::Domain),
                     "lens" => {
                         let c = self.selected_concept();
                         self.set_mode(1);
@@ -1861,13 +1892,19 @@ impl Delegate {
         }
         let chosen = ivars.pictures_everywhere.get();
         let scene = motif_render::scene_as(model, &a, &id, &ivars.images.borrow(), chosen).ok();
-        let pictures = chosen.unwrap_or(view.representation == Representation::Pictures);
+        let shown = chosen.unwrap_or(view.representation);
+        let pictures = shown == Representation::Pictures;
         if let Some(seg) = ivars.pictures.borrow().as_ref() {
-            // The first segment names the notation the view is drawn in.
+            // The first segment names the notation the view is drawn in,
+            // the second its symbol sets.
             let drawn_in = motif_render::notation::Notation::of(view).label();
             seg.setLabel_forSegment(&NSString::from_str(drawn_in), 0);
+            let domain = pictures::domain_label(view, &ivars.images.borrow());
+            seg.setLabel_forSegment(&NSString::from_str(&domain), 1);
             seg.sizeToFit();
-            seg.setSelectedSegment(pictures as isize);
+            seg.setSelectedSegment(shown.index() as isize);
+            seg.setMenu_forSegment(Some(&self.tick_menu_for(view, true)), 1);
+            seg.setMenu_forSegment(Some(&self.tick_menu_for(view, false)), 2);
         }
         ivars.work.borrow_mut().pictures_on = pictures;
         let (mut decor, lines) = decorate(model, &a, view);
@@ -1913,7 +1950,7 @@ impl Delegate {
             elements,
             relationships,
             &ivars.images.borrow(),
-            pictures,
+            shown,
             &ivars.work.borrow().overlays.matrices,
             art.as_ref().map(|(_, _, note)| note.as_str()),
         );
@@ -2089,17 +2126,14 @@ impl Delegate {
                                 })
                                 .count();
                             let relationships = ivars.lines.borrow().len();
-                            let pictures = ivars
-                                .pictures_everywhere
-                                .get()
-                                .unwrap_or(v.representation == Representation::Pictures);
+                            let shown = ivars.pictures_everywhere.get().unwrap_or(v.representation);
                             view_blocks(
                                 model,
                                 &v,
                                 elements,
                                 relationships,
                                 &ivars.images.borrow(),
-                                pictures,
+                                shown,
                                 &ivars.work.borrow().overlays.matrices,
                                 c.art.as_ref().map(|a| a.kit.as_str()),
                             )
@@ -2804,6 +2838,10 @@ impl Delegate {
             self.set_view_pictures(None);
             return;
         }
+        if let Some(r) = key.strip_prefix("show:").and_then(Representation::parse) {
+            self.set_view_shown(r);
+            return;
+        }
         if key == "scene" {
             self.toggle_view_scene();
             return;
@@ -3362,7 +3400,7 @@ fn view_blocks(
     elements: usize,
     relationships: usize,
     images: &motif_pack::Images,
-    pictures: bool,
+    shown: Representation,
     matrices: &std::collections::HashSet<(ObjectId, motif_meta::TypeRef)>,
     scene: Option<&str>,
 ) -> Vec<Block> {
@@ -3392,7 +3430,7 @@ fn view_blocks(
         relationships.to_string(),
     ));
     properties(&mut b, &view.properties);
-    pictures::view_section(&mut b, view, images, pictures, scene);
+    pictures::view_section(&mut b, view, images, shown, scene);
     nesting::view_section(&mut b, model, &actor(), view);
     tidy::view_section(&mut b, model, &actor(), view, matrices);
     b.push(Block::Section("Tip".into()));

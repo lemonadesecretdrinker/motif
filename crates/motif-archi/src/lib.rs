@@ -633,8 +633,11 @@ impl<'r> Importer<'r> {
         if let Some(vp) = take_feature(&mut v.features, F_VIEWPOINT) {
             v.viewpoint = Some(vp);
         }
-        if take_feature(&mut v.features, F_REPRESENTATION).as_deref() == Some("pictures") {
-            v.representation = Representation::Pictures;
+        if let Some(r) = take_feature(&mut v.features, F_REPRESENTATION)
+            .as_deref()
+            .and_then(Representation::parse)
+        {
+            v.representation = r;
         }
         if let Some(p) = take_feature(&mut v.features, F_PACKS) {
             v.packs = p
@@ -1138,8 +1141,8 @@ impl Writer<'_> {
         // Archi keeps features it does not know, so pictures survive a
         // round trip through Archi.
         let mut fs = v.features.clone();
-        if v.representation == Representation::Pictures {
-            fs.push(feature(F_REPRESENTATION, "pictures"));
+        if v.representation != Representation::Notation {
+            fs.push(feature(F_REPRESENTATION, v.representation.key()));
         }
         if !v.packs.is_empty() {
             fs.push(feature(F_PACKS, &v.packs.join(",")));

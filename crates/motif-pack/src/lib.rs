@@ -67,7 +67,16 @@ pub struct Manifest {
     /// by words in names.
     #[serde(default = "yes", skip_serializing_if = "is_yes")]
     pub by_default: bool,
+    /// A domain symbol set (VMware, Cisco, AWS...): drawn when a view shows
+    /// domain symbols, never as pictures. Its `by_default` says whether a
+    /// view that names no symbol sets uses it.
+    #[serde(default, skip_serializing_if = "is_no")]
+    pub symbols: bool,
     pub provides: Vec<Provided>,
+}
+
+fn is_no(b: &bool) -> bool {
+    !*b
 }
 
 fn yes() -> bool {
@@ -738,6 +747,7 @@ mod archisense {
                 version: pack.version,
                 description: pack.description,
                 by_default: true,
+                symbols: false,
                 provides,
             },
             extra,
@@ -898,25 +908,68 @@ impl Images {
         self.packs.iter().find(|p| p.id() == id)
     }
 
-    /// The packs a view draws from, in its order. An empty list means every
-    /// installed pack that is on by default; ids that are not installed are
-    /// skipped.
+    /// The packs a view draws from, in its order: its picture packs, then
+    /// its domain symbol sets ([`Images::pictures_of`], [`Images::symbols_of`]).
     pub fn chosen<'s>(&'s self, view_packs: &[String]) -> Vec<&'s Pack> {
-        if view_packs.is_empty() {
-            self.packs
-                .iter()
-                .filter(|p| p.manifest.by_default)
-                .collect()
-        } else {
-            view_packs.iter().filter_map(|id| self.pack(id)).collect()
-        }
+        let mut out = self.pictures_of(view_packs);
+        out.extend(self.symbols_of(view_packs));
+        out
     }
 
-    /// The picture for a concept: the narrowest matching rule, and between
-    /// equally narrow rules the one from the later pack.
+    /// Whether `id` is a domain symbol set rather than a picture pack.
+    pub fn is_symbols(&self, id: &str) -> bool {
+        self.pack(id).is_some_and(|p| p.manifest.symbols)
+    }
+
+    /// The picture packs a view draws from, in its order. When the view
+    /// names none, every installed picture pack that is on by default; ids
+    /// that are not installed are skipped.
+    pub fn pictures_of<'s>(&'s self, view_packs: &[String]) -> Vec<&'s Pack> {
+        self.of_kind(view_packs, false)
+    }
+
+    /// The domain symbol sets a view draws from, in its order. When the
+    /// view names none, every installed set that is on by default.
+    pub fn symbols_of<'s>(&'s self, view_packs: &[String]) -> Vec<&'s Pack> {
+        self.of_kind(view_packs, true)
+    }
+
+    fn of_kind<'s>(&'s self, view_packs: &[String], symbols: bool) -> Vec<&'s Pack> {
+        let installed: Vec<&Pack> = view_packs.iter().filter_map(|id| self.pack(id)).collect();
+        // A view naming only packs this machine lacks draws from none.
+        if !view_packs.is_empty() && installed.is_empty() {
+            return vec![];
+        }
+        let named: Vec<&Pack> = installed
+            .into_iter()
+            .filter(|p| p.manifest.symbols == symbols)
+            .collect();
+        if !named.is_empty() {
+            return named;
+        }
+        // It names packs of the other kind only: this kind's defaults.
+        self.packs
+            .iter()
+            .filter(|p| p.manifest.symbols == symbols && p.manifest.by_default)
+            .collect()
+    }
+
+    /// The picture for a concept from the view's picture packs: the
+    /// narrowest matching rule, and between equally narrow rules the one
+    /// from the later pack. Domain symbol sets are not pictures.
     pub fn picture(&self, view_packs: &[String], q: &Query) -> Option<Rule<'_>> {
+        Self::best(self.pictures_of(view_packs), q)
+    }
+
+    /// The domain symbol for a concept from the view's symbol sets, by
+    /// their rules, as [`Images::picture`] does for pictures.
+    pub fn symbol(&self, view_packs: &[String], q: &Query) -> Option<Rule<'_>> {
+        Self::best(self.symbols_of(view_packs), q)
+    }
+
+    fn best<'s>(packs: Vec<&'s Pack>, q: &Query) -> Option<Rule<'s>> {
         let mut best: Option<(Rule, (u8, usize))> = None;
-        for pack in self.chosen(view_packs) {
+        for pack in packs {
             for rule in pack.images().filter(|r| r.matches(q)) {
                 let key = (rule.narrowness(), rule.name_score(q.name));
                 if best.as_ref().map_or(true, |(_, b)| key >= *b) {
