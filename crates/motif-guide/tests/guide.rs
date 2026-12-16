@@ -1286,3 +1286,60 @@ fn a_model_made_without_a_design_is_fitted_to_one_later() {
     assert!(names("logical").contains(&"Ledger".to_string()));
     assert!(!names("concept").contains(&"Ledger".to_string()));
 }
+
+#[test]
+fn several_scopes_start_together_as_one_step() {
+    let a = actor();
+    let mut m = Model::new(Arc::new(motif_archimate::registry()));
+    let (hld, soap, tom) = (
+        scope_pack("hld").unwrap(),
+        scope_pack("soap").unwrap(),
+        scope_pack("tom").unwrap(),
+    );
+    let ticked = vec!["data".to_string()];
+    let commands = design::start_many(
+        &m,
+        &a,
+        &[&soap, &hld, &tom],
+        "Claims",
+        "Faster claims",
+        &ticked,
+    );
+    // One meta change, then the views of all three scopes.
+    assert_eq!(
+        commands
+            .iter()
+            .filter(|c| matches!(c, Command::SetMeta(_)))
+            .count(),
+        1
+    );
+    m.apply(&a, commands).unwrap();
+    assert_eq!(m.history().len(), 1);
+    let d = Design::read(&m).unwrap();
+    assert_eq!(d.scopes(), ["soap", "hld", "tom"].map(String::from));
+    assert_eq!(m.meta().name, "Claims");
+    assert_eq!(d.brief, "Faster claims");
+    for pack in [&soap, &hld, &tom] {
+        let secs = design::sections(&m, &a, pack, &d);
+        assert!(
+            secs.iter()
+                .filter(|s| s.plan.owed())
+                .all(|s| s.view.is_some()),
+            "{} lacks a section view",
+            pack.id
+        );
+    }
+    // The same as starting them one at a time.
+    let mut one_by_one = Model::new(Arc::new(motif_archimate::registry()));
+    for p in [&soap, &hld, &tom] {
+        let c = design::start(&one_by_one, &a, p, "Claims", "Faster claims", &ticked);
+        one_by_one.apply(&a, c).unwrap();
+    }
+    let names = |m: &Model| {
+        let mut v: Vec<String> = m.visible_views(&a).map(|v| v.name.clone()).collect();
+        v.sort();
+        v
+    };
+    assert_eq!(names(&m), names(&one_by_one));
+    assert_eq!(m.meta().properties, one_by_one.meta().properties);
+}

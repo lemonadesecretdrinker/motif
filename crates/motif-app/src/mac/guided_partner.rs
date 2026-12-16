@@ -109,7 +109,12 @@ impl Delegate {
         let card = {
             let mut s = self.ivars().guide.borrow_mut();
             let g = &mut s.gallery;
-            g.pick = intent.scope.clone();
+            // With several scopes chosen, a suggestion joins them.
+            if g.chosen.len() > 1 && !g.chosen.contains(&intent.scope) {
+                g.choose(&intent.scope);
+            } else {
+                g.click(&intent.scope);
+            }
             if g.packs.iter().any(|p| p.id == intent.scope) {
                 g.ticked = intent.triggers.clone();
             }
