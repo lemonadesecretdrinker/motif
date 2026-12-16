@@ -1320,6 +1320,7 @@ dependencies = [
  "motif-bpmn",
  "motif-c4",
  "motif-core",
+ "motif-domain",
  "motif-edit",
  "motif-explore",
  "motif-infra",

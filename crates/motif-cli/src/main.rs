@@ -183,8 +183,16 @@ enum Command {
         #[arg(long = "pack")]
         packs: Vec<PathBuf>,
         /// Draw every view as pictures, whatever it is saved as.
-        #[arg(long, conflicts_with = "notation")]
+        #[arg(long, conflicts_with_all = ["notation", "domain"])]
         pictures: bool,
+        /// Draw every view with domain symbols (the views' symbol sets, or
+        /// `--symbols`), whatever it is saved as.
+        #[arg(long, conflicts_with = "notation")]
+        domain: bool,
+        /// With `--domain`: the symbol sets to draw from, by id
+        /// (comma-separated, such as `vmware,cisco`).
+        #[arg(long)]
+        symbols: Option<String>,
         /// Draw every view in ArchiMate notation, whatever it is saved as.
         #[arg(long)]
         notation: bool,
@@ -215,11 +223,13 @@ enum Command {
         #[arg(long)]
         kit: Option<String>,
     },
-    /// Show views as pictures from image packs, or back as ArchiMate, and
-    /// save the model folder. Elements keep their types either way.
+    /// Show views as pictures from image packs, as domain symbols (VMware,
+    /// Cisco...), or back as ArchiMate, and save the model folder. Elements
+    /// keep their types every way.
     Pictures {
         folder: PathBuf,
-        /// `on` for pictures, `off` for ArchiMate notation.
+        /// `pictures` (or `on`), `domain` for domain symbols, `notation`
+        /// (or `off`) for ArchiMate notation.
         show: String,
         /// Views to change, by name or id (repeatable; every view if none).
         #[arg(long = "view")]
@@ -1078,6 +1088,8 @@ fn run(cli: Cli) -> Result<()> {
             views,
             packs,
             pictures,
+            domain,
+            symbols,
             notation,
             manhattan,
             straight,
@@ -1086,7 +1098,15 @@ fn run(cli: Cli) -> Result<()> {
             let mut m = load(&model, false)?;
             let a = actor();
             let images = images_for(&model, &packs, m.registry())?;
-            if pictures || notation || manhattan || straight {
+            let symbols: Vec<String> = symbols
+                .as_deref()
+                .unwrap_or("")
+                .split(',')
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(String::from)
+                .collect();
+            if pictures || domain || notation || manhattan || straight {
                 // Drawn that way only: the model is not saved.
                 let commands = m
                     .visible_views(&a)
@@ -1094,6 +1114,14 @@ fn run(cli: Cli) -> Result<()> {
                         let mut v = v.clone();
                         if pictures {
                             v.representation = Representation::Pictures;
+                        } else if domain {
+                            v.representation = Representation::Domain;
+                            if !symbols.is_empty() {
+                                // The view's picture packs stay; its symbol
+                                // sets become these.
+                                v.packs.retain(|p| !images.is_symbols(p));
+                                v.packs.extend(symbols.iter().cloned());
+                            }
                         } else if notation {
                             v.representation = Representation::Notation;
                             clear_picture_choices(&mut v.children);
@@ -1143,10 +1171,10 @@ fn run(cli: Cli) -> Result<()> {
                     folder.display()
                 ));
             }
-            let show = match show.as_str() {
-                "on" | "pictures" => Representation::Pictures,
-                "off" | "notation" | "archimate" => Representation::Notation,
-                other => return Err(format!("{other:?}: use on or off")),
+            let Some(show) = Representation::parse(&show) else {
+                return Err(format!(
+                    "{show:?}: use pictures, domain or notation (on or off)"
+                ));
             };
             let mut m = load(&folder, false)?;
             let a = actor();
@@ -1190,10 +1218,10 @@ fn run(cli: Cli) -> Result<()> {
             motif_format::Store::default()
                 .save(&m, &a, &folder)
                 .map_err(|e| format!("{}: {e}", folder.display()))?;
-            let how = if show == Representation::Pictures {
-                "pictures"
-            } else {
-                "ArchiMate"
+            let how = match show {
+                Representation::Pictures => "pictures",
+                Representation::Domain => "domain symbols",
+                Representation::Notation => "ArchiMate",
             };
             if names.is_empty() {
                 println!("no views changed");

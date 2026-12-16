@@ -21,7 +21,7 @@ pub mod route;
 use motif_meta::{Registry, TypeRef};
 use motif_model::cardinality;
 use motif_model::security::Actor;
-use motif_model::view::{PictureChoice, View, ViewConnection, ViewObject};
+use motif_model::view::{PictureChoice, Representation, View, ViewConnection, ViewObject};
 use motif_model::{Concept, Model, ModelError, ObjectId};
 use motif_pack::Images;
 use std::collections::{HashMap, HashSet};
@@ -376,10 +376,10 @@ pub fn scene_as(
     actor: &Actor,
     view: &ObjectId,
     images: &Images,
-    pictures: Option<bool>,
+    shown_as: Option<Representation>,
 ) -> Result<Scene, RenderError> {
     let saved = model.view(actor, view)?;
-    scene_of(model, actor, saved, images, pictures)
+    scene_of(model, actor, saved, images, shown_as)
 }
 
 /// The view in C4 notation, whatever it is saved as: the same shapes and
@@ -399,7 +399,13 @@ pub fn scene_in(
 ) -> Result<Scene, RenderError> {
     let mut v = model.view(actor, view)?.clone();
     v.set_notation(notation.key());
-    scene_of(model, actor, &v, &Images::default(), Some(false))
+    scene_of(
+        model,
+        actor,
+        &v,
+        &Images::default(),
+        Some(Representation::Notation),
+    )
 }
 
 /// Lay out a view that need not be saved in the model (its elements must be).
@@ -408,17 +414,13 @@ pub fn scene_of(
     actor: &Actor,
     saved: &View,
     images: &Images,
-    pictures: Option<bool>,
+    shown_as: Option<Representation>,
 ) -> Result<Scene, RenderError> {
     let shown;
-    let v = match pictures {
-        Some(p) if p != (saved.representation == motif_model::view::Representation::Pictures) => {
+    let v = match shown_as {
+        Some(r) if r != saved.representation => {
             let mut c = saved.clone();
-            c.representation = if p {
-                motif_model::view::Representation::Pictures
-            } else {
-                motif_model::view::Representation::Notation
-            };
+            c.representation = r;
             shown = c;
             &shown
         }
@@ -920,10 +922,11 @@ impl Builder<'_> {
             return Look::Figure;
         }
         let pictures = self.view.shows_picture(o);
+        let domain = self.view.representation == Representation::Domain;
         let holds_shapes = o.children.iter().any(|c| c.concept.is_some());
         let Some(c) = concept else {
             // Notes, groups and the like: regions when the view is pictures.
-            return if pictures && o.ty.local_name() == "Group" {
+            return if pictures && !domain && o.ty.local_name() == "Group" {
                 Look::Region(None)
             } else {
                 Look::Figure
@@ -942,7 +945,29 @@ impl Builder<'_> {
                 None => Look::Figure,
             };
         }
-        let (source, href, caption) = match (&o.picture, model_image) {
+        // A pin to a vendor symbol (how earlier versions placed symbols) is
+        // the element's identity: it shows only as a domain symbol.
+        let pin = o.picture.as_ref().filter(|_| !o.picture_is_symbol());
+        if domain && pin.is_none() {
+            // Domain symbols: the element's symbol from the view's symbol
+            // sets, else its notation figure.
+            match self.domain_symbol(o, c) {
+                Some(found) => return self.picture_look(o, rect, level, holds_shapes, found),
+                None => {
+                    return match model_image {
+                        Some((path, href)) => Look::Filled(Picture {
+                            at: rect,
+                            source: Some(PictureSource::Model { path }),
+                            href: Some(href),
+                            caption: None,
+                            name_beside: false,
+                        }),
+                        None => Look::Figure,
+                    }
+                }
+            }
+        }
+        let found = match (pin, model_image) {
             (Some(PictureChoice::PackImage { pack, file }), _) => (
                 Some(PictureSource::Pack {
                     pack: pack.clone(),
@@ -981,6 +1006,95 @@ impl Builder<'_> {
                 }
             }
         };
+        self.picture_look(o, rect, level, holds_shapes, found)
+    }
+
+    /// The domain symbol for an element, from the view's symbol sets: the
+    /// symbol it was placed as, else its domain kind's symbol in a chosen
+    /// set, else the sets' own rules (type, words, technology).
+    fn domain_symbol(
+        &self,
+        o: &ViewObject,
+        c: &Concept,
+    ) -> Option<(Option<PictureSource>, Option<String>, Option<String>)> {
+        let sets: Vec<&str> = self
+            .images
+            .symbols_of(&self.view.packs)
+            .iter()
+            .map(|p| p.id())
+            .collect();
+        let found = |pack: &str, file: String, caption: Option<String>| {
+            let href = self.images.data_uri(pack, &file)?;
+            Some((
+                Some(PictureSource::Pack {
+                    pack: pack.to_string(),
+                    file,
+                }),
+                Some(href),
+                caption,
+            ))
+        };
+        if let Some(PictureChoice::PackImage { pack, file }) = &o.picture {
+            if sets.contains(&pack.as_str()) {
+                if let Some(f) = found(pack, file.clone(), None) {
+                    return Some(f);
+                }
+            }
+        }
+        if let Some((set, file)) = c
+            .properties
+            .iter()
+            .find(|p| p.key == motif_infra::icons::ICON_KEY)
+            .and_then(|p| p.value.split_once('/'))
+        {
+            if sets.contains(&set) {
+                if let Some(f) = found(set, format!("images/{file}.svg"), None) {
+                    return Some(f);
+                }
+            }
+        }
+        if let Some((d, k)) = motif_domain::kind_of(c) {
+            // Later sets win, as later packs do.
+            for set in sets.iter().rev() {
+                if let Some(file) = kind_icon(set, &d.id, &k.id) {
+                    if let Some(f) = found(set, format!("images/{file}.svg"), None) {
+                        return Some(f);
+                    }
+                }
+            }
+        }
+        let spec = self.specialisation_name(c);
+        let props: Vec<(&str, &str)> = c
+            .properties
+            .iter()
+            .map(|p| (p.key.as_str(), p.value.as_str()))
+            .collect();
+        let rule = self.images.symbol(
+            &self.view.packs,
+            &motif_pack::Query {
+                ty: &c.ty,
+                specialisation: spec,
+                properties: &props,
+                name: &c.name,
+            },
+        )?;
+        found(
+            rule.pack,
+            rule.file.to_string(),
+            rule.caption.map(String::from),
+        )
+    }
+
+    /// A shape drawn with a picture or symbol that has been found.
+    fn picture_look(
+        &self,
+        o: &ViewObject,
+        rect: Rect,
+        level: &[(ObjectId, Rect)],
+        holds_shapes: bool,
+        found: (Option<PictureSource>, Option<String>, Option<String>),
+    ) -> Look {
+        let (source, href, caption) = found;
         // A picture that cannot be read is drawn as a token, like no picture.
         let source = source.filter(|_| href.is_some());
         if holds_shapes {
@@ -2876,4 +2990,22 @@ mod tests {
         let p = r.edge_towards(Point { x: 300.0, y: 25.0 });
         assert_eq!((p.x, p.y), (100.0, 25.0));
     }
+}
+
+/// The file (no folder or extension) a vendor symbol set draws a domain
+/// kind with, worked out once per set and kind.
+fn kind_icon(set: &str, domain: &str, kind: &str) -> Option<String> {
+    use std::sync::{Mutex, OnceLock};
+    type Cache = Mutex<HashMap<(String, String, String), Option<String>>>;
+    static CACHE: OnceLock<Cache> = OnceLock::new();
+    let cache = CACHE.get_or_init(Default::default);
+    let key = (set.to_string(), domain.to_string(), kind.to_string());
+    if let Some(hit) = cache.lock().ok().and_then(|c| c.get(&key).cloned()) {
+        return hit;
+    }
+    let file = motif_domain::symbols::icon_for(set, domain, kind).map(|i| i.file);
+    if let Ok(mut c) = cache.lock() {
+        c.insert(key, file.clone());
+    }
+    file
 }

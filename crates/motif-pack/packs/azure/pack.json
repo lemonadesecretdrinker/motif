@@ -5,6 +5,7 @@
   "version": "public service icons (draw.io azure2 library)",
   "description": "Microsoft's Azure architecture icons, each typed against ArchiMate, the core and, where one fits, the infrastructure and Kubernetes languages. Cloud services are technology services or nodes; networks, endpoints, groups and people are what they draw.",
   "by_default": false,
+  "symbols": true,
   "provides": [
     {
       "kind": "image",

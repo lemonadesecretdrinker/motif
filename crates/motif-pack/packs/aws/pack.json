@@ -5,6 +5,7 @@
   "version": "2026-01-30",
   "description": "Amazon Web Services' architecture icons (services, resources, groups and categories), each typed against ArchiMate, the core and, where one fits, the infrastructure and Kubernetes languages.",
   "by_default": false,
+  "symbols": true,
   "provides": [
     {
       "kind": "image",

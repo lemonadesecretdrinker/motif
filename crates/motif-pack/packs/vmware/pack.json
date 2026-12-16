@@ -4,6 +4,7 @@
   "name": "VMware icons",
   "version": "2020.11.20",
   "description": "The VMware diagram icons (Validated Design stencils, release 2020-11-20), each typed against ArchiMate, the core and, where one fits, the infrastructure or VCF language.",
+  "symbols": true,
   "provides": [
     {
       "kind": "image",

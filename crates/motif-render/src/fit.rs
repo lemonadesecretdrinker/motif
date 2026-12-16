@@ -579,9 +579,14 @@ mod tests {
                     tight += usize::from(!fits(&saved(o), &text));
                 }
             }
-            let scene =
-                crate::scene_as(&m, &a, &v.id, &motif_pack::Images::new(vec![]), Some(false))
-                    .unwrap();
+            let scene = crate::scene_as(
+                &m,
+                &a,
+                &v.id,
+                &motif_pack::Images::new(vec![]),
+                Some(motif_model::view::Representation::Notation),
+            )
+            .unwrap();
             let holders: Vec<&ObjectId> = v
                 .objects()
                 .into_iter()

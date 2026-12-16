@@ -5,6 +5,7 @@
   "version": "kubernetes/community icons",
   "description": "The Kubernetes project's icons for resources and components, each typed against ArchiMate, the core and the Kubernetes and OpenShift language. OpenShift projects and routes use the namespace and ingress pictures.",
   "by_default": false,
+  "symbols": true,
   "provides": [
     {
       "kind": "image",
