@@ -935,14 +935,19 @@ impl Images {
     }
 
     fn of_kind<'s>(&'s self, view_packs: &[String], symbols: bool) -> Vec<&'s Pack> {
-        let named: Vec<&Pack> = view_packs
-            .iter()
-            .filter_map(|id| self.pack(id))
+        let installed: Vec<&Pack> = view_packs.iter().filter_map(|id| self.pack(id)).collect();
+        // A view naming only packs this machine lacks draws from none.
+        if !view_packs.is_empty() && installed.is_empty() {
+            return vec![];
+        }
+        let named: Vec<&Pack> = installed
+            .into_iter()
             .filter(|p| p.manifest.symbols == symbols)
             .collect();
         if !named.is_empty() {
             return named;
         }
+        // It names packs of the other kind only: this kind's defaults.
         self.packs
             .iter()
             .filter(|p| p.manifest.symbols == symbols && p.manifest.by_default)

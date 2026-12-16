@@ -90,6 +90,16 @@ pub(super) fn notation_menu(
     };
     unsafe { pictures.setTarget(Some(delegate)) };
     menu.addItem(&pictures);
+    let symbols = unsafe {
+        NSMenuItem::initWithTitle_action_keyEquivalent(
+            NSMenuItem::alloc(mtm),
+            ns_string!("Domain Symbols On or Off"),
+            Some(sel!(toggleDomainSymbols:)),
+            ns_string!(""),
+        )
+    };
+    unsafe { symbols.setTarget(Some(delegate)) };
+    menu.addItem(&symbols);
     menu
 }
 
@@ -284,9 +294,10 @@ impl Delegate {
         let Some(id) = self.current_view() else {
             return;
         };
-        // Picking a notation while pictures show draws it in that notation.
-        if self.ivars().work.borrow().pictures_on {
-            self.set_view_pictures(Some(false));
+        // Picking a notation while pictures or symbols show draws it in
+        // that notation.
+        if self.shown_as() != motif_model::view::Representation::Notation {
+            self.set_view_shown(motif_model::view::Representation::Notation);
         }
         let view = {
             let doc = self.ivars().doc.borrow();
