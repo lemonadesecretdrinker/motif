@@ -209,9 +209,19 @@ fn elements(model: &Model, actor: &Actor, view: &ObjectId) -> Vec<El> {
             }
         }
     }
+    // A view of things alone (an OV-1 of nodes, say) borrows the work they
+    // do from the model: the activities assigned to them or triggering
+    // each other with them become the numbered steps.
+    let activities = out
+        .iter()
+        .filter(|e| BEHAVIOUR.contains(&e.ty.as_str()))
+        .count();
+    let borrow = activities < 3;
     for id in near {
         if let Ok(c) = model.get(actor, &id) {
-            if c.endpoints.is_none() && placeable(c.ty.local_name()) && seen.insert(id) {
+            let ty = c.ty.local_name();
+            let wanted = placeable(ty) || (borrow && BEHAVIOUR.contains(&ty));
+            if c.endpoints.is_none() && wanted && seen.insert(id) {
                 out.push(el(c, true));
             }
         }
@@ -252,17 +262,31 @@ pub fn rank(
     images: &Images,
 ) -> Vec<(String, String, usize, Vec<String>)> {
     let els = elements(model, actor, view);
-    let vname = model
+    let (vname, vdoc) = model
         .view(actor, view)
-        .map(|v| v.name.clone())
+        .map(|v| (v.name.clone(), v.documentation.clone()))
         .unwrap_or_default();
-    let text = els
+    let meta = model.meta();
+    let names = els
         .iter()
-        .map(|e| format!("{} {}", e.name, e.doc))
+        .map(|e| e.name.as_str())
         .collect::<Vec<_>>()
         .join(" ")
         + " "
-        + &vname;
+        + &vname
+        + " "
+        + &meta.name;
+    let docs = els
+        .iter()
+        .map(|e| e.doc.as_str())
+        .collect::<Vec<_>>()
+        .join(" ")
+        + " "
+        + &vdoc
+        + " "
+        + &meta.purpose;
+    let text = format!("{names} {docs}");
+    let profile = model_profile(&names, &docs);
     let activities = els
         .iter()
         .filter(|e| BEHAVIOUR.contains(&e.ty.as_str()))
@@ -303,6 +327,9 @@ pub fn rank(
         if s(k, "style") == "ov1" && activities < 3 {
             sc = 0.0;
         }
+        // Weighted by how well the picture's balance suits the view's (a
+        // maritime model on a picture of mostly sea), as ArchiSense does.
+        sc *= 0.5 + fit(&profile, &kit_profile(k));
         if !found.is_empty() {
             out.push((
                 pack.to_string(),
@@ -1828,4 +1855,269 @@ pub fn check(kit: &Value, images: &Images) -> Vec<String> {
         }
     }
     p
+}
+
+/// Domains a model or a picture can be mostly about, with their words
+/// (ArchiSense's `focus`).
+const DOMAINS: &[(&str, &[&str])] = &[
+    (
+        "maritime",
+        &[
+            "maritime",
+            "sea",
+            "naval",
+            "navy",
+            "royal navy",
+            "ship",
+            "ships",
+            "submarine",
+            "submarines",
+            "frigate",
+            "destroyer",
+            "carrier",
+            "sonar",
+            "sonobuoy",
+            "sonobuoys",
+            "anti-submarine",
+            "asw",
+            "ocean",
+            "atlantic",
+            "littoral",
+            "fleet",
+            "torpedo",
+            "harbour",
+            "vessel",
+            "vessels",
+            "underwater",
+            "seabed",
+            "undersea",
+            "mine countermeasures",
+            "task group",
+            "towed array",
+            "amphibious",
+            "marines",
+            "commando",
+            "boat",
+            "boats",
+        ],
+    ),
+    (
+        "land",
+        &[
+            "army",
+            "land",
+            "armour",
+            "armoured",
+            "tank",
+            "tanks",
+            "artillery",
+            "infantry",
+            "brigade",
+            "battlegroup",
+            "division",
+            "manoeuvre",
+            "ground forces",
+            "dismounted",
+            "mechanised",
+            "engineers",
+            "bridging",
+            "forward operating base",
+        ],
+    ),
+    (
+        "air",
+        &[
+            "air",
+            "aircraft",
+            "fighter",
+            "sortie",
+            "squadron",
+            "helicopter",
+            "raf",
+            "air force",
+            "airbase",
+            "air base",
+            "tanker",
+            "airspace",
+            "flight",
+            "aviation",
+            "airborne",
+            "uav",
+            "drone",
+            "combat air",
+            "air defence",
+            "runway",
+            "airfield",
+        ],
+    ),
+    (
+        "space",
+        &[
+            "space",
+            "satellite",
+            "satellites",
+            "orbit",
+            "orbital",
+            "ground station",
+            "constellation",
+            "space domain awareness",
+            "launch vehicle",
+            "space command",
+        ],
+    ),
+    (
+        "cyber",
+        &[
+            "cyber",
+            "network",
+            "networks",
+            "cloud",
+            "data centre",
+            "information",
+            "electromagnetic",
+            "electronic warfare",
+            "spectrum",
+            "software",
+            "digital",
+        ],
+    ),
+    (
+        "civil",
+        &[
+            "humanitarian",
+            "civilian",
+            "civilians",
+            "evacuation",
+            "evacuees",
+            "refugee",
+            "refugees",
+            "aid",
+            "ngo",
+            "disaster",
+            "relief",
+            "population",
+            "embassy",
+            "police",
+            "local authority",
+            "patient",
+            "patients",
+            "hospital",
+            "hospitals",
+            "ambulance",
+            "ambulances",
+            "health",
+            "clinical",
+            "clinician",
+            "clinicians",
+            "paramedic",
+            "care",
+            "nhs",
+            "gp",
+            "emergency department",
+            "shipment",
+            "shipments",
+            "parcel",
+            "parcels",
+            "freight",
+            "logistics",
+            "warehouse",
+            "delivery",
+            "deliver",
+            "customs",
+            "courier",
+            "shipper",
+            "shippers",
+            "hub",
+            "hubs",
+            "cargo",
+            "consignee",
+            "e-commerce",
+        ],
+    ),
+];
+
+fn domain_hits(text: &str, words: &[&str]) -> f64 {
+    words.iter().map(|w| hits(text, w) as f64).sum()
+}
+
+/// Share of the domain words by domain; names count twice.
+fn model_profile(names: &str, docs: &str) -> HashMap<&'static str, f64> {
+    let raw: Vec<(&str, f64)> = DOMAINS
+        .iter()
+        .map(|(d, w)| (*d, 2.0 * domain_hits(names, w) + domain_hits(docs, w)))
+        .collect();
+    let tot: f64 = raw.iter().map(|r| r.1).sum();
+    if tot == 0.0 {
+        return HashMap::new();
+    }
+    raw.into_iter().map(|(d, v)| (d, v / tot)).collect()
+}
+
+/// Share of a kit's picture each domain gets: its `focus`, else its
+/// surface zones by width, else its words.
+fn kit_profile(kit: &Value) -> HashMap<String, f64> {
+    let norm = |m: HashMap<String, f64>| {
+        let tot: f64 = m.values().sum();
+        if tot == 0.0 {
+            HashMap::new()
+        } else {
+            m.into_iter().map(|(d, v)| (d, v / tot)).collect()
+        }
+    };
+    if let Some(Value::Object(f)) = kit.get("focus") {
+        return norm(
+            f.iter()
+                .filter_map(|(d, v)| Some((d.clone(), v.as_f64()?)))
+                .collect(),
+        );
+    }
+    let w = kit.get("canvas").and_then(|c| f(c, "width")).unwrap_or(W);
+    let mut out: HashMap<String, f64> = HashMap::new();
+    for z in arr(kit, "zones")
+        .iter()
+        .filter(|z| s(z, "row") == "surface")
+    {
+        let text = format!("{} {}", s(z, "label"), words(z, "keywords").join(" "));
+        let best = DOMAINS
+            .iter()
+            .map(|(d, ws)| (*d, domain_hits(&text, ws)))
+            .fold(("", 0.0), |a, b| if b.1 > a.1 { b } else { a });
+        if best.1 > 0.0 {
+            *out.entry(best.0.to_string()).or_default() +=
+                (f(z, "x2").unwrap_or(0.0) - f(z, "x1").unwrap_or(0.0)) / w;
+        }
+    }
+    if out.values().sum::<f64>() == 0.0 {
+        let mut text = format!("{} {}", s(kit, "title"), s(kit, "description"));
+        for z in arr(kit, "zones") {
+            text.push_str(&format!(
+                " {} {}",
+                s(z, "label"),
+                words(z, "keywords").join(" ")
+            ));
+        }
+        out = DOMAINS
+            .iter()
+            .map(|(d, ws)| (d.to_string(), domain_hits(&text, ws)))
+            .filter(|(_, v)| *v > 0.0)
+            .collect();
+    }
+    norm(out)
+}
+
+/// How well a picture's balance matches the view's: 1 a perfect match.
+fn fit(view: &HashMap<&'static str, f64>, kit: &HashMap<String, f64>) -> f64 {
+    if view.is_empty() || kit.is_empty() {
+        return 0.5;
+    }
+    let mut keys: HashSet<&str> = view.keys().copied().collect();
+    keys.extend(kit.keys().map(String::as_str));
+    keys.iter()
+        .map(|d| {
+            view.get(d)
+                .copied()
+                .unwrap_or(0.0)
+                .min(kit.get(*d).copied().unwrap_or(0.0))
+        })
+        .sum()
 }

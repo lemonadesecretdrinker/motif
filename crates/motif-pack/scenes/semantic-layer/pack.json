@@ -1,0 +1,153 @@
+{
+ "id": "semantic-layer",
+ "title": "Semantic analysis layer",
+ "version": "1.0",
+ "description": "Pictures and a kit for semantic layers: sources and mappings, ontology and vocabulary, entity resolution and knowledge graphs, reasoning and query, governance and use. Pictures only, no code.",
+ "requires": [
+  "core",
+  "ai"
+ ],
+ "kits": [
+  "kits/semantic-layer.json"
+ ],
+ "assets": {
+  "sem_sources": {
+   "file": "assets/sem-sources.svg",
+   "width": 120,
+   "description": "Data sources (sources and connection)",
+   "group": "sources"
+  },
+  "sem_connectors": {
+   "file": "assets/sem-connectors.svg",
+   "width": 75,
+   "description": "Connectors and adapters (sources and connection)",
+   "group": "sources"
+  },
+  "sem_mapping": {
+   "file": "assets/sem-mapping.svg",
+   "width": 115,
+   "description": "Semantic mappings (sources and connection)",
+   "group": "sources"
+  },
+  "sem_ontology": {
+   "file": "assets/sem-ontology.svg",
+   "width": 115,
+   "description": "Ontology (meaning (ontology and vocabulary))",
+   "group": "model"
+  },
+  "sem_taxonomy": {
+   "file": "assets/sem-taxonomy.svg",
+   "width": 80,
+   "description": "Taxonomy (meaning (ontology and vocabulary))",
+   "group": "model"
+  },
+  "sem_vocabulary": {
+   "file": "assets/sem-vocabulary.svg",
+   "width": 70,
+   "description": "Controlled vocabulary (meaning (ontology and vocabulary))",
+   "group": "model"
+  },
+  "sem_entity_resolution": {
+   "file": "assets/sem-entity-resolution.svg",
+   "width": 105,
+   "description": "Entity resolution (resolve and link)",
+   "group": "resolve"
+  },
+  "sem_knowledge_graph": {
+   "file": "assets/sem-knowledge-graph.svg",
+   "width": 105,
+   "description": "Knowledge graph (resolve and link)",
+   "group": "resolve"
+  },
+  "sem_triple_store": {
+   "file": "assets/sem-triple-store.svg",
+   "width": 80,
+   "description": "Graph store (resolve and link)",
+   "group": "resolve"
+  },
+  "sem_virtual_graph": {
+   "file": "assets/sem-virtual-graph.svg",
+   "width": 110,
+   "description": "Federated (virtual) graph (resolve and link)",
+   "group": "resolve"
+  },
+  "sem_reasoner": {
+   "file": "assets/sem-reasoner.svg",
+   "width": 85,
+   "description": "Reasoner (reason and query)",
+   "group": "reason"
+  },
+  "sem_rules": {
+   "file": "assets/sem-rules.svg",
+   "width": 80,
+   "description": "Rules (reason and query)",
+   "group": "reason"
+  },
+  "sem_query": {
+   "file": "assets/sem-query.svg",
+   "width": 110,
+   "description": "Semantic query (reason and query)",
+   "group": "reason"
+  },
+  "sem_nl_question": {
+   "file": "assets/sem-nl-question.svg",
+   "width": 100,
+   "description": "Question in plain language (use)",
+   "group": "consume"
+  },
+  "sem_dashboard": {
+   "file": "assets/sem-dashboard.svg",
+   "width": 100,
+   "description": "Analytics (use)",
+   "group": "consume"
+  },
+  "sem_api": {
+   "file": "assets/sem-api.svg",
+   "width": 70,
+   "description": "Graph API (use)",
+   "group": "consume"
+  },
+  "sem_ai_grounding": {
+   "file": "assets/sem-ai-grounding.svg",
+   "width": 105,
+   "description": "AI grounded on the graph (use)",
+   "group": "consume"
+  },
+  "sem_data_product": {
+   "file": "assets/sem-data-product.svg",
+   "width": 75,
+   "description": "Data product (use)",
+   "group": "consume"
+  },
+  "sem_catalogue": {
+   "file": "assets/sem-catalogue.svg",
+   "width": 85,
+   "description": "Metadata catalogue (govern)",
+   "group": "govern"
+  },
+  "sem_lineage": {
+   "file": "assets/sem-lineage.svg",
+   "width": 115,
+   "description": "Lineage and provenance (govern)",
+   "group": "govern"
+  },
+  "sem_access_policy": {
+   "file": "assets/sem-access-policy.svg",
+   "width": 85,
+   "description": "Access and sharing policy (govern)",
+   "group": "govern"
+  },
+  "sem_steward": {
+   "file": "assets/sem-steward.svg",
+   "width": 48,
+   "description": "Data steward (govern)",
+   "group": "govern"
+  },
+  "sem_ontologist": {
+   "file": "assets/sem-ontologist.svg",
+   "width": 62,
+   "description": "Ontologist (govern)",
+   "group": "govern"
+  }
+ }
+}

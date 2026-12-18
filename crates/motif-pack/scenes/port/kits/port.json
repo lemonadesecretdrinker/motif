@@ -1,0 +1,602 @@
+{
+ "kit": "port",
+ "title": "Container port: from ship to gate",
+ "description": "A container terminal from berth to gate and rail, with port systems below.",
+ "story": {
+  "follows": "a container from the ship, across the quay and yard, through inspection and out of the gate by road or rail",
+  "subject": "port journey",
+  "supporters": "systems, cranes, vehicles and teams"
+ },
+ "detect": [
+  "port",
+  "terminal",
+  "container",
+  "vessel",
+  "berth",
+  "quay",
+  "crane",
+  "yard",
+  "straddle",
+  "gate",
+  "haulier",
+  "customs",
+  "teu",
+  "stevedore"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 440,
+  "top": 60,
+  "highlight_top": 160,
+  "sky": [
+   "#D3E3F1",
+   "#F4F8FB"
+  ]
+ },
+ "zones": [
+  {
+   "id": "quay",
+   "label": "Berth and discharge",
+   "row": "surface",
+   "x1": 0,
+   "x2": 640,
+   "keywords": [
+    "berth",
+    "quay",
+    "vessel",
+    "discharge",
+    "stevedore"
+   ]
+  },
+  {
+   "id": "yard",
+   "label": "Yard",
+   "row": "surface",
+   "x1": 640,
+   "x2": 1060,
+   "keywords": [
+    "yard",
+    "storage",
+    "stack",
+    "planning"
+   ]
+  },
+  {
+   "id": "inspection",
+   "label": "Customs and inspection",
+   "row": "surface",
+   "x1": 1060,
+   "x2": 1250,
+   "keywords": [
+    "customs",
+    "inspection",
+    "border"
+   ]
+  },
+  {
+   "id": "gate",
+   "label": "Gate, road and rail",
+   "row": "surface",
+   "x1": 1250,
+   "x2": 1600,
+   "keywords": [
+    "gate",
+    "road",
+    "rail",
+    "haulier",
+    "onward"
+   ]
+  },
+  {
+   "id": "systems",
+   "label": "Port systems and data",
+   "row": "below",
+   "x1": 20,
+   "x2": 1580,
+   "keywords": [
+    "system",
+    "platform",
+    "service",
+    "database",
+    "data",
+    "application"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Port network and data centre",
+   "row": "core",
+   "keywords": [
+    "data centre",
+    "network",
+    "infrastructure"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "journey",
+   "label": "Container journey",
+   "colour": "#1F6FB2",
+   "points": [
+    [
+     120,
+     300
+    ],
+    [
+     480,
+     250
+    ],
+    [
+     720,
+     350
+    ],
+    [
+     900,
+     330
+    ],
+    [
+     1150,
+     320
+    ],
+    [
+     1350,
+     330
+    ],
+    [
+     1500,
+     360
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "path": "journey",
+   "zone": "quay",
+   "label": "Berth the vessel",
+   "at": [
+    120,
+    300
+   ],
+   "keywords": [
+    "berth",
+    "arrive",
+    "arrival",
+    "moor"
+   ]
+  },
+  {
+   "id": "s2",
+   "path": "journey",
+   "zone": "quay",
+   "label": "Discharge containers",
+   "at": [
+    480,
+    250
+   ],
+   "keywords": [
+    "discharge",
+    "unload",
+    "lift"
+   ]
+  },
+  {
+   "id": "s3",
+   "path": "journey",
+   "zone": "yard",
+   "label": "Move to the yard",
+   "at": [
+    720,
+    350
+   ],
+   "keywords": [
+    "move",
+    "transfer",
+    "horizontal"
+   ]
+  },
+  {
+   "id": "s4",
+   "path": "journey",
+   "zone": "yard",
+   "label": "Store in the yard",
+   "at": [
+    900,
+    330
+   ],
+   "keywords": [
+    "store",
+    "stack",
+    "yard"
+   ]
+  },
+  {
+   "id": "s5",
+   "path": "journey",
+   "zone": "inspection",
+   "label": "Clear customs",
+   "at": [
+    1150,
+    320
+   ],
+   "keywords": [
+    "customs",
+    "clear",
+    "inspect",
+    "inspection"
+   ]
+  },
+  {
+   "id": "s6",
+   "path": "journey",
+   "zone": "gate",
+   "label": "Release through the gate",
+   "at": [
+    1350,
+    330
+   ],
+   "keywords": [
+    "gate",
+    "release",
+    "collect",
+    "road"
+   ]
+  },
+  {
+   "id": "s7",
+   "path": "journey",
+   "zone": "gate",
+   "label": "Load to rail",
+   "at": [
+    1500,
+    360
+   ],
+   "keywords": [
+    "rail",
+    "train",
+    "load"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "p": "cloud",
+   "x": 260,
+   "y": 110,
+   "s": 0.9
+  },
+  {
+   "p": "cloud",
+   "x": 980,
+   "y": 90,
+   "s": 0.7
+  },
+  {
+   "p": "cloud",
+   "x": 1420,
+   "y": 120,
+   "s": 0.8
+  },
+  {
+   "p": "ground",
+   "x1": 0,
+   "x2": 1600,
+   "y": 440,
+   "depth": 200
+  },
+  {
+   "p": "sea",
+   "x1": 0,
+   "x2": 400,
+   "y": 446,
+   "depth": 60
+  },
+  {
+   "p": "road",
+   "x1": 1250,
+   "x2": 1600,
+   "y": 440
+  },
+  {
+   "p": "container_ship",
+   "x": 190,
+   "y": 466,
+   "id": "ship",
+   "zone": "quay",
+   "keywords": [
+    "vessel",
+    "ship",
+    "container ship",
+    "shipping line"
+   ],
+   "label_at": [
+    60,
+    330
+   ]
+  },
+  {
+   "p": "sts_crane",
+   "x": 440,
+   "y": 440,
+   "id": "crane",
+   "zone": "quay",
+   "keywords": [
+    "crane",
+    "ship-to-shore",
+    "quay crane",
+    "crane control"
+   ],
+   "label_at": [
+    470,
+    190
+   ]
+  },
+  {
+   "p": "sts_crane",
+   "x": 585,
+   "y": 440,
+   "s": 0.92
+  },
+  {
+   "p": "person",
+   "x": 520,
+   "y": 440,
+   "role": "ground"
+  },
+  {
+   "p": "straddle_carrier",
+   "x": 720,
+   "y": 440,
+   "id": "straddle",
+   "zone": "yard",
+   "keywords": [
+    "straddle",
+    "carrier",
+    "yard vehicle",
+    "horizontal transport",
+    "equipment"
+   ],
+   "label_at": [
+    690,
+    330
+   ]
+  },
+  {
+   "p": "container_stack",
+   "x": 850,
+   "y": 440,
+   "id": "stack",
+   "zone": "yard",
+   "keywords": [
+    "yard",
+    "stack",
+    "container yard",
+    "storage",
+    "yard planning"
+   ],
+   "label_at": [
+    800,
+    350
+   ]
+  },
+  {
+   "p": "port_office",
+   "x": 985,
+   "y": 440,
+   "id": "office",
+   "zone": "yard",
+   "keywords": [
+    "operations centre",
+    "control room",
+    "planning",
+    "planner",
+    "terminal operations"
+   ],
+   "label_at": [
+    930,
+    300
+   ]
+  },
+  {
+   "p": "fence",
+   "x1": 1060,
+   "x2": 1250,
+   "y": 440
+  },
+  {
+   "p": "xray_portal",
+   "x": 1150,
+   "y": 440,
+   "id": "xray",
+   "zone": "inspection",
+   "keywords": [
+    "scanner",
+    "x-ray",
+    "inspection",
+    "non-intrusive"
+   ],
+   "label_at": [
+    1105,
+    330
+   ]
+  },
+  {
+   "p": "person",
+   "x": 1210,
+   "y": 440,
+   "id": "officer",
+   "zone": "inspection",
+   "keywords": [
+    "customs officer",
+    "border",
+    "officer"
+   ],
+   "label_at": [
+    1215,
+    395
+   ],
+   "role": "security"
+  },
+  {
+   "p": "gate_booth",
+   "x": 1330,
+   "y": 440,
+   "id": "gate",
+   "zone": "gate",
+   "keywords": [
+    "gate",
+    "ocr",
+    "gate automation",
+    "appointment",
+    "clerk"
+   ],
+   "label_at": [
+    1280,
+    345
+   ]
+  },
+  {
+   "p": "container_truck",
+   "x": 1435,
+   "y": 440,
+   "id": "truck",
+   "zone": "gate",
+   "keywords": [
+    "haulier",
+    "truck",
+    "road",
+    "driver"
+   ],
+   "label_at": [
+    1395,
+    375
+   ]
+  },
+  {
+   "p": "rail_wagon",
+   "x": 1545,
+   "y": 438,
+   "id": "rail",
+   "zone": "gate",
+   "keywords": [
+    "rail",
+    "train",
+    "wagon",
+    "rail operator"
+   ],
+   "label_at": [
+    1500,
+    395
+   ],
+   "s": 0.68
+  },
+  {
+   "p": "server_rack",
+   "x": 160,
+   "y": 560,
+   "id": "tos",
+   "zone": "systems",
+   "keywords": [
+    "terminal operating system",
+    "tos",
+    "vessel planning",
+    "berth planning"
+   ],
+   "label_at": [
+    120,
+    590
+   ],
+   "n": 3
+  },
+  {
+   "p": "server_rack",
+   "x": 420,
+   "y": 560,
+   "id": "pcs",
+   "zone": "systems",
+   "keywords": [
+    "port community system",
+    "pcs",
+    "community",
+    "pre-advice"
+   ],
+   "label_at": [
+    380,
+    590
+   ],
+   "n": 2
+  },
+  {
+   "p": "antenna",
+   "x": 700,
+   "y": 560,
+   "id": "telematics",
+   "zone": "systems",
+   "keywords": [
+    "telematics",
+    "tracking",
+    "equipment monitoring",
+    "gps"
+   ],
+   "label_at": [
+    660,
+    590
+   ]
+  },
+  {
+   "p": "server_rack",
+   "x": 960,
+   "y": 560,
+   "id": "customs_sys",
+   "zone": "systems",
+   "keywords": [
+    "customs",
+    "declaration",
+    "clearance",
+    "risk"
+   ],
+   "label_at": [
+    920,
+    590
+   ],
+   "n": 2
+  },
+  {
+   "p": "camera",
+   "x": 1330,
+   "y": 560,
+   "id": "ocr",
+   "zone": "systems",
+   "keywords": [
+    "camera",
+    "ocr",
+    "number plate",
+    "recognition"
+   ],
+   "label_at": [
+    1290,
+    590
+   ]
+  },
+  {
+   "p": "wifi",
+   "x": 1520,
+   "y": 560,
+   "id": "network",
+   "zone": "systems",
+   "keywords": [
+    "network",
+    "wifi",
+    "5g",
+    "connectivity"
+   ],
+   "label_at": [
+    1480,
+    590
+   ]
+  }
+ ]
+}

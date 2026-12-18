@@ -1,0 +1,919 @@
+{
+ "kit": "ov1-urgent-emergency-care",
+ "title": "OV-1 urgent and emergency care",
+ "description": "The patient journey through urgent and emergency care: calling for help, triage, the ambulance response, the emergency department and ward, and home again, with the records and control that join them up.",
+ "style": "ov1",
+ "focus": {
+  "civil": 0.8,
+  "cyber": 0.2
+ },
+ "story": {
+  "follows": "a patient from the first call for help to going home",
+  "subject": "urgent and emergency care",
+  "supporters": "call centres, ambulances, hospitals, community services and shared records"
+ },
+ "detect": [
+  "ambulance",
+  "ambulances",
+  "999",
+  "111",
+  "nhs 111",
+  "emergency department",
+  "a&e",
+  "accident and emergency",
+  "urgent care",
+  "urgent and emergency care",
+  "urgent treatment centre",
+  "same day emergency care",
+  "sdec",
+  "paramedic",
+  "paramedics",
+  "patient",
+  "patients",
+  "hospital",
+  "hospitals",
+  "handover",
+  "triage",
+  "discharge",
+  "admission",
+  "admit",
+  "ward",
+  "clinician",
+  "clinicians",
+  "gp",
+  "general practice",
+  "primary care",
+  "care home",
+  "social care",
+  "mental health",
+  "crisis",
+  "conveyance",
+  "convey",
+  "see and treat",
+  "hear and treat",
+  "virtual ward",
+  "urgent community response",
+  "integrated care board",
+  "nhs",
+  "health",
+  "emergency operations centre",
+  "call handler",
+  "dispatch",
+  "clinical assessment",
+  "nhs app",
+  "shared care record"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 450,
+  "top": 40,
+  "highlight_top": 60,
+  "sky": [
+   "#9EC3E6",
+   "#E8F1F8"
+  ]
+ },
+ "zones": [
+  {
+   "id": "community",
+   "label": "Community and home",
+   "row": "surface",
+   "x1": 0,
+   "x2": 420,
+   "keywords": [
+    "home",
+    "community",
+    "gp",
+    "general practice",
+    "care home",
+    "patient",
+    "public",
+    "primary care"
+   ]
+  },
+  {
+   "id": "response",
+   "label": "Emergency response",
+   "row": "surface",
+   "x1": 420,
+   "x2": 820,
+   "keywords": [
+    "ambulance",
+    "paramedic",
+    "crew",
+    "response",
+    "scene",
+    "convey",
+    "dispatch",
+    "fleet"
+   ]
+  },
+  {
+   "id": "hospital",
+   "label": "Hospital",
+   "row": "surface",
+   "x1": 820,
+   "x2": 1280,
+   "keywords": [
+    "hospital",
+    "emergency department",
+    "a&e",
+    "sdec",
+    "ward",
+    "acute",
+    "admit",
+    "urgent treatment"
+   ]
+  },
+  {
+   "id": "after",
+   "label": "Home again",
+   "row": "surface",
+   "x1": 1280,
+   "x2": 1600,
+   "keywords": [
+    "discharge",
+    "social care",
+    "care home",
+    "community",
+    "virtual ward",
+    "home first",
+    "mental health"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Records, data and control",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "record",
+    "data",
+    "platform",
+    "shared",
+    "network",
+    "system",
+    "dashboard"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Patient journey",
+   "colour": "#16385C",
+   "points": [
+    [
+     230,
+     400
+    ],
+    [
+     410,
+     250
+    ],
+    [
+     520,
+     300
+    ],
+    [
+     660,
+     420
+    ],
+    [
+     900,
+     430
+    ],
+    [
+     1030,
+     250
+    ],
+    [
+     1180,
+     330
+    ],
+    [
+     1430,
+     420
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "community",
+   "label": "Seek help",
+   "at": [
+    230,
+    400
+   ],
+   "keywords": [
+    "seek help",
+    "call",
+    "contact",
+    "999",
+    "111",
+    "online",
+    "app"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "community",
+   "label": "Triage",
+   "at": [
+    410,
+    250
+   ],
+   "keywords": [
+    "triage",
+    "assess",
+    "clinical assessment",
+    "navigate",
+    "prioritise"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "response",
+   "label": "Dispatch or advise",
+   "at": [
+    520,
+    300
+   ],
+   "keywords": [
+    "dispatch",
+    "advise",
+    "refer",
+    "send",
+    "allocate"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "response",
+   "label": "Treat at scene or convey",
+   "at": [
+    660,
+    420
+   ],
+   "keywords": [
+    "scene",
+    "treat",
+    "convey",
+    "see and treat",
+    "transport"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "hospital",
+   "label": "Hand over",
+   "at": [
+    900,
+    430
+   ],
+   "keywords": [
+    "hand over",
+    "handover",
+    "arrive",
+    "transfer"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s6",
+   "zone": "hospital",
+   "label": "Assess and treat",
+   "at": [
+    1030,
+    250
+   ],
+   "keywords": [
+    "emergency department",
+    "assess and treat",
+    "treat",
+    "sdec",
+    "urgent treatment"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s7",
+   "zone": "hospital",
+   "label": "Admit",
+   "at": [
+    1180,
+    330
+   ],
+   "keywords": [
+    "admit",
+    "inpatient",
+    "ward",
+    "bed"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s8",
+   "zone": "after",
+   "label": "Discharge and follow up",
+   "at": [
+    1430,
+    420
+   ],
+   "keywords": [
+    "discharge",
+    "follow up",
+    "home",
+    "community",
+    "care"
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "med_home_patient",
+   "x": 120,
+   "y": 451,
+   "id": "home",
+   "zone": "community",
+   "keywords": [
+    "patient",
+    "patients",
+    "caller",
+    "seek help",
+    "person",
+    "home"
+   ],
+   "label_at": [
+    120,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "med_phone_app",
+   "x": 210,
+   "y": 590,
+   "id": "app",
+   "zone": "community",
+   "keywords": [
+    "nhs app",
+    "app",
+    "111 online",
+    "online",
+    "digital front door",
+    "symptom checker"
+   ],
+   "label_at": [
+    210,
+    560
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "med_gp",
+   "x": 320,
+   "y": 451,
+   "id": "gp",
+   "zone": "community",
+   "keywords": [
+    "general practice",
+    "gp",
+    "primary care",
+    "surgery",
+    "out of hours"
+   ],
+   "label_at": [
+    320,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "med_call_centre",
+   "x": 450,
+   "y": 140,
+   "id": "eoc",
+   "zone": "community",
+   "keywords": [
+    "emergency operations centre",
+    "call handler",
+    "call centre",
+    "111 provider",
+    "nhs 111",
+    "clinical assessment service",
+    "computer-aided dispatch",
+    "dispatch system",
+    "triage system",
+    "emergency call",
+    "remote clinician",
+    "clinical navigator"
+   ],
+   "label_at": [
+    450,
+    110
+   ],
+   "s": 1.0,
+   "inset": true,
+   "r": 60
+  },
+  {
+   "p": "med_ambulance",
+   "x": 560,
+   "y": 451,
+   "id": "amb",
+   "zone": "response",
+   "keywords": [
+    "ambulance",
+    "ambulance trust",
+    "ambulance service",
+    "emergency ambulance",
+    "crew",
+    "ambulance fleet"
+   ],
+   "label_at": [
+    560,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "med_response_car",
+   "x": 700,
+   "y": 590,
+   "id": "rrv",
+   "zone": "response",
+   "keywords": [
+    "rapid response",
+    "response car",
+    "paramedic",
+    "see and treat"
+   ],
+   "label_at": [
+    700,
+    560
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "med_paramedic",
+   "x": 760,
+   "y": 451,
+   "id": "para",
+   "zone": "response",
+   "keywords": [
+    "paramedic",
+    "paramedics",
+    "patient care record",
+    "electronic patient record",
+    "ambulance crew"
+   ],
+   "label_at": [
+    760,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "med_air_ambulance",
+   "x": 640,
+   "y": 230,
+   "id": "heli",
+   "zone": "response",
+   "keywords": [
+    "air ambulance",
+    "helicopter",
+    "hems"
+   ],
+   "label_at": [
+    640,
+    200
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "med_blue_lights",
+   "x": 440,
+   "y": 590,
+   "id": "blue",
+   "zone": "response",
+   "keywords": [
+    "police and fire",
+    "fire and rescue",
+    "police",
+    "blue light",
+    "major incident"
+   ],
+   "label_at": [
+    440,
+    560
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "med_hospital",
+   "x": 990,
+   "y": 451,
+   "id": "hosp",
+   "zone": "hospital",
+   "keywords": [
+    "acute",
+    "acute hospital",
+    "hospital",
+    "acute trust",
+    "emergency department",
+    "a&e",
+    "hospital patient record"
+   ],
+   "label_at": [
+    990,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "med_utc",
+   "x": 1180,
+   "y": 451,
+   "id": "utc",
+   "zone": "hospital",
+   "keywords": [
+    "urgent treatment centre",
+    "utc",
+    "walk-in",
+    "same day emergency care",
+    "sdec"
+   ],
+   "label_at": [
+    1180,
+    421
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "med_emergency_dept",
+   "x": 1030,
+   "y": 150,
+   "id": "ed",
+   "zone": "hospital",
+   "keywords": [
+    "emergency department clinician",
+    "emergency department",
+    "assess and treat",
+    "a&e"
+   ],
+   "label_at": [
+    1030,
+    120
+   ],
+   "s": 1.0,
+   "inset": true,
+   "r": 58
+  },
+  {
+   "p": "med_ward",
+   "x": 1220,
+   "y": 160,
+   "id": "ward",
+   "zone": "hospital",
+   "keywords": [
+    "ward",
+    "inpatient",
+    "admit",
+    "bed",
+    "flow manager",
+    "site and patient flow"
+   ],
+   "label_at": [
+    1220,
+    130
+   ],
+   "s": 1.0,
+   "inset": true,
+   "r": 52
+  },
+  {
+   "p": "med_discharge",
+   "x": 1350,
+   "y": 590,
+   "id": "dis",
+   "zone": "after",
+   "keywords": [
+    "discharge",
+    "discharge coordinator",
+    "home first",
+    "going home"
+   ],
+   "label_at": [
+    1350,
+    560
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "med_care_home",
+   "x": 1470,
+   "y": 451,
+   "id": "carehome",
+   "zone": "after",
+   "keywords": [
+    "care home",
+    "adult social care",
+    "local authority",
+    "discharge to assess"
+   ],
+   "label_at": [
+    1470,
+    421
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "med_community_car",
+   "x": 1560,
+   "y": 590,
+   "id": "ucr",
+   "zone": "after",
+   "keywords": [
+    "urgent community response",
+    "virtual ward",
+    "community health",
+    "community nurse",
+    "treat at home"
+   ],
+   "label_at": [
+    1560,
+    560
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "med_mental_health",
+   "x": 1350,
+   "y": 451,
+   "id": "mh",
+   "zone": "after",
+   "keywords": [
+    "mental health",
+    "crisis",
+    "crisis assessment",
+    "mental health trust",
+    "crisis practitioner"
+   ],
+   "label_at": [
+    1350,
+    421
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "med_shared_record",
+   "x": 1460,
+   "y": 160,
+   "id": "record",
+   "zone": "core",
+   "keywords": [
+    "shared care record",
+    "shared record",
+    "patient summary",
+    "connected care records",
+    "summary care record",
+    "demographics",
+    "nhs number"
+   ],
+   "label_at": [
+    1460,
+    130
+   ],
+   "s": 1.0,
+   "inset": true,
+   "r": 50
+  },
+  {
+   "p": "med_control_room",
+   "x": 780,
+   "y": 140,
+   "id": "ctrl",
+   "zone": "core",
+   "keywords": [
+    "data platform",
+    "federated data platform",
+    "dashboard",
+    "forecasting",
+    "control centre",
+    "demand and capacity",
+    "winter",
+    "operational data"
+   ],
+   "label_at": [
+    780,
+    110
+   ],
+   "s": 1.0,
+   "inset": true,
+   "r": 50
+  },
+  {
+   "p": "med_data_platform",
+   "x": 860,
+   "y": 590,
+   "id": "dc",
+   "zone": "core",
+   "keywords": [
+    "national platforms",
+    "national nhs platforms",
+    "data centre",
+    "directory of services",
+    "spine"
+   ],
+   "label_at": [
+    860,
+    560
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "needline",
+   "x1": 160,
+   "y1": 380,
+   "x2": 420,
+   "y2": 200,
+   "style": "dash",
+   "colour": "#1F6FB2",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "home",
+    "eoc"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 470,
+   "y1": 200,
+   "x2": 560,
+   "y2": 400,
+   "style": "dash",
+   "colour": "#1F6FB2",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "eoc",
+    "amb"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 620,
+   "y1": 420,
+   "x2": 930,
+   "y2": 430,
+   "style": "dash",
+   "colour": "#1F6FB2",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "amb",
+    "hosp"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 1060,
+   "y1": 420,
+   "x2": 1350,
+   "y2": 560,
+   "style": "dash",
+   "colour": "#2F855A",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "hosp",
+    "dis"
+   ]
+  }
+ ],
+ "backdrops": [
+  {
+   "picture": "bg_uec_town_day",
+   "setting": "uec_town",
+   "time": "day",
+   "title": "County town and its hospital, day",
+   "keywords": [
+    "town",
+    "county",
+    "rural",
+    "countryside",
+    "village",
+    "hospital",
+    "england",
+    "region",
+    "ambulance service",
+    "integrated care",
+    "community"
+   ]
+  },
+  {
+   "picture": "bg_uec_town_dusk",
+   "setting": "uec_town",
+   "time": "dusk",
+   "title": "County town and its hospital, dusk",
+   "keywords": [
+    "town",
+    "county",
+    "rural",
+    "countryside",
+    "village",
+    "hospital",
+    "england",
+    "region",
+    "ambulance service",
+    "integrated care",
+    "community"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_uec_town_night",
+   "setting": "uec_town",
+   "time": "night",
+   "title": "County town and its hospital, night",
+   "keywords": [
+    "town",
+    "county",
+    "rural",
+    "countryside",
+    "village",
+    "hospital",
+    "england",
+    "region",
+    "ambulance service",
+    "integrated care",
+    "community"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_uec_city_day",
+   "setting": "uec_city",
+   "time": "day",
+   "title": "City and its hospitals, day",
+   "keywords": [
+    "city",
+    "urban",
+    "london",
+    "metropolitan",
+    "inner city",
+    "trauma centre",
+    "major trauma"
+   ]
+  },
+  {
+   "picture": "bg_uec_city_dusk",
+   "setting": "uec_city",
+   "time": "dusk",
+   "title": "City and its hospitals, dusk",
+   "keywords": [
+    "city",
+    "urban",
+    "london",
+    "metropolitan",
+    "inner city",
+    "trauma centre",
+    "major trauma"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_uec_city_night",
+   "setting": "uec_city",
+   "time": "night",
+   "title": "City and its hospitals, night",
+   "keywords": [
+    "city",
+    "urban",
+    "london",
+    "metropolitan",
+    "inner city",
+    "trauma centre",
+    "major trauma"
+   ],
+   "halo": "#FFFFFF"
+  }
+ ],
+ "backdrop": "bg_uec_town_day",
+ "mission_at": [
+  16,
+  52,
+  340
+ ]
+}

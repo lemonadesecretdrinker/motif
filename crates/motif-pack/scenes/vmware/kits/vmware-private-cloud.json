@@ -1,0 +1,616 @@
+{
+ "kit": "vmware-private-cloud",
+ "title": "VMware private cloud (VMware Cloud Foundation)",
+ "description": "A VMware Cloud Foundation private cloud: a workload requested, provisioned, run, protected, operated and recovered.",
+ "story": {
+  "follows": "a workload from request through provisioning, running, protection and operations to recovery",
+  "subject": "private cloud service",
+  "supporters": "platforms, services and teams"
+ },
+ "detect": [
+  "vmware",
+  "vsphere",
+  "vcenter",
+  "vsan",
+  "nsx",
+  "esxi",
+  "vcf",
+  "cloud foundation",
+  "hcx",
+  "vdefend",
+  "avi",
+  "workload domain",
+  "vks",
+  "live recovery"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 420,
+  "top": 40,
+  "highlight_top": 150,
+  "sky": [
+   "#E6EEF7",
+   "#F7FAFD"
+  ]
+ },
+ "zones": [
+  {
+   "id": "request",
+   "label": "Request",
+   "row": "surface",
+   "x1": 0,
+   "x2": 280,
+   "keywords": [
+    "request",
+    "self-service",
+    "catalogue",
+    "portal",
+    "automation",
+    "blueprint"
+   ]
+  },
+  {
+   "id": "run",
+   "label": "Run workloads",
+   "row": "surface",
+   "x1": 280,
+   "x2": 700,
+   "keywords": [
+    "vm",
+    "virtual machine",
+    "kubernetes",
+    "vks",
+    "workload",
+    "cluster",
+    "esxi",
+    "vsphere",
+    "host"
+   ]
+  },
+  {
+   "id": "connect",
+   "label": "Connect and secure",
+   "row": "surface",
+   "x1": 700,
+   "x2": 1000,
+   "keywords": [
+    "nsx",
+    "network",
+    "firewall",
+    "vdefend",
+    "load balancer",
+    "avi",
+    "edge",
+    "segment"
+   ]
+  },
+  {
+   "id": "store",
+   "label": "Store and protect",
+   "row": "surface",
+   "x1": 1000,
+   "x2": 1300,
+   "keywords": [
+    "vsan",
+    "storage",
+    "datastore",
+    "backup",
+    "snapshot"
+   ]
+  },
+  {
+   "id": "recover",
+   "label": "Recover and migrate",
+   "row": "surface",
+   "x1": 1300,
+   "x2": 1600,
+   "keywords": [
+    "recovery",
+    "disaster",
+    "hcx",
+    "migration",
+    "ransomware",
+    "replication"
+   ]
+  },
+  {
+   "id": "mgmt",
+   "label": "Management and operations",
+   "row": "below",
+   "x1": 20,
+   "x2": 1580,
+   "keywords": [
+    "vcenter",
+    "sddc manager",
+    "operations",
+    "logs",
+    "management",
+    "monitoring",
+    "capacity",
+    "cost",
+    "lifecycle"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Data centre and hardware",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "data centre",
+    "hardware",
+    "server",
+    "rack"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Private cloud service",
+   "colour": "#1F6FB2",
+   "points": [
+    [
+     110,
+     320
+    ],
+    [
+     470,
+     300
+    ],
+    [
+     830,
+     320
+    ],
+    [
+     1140,
+     300
+    ],
+    [
+     1450,
+     320
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "request",
+   "label": "Request a workload",
+   "at": [
+    110,
+    320
+   ],
+   "keywords": [
+    "request",
+    "order",
+    "self-service"
+   ],
+   "label_at": [
+    70,
+    282
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "run",
+   "label": "Provision and run",
+   "at": [
+    470,
+    300
+   ],
+   "keywords": [
+    "provision",
+    "run",
+    "deploy",
+    "host"
+   ],
+   "label_at": [
+    430,
+    262
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "connect",
+   "label": "Connect and secure",
+   "at": [
+    830,
+    320
+   ],
+   "keywords": [
+    "connect",
+    "secure",
+    "segment",
+    "expose"
+   ],
+   "label_at": [
+    790,
+    282
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "store",
+   "label": "Store and protect",
+   "at": [
+    1140,
+    300
+   ],
+   "keywords": [
+    "store",
+    "protect",
+    "back up",
+    "backup"
+   ],
+   "label_at": [
+    1100,
+    262
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "recover",
+   "label": "Recover or migrate",
+   "at": [
+    1450,
+    320
+   ],
+   "keywords": [
+    "recover",
+    "fail over",
+    "migrate",
+    "restore"
+   ],
+   "label_at": [
+    1410,
+    282
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "ground",
+   "x1": 0,
+   "x2": 1600,
+   "y": 420,
+   "depth": 220
+  },
+  {
+   "p": "vmw_app_owner",
+   "x": 70,
+   "y": 420,
+   "id": "appteam",
+   "zone": "request",
+   "keywords": [
+    "application team",
+    "app owner",
+    "developer",
+    "consumer"
+   ],
+   "label_at": [
+    40,
+    350
+   ]
+  },
+  {
+   "p": "vmw_vcf_automation",
+   "x": 210,
+   "y": 410,
+   "id": "vcfauto",
+   "zone": "request",
+   "keywords": [
+    "vcf automation",
+    "automation",
+    "self-service",
+    "blueprint",
+    "catalogue"
+   ],
+   "label_at": [
+    180,
+    340
+   ]
+  },
+  {
+   "p": "vmw_vms",
+   "x": 350,
+   "y": 400,
+   "id": "vms",
+   "zone": "run",
+   "keywords": [
+    "virtual machine",
+    "vm",
+    "guest",
+    "server workload"
+   ],
+   "label_at": [
+    320,
+    335
+   ]
+  },
+  {
+   "p": "vmw_vks",
+   "x": 490,
+   "y": 410,
+   "id": "vks",
+   "zone": "run",
+   "keywords": [
+    "kubernetes",
+    "vks",
+    "container",
+    "tanzu"
+   ],
+   "label_at": [
+    460,
+    330
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "vmw_vsphere_cluster",
+   "x": 630,
+   "y": 420,
+   "id": "cluster",
+   "zone": "run",
+   "keywords": [
+    "vsphere",
+    "esxi",
+    "cluster",
+    "host",
+    "compute"
+   ],
+   "label_at": [
+    600,
+    340
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "vmw_nsx",
+   "x": 750,
+   "y": 390,
+   "id": "nsx",
+   "zone": "connect",
+   "keywords": [
+    "nsx",
+    "virtual network",
+    "overlay",
+    "segment",
+    "network"
+   ],
+   "label_at": [
+    720,
+    335
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "vmw_vdefend",
+   "x": 950,
+   "y": 400,
+   "id": "vdefend",
+   "zone": "connect",
+   "keywords": [
+    "vdefend",
+    "firewall",
+    "micro-segmentation",
+    "distributed firewall"
+   ],
+   "label_at": [
+    920,
+    335
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "vmw_avi",
+   "x": 850,
+   "y": 416,
+   "id": "avi",
+   "zone": "connect",
+   "keywords": [
+    "avi",
+    "load balancer",
+    "ingress"
+   ],
+   "label_at": [
+    820,
+    350
+   ],
+   "s": 0.65
+  },
+  {
+   "p": "vmw_vsan",
+   "x": 1075,
+   "y": 420,
+   "id": "vsan",
+   "zone": "store",
+   "keywords": [
+    "vsan",
+    "datastore",
+    "storage",
+    "hyperconverged"
+   ],
+   "label_at": [
+    1045,
+    340
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "vmw_backup",
+   "x": 1225,
+   "y": 412,
+   "id": "backup",
+   "zone": "store",
+   "keywords": [
+    "backup",
+    "restore",
+    "snapshot"
+   ],
+   "label_at": [
+    1195,
+    345
+   ]
+  },
+  {
+   "p": "vmw_live_recovery",
+   "x": 1375,
+   "y": 410,
+   "id": "recovery",
+   "zone": "recover",
+   "keywords": [
+    "live recovery",
+    "disaster recovery",
+    "ransomware",
+    "site recovery",
+    "replication"
+   ],
+   "label_at": [
+    1345,
+    335
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "vmw_hcx",
+   "x": 1525,
+   "y": 400,
+   "id": "hcx",
+   "zone": "recover",
+   "keywords": [
+    "hcx",
+    "migration",
+    "migrate"
+   ],
+   "label_at": [
+    1495,
+    345
+   ],
+   "s": 0.6
+  },
+  {
+   "p": "vmw_vcenter",
+   "x": 150,
+   "y": 600,
+   "id": "vcenter",
+   "zone": "mgmt",
+   "keywords": [
+    "vcenter",
+    "vcenter server"
+   ],
+   "label_at": [
+    110,
+    625
+   ]
+  },
+  {
+   "p": "vmw_sddc_manager",
+   "x": 380,
+   "y": 600,
+   "id": "sddc",
+   "zone": "mgmt",
+   "keywords": [
+    "sddc manager",
+    "lifecycle",
+    "fleet"
+   ],
+   "label_at": [
+    340,
+    625
+   ]
+  },
+  {
+   "p": "vmw_vcf_operations",
+   "x": 620,
+   "y": 600,
+   "id": "ops",
+   "zone": "mgmt",
+   "keywords": [
+    "vcf operations",
+    "aria operations",
+    "monitoring",
+    "capacity",
+    "cost"
+   ],
+   "label_at": [
+    580,
+    625
+   ]
+  },
+  {
+   "p": "vmw_logs",
+   "x": 840,
+   "y": 600,
+   "id": "logs",
+   "zone": "mgmt",
+   "keywords": [
+    "logs",
+    "log insight",
+    "logging"
+   ],
+   "label_at": [
+    800,
+    625
+   ]
+  },
+  {
+   "p": "vmw_management_domain",
+   "x": 1060,
+   "y": 600,
+   "id": "mgmtdomain",
+   "zone": "mgmt",
+   "keywords": [
+    "management domain"
+   ],
+   "label_at": [
+    1020,
+    625
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "vmw_workload_domain",
+   "x": 1290,
+   "y": 600,
+   "id": "wld",
+   "zone": "mgmt",
+   "keywords": [
+    "workload domain"
+   ],
+   "label_at": [
+    1250,
+    625
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "vmw_admin",
+   "x": 1500,
+   "y": 600,
+   "id": "admin",
+   "zone": "mgmt",
+   "keywords": [
+    "cloud admin",
+    "administrator",
+    "platform team",
+    "operator"
+   ],
+   "label_at": [
+    1460,
+    625
+   ]
+  }
+ ],
+ "focus": {
+  "cyber": 1
+ }
+}

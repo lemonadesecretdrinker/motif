@@ -1,0 +1,350 @@
+{
+ "id": "ai",
+ "title": "AI: data, models, serving, assurance and governance",
+ "version": "1.0",
+ "description": "Pictures and a kit for AI systems: compute, data, models and training, serving, agents and retrieval, assurance, safety and governance, and the people involved. Pictures only, no code.",
+ "requires": [
+  "core"
+ ],
+ "kits": [
+  "kits/ai-lifecycle.json"
+ ],
+ "assets": {
+  "ai_gpu_cluster": {
+   "file": "assets/ai-gpu-cluster.svg",
+   "width": 120,
+   "description": "GPU cluster (compute and hosting)",
+   "group": "compute"
+  },
+  "ai_gpu_server": {
+   "file": "assets/ai-gpu-server.svg",
+   "width": 52,
+   "description": "GPU server (compute and hosting)",
+   "group": "compute"
+  },
+  "ai_server_rack": {
+   "file": "assets/ai-server-rack.svg",
+   "width": 52,
+   "description": "Server rack (compute and hosting)",
+   "group": "compute"
+  },
+  "ai_edge_device": {
+   "file": "assets/ai-edge-device.svg",
+   "width": 60,
+   "description": "Edge AI device (compute and hosting)",
+   "group": "compute"
+  },
+  "ai_cloud_region": {
+   "file": "assets/ai-cloud-region.svg",
+   "width": 110,
+   "description": "Cloud region (compute and hosting)",
+   "group": "compute"
+  },
+  "ai_secure_enclave": {
+   "file": "assets/ai-secure-enclave.svg",
+   "width": 95,
+   "description": "Secure enclave (compute and hosting)",
+   "group": "compute"
+  },
+  "ai_air_gap": {
+   "file": "assets/ai-air-gap.svg",
+   "width": 120,
+   "description": "Air gap (compute and hosting)",
+   "group": "compute"
+  },
+  "ai_energy": {
+   "file": "assets/ai-energy.svg",
+   "width": 70,
+   "description": "Energy and compute cost (compute and hosting)",
+   "group": "compute"
+  },
+  "ai_data_lake": {
+   "file": "assets/ai-data-lake.svg",
+   "width": 120,
+   "description": "Data lake (data)",
+   "group": "data"
+  },
+  "ai_data_warehouse": {
+   "file": "assets/ai-data-warehouse.svg",
+   "width": 95,
+   "description": "Data warehouse (data)",
+   "group": "data"
+  },
+  "ai_vector_db": {
+   "file": "assets/ai-vector-db.svg",
+   "width": 70,
+   "description": "Vector database (data)",
+   "group": "data"
+  },
+  "ai_feature_store": {
+   "file": "assets/ai-feature-store.svg",
+   "width": 75,
+   "description": "Feature store (data)",
+   "group": "data"
+  },
+  "ai_knowledge_graph": {
+   "file": "assets/ai-knowledge-graph.svg",
+   "width": 110,
+   "description": "Knowledge graph (data)",
+   "group": "data"
+  },
+  "ai_document_corpus": {
+   "file": "assets/ai-document-corpus.svg",
+   "width": 70,
+   "description": "Document corpus (data)",
+   "group": "data"
+  },
+  "ai_data_pipeline": {
+   "file": "assets/ai-data-pipeline.svg",
+   "width": 130,
+   "description": "Data pipeline (data)",
+   "group": "data"
+  },
+  "ai_streaming": {
+   "file": "assets/ai-streaming.svg",
+   "width": 120,
+   "description": "Event streaming (data)",
+   "group": "data"
+  },
+  "ai_sensors": {
+   "file": "assets/ai-sensors.svg",
+   "width": 95,
+   "description": "Sensors and devices (data)",
+   "group": "data"
+  },
+  "ai_synthetic_data": {
+   "file": "assets/ai-synthetic-data.svg",
+   "width": 75,
+   "description": "Synthetic data (data)",
+   "group": "data"
+  },
+  "ai_data_catalogue": {
+   "file": "assets/ai-data-catalogue.svg",
+   "width": 85,
+   "description": "Data catalogue (data)",
+   "group": "data"
+  },
+  "ai_embeddings": {
+   "file": "assets/ai-embeddings.svg",
+   "width": 105,
+   "description": "Embeddings (data)",
+   "group": "data"
+  },
+  "ai_training_job": {
+   "file": "assets/ai-training-job.svg",
+   "width": 115,
+   "description": "Model training (models and training)",
+   "group": "model"
+  },
+  "ai_fine_tuning": {
+   "file": "assets/ai-fine-tuning.svg",
+   "width": 95,
+   "description": "Fine-tuning (models and training)",
+   "group": "model"
+  },
+  "ai_foundation_model": {
+   "file": "assets/ai-foundation-model.svg",
+   "width": 85,
+   "description": "Foundation model (models and training)",
+   "group": "model"
+  },
+  "ai_llm": {
+   "file": "assets/ai-llm.svg",
+   "width": 90,
+   "description": "Large language model (models and training)",
+   "group": "model"
+  },
+  "ai_model_artifact": {
+   "file": "assets/ai-model-artifact.svg",
+   "width": 55,
+   "description": "Model artefact (models and training)",
+   "group": "model"
+  },
+  "ai_model_registry": {
+   "file": "assets/ai-model-registry.svg",
+   "width": 80,
+   "description": "Model registry (models and training)",
+   "group": "model"
+  },
+  "ai_mlops_pipeline": {
+   "file": "assets/ai-mlops-pipeline.svg",
+   "width": 135,
+   "description": "MLOps pipeline (models and training)",
+   "group": "model"
+  },
+  "ai_inference_server": {
+   "file": "assets/ai-inference-server.svg",
+   "width": 90,
+   "description": "Inference service (serving, agents and applications)",
+   "group": "serving"
+  },
+  "ai_api_gateway": {
+   "file": "assets/ai-api-gateway.svg",
+   "width": 90,
+   "description": "API gateway (serving, agents and applications)",
+   "group": "serving"
+  },
+  "ai_rag": {
+   "file": "assets/ai-rag.svg",
+   "width": 125,
+   "description": "Retrieval-augmented generation (serving, agents and applications)",
+   "group": "serving"
+  },
+  "ai_agent": {
+   "file": "assets/ai-agent.svg",
+   "width": 85,
+   "description": "AI agent (serving, agents and applications)",
+   "group": "serving"
+  },
+  "ai_tools": {
+   "file": "assets/ai-tools.svg",
+   "width": 95,
+   "description": "Tools and APIs (serving, agents and applications)",
+   "group": "serving"
+  },
+  "ai_orchestrator": {
+   "file": "assets/ai-orchestrator.svg",
+   "width": 120,
+   "description": "Workflow orchestration (serving, agents and applications)",
+   "group": "serving"
+  },
+  "ai_prompt": {
+   "file": "assets/ai-prompt.svg",
+   "width": 105,
+   "description": "Prompt (serving, agents and applications)",
+   "group": "serving"
+  },
+  "ai_chat_assistant": {
+   "file": "assets/ai-chat-assistant.svg",
+   "width": 60,
+   "description": "Chat assistant (serving, agents and applications)",
+   "group": "serving"
+  },
+  "ai_guardrails": {
+   "file": "assets/ai-guardrails.svg",
+   "width": 90,
+   "description": "Guardrails (assurance, safety and governance)",
+   "group": "assurance"
+  },
+  "ai_evaluation": {
+   "file": "assets/ai-evaluation.svg",
+   "width": 90,
+   "description": "Evaluation scorecard (assurance, safety and governance)",
+   "group": "assurance"
+  },
+  "ai_benchmark": {
+   "file": "assets/ai-benchmark.svg",
+   "width": 95,
+   "description": "Benchmarks (assurance, safety and governance)",
+   "group": "assurance"
+  },
+  "ai_human_in_loop": {
+   "file": "assets/ai-human-in-loop.svg",
+   "width": 95,
+   "description": "Human in the loop (assurance, safety and governance)",
+   "group": "assurance"
+  },
+  "ai_explainability": {
+   "file": "assets/ai-explainability.svg",
+   "width": 95,
+   "description": "Explainability (assurance, safety and governance)",
+   "group": "assurance"
+  },
+  "ai_model_card": {
+   "file": "assets/ai-model-card.svg",
+   "width": 75,
+   "description": "Model card (assurance, safety and governance)",
+   "group": "assurance"
+  },
+  "ai_governance_board": {
+   "file": "assets/ai-governance-board.svg",
+   "width": 110,
+   "description": "AI governance board (assurance, safety and governance)",
+   "group": "assurance"
+  },
+  "ai_policy": {
+   "file": "assets/ai-policy.svg",
+   "width": 75,
+   "description": "Policy and standards (assurance, safety and governance)",
+   "group": "assurance"
+  },
+  "ai_audit_log": {
+   "file": "assets/ai-audit-log.svg",
+   "width": 80,
+   "description": "Audit trail (assurance, safety and governance)",
+   "group": "assurance"
+  },
+  "ai_monitoring": {
+   "file": "assets/ai-monitoring.svg",
+   "width": 110,
+   "description": "Model monitoring (assurance, safety and governance)",
+   "group": "assurance"
+  },
+  "ai_feedback_loop": {
+   "file": "assets/ai-feedback-loop.svg",
+   "width": 95,
+   "description": "Feedback loop (assurance, safety and governance)",
+   "group": "assurance"
+  },
+  "ai_red_team": {
+   "file": "assets/ai-red-team.svg",
+   "width": 70,
+   "description": "Red team (assurance, safety and governance)",
+   "group": "assurance"
+  },
+  "ai_ops_centre": {
+   "file": "assets/ai-ops-centre.svg",
+   "width": 110,
+   "description": "AI operations centre (people and teams)",
+   "group": "people"
+  },
+  "ai_data_scientist": {
+   "file": "assets/ai-data-scientist.svg",
+   "width": 62,
+   "description": "Data scientist (people and teams)",
+   "group": "people"
+  },
+  "ai_ml_engineer": {
+   "file": "assets/ai-ml-engineer.svg",
+   "width": 62,
+   "description": "Machine learning engineer (people and teams)",
+   "group": "people"
+  },
+  "ai_data_engineer": {
+   "file": "assets/ai-data-engineer.svg",
+   "width": 58,
+   "description": "Data engineer (people and teams)",
+   "group": "people"
+  },
+  "ai_labelling_team": {
+   "file": "assets/ai-labelling-team.svg",
+   "width": 78,
+   "description": "Data labelling team (people and teams)",
+   "group": "people"
+  },
+  "ai_end_user": {
+   "file": "assets/ai-end-user.svg",
+   "width": 64,
+   "description": "End user (people and teams)",
+   "group": "people"
+  },
+  "ai_operator": {
+   "file": "assets/ai-operator.svg",
+   "width": 64,
+   "description": "Operator (people and teams)",
+   "group": "people"
+  },
+  "ai_reviewer": {
+   "file": "assets/ai-reviewer.svg",
+   "width": 66,
+   "description": "Human reviewer (people and teams)",
+   "group": "people"
+  },
+  "ai_assurance_officer": {
+   "file": "assets/ai-assurance-officer.svg",
+   "width": 68,
+   "description": "AI assurance lead (people and teams)",
+   "group": "people"
+  }
+ }
+}

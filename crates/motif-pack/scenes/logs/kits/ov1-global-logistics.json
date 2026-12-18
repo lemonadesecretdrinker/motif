@@ -1,0 +1,943 @@
+{
+ "kit": "ov1-global-logistics",
+ "title": "OV-1 worldwide logistics",
+ "description": "A shipment from booking to delivery across a worldwide network: collection, origin hub, linehaul by air, sea, road and rail, customs at the border, destination hub and the last mile, with the shared records and control that join it up.",
+ "style": "ov1",
+ "focus": {
+  "civil": 0.8,
+  "cyber": 0.2
+ },
+ "story": {
+  "follows": "a shipment from booking to proof of delivery",
+  "subject": "worldwide logistics",
+  "supporters": "hubs, aircraft, ships, trucks, couriers, customs and shared records"
+ },
+ "detect": [
+  "shipment",
+  "shipments",
+  "parcel",
+  "parcels",
+  "freight",
+  "logistics",
+  "courier",
+  "couriers",
+  "hub",
+  "hubs",
+  "warehouse",
+  "fulfilment",
+  "linehaul",
+  "last mile",
+  "last-mile",
+  "first mile",
+  "customs",
+  "customs broker",
+  "clearance",
+  "waybill",
+  "bill of lading",
+  "carrier",
+  "carriers",
+  "shipper",
+  "shippers",
+  "consignee",
+  "receiver",
+  "delivery",
+  "proof of delivery",
+  "track and trace",
+  "tracking",
+  "container",
+  "cargo",
+  "air freight",
+  "ocean freight",
+  "road freight",
+  "rail",
+  "forwarding",
+  "freight forwarder",
+  "e-commerce",
+  "returns",
+  "lockers",
+  "sortation",
+  "sorter",
+  "transport management",
+  "warehouse management",
+  "collect",
+  "entry summary declaration"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 450,
+  "top": 40,
+  "highlight_top": 60,
+  "sky": [
+   "#9EC3E6",
+   "#E8F1F8"
+  ]
+ },
+ "zones": [
+  {
+   "id": "origin",
+   "label": "Origin",
+   "row": "surface",
+   "x1": 0,
+   "x2": 380,
+   "keywords": [
+    "shipper",
+    "origin",
+    "collect",
+    "pick up",
+    "booking",
+    "customer",
+    "seller",
+    "first mile"
+   ]
+  },
+  {
+   "id": "ohub",
+   "label": "Origin hub",
+   "row": "surface",
+   "x1": 380,
+   "x2": 600,
+   "keywords": [
+    "origin hub",
+    "hub",
+    "sort",
+    "airport",
+    "export",
+    "screening"
+   ]
+  },
+  {
+   "id": "linehaul",
+   "label": "Linehaul",
+   "row": "surface",
+   "x1": 600,
+   "x2": 1040,
+   "keywords": [
+    "linehaul",
+    "air",
+    "ocean",
+    "sea",
+    "road",
+    "rail",
+    "carrier",
+    "freight",
+    "aircraft",
+    "ship"
+   ]
+  },
+  {
+   "id": "border",
+   "label": "Border",
+   "row": "surface",
+   "x1": 1040,
+   "x2": 1220,
+   "keywords": [
+    "customs",
+    "border",
+    "import",
+    "clearance",
+    "declaration",
+    "duties",
+    "gateway"
+   ]
+  },
+  {
+   "id": "dest",
+   "label": "Destination and last mile",
+   "row": "surface",
+   "x1": 1220,
+   "x2": 1600,
+   "keywords": [
+    "destination",
+    "deliver",
+    "last mile",
+    "receiver",
+    "lockers",
+    "service point",
+    "returns"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Shared records, platform and control",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "record",
+    "platform",
+    "event",
+    "data",
+    "cloud",
+    "system",
+    "billing"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Shipment journey",
+   "colour": "#16385C",
+   "points": [
+    [
+     170,
+     300
+    ],
+    [
+     300,
+     430
+    ],
+    [
+     480,
+     260
+    ],
+    [
+     560,
+     400
+    ],
+    [
+     820,
+     240
+    ],
+    [
+     1120,
+     330
+    ],
+    [
+     1300,
+     260
+    ],
+    [
+     1470,
+     420
+    ],
+    [
+     1520,
+     300
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "origin",
+   "label": "Book",
+   "at": [
+    170,
+    300
+   ],
+   "keywords": [
+    "book",
+    "quote",
+    "label",
+    "order"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "origin",
+   "label": "Collect",
+   "at": [
+    300,
+    430
+   ],
+   "keywords": [
+    "collect",
+    "pick up",
+    "first scan",
+    "drop off"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "ohub",
+   "label": "Sort at origin",
+   "at": [
+    480,
+    260
+   ],
+   "keywords": [
+    "origin hub",
+    "sort",
+    "consolidate",
+    "load"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "ohub",
+   "label": "Export and screen",
+   "at": [
+    560,
+    400
+   ],
+   "keywords": [
+    "export",
+    "screen",
+    "security"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "linehaul",
+   "label": "Linehaul",
+   "at": [
+    820,
+    240
+   ],
+   "keywords": [
+    "linehaul",
+    "move",
+    "fly",
+    "sail",
+    "transport"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s6",
+   "zone": "border",
+   "label": "Clear import",
+   "at": [
+    1120,
+    330
+   ],
+   "keywords": [
+    "import",
+    "clear",
+    "customs",
+    "declaration",
+    "release"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s7",
+   "zone": "dest",
+   "label": "Sort at destination",
+   "at": [
+    1300,
+    260
+   ],
+   "keywords": [
+    "destination hub",
+    "deconsolidate",
+    "sort"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s8",
+   "zone": "dest",
+   "label": "Deliver",
+   "at": [
+    1470,
+    420
+   ],
+   "keywords": [
+    "deliver",
+    "delivery",
+    "proof of delivery",
+    "locker"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s9",
+   "zone": "dest",
+   "label": "Bill and settle",
+   "at": [
+    1520,
+    300
+   ],
+   "keywords": [
+    "bill",
+    "invoice",
+    "settle",
+    "pay"
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "logs_shipper",
+   "x": 90,
+   "y": 451,
+   "id": "shipper",
+   "zone": "origin",
+   "keywords": [
+    "shipper",
+    "shippers",
+    "business shippers",
+    "merchant",
+    "e-commerce merchants",
+    "seller",
+    "manufacturer"
+   ],
+   "label_at": [
+    90,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "logs_portal",
+   "x": 220,
+   "y": 451,
+   "id": "portal",
+   "zone": "origin",
+   "keywords": [
+    "customer portal",
+    "shipping api",
+    "booking and rating",
+    "booking",
+    "quote",
+    "sales and customer service"
+   ],
+   "label_at": [
+    220,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "logs_courier",
+   "x": 300,
+   "y": 590,
+   "id": "courier",
+   "zone": "origin",
+   "keywords": [
+    "courier",
+    "couriers",
+    "handheld",
+    "courier handheld",
+    "scanner"
+   ],
+   "label_at": [
+    300,
+    560
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "logs_van",
+   "x": 380,
+   "y": 590,
+   "id": "collectvan",
+   "zone": "origin",
+   "keywords": [
+    "collection",
+    "pick up",
+    "first mile"
+   ],
+   "label_at": [
+    380,
+    560
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "logs_air_hub",
+   "x": 480,
+   "y": 451,
+   "id": "ahub",
+   "zone": "ohub",
+   "keywords": [
+    "air hub",
+    "global air hubs",
+    "express business",
+    "hub",
+    "hubs",
+    "sortation",
+    "hub operative",
+    "hub site",
+    "hub sortation"
+   ],
+   "label_at": [
+    480,
+    421
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "logs_hub_sorter",
+   "x": 480,
+   "y": 140,
+   "id": "sorter",
+   "zone": "ohub",
+   "keywords": [
+    "sorter",
+    "sorters",
+    "automated sorters",
+    "sortation control",
+    "hub sortation control"
+   ],
+   "label_at": [
+    480,
+    110
+   ],
+   "s": 1.0,
+   "inset": true,
+   "r": 54
+  },
+  {
+   "p": "logs_cargo_aircraft",
+   "x": 760,
+   "y": 150,
+   "id": "plane",
+   "zone": "linehaul",
+   "keywords": [
+    "aircraft",
+    "cargo aircraft",
+    "air network",
+    "air freight",
+    "airline",
+    "freighter",
+    "aircraft fleet"
+   ],
+   "label_at": [
+    760,
+    120
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "logs_container_ship",
+   "x": 820,
+   "y": 451,
+   "id": "ship",
+   "zone": "linehaul",
+   "keywords": [
+    "ocean freight",
+    "container ship",
+    "shipping line",
+    "sea freight",
+    "air and ocean freight",
+    "bill of lading",
+    "freight forwarding business",
+    "partner carrier",
+    "freight forwarder"
+   ],
+   "label_at": [
+    820,
+    421
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "logs_truck",
+   "x": 700,
+   "y": 590,
+   "id": "truck",
+   "zone": "linehaul",
+   "keywords": [
+    "linehaul trucks",
+    "road freight",
+    "truck",
+    "haulier",
+    "transport management"
+   ],
+   "label_at": [
+    700,
+    560
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "logs_train",
+   "x": 980,
+   "y": 632,
+   "id": "train",
+   "zone": "linehaul",
+   "keywords": [
+    "rail",
+    "rail freight",
+    "train"
+   ],
+   "label_at": [
+    980,
+    602
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "logs_customs",
+   "x": 1130,
+   "y": 451,
+   "id": "customs",
+   "zone": "border",
+   "keywords": [
+    "customs",
+    "customs authority",
+    "customs broker",
+    "customs brokerage",
+    "customs filing",
+    "border",
+    "entry summary declaration",
+    "ics2",
+    "screening"
+   ],
+   "label_at": [
+    1130,
+    421
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "logs_warehouse",
+   "x": 1300,
+   "y": 451,
+   "id": "wh",
+   "zone": "dest",
+   "keywords": [
+    "warehouse",
+    "fulfilment",
+    "fulfilment centres",
+    "warehouse management",
+    "contract logistics",
+    "supply chain business",
+    "warehouse operative",
+    "delivery depots",
+    "regional gateways"
+   ],
+   "label_at": [
+    1300,
+    421
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "logs_van",
+   "x": 1420,
+   "y": 590,
+   "id": "van",
+   "zone": "dest",
+   "keywords": [
+    "delivery van",
+    "delivery vans",
+    "e-commerce parcel business",
+    "last mile",
+    "last-mile",
+    "delivery driver",
+    "route planning",
+    "electric"
+   ],
+   "label_at": [
+    1420,
+    560
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "logs_lockers",
+   "x": 1480,
+   "y": 451,
+   "id": "lockers",
+   "zone": "dest",
+   "keywords": [
+    "parcel lockers",
+    "lockers",
+    "service point",
+    "service points",
+    "returns"
+   ],
+   "label_at": [
+    1480,
+    421
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "logs_receiver",
+   "x": 1560,
+   "y": 451,
+   "id": "receiver",
+   "zone": "dest",
+   "keywords": [
+    "receiver",
+    "receivers",
+    "consumer",
+    "consumers",
+    "consignee",
+    "proof of delivery"
+   ],
+   "label_at": [
+    1560,
+    421
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "logs_control_tower",
+   "x": 1010,
+   "y": 150,
+   "id": "tower",
+   "zone": "core",
+   "keywords": [
+    "control tower",
+    "network control",
+    "network planner",
+    "network planning",
+    "capacity"
+   ],
+   "label_at": [
+    1010,
+    120
+   ],
+   "s": 1.0,
+   "inset": true,
+   "r": 52
+  },
+  {
+   "p": "logs_shipment_record",
+   "x": 1300,
+   "y": 140,
+   "id": "record",
+   "zone": "core",
+   "keywords": [
+    "shared shipment record",
+    "shipment record",
+    "one record",
+    "shipment event",
+    "event hub",
+    "track and trace",
+    "tracking"
+   ],
+   "label_at": [
+    1300,
+    110
+   ],
+   "s": 1.0,
+   "inset": true,
+   "r": 50
+  },
+  {
+   "p": "logs_cloud",
+   "x": 1250,
+   "y": 590,
+   "id": "cloud",
+   "zone": "core",
+   "keywords": [
+    "cloud",
+    "cloud regions",
+    "group cloud",
+    "billing",
+    "emissions calculator",
+    "platform"
+   ],
+   "label_at": [
+    1250,
+    560
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "needline",
+   "x1": 110,
+   "y1": 380,
+   "x2": 460,
+   "y2": 380,
+   "style": "dash",
+   "colour": "#1F6FB2",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "shipper",
+    "ahub"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 520,
+   "y1": 380,
+   "x2": 820,
+   "y2": 420,
+   "style": "dash",
+   "colour": "#1F6FB2",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "ahub",
+    "ship"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 860,
+   "y1": 420,
+   "x2": 1120,
+   "y2": 400,
+   "style": "dash",
+   "colour": "#1F6FB2",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "ship",
+    "customs"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 780,
+   "y1": 180,
+   "x2": 1100,
+   "y2": 380,
+   "style": "dash",
+   "colour": "#1F6FB2",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "plane",
+    "customs"
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 1160,
+   "y1": 410,
+   "x2": 1540,
+   "y2": 420,
+   "style": "dash",
+   "colour": "#2F855A",
+   "bend": 0.1,
+   "arrow": true,
+   "with": [
+    "customs",
+    "receiver"
+   ]
+  }
+ ],
+ "backdrops": [
+  {
+   "picture": "bg_logs_corridor_day",
+   "setting": "logs_corridor",
+   "time": "day",
+   "title": "Trade corridor across the sea, day",
+   "keywords": [
+    "international",
+    "global",
+    "worldwide",
+    "cross-border",
+    "import",
+    "export",
+    "ocean",
+    "sea freight",
+    "air freight",
+    "customs",
+    "port",
+    "gateway",
+    "trade lane"
+   ]
+  },
+  {
+   "picture": "bg_logs_corridor_dusk",
+   "setting": "logs_corridor",
+   "time": "dusk",
+   "title": "Trade corridor across the sea, dusk",
+   "keywords": [
+    "international",
+    "global",
+    "worldwide",
+    "cross-border",
+    "import",
+    "export",
+    "ocean",
+    "sea freight",
+    "air freight",
+    "customs",
+    "port",
+    "gateway",
+    "trade lane"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_logs_corridor_night",
+   "setting": "logs_corridor",
+   "time": "night",
+   "title": "Trade corridor across the sea, night",
+   "keywords": [
+    "international",
+    "global",
+    "worldwide",
+    "cross-border",
+    "import",
+    "export",
+    "ocean",
+    "sea freight",
+    "air freight",
+    "customs",
+    "port",
+    "gateway",
+    "trade lane"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_logs_inland_day",
+   "setting": "logs_inland",
+   "time": "day",
+   "title": "Inland distribution, day",
+   "keywords": [
+    "domestic",
+    "inland",
+    "road freight",
+    "rail freight",
+    "distribution",
+    "national",
+    "last mile",
+    "parcel network",
+    "e-commerce"
+   ]
+  },
+  {
+   "picture": "bg_logs_inland_dusk",
+   "setting": "logs_inland",
+   "time": "dusk",
+   "title": "Inland distribution, dusk",
+   "keywords": [
+    "domestic",
+    "inland",
+    "road freight",
+    "rail freight",
+    "distribution",
+    "national",
+    "last mile",
+    "parcel network",
+    "e-commerce"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_logs_inland_night",
+   "setting": "logs_inland",
+   "time": "night",
+   "title": "Inland distribution, night",
+   "keywords": [
+    "domestic",
+    "inland",
+    "road freight",
+    "rail freight",
+    "distribution",
+    "national",
+    "last mile",
+    "parcel network",
+    "e-commerce"
+   ],
+   "halo": "#FFFFFF"
+  }
+ ],
+ "backdrop": "bg_logs_corridor_day",
+ "mission_at": [
+  16,
+  52,
+  340
+ ]
+}

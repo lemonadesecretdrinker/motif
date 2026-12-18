@@ -1,0 +1,1438 @@
+{
+ "kit": "ov1-air-defence-uk",
+ "title": "OV-1 integrated air and missile defence, UK (MODAF)",
+ "description": "Operational concept for integrated air and missile defence: warn, detect and track, identify and decide, engage and protect.",
+ "style": "ov1",
+ "focus": {
+  "air": 0.65,
+  "space": 0.15,
+  "land": 0.1,
+  "civil": 0.1
+ },
+ "story": {
+  "follows": "a threat from warning through detection and decision to engagement",
+  "subject": "air defence system",
+  "supporters": "sensors, aircraft, batteries and headquarters"
+ },
+ "detect": [
+  "ov-1",
+  "ov-1a",
+  "nov-1",
+  "operational concept",
+  "concept of operations",
+  "conops",
+  "operational node",
+  "operational activity",
+  "needline",
+  "modaf",
+  "naf",
+  "operational view",
+  "mission",
+  "modaf",
+  "royal navy",
+  "royal air force",
+  "raf",
+  "british army",
+  "royal marines",
+  "ministry of defence",
+  "mod",
+  "pjhq",
+  "uk strategic command",
+  "northwood",
+  "lossiemouth",
+  "royal fleet auxiliary",
+  "air defence",
+  "air and missile defence",
+  "iamd",
+  "quick reaction alert",
+  "qra",
+  "air policing",
+  "interceptor",
+  "missile defence",
+  "early warning",
+  "air surveillance",
+  "control and reporting"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 450,
+  "top": 40,
+  "highlight_top": 60,
+  "sky": [
+   "#9EC3E6",
+   "#E8F1F8"
+  ]
+ },
+ "zones": [
+  {
+   "id": "warning",
+   "label": "Space and early warning",
+   "row": "surface",
+   "x1": 0,
+   "x2": 340,
+   "keywords": [
+    "early warning",
+    "missile warning",
+    "space",
+    "satellite",
+    "warn"
+   ]
+  },
+  {
+   "id": "detect",
+   "label": "Detect and track",
+   "row": "surface",
+   "x1": 340,
+   "x2": 700,
+   "keywords": [
+    "radar",
+    "surveillance",
+    "detect",
+    "track",
+    "airborne early warning"
+   ]
+  },
+  {
+   "id": "c2",
+   "label": "Command and control",
+   "row": "surface",
+   "x1": 700,
+   "x2": 1020,
+   "keywords": [
+    "command",
+    "control",
+    "operations centre",
+    "air operations",
+    "identification"
+   ]
+  },
+  {
+   "id": "engage",
+   "label": "Engage",
+   "row": "surface",
+   "x1": 1020,
+   "x2": 1340,
+   "keywords": [
+    "fighter",
+    "interceptor",
+    "missile",
+    "air defence",
+    "engage",
+    "battery"
+   ]
+  },
+  {
+   "id": "defended",
+   "label": "Defended area",
+   "row": "surface",
+   "x1": 1340,
+   "x2": 1600,
+   "keywords": [
+    "defended area",
+    "city",
+    "infrastructure",
+    "population",
+    "base"
+   ]
+  },
+  {
+   "id": "enable",
+   "label": "Networks and support",
+   "row": "below",
+   "x1": 20,
+   "x2": 1580,
+   "keywords": [
+    "network",
+    "cyber",
+    "communications",
+    "data link",
+    "electronic warfare",
+    "intelligence"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Information backbone",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "backbone",
+    "shared"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Concept",
+   "colour": "#16385C",
+   "points": [
+    [
+     200,
+     320
+    ],
+    [
+     540,
+     300
+    ],
+    [
+     860,
+     340
+    ],
+    [
+     1180,
+     330
+    ],
+    [
+     1470,
+     330
+    ],
+    [
+     760,
+     420
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "warning",
+   "label": "Warn",
+   "at": [
+    200,
+    320
+   ],
+   "keywords": [
+    "warn",
+    "cue",
+    "alert",
+    "launch detection"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "detect",
+   "label": "Detect and track",
+   "at": [
+    540,
+    300
+   ],
+   "keywords": [
+    "detect",
+    "track",
+    "surveil",
+    "sense"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "c2",
+   "label": "Identify and decide",
+   "at": [
+    860,
+    340
+   ],
+   "keywords": [
+    "identify",
+    "decide",
+    "classify",
+    "assign",
+    "command",
+    "direct"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "engage",
+   "label": "Engage",
+   "at": [
+    1180,
+    330
+   ],
+   "keywords": [
+    "engage",
+    "intercept",
+    "scramble",
+    "shoot",
+    "defeat"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "defended",
+   "label": "Protect",
+   "at": [
+    1470,
+    330
+   ],
+   "keywords": [
+    "protect",
+    "defend",
+    "shelter",
+    "warn the public"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s6",
+   "zone": "c2",
+   "label": "Assess",
+   "at": [
+    760,
+    420
+   ],
+   "keywords": [
+    "assess",
+    "battle damage",
+    "review",
+    "report"
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "us_sbirs",
+   "x": 130,
+   "y": 80,
+   "id": "warning_sat_130",
+   "zone": "warning",
+   "keywords": [
+    "missile warning satellite",
+    "sbirs",
+    "infrared warning",
+    "launch detection"
+   ],
+   "label_at": [
+    130,
+    50
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "uk_fylingdales",
+   "x": 150,
+   "y": 452,
+   "id": "warning_radar_150",
+   "zone": "warning",
+   "keywords": [
+    "fylingdales",
+    "early warning radar",
+    "ballistic missile early warning",
+    "missile warning"
+   ],
+   "label_at": [
+    150,
+    422
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "uk_space_ops",
+   "x": 260,
+   "y": 590,
+   "id": "space_ops_260",
+   "zone": "warning",
+   "keywords": [
+    "space operations",
+    "space command",
+    "space operations centre",
+    "space domain awareness",
+    "space centre"
+   ],
+   "label_at": [
+    260,
+    560
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "uk_e7",
+   "x": 520,
+   "y": 130,
+   "id": "aew_520",
+   "zone": "detect",
+   "keywords": [
+    "e-7",
+    "wedgetail",
+    "awacs",
+    "e-3",
+    "airborne early warning",
+    "aew",
+    "battle management"
+   ],
+   "label_at": [
+    520,
+    100
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "naf_ground_radar",
+   "x": 470,
+   "y": 452,
+   "id": "naf_ground_radar_470",
+   "zone": "detect",
+   "keywords": [
+    "radar",
+    "surveillance radar",
+    "air defence radar",
+    "giraffe"
+   ],
+   "label_at": [
+    470,
+    422
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "naf_link16",
+   "x": 620,
+   "y": 300,
+   "id": "naf_link16_620",
+   "zone": "detect",
+   "keywords": [
+    "link 16",
+    "tactical data link",
+    "data link"
+   ],
+   "label_at": [
+    620,
+    270
+   ],
+   "s": 0.6
+  },
+  {
+   "p": "uk_air_ops",
+   "x": 860,
+   "y": 230,
+   "id": "air_ops_860",
+   "zone": "c2",
+   "keywords": [
+    "air operations centre",
+    "caoc",
+    "air command",
+    "air ops",
+    "control and reporting centre",
+    "crc",
+    "aircom",
+    "air tasking"
+   ],
+   "label_at": [
+    860,
+    200
+   ],
+   "s": 1,
+   "inset": true,
+   "r": 58
+  },
+  {
+   "p": "uk_air_base",
+   "x": 940,
+   "y": 452,
+   "id": "air_base_940",
+   "zone": "c2",
+   "keywords": [
+    "air base",
+    "airbase",
+    "airfield",
+    "main operating base",
+    "air station",
+    "raf "
+   ],
+   "label_at": [
+    940,
+    422
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "uk_voyager",
+   "x": 760,
+   "y": 110,
+   "id": "tanker_760",
+   "zone": "c2",
+   "keywords": [
+    "voyager",
+    "mrtt",
+    "air-to-air refuelling",
+    "tanker aircraft"
+   ],
+   "label_at": [
+    760,
+    80
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "uk_typhoon",
+   "x": 1120,
+   "y": 200,
+   "id": "fighter_1120",
+   "zone": "engage",
+   "keywords": [
+    "typhoon",
+    "eurofighter",
+    "fighter",
+    "quick reaction alert",
+    "qra",
+    "combat air"
+   ],
+   "label_at": [
+    1120,
+    170
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "uk_sky_sabre",
+   "x": 1120,
+   "y": 452,
+   "id": "gbad_1120",
+   "zone": "engage",
+   "keywords": [
+    "sky sabre",
+    "ground based air defence",
+    "ground-based air defence",
+    "gbad",
+    "short range air defence",
+    "nasams",
+    "camm"
+   ],
+   "label_at": [
+    1120,
+    422
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "uk_sky_sabre",
+   "x": 1260,
+   "y": 452,
+   "id": "long_sam_1260",
+   "zone": "engage",
+   "keywords": [
+    "patriot",
+    "samp/t",
+    "long range air defence",
+    "missile defence battery"
+   ],
+   "label_at": [
+    1260,
+    422
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "naf_defended_area",
+   "x": 1470,
+   "y": 452,
+   "id": "naf_defended_area_1470",
+   "zone": "defended",
+   "keywords": [
+    "defended area",
+    "protected area",
+    "critical national infrastructure"
+   ],
+   "label_at": [
+    1470,
+    422
+   ],
+   "s": 1.1,
+   "when": [
+    "defended area",
+    "protected area",
+    "critical national infrastructure",
+    "city",
+    "population centre"
+   ],
+   "label": "Defended area"
+  },
+  {
+   "p": "naf_civilians",
+   "x": 1520,
+   "y": 590,
+   "id": "naf_civilians_1520",
+   "zone": "defended",
+   "keywords": [
+    "civilians",
+    "population",
+    "local population",
+    "residents",
+    "community"
+   ],
+   "label_at": [
+    1520,
+    560
+   ],
+   "s": 0.9,
+   "role": "civil"
+  },
+  {
+   "p": "naf_hostile_bomber",
+   "x": 1480,
+   "y": 110,
+   "id": "naf_hostile_bomber_1480",
+   "zone": "defended",
+   "keywords": [
+    "bomber",
+    "long-range aviation",
+    "strategic bomber",
+    "threat"
+   ],
+   "label_at": [
+    1480,
+    80
+   ],
+   "s": 0.9,
+   "label": "Hostile bomber",
+   "when": [
+    "bomber",
+    "long-range aviation",
+    "strategic bomber"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_cruise_missile",
+   "x": 1380,
+   "y": 200,
+   "id": "naf_cruise_missile_1380",
+   "zone": "defended",
+   "keywords": [
+    "cruise missile",
+    "anti-ship missile",
+    "missile threat",
+    "land attack missile",
+    "threat"
+   ],
+   "label_at": [
+    1380,
+    170
+   ],
+   "s": 0.9,
+   "label": "Cruise missile",
+   "when": [
+    "cruise missile",
+    "anti-ship missile",
+    "missile threat",
+    "land attack missile"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_hostile_drone",
+   "x": 1450,
+   "y": 280,
+   "id": "naf_hostile_drone_1450",
+   "zone": "defended",
+   "keywords": [
+    "one-way attack",
+    "attack drone",
+    "loitering munition",
+    "shahed",
+    "hostile drone",
+    "threat"
+   ],
+   "label_at": [
+    1450,
+    250
+   ],
+   "s": 1.0,
+   "label": "One-way attack drone",
+   "when": [
+    "one-way attack",
+    "attack drone",
+    "loitering munition",
+    "shahed",
+    "hostile drone"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_ballistic_missile",
+   "x": 1290,
+   "y": 120,
+   "id": "naf_ballistic_missile_1290",
+   "zone": "engage",
+   "keywords": [
+    "ballistic missile",
+    "missile attack",
+    "theatre ballistic",
+    "threat"
+   ],
+   "label_at": [
+    1290,
+    90
+   ],
+   "s": 0.9,
+   "label": "Ballistic missile",
+   "when": [
+    "ballistic missile",
+    "missile attack",
+    "theatre ballistic"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_drone_swarm",
+   "x": 1540,
+   "y": 230,
+   "id": "naf_drone_swarm_1540",
+   "zone": "defended",
+   "keywords": [
+    "drone swarm",
+    "swarm",
+    "threat"
+   ],
+   "label_at": [
+    1540,
+    200
+   ],
+   "s": 0.8,
+   "label": "Drone swarm",
+   "when": [
+    "drone swarm",
+    "swarm",
+    "drones"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "uk_secure_networks",
+   "x": 500,
+   "y": 590,
+   "id": "network_500",
+   "zone": "enable",
+   "keywords": [
+    "network",
+    "secure network",
+    "mission network",
+    "federated mission networking",
+    "communications network",
+    "wan"
+   ],
+   "label_at": [
+    500,
+    560
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "uk_defensive_cyber",
+   "x": 620,
+   "y": 590,
+   "id": "cyber_def_620",
+   "zone": "enable",
+   "keywords": [
+    "defensive cyber",
+    "cyber defence",
+    "security operations",
+    "soc",
+    "cyber protection",
+    "cyber rapid reaction"
+   ],
+   "label_at": [
+    620,
+    560
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "uk_ew",
+   "x": 740,
+   "y": 590,
+   "id": "ew_740",
+   "zone": "enable",
+   "keywords": [
+    "electronic warfare",
+    "ew",
+    "spectrum",
+    "electromagnetic"
+   ],
+   "label_at": [
+    740,
+    560
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "naf_intel_fusion",
+   "x": 860,
+   "y": 590,
+   "id": "naf_intel_fusion_860",
+   "zone": "enable",
+   "keywords": [
+    "intelligence",
+    "fusion",
+    "all-source",
+    "intelligence cell"
+   ],
+   "label_at": [
+    860,
+    560
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "uk_skynet6a",
+   "x": 600,
+   "y": 70,
+   "id": "satcom_600",
+   "zone": "enable",
+   "keywords": [
+    "skynet",
+    "satellite communications",
+    "satcom",
+    "wgs",
+    "syracuse"
+   ],
+   "label_at": [
+    600,
+    40
+   ],
+   "s": 0.8
+  }
+ ],
+ "backdrops": [
+  {
+   "picture": "bg_land_plains_day",
+   "setting": "land_plains",
+   "time": "day",
+   "title": "Eastern flank plains, day",
+   "keywords": [
+    "eastern flank",
+    "plains",
+    "poland",
+    "estonia",
+    "latvia",
+    "lithuania",
+    "forward land forces",
+    "enhanced forward presence",
+    "suwalki",
+    "farmland"
+   ]
+  },
+  {
+   "picture": "bg_land_plains_dusk",
+   "setting": "land_plains",
+   "time": "dusk",
+   "title": "Eastern flank plains, dusk",
+   "keywords": [
+    "eastern flank",
+    "plains",
+    "poland",
+    "estonia",
+    "latvia",
+    "lithuania",
+    "forward land forces",
+    "enhanced forward presence",
+    "suwalki",
+    "farmland"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_plains_night",
+   "setting": "land_plains",
+   "time": "night",
+   "title": "Eastern flank plains, night",
+   "keywords": [
+    "eastern flank",
+    "plains",
+    "poland",
+    "estonia",
+    "latvia",
+    "lithuania",
+    "forward land forces",
+    "enhanced forward presence",
+    "suwalki",
+    "farmland"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_forest_day",
+   "setting": "land_forest",
+   "time": "day",
+   "title": "Temperate forest and hills, day",
+   "keywords": [
+    "forest",
+    "woodland",
+    "woods",
+    "hills",
+    "germany",
+    "training area",
+    "exercise"
+   ]
+  },
+  {
+   "picture": "bg_land_forest_dusk",
+   "setting": "land_forest",
+   "time": "dusk",
+   "title": "Temperate forest and hills, dusk",
+   "keywords": [
+    "forest",
+    "woodland",
+    "woods",
+    "hills",
+    "germany",
+    "training area",
+    "exercise"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_forest_night",
+   "setting": "land_forest",
+   "time": "night",
+   "title": "Temperate forest and hills, night",
+   "keywords": [
+    "forest",
+    "woodland",
+    "woods",
+    "hills",
+    "germany",
+    "training area",
+    "exercise"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_desert_day",
+   "setting": "land_desert",
+   "time": "day",
+   "title": "Desert, day",
+   "keywords": [
+    "desert",
+    "sahel",
+    "mali",
+    "iraq",
+    "syria",
+    "sand",
+    "arid"
+   ]
+  },
+  {
+   "picture": "bg_land_desert_dusk",
+   "setting": "land_desert",
+   "time": "dusk",
+   "title": "Desert, dusk",
+   "keywords": [
+    "desert",
+    "sahel",
+    "mali",
+    "iraq",
+    "syria",
+    "sand",
+    "arid"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_desert_night",
+   "setting": "land_desert",
+   "time": "night",
+   "title": "Desert, night",
+   "keywords": [
+    "desert",
+    "sahel",
+    "mali",
+    "iraq",
+    "syria",
+    "sand",
+    "arid"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_mountain_day",
+   "setting": "land_mountain",
+   "time": "day",
+   "title": "Mountains, day",
+   "keywords": [
+    "mountain",
+    "mountains",
+    "mountainous",
+    "alpine",
+    "afghanistan",
+    "balkans",
+    "valley",
+    "high altitude"
+   ]
+  },
+  {
+   "picture": "bg_land_mountain_dusk",
+   "setting": "land_mountain",
+   "time": "dusk",
+   "title": "Mountains, dusk",
+   "keywords": [
+    "mountain",
+    "mountains",
+    "mountainous",
+    "alpine",
+    "afghanistan",
+    "balkans",
+    "valley",
+    "high altitude"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_mountain_night",
+   "setting": "land_mountain",
+   "time": "night",
+   "title": "Mountains, night",
+   "keywords": [
+    "mountain",
+    "mountains",
+    "mountainous",
+    "alpine",
+    "afghanistan",
+    "balkans",
+    "valley",
+    "high altitude"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_jungle_day",
+   "setting": "land_jungle",
+   "time": "day",
+   "title": "Jungle, day",
+   "keywords": [
+    "jungle",
+    "rainforest",
+    "tropical forest",
+    "belize",
+    "brunei",
+    "riverine"
+   ]
+  },
+  {
+   "picture": "bg_land_jungle_dusk",
+   "setting": "land_jungle",
+   "time": "dusk",
+   "title": "Jungle, dusk",
+   "keywords": [
+    "jungle",
+    "rainforest",
+    "tropical forest",
+    "belize",
+    "brunei",
+    "riverine"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_jungle_night",
+   "setting": "land_jungle",
+   "time": "night",
+   "title": "Jungle, night",
+   "keywords": [
+    "jungle",
+    "rainforest",
+    "tropical forest",
+    "belize",
+    "brunei",
+    "riverine"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_urban_day",
+   "setting": "land_urban",
+   "time": "day",
+   "title": "Urban area, day",
+   "keywords": [
+    "urban",
+    "city",
+    "built-up area",
+    "built up area",
+    "town",
+    "street",
+    "streets"
+   ]
+  },
+  {
+   "picture": "bg_land_urban_dusk",
+   "setting": "land_urban",
+   "time": "dusk",
+   "title": "Urban area, dusk",
+   "keywords": [
+    "urban",
+    "city",
+    "built-up area",
+    "built up area",
+    "town",
+    "street",
+    "streets"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_urban_night",
+   "setting": "land_urban",
+   "time": "night",
+   "title": "Urban area, night",
+   "keywords": [
+    "urban",
+    "city",
+    "built-up area",
+    "built up area",
+    "town",
+    "street",
+    "streets"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_tundra_day",
+   "setting": "land_tundra",
+   "time": "day",
+   "title": "Arctic tundra, day",
+   "keywords": [
+    "tundra",
+    "arctic",
+    "snow",
+    "winter",
+    "cold weather",
+    "lapland",
+    "high north"
+   ]
+  },
+  {
+   "picture": "bg_land_tundra_dusk",
+   "setting": "land_tundra",
+   "time": "dusk",
+   "title": "Arctic tundra, dusk",
+   "keywords": [
+    "tundra",
+    "arctic",
+    "snow",
+    "winter",
+    "cold weather",
+    "lapland",
+    "high north"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_tundra_night",
+   "setting": "land_tundra",
+   "time": "night",
+   "title": "Arctic tundra, night",
+   "keywords": [
+    "tundra",
+    "arctic",
+    "snow",
+    "winter",
+    "cold weather",
+    "lapland",
+    "high north"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_savannah_day",
+   "setting": "land_savannah",
+   "time": "day",
+   "title": "Savannah (stabilisation), day",
+   "keywords": [
+    "savannah",
+    "africa",
+    "stabilisation",
+    "peacekeeping",
+    "peace support",
+    "stabilization"
+   ]
+  },
+  {
+   "picture": "bg_land_savannah_dusk",
+   "setting": "land_savannah",
+   "time": "dusk",
+   "title": "Savannah (stabilisation), dusk",
+   "keywords": [
+    "savannah",
+    "africa",
+    "stabilisation",
+    "peacekeeping",
+    "peace support",
+    "stabilization"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_savannah_night",
+   "setting": "land_savannah",
+   "time": "night",
+   "title": "Savannah (stabilisation), night",
+   "keywords": [
+    "savannah",
+    "africa",
+    "stabilisation",
+    "peacekeeping",
+    "peace support",
+    "stabilization"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_river_day",
+   "setting": "land_river",
+   "time": "day",
+   "title": "River crossing, day",
+   "keywords": [
+    "river crossing",
+    "wet gap",
+    "bridge",
+    "bridging",
+    "river"
+   ]
+  },
+  {
+   "picture": "bg_land_river_dusk",
+   "setting": "land_river",
+   "time": "dusk",
+   "title": "River crossing, dusk",
+   "keywords": [
+    "river crossing",
+    "wet gap",
+    "bridge",
+    "bridging",
+    "river"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_river_night",
+   "setting": "land_river",
+   "time": "night",
+   "title": "River crossing, night",
+   "keywords": [
+    "river crossing",
+    "wet gap",
+    "bridge",
+    "bridging",
+    "river"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_homeland_day",
+   "setting": "land_homeland",
+   "time": "day",
+   "title": "Homeland (air defence), day",
+   "keywords": [
+    "homeland",
+    "air defence",
+    "air and missile defence",
+    "iamd",
+    "quick reaction alert",
+    "qra",
+    "air policing",
+    "defended area",
+    "critical national infrastructure"
+   ]
+  },
+  {
+   "picture": "bg_land_homeland_dusk",
+   "setting": "land_homeland",
+   "time": "dusk",
+   "title": "Homeland (air defence), dusk",
+   "keywords": [
+    "homeland",
+    "air defence",
+    "air and missile defence",
+    "iamd",
+    "quick reaction alert",
+    "qra",
+    "air policing",
+    "defended area",
+    "critical national infrastructure"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_homeland_night",
+   "setting": "land_homeland",
+   "time": "night",
+   "title": "Homeland (air defence), night",
+   "keywords": [
+    "homeland",
+    "air defence",
+    "air and missile defence",
+    "iamd",
+    "quick reaction alert",
+    "qra",
+    "air policing",
+    "defended area",
+    "critical national infrastructure"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_airbase_day",
+   "setting": "land_airbase",
+   "time": "day",
+   "title": "Main operating base, day",
+   "keywords": [
+    "air base",
+    "airbase",
+    "airfield",
+    "main operating base",
+    "flight line",
+    "runway",
+    "air station",
+    "raf lossiemouth",
+    "raf coningsby",
+    "raf brize norton"
+   ]
+  },
+  {
+   "picture": "bg_land_airbase_dusk",
+   "setting": "land_airbase",
+   "time": "dusk",
+   "title": "Main operating base, dusk",
+   "keywords": [
+    "air base",
+    "airbase",
+    "airfield",
+    "main operating base",
+    "flight line",
+    "runway",
+    "air station",
+    "raf lossiemouth",
+    "raf coningsby",
+    "raf brize norton"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_airbase_night",
+   "setting": "land_airbase",
+   "time": "night",
+   "title": "Main operating base, night",
+   "keywords": [
+    "air base",
+    "airbase",
+    "airfield",
+    "main operating base",
+    "flight line",
+    "runway",
+    "air station",
+    "raf lossiemouth",
+    "raf coningsby",
+    "raf brize norton"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_groundseg_day",
+   "setting": "land_groundseg",
+   "time": "day",
+   "title": "Ground segment, day",
+   "keywords": [
+    "ground station",
+    "ground segment",
+    "teleport",
+    "satellite ground station",
+    "antenna farm",
+    "space operations"
+   ]
+  },
+  {
+   "picture": "bg_land_groundseg_dusk",
+   "setting": "land_groundseg",
+   "time": "dusk",
+   "title": "Ground segment, dusk",
+   "keywords": [
+    "ground station",
+    "ground segment",
+    "teleport",
+    "satellite ground station",
+    "antenna farm",
+    "space operations"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_groundseg_night",
+   "setting": "land_groundseg",
+   "time": "night",
+   "title": "Ground segment, night",
+   "keywords": [
+    "ground station",
+    "ground segment",
+    "teleport",
+    "satellite ground station",
+    "antenna farm",
+    "space operations"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_orbit_day",
+   "setting": "land_orbit",
+   "time": "day",
+   "title": "Earth from orbit, day",
+   "keywords": [
+    "orbit",
+    "orbital",
+    "low earth orbit",
+    "geostationary",
+    "constellation",
+    "space domain awareness",
+    "space surveillance",
+    "space control"
+   ]
+  },
+  {
+   "picture": "bg_land_orbit_dusk",
+   "setting": "land_orbit",
+   "time": "dusk",
+   "title": "Earth from orbit, dusk",
+   "keywords": [
+    "orbit",
+    "orbital",
+    "low earth orbit",
+    "geostationary",
+    "constellation",
+    "space domain awareness",
+    "space surveillance",
+    "space control"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_orbit_night",
+   "setting": "land_orbit",
+   "time": "night",
+   "title": "Earth from orbit, night",
+   "keywords": [
+    "orbit",
+    "orbital",
+    "low earth orbit",
+    "geostationary",
+    "constellation",
+    "space domain awareness",
+    "space surveillance",
+    "space control"
+   ],
+   "halo": "#FFFFFF"
+  }
+ ],
+ "backdrop": "bg_land_homeland_day",
+ "mission_at": [
+  16,
+  52,
+  340
+ ]
+}

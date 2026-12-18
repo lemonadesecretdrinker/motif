@@ -1,0 +1,3965 @@
+{
+ "id": "app6",
+ "title": "APP-6 military symbols",
+ "version": "1.0",
+ "description": "NATO APP-6 / MIL-STD-2525 symbols for units, equipment, installations, aircraft, spacecraft and ships, each friendly, hostile, neutral and unknown. Drawn from their SIDC by archisense/scenes/milsym.py. Symbols ported from milsymbol (c) 2017 Måns Beckman, www.spatialillusions.com, MIT licence. APP-6 / MIL-STD-2525 symbology. Pictures only, no code.",
+ "requires": [
+  "core"
+ ],
+ "kits": [],
+ "licence": "Symbols ported from milsymbol (c) 2017 Måns Beckman, www.spatialillusions.com, MIT licence. APP-6 / MIL-STD-2525 symbology.",
+ "assets": {
+  "app6_headquarters_friend": {
+   "file": "assets/headquarters-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Headquarters (friendly)",
+   "group": "Units",
+   "sidc": "10031002001100000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Headquarters"
+    }
+   ]
+  },
+  "app6_headquarters_hostile": {
+   "file": "assets/headquarters-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Headquarters (hostile)",
+   "group": "Units",
+   "sidc": "10061002001100000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Headquarters"
+    }
+   ]
+  },
+  "app6_headquarters_neutral": {
+   "file": "assets/headquarters-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Headquarters (neutral)",
+   "group": "Units",
+   "sidc": "10041002001100000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Headquarters"
+    }
+   ]
+  },
+  "app6_headquarters_unknown": {
+   "file": "assets/headquarters-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Headquarters (unknown)",
+   "group": "Units",
+   "sidc": "10011002001100000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Headquarters"
+    }
+   ]
+  },
+  "app6_command_and_control_friend": {
+   "file": "assets/command-and-control-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Command and control (friendly)",
+   "group": "Units",
+   "sidc": "10031000001100000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Command and control"
+    }
+   ]
+  },
+  "app6_command_and_control_hostile": {
+   "file": "assets/command-and-control-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Command and control (hostile)",
+   "group": "Units",
+   "sidc": "10061000001100000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Command and control"
+    }
+   ]
+  },
+  "app6_command_and_control_neutral": {
+   "file": "assets/command-and-control-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Command and control (neutral)",
+   "group": "Units",
+   "sidc": "10041000001100000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Command and control"
+    }
+   ]
+  },
+  "app6_command_and_control_unknown": {
+   "file": "assets/command-and-control-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Command and control (unknown)",
+   "group": "Units",
+   "sidc": "10011000001100000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Command and control"
+    }
+   ]
+  },
+  "app6_infantry_friend": {
+   "file": "assets/infantry-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Infantry (friendly)",
+   "group": "Units",
+   "sidc": "10031000001211000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Infantry"
+    }
+   ]
+  },
+  "app6_infantry_hostile": {
+   "file": "assets/infantry-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Infantry (hostile)",
+   "group": "Units",
+   "sidc": "10061000001211000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Infantry"
+    }
+   ]
+  },
+  "app6_infantry_neutral": {
+   "file": "assets/infantry-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Infantry (neutral)",
+   "group": "Units",
+   "sidc": "10041000001211000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Infantry"
+    }
+   ]
+  },
+  "app6_infantry_unknown": {
+   "file": "assets/infantry-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Infantry (unknown)",
+   "group": "Units",
+   "sidc": "10011000001211000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Infantry"
+    }
+   ]
+  },
+  "app6_mechanised_infantry_friend": {
+   "file": "assets/mechanised-infantry-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Mechanised infantry (friendly)",
+   "group": "Units",
+   "sidc": "10031000001211020000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Mechanised infantry"
+    }
+   ]
+  },
+  "app6_mechanised_infantry_hostile": {
+   "file": "assets/mechanised-infantry-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Mechanised infantry (hostile)",
+   "group": "Units",
+   "sidc": "10061000001211020000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Mechanised infantry"
+    }
+   ]
+  },
+  "app6_mechanised_infantry_neutral": {
+   "file": "assets/mechanised-infantry-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Mechanised infantry (neutral)",
+   "group": "Units",
+   "sidc": "10041000001211020000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Mechanised infantry"
+    }
+   ]
+  },
+  "app6_mechanised_infantry_unknown": {
+   "file": "assets/mechanised-infantry-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Mechanised infantry (unknown)",
+   "group": "Units",
+   "sidc": "10011000001211020000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Mechanised infantry"
+    }
+   ]
+  },
+  "app6_armour_friend": {
+   "file": "assets/armour-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Armour (friendly)",
+   "group": "Units",
+   "sidc": "10031000001205000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Armour"
+    }
+   ]
+  },
+  "app6_armour_hostile": {
+   "file": "assets/armour-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Armour (hostile)",
+   "group": "Units",
+   "sidc": "10061000001205000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Armour"
+    }
+   ]
+  },
+  "app6_armour_neutral": {
+   "file": "assets/armour-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Armour (neutral)",
+   "group": "Units",
+   "sidc": "10041000001205000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Armour"
+    }
+   ]
+  },
+  "app6_armour_unknown": {
+   "file": "assets/armour-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Armour (unknown)",
+   "group": "Units",
+   "sidc": "10011000001205000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Armour"
+    }
+   ]
+  },
+  "app6_reconnaissance_friend": {
+   "file": "assets/reconnaissance-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Reconnaissance (friendly)",
+   "group": "Units",
+   "sidc": "10031000001213000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Reconnaissance"
+    }
+   ]
+  },
+  "app6_reconnaissance_hostile": {
+   "file": "assets/reconnaissance-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Reconnaissance (hostile)",
+   "group": "Units",
+   "sidc": "10061000001213000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Reconnaissance"
+    }
+   ]
+  },
+  "app6_reconnaissance_neutral": {
+   "file": "assets/reconnaissance-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Reconnaissance (neutral)",
+   "group": "Units",
+   "sidc": "10041000001213000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Reconnaissance"
+    }
+   ]
+  },
+  "app6_reconnaissance_unknown": {
+   "file": "assets/reconnaissance-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Reconnaissance (unknown)",
+   "group": "Units",
+   "sidc": "10011000001213000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Reconnaissance"
+    }
+   ]
+  },
+  "app6_artillery_friend": {
+   "file": "assets/artillery-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Artillery (friendly)",
+   "group": "Units",
+   "sidc": "10031000001303000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Artillery"
+    }
+   ]
+  },
+  "app6_artillery_hostile": {
+   "file": "assets/artillery-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Artillery (hostile)",
+   "group": "Units",
+   "sidc": "10061000001303000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Artillery"
+    }
+   ]
+  },
+  "app6_artillery_neutral": {
+   "file": "assets/artillery-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Artillery (neutral)",
+   "group": "Units",
+   "sidc": "10041000001303000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Artillery"
+    }
+   ]
+  },
+  "app6_artillery_unknown": {
+   "file": "assets/artillery-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Artillery (unknown)",
+   "group": "Units",
+   "sidc": "10011000001303000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Artillery"
+    }
+   ]
+  },
+  "app6_air_defence_friend": {
+   "file": "assets/air-defence-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Air defence (friendly)",
+   "group": "Units",
+   "sidc": "10031000001301000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Air defence"
+    }
+   ]
+  },
+  "app6_air_defence_hostile": {
+   "file": "assets/air-defence-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Air defence (hostile)",
+   "group": "Units",
+   "sidc": "10061000001301000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Air defence"
+    }
+   ]
+  },
+  "app6_air_defence_neutral": {
+   "file": "assets/air-defence-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Air defence (neutral)",
+   "group": "Units",
+   "sidc": "10041000001301000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Air defence"
+    }
+   ]
+  },
+  "app6_air_defence_unknown": {
+   "file": "assets/air-defence-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Air defence (unknown)",
+   "group": "Units",
+   "sidc": "10011000001301000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Air defence"
+    }
+   ]
+  },
+  "app6_engineer_friend": {
+   "file": "assets/engineer-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Engineer (friendly)",
+   "group": "Units",
+   "sidc": "10031000001407000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Engineer"
+    }
+   ]
+  },
+  "app6_engineer_hostile": {
+   "file": "assets/engineer-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Engineer (hostile)",
+   "group": "Units",
+   "sidc": "10061000001407000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Engineer"
+    }
+   ]
+  },
+  "app6_engineer_neutral": {
+   "file": "assets/engineer-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Engineer (neutral)",
+   "group": "Units",
+   "sidc": "10041000001407000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Engineer"
+    }
+   ]
+  },
+  "app6_engineer_unknown": {
+   "file": "assets/engineer-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Engineer (unknown)",
+   "group": "Units",
+   "sidc": "10011000001407000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Engineer"
+    }
+   ]
+  },
+  "app6_army_aviation_friend": {
+   "file": "assets/army-aviation-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Army aviation (friendly)",
+   "group": "Units",
+   "sidc": "10031000001206000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Army aviation"
+    }
+   ]
+  },
+  "app6_army_aviation_hostile": {
+   "file": "assets/army-aviation-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Army aviation (hostile)",
+   "group": "Units",
+   "sidc": "10061000001206000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Army aviation"
+    }
+   ]
+  },
+  "app6_army_aviation_neutral": {
+   "file": "assets/army-aviation-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Army aviation (neutral)",
+   "group": "Units",
+   "sidc": "10041000001206000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Army aviation"
+    }
+   ]
+  },
+  "app6_army_aviation_unknown": {
+   "file": "assets/army-aviation-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Army aviation (unknown)",
+   "group": "Units",
+   "sidc": "10011000001206000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Army aviation"
+    }
+   ]
+  },
+  "app6_special_forces_friend": {
+   "file": "assets/special-forces-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Special forces (friendly)",
+   "group": "Units",
+   "sidc": "10031000001217000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Special forces"
+    }
+   ]
+  },
+  "app6_special_forces_hostile": {
+   "file": "assets/special-forces-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Special forces (hostile)",
+   "group": "Units",
+   "sidc": "10061000001217000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Special forces"
+    }
+   ]
+  },
+  "app6_special_forces_neutral": {
+   "file": "assets/special-forces-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Special forces (neutral)",
+   "group": "Units",
+   "sidc": "10041000001217000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Special forces"
+    }
+   ]
+  },
+  "app6_special_forces_unknown": {
+   "file": "assets/special-forces-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Special forces (unknown)",
+   "group": "Units",
+   "sidc": "10011000001217000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Special forces"
+    }
+   ]
+  },
+  "app6_unmanned_systems_friend": {
+   "file": "assets/unmanned-systems-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Unmanned systems (friendly)",
+   "group": "Units",
+   "sidc": "10031000001219000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Unmanned systems"
+    }
+   ]
+  },
+  "app6_unmanned_systems_hostile": {
+   "file": "assets/unmanned-systems-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Unmanned systems (hostile)",
+   "group": "Units",
+   "sidc": "10061000001219000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Unmanned systems"
+    }
+   ]
+  },
+  "app6_unmanned_systems_neutral": {
+   "file": "assets/unmanned-systems-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Unmanned systems (neutral)",
+   "group": "Units",
+   "sidc": "10041000001219000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Unmanned systems"
+    }
+   ]
+  },
+  "app6_unmanned_systems_unknown": {
+   "file": "assets/unmanned-systems-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Unmanned systems (unknown)",
+   "group": "Units",
+   "sidc": "10011000001219000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Unmanned systems"
+    }
+   ]
+  },
+  "app6_signals_friend": {
+   "file": "assets/signals-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Signals (friendly)",
+   "group": "Units",
+   "sidc": "10031000001110000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Signals"
+    }
+   ]
+  },
+  "app6_signals_hostile": {
+   "file": "assets/signals-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Signals (hostile)",
+   "group": "Units",
+   "sidc": "10061000001110000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Signals"
+    }
+   ]
+  },
+  "app6_signals_neutral": {
+   "file": "assets/signals-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Signals (neutral)",
+   "group": "Units",
+   "sidc": "10041000001110000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Signals"
+    }
+   ]
+  },
+  "app6_signals_unknown": {
+   "file": "assets/signals-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Signals (unknown)",
+   "group": "Units",
+   "sidc": "10011000001110000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Signals"
+    }
+   ]
+  },
+  "app6_intelligence_friend": {
+   "file": "assets/intelligence-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Intelligence (friendly)",
+   "group": "Units",
+   "sidc": "10031000001510000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Intelligence"
+    }
+   ]
+  },
+  "app6_intelligence_hostile": {
+   "file": "assets/intelligence-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Intelligence (hostile)",
+   "group": "Units",
+   "sidc": "10061000001510000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Intelligence"
+    }
+   ]
+  },
+  "app6_intelligence_neutral": {
+   "file": "assets/intelligence-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Intelligence (neutral)",
+   "group": "Units",
+   "sidc": "10041000001510000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Intelligence"
+    }
+   ]
+  },
+  "app6_intelligence_unknown": {
+   "file": "assets/intelligence-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Intelligence (unknown)",
+   "group": "Units",
+   "sidc": "10011000001510000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Intelligence"
+    }
+   ]
+  },
+  "app6_electronic_warfare_friend": {
+   "file": "assets/electronic-warfare-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Electronic warfare (friendly)",
+   "group": "Units",
+   "sidc": "10031000001505000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Electronic warfare"
+    }
+   ]
+  },
+  "app6_electronic_warfare_hostile": {
+   "file": "assets/electronic-warfare-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Electronic warfare (hostile)",
+   "group": "Units",
+   "sidc": "10061000001505000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Electronic warfare"
+    }
+   ]
+  },
+  "app6_electronic_warfare_neutral": {
+   "file": "assets/electronic-warfare-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Electronic warfare (neutral)",
+   "group": "Units",
+   "sidc": "10041000001505000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Electronic warfare"
+    }
+   ]
+  },
+  "app6_electronic_warfare_unknown": {
+   "file": "assets/electronic-warfare-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Electronic warfare (unknown)",
+   "group": "Units",
+   "sidc": "10011000001505000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Electronic warfare"
+    }
+   ]
+  },
+  "app6_information_operations_friend": {
+   "file": "assets/information-operations-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Information operations (friendly)",
+   "group": "Units",
+   "sidc": "10031000001104000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Information operations"
+    }
+   ]
+  },
+  "app6_information_operations_hostile": {
+   "file": "assets/information-operations-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Information operations (hostile)",
+   "group": "Units",
+   "sidc": "10061000001104000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Information operations"
+    }
+   ]
+  },
+  "app6_information_operations_neutral": {
+   "file": "assets/information-operations-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Information operations (neutral)",
+   "group": "Units",
+   "sidc": "10041000001104000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Information operations"
+    }
+   ]
+  },
+  "app6_information_operations_unknown": {
+   "file": "assets/information-operations-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Information operations (unknown)",
+   "group": "Units",
+   "sidc": "10011000001104000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Information operations"
+    }
+   ]
+  },
+  "app6_space_friend": {
+   "file": "assets/space-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Space (friendly)",
+   "group": "Units",
+   "sidc": "10031000001113000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Space"
+    }
+   ]
+  },
+  "app6_space_hostile": {
+   "file": "assets/space-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Space (hostile)",
+   "group": "Units",
+   "sidc": "10061000001113000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Space"
+    }
+   ]
+  },
+  "app6_space_neutral": {
+   "file": "assets/space-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Space (neutral)",
+   "group": "Units",
+   "sidc": "10041000001113000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Space"
+    }
+   ]
+  },
+  "app6_space_unknown": {
+   "file": "assets/space-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Space (unknown)",
+   "group": "Units",
+   "sidc": "10011000001113000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Space"
+    }
+   ]
+  },
+  "app6_cbrn_friend": {
+   "file": "assets/cbrn-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "CBRN (friendly)",
+   "group": "Units",
+   "sidc": "10031000001401000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "CBRN"
+    }
+   ]
+  },
+  "app6_cbrn_hostile": {
+   "file": "assets/cbrn-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "CBRN (hostile)",
+   "group": "Units",
+   "sidc": "10061000001401000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "CBRN"
+    }
+   ]
+  },
+  "app6_cbrn_neutral": {
+   "file": "assets/cbrn-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "CBRN (neutral)",
+   "group": "Units",
+   "sidc": "10041000001401000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "CBRN"
+    }
+   ]
+  },
+  "app6_cbrn_unknown": {
+   "file": "assets/cbrn-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "CBRN (unknown)",
+   "group": "Units",
+   "sidc": "10011000001401000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "CBRN"
+    }
+   ]
+  },
+  "app6_military_police_friend": {
+   "file": "assets/military-police-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Military police (friendly)",
+   "group": "Units",
+   "sidc": "10031000001412000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Military police"
+    }
+   ]
+  },
+  "app6_military_police_hostile": {
+   "file": "assets/military-police-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Military police (hostile)",
+   "group": "Units",
+   "sidc": "10061000001412000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Military police"
+    }
+   ]
+  },
+  "app6_military_police_neutral": {
+   "file": "assets/military-police-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Military police (neutral)",
+   "group": "Units",
+   "sidc": "10041000001412000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Military police"
+    }
+   ]
+  },
+  "app6_military_police_unknown": {
+   "file": "assets/military-police-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Military police (unknown)",
+   "group": "Units",
+   "sidc": "10011000001412000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Military police"
+    }
+   ]
+  },
+  "app6_civil_military_cooperation_friend": {
+   "file": "assets/civil-military-cooperation-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Civil-military cooperation (friendly)",
+   "group": "Units",
+   "sidc": "10031000001103000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Civil-military cooperation"
+    }
+   ]
+  },
+  "app6_civil_military_cooperation_hostile": {
+   "file": "assets/civil-military-cooperation-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Civil-military cooperation (hostile)",
+   "group": "Units",
+   "sidc": "10061000001103000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Civil-military cooperation"
+    }
+   ]
+  },
+  "app6_civil_military_cooperation_neutral": {
+   "file": "assets/civil-military-cooperation-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Civil-military cooperation (neutral)",
+   "group": "Units",
+   "sidc": "10041000001103000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Civil-military cooperation"
+    }
+   ]
+  },
+  "app6_civil_military_cooperation_unknown": {
+   "file": "assets/civil-military-cooperation-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Civil-military cooperation (unknown)",
+   "group": "Units",
+   "sidc": "10011000001103000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Civil-military cooperation"
+    }
+   ]
+  },
+  "app6_liaison_friend": {
+   "file": "assets/liaison-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Liaison (friendly)",
+   "group": "Units",
+   "sidc": "10031000001105000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Liaison"
+    }
+   ]
+  },
+  "app6_liaison_hostile": {
+   "file": "assets/liaison-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Liaison (hostile)",
+   "group": "Units",
+   "sidc": "10061000001105000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Liaison"
+    }
+   ]
+  },
+  "app6_liaison_neutral": {
+   "file": "assets/liaison-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Liaison (neutral)",
+   "group": "Units",
+   "sidc": "10041000001105000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Liaison"
+    }
+   ]
+  },
+  "app6_liaison_unknown": {
+   "file": "assets/liaison-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Liaison (unknown)",
+   "group": "Units",
+   "sidc": "10011000001105000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Liaison"
+    }
+   ]
+  },
+  "app6_logistics_friend": {
+   "file": "assets/logistics-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Logistics (friendly)",
+   "group": "Units",
+   "sidc": "10031000001600000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Logistics"
+    }
+   ]
+  },
+  "app6_logistics_hostile": {
+   "file": "assets/logistics-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Logistics (hostile)",
+   "group": "Units",
+   "sidc": "10061000001600000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Logistics"
+    }
+   ]
+  },
+  "app6_logistics_neutral": {
+   "file": "assets/logistics-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Logistics (neutral)",
+   "group": "Units",
+   "sidc": "10041000001600000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Logistics"
+    }
+   ]
+  },
+  "app6_logistics_unknown": {
+   "file": "assets/logistics-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Logistics (unknown)",
+   "group": "Units",
+   "sidc": "10011000001600000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Logistics"
+    }
+   ]
+  },
+  "app6_supply_friend": {
+   "file": "assets/supply-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Supply (friendly)",
+   "group": "Units",
+   "sidc": "10031000001634000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Supply"
+    }
+   ]
+  },
+  "app6_supply_hostile": {
+   "file": "assets/supply-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Supply (hostile)",
+   "group": "Units",
+   "sidc": "10061000001634000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Supply"
+    }
+   ]
+  },
+  "app6_supply_neutral": {
+   "file": "assets/supply-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Supply (neutral)",
+   "group": "Units",
+   "sidc": "10041000001634000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Supply"
+    }
+   ]
+  },
+  "app6_supply_unknown": {
+   "file": "assets/supply-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Supply (unknown)",
+   "group": "Units",
+   "sidc": "10011000001634000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Supply"
+    }
+   ]
+  },
+  "app6_transport_friend": {
+   "file": "assets/transport-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Transport (friendly)",
+   "group": "Units",
+   "sidc": "10031000001636000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Transport"
+    }
+   ]
+  },
+  "app6_transport_hostile": {
+   "file": "assets/transport-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Transport (hostile)",
+   "group": "Units",
+   "sidc": "10061000001636000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Transport"
+    }
+   ]
+  },
+  "app6_transport_neutral": {
+   "file": "assets/transport-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Transport (neutral)",
+   "group": "Units",
+   "sidc": "10041000001636000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Transport"
+    }
+   ]
+  },
+  "app6_transport_unknown": {
+   "file": "assets/transport-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Transport (unknown)",
+   "group": "Units",
+   "sidc": "10011000001636000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Transport"
+    }
+   ]
+  },
+  "app6_maintenance_friend": {
+   "file": "assets/maintenance-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Maintenance (friendly)",
+   "group": "Units",
+   "sidc": "10031000001611000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Maintenance"
+    }
+   ]
+  },
+  "app6_maintenance_hostile": {
+   "file": "assets/maintenance-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Maintenance (hostile)",
+   "group": "Units",
+   "sidc": "10061000001611000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Maintenance"
+    }
+   ]
+  },
+  "app6_maintenance_neutral": {
+   "file": "assets/maintenance-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Maintenance (neutral)",
+   "group": "Units",
+   "sidc": "10041000001611000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Maintenance"
+    }
+   ]
+  },
+  "app6_maintenance_unknown": {
+   "file": "assets/maintenance-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Maintenance (unknown)",
+   "group": "Units",
+   "sidc": "10011000001611000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Maintenance"
+    }
+   ]
+  },
+  "app6_medical_friend": {
+   "file": "assets/medical-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Medical (friendly)",
+   "group": "Units",
+   "sidc": "10031000001613000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Medical"
+    }
+   ]
+  },
+  "app6_medical_hostile": {
+   "file": "assets/medical-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Medical (hostile)",
+   "group": "Units",
+   "sidc": "10061000001613000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Medical"
+    }
+   ]
+  },
+  "app6_medical_neutral": {
+   "file": "assets/medical-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Medical (neutral)",
+   "group": "Units",
+   "sidc": "10041000001613000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Medical"
+    }
+   ]
+  },
+  "app6_medical_unknown": {
+   "file": "assets/medical-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Medical (unknown)",
+   "group": "Units",
+   "sidc": "10011000001613000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "BusinessActor",
+     "specialisation": "Medical"
+    }
+   ]
+  },
+  "app6_tank_friend": {
+   "file": "assets/tank-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Tank (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500001202000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Tank"
+    }
+   ]
+  },
+  "app6_tank_hostile": {
+   "file": "assets/tank-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Tank (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500001202000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Tank"
+    }
+   ]
+  },
+  "app6_tank_neutral": {
+   "file": "assets/tank-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Tank (neutral)",
+   "group": "Land equipment",
+   "sidc": "10041500001202000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Tank"
+    }
+   ]
+  },
+  "app6_tank_unknown": {
+   "file": "assets/tank-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Tank (unknown)",
+   "group": "Land equipment",
+   "sidc": "10011500001202000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Tank"
+    }
+   ]
+  },
+  "app6_armoured_vehicle_friend": {
+   "file": "assets/armoured-vehicle-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Armoured vehicle (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500001201000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Armoured vehicle"
+    }
+   ]
+  },
+  "app6_armoured_vehicle_hostile": {
+   "file": "assets/armoured-vehicle-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Armoured vehicle (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500001201000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Armoured vehicle"
+    }
+   ]
+  },
+  "app6_armoured_vehicle_neutral": {
+   "file": "assets/armoured-vehicle-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Armoured vehicle (neutral)",
+   "group": "Land equipment",
+   "sidc": "10041500001201000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Armoured vehicle"
+    }
+   ]
+  },
+  "app6_armoured_vehicle_unknown": {
+   "file": "assets/armoured-vehicle-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Armoured vehicle (unknown)",
+   "group": "Land equipment",
+   "sidc": "10011500001201000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Armoured vehicle"
+    }
+   ]
+  },
+  "app6_vehicle_friend": {
+   "file": "assets/vehicle-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Vehicle (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500001401000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Vehicle"
+    }
+   ]
+  },
+  "app6_vehicle_hostile": {
+   "file": "assets/vehicle-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Vehicle (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500001401000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Vehicle"
+    }
+   ]
+  },
+  "app6_vehicle_neutral": {
+   "file": "assets/vehicle-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Vehicle (neutral)",
+   "group": "Land equipment",
+   "sidc": "10041500001401000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Vehicle"
+    }
+   ]
+  },
+  "app6_vehicle_unknown": {
+   "file": "assets/vehicle-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Vehicle (unknown)",
+   "group": "Land equipment",
+   "sidc": "10011500001401000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Vehicle"
+    }
+   ]
+  },
+  "app6_truck_friend": {
+   "file": "assets/truck-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Truck (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500001602000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Truck"
+    }
+   ]
+  },
+  "app6_truck_hostile": {
+   "file": "assets/truck-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Truck (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500001602000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Truck"
+    }
+   ]
+  },
+  "app6_truck_neutral": {
+   "file": "assets/truck-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Truck (neutral)",
+   "group": "Land equipment",
+   "sidc": "10041500001602000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Truck"
+    }
+   ]
+  },
+  "app6_truck_unknown": {
+   "file": "assets/truck-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Truck (unknown)",
+   "group": "Land equipment",
+   "sidc": "10011500001602000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Truck"
+    }
+   ]
+  },
+  "app6_fuel_vehicle_friend": {
+   "file": "assets/fuel-vehicle-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Fuel vehicle (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500001409000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Fuel vehicle"
+    }
+   ]
+  },
+  "app6_fuel_vehicle_hostile": {
+   "file": "assets/fuel-vehicle-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Fuel vehicle (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500001409000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Fuel vehicle"
+    }
+   ]
+  },
+  "app6_fuel_vehicle_neutral": {
+   "file": "assets/fuel-vehicle-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Fuel vehicle (neutral)",
+   "group": "Land equipment",
+   "sidc": "10041500001409000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Fuel vehicle"
+    }
+   ]
+  },
+  "app6_fuel_vehicle_unknown": {
+   "file": "assets/fuel-vehicle-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Fuel vehicle (unknown)",
+   "group": "Land equipment",
+   "sidc": "10011500001409000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Fuel vehicle"
+    }
+   ]
+  },
+  "app6_medical_vehicle_friend": {
+   "file": "assets/medical-vehicle-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Medical vehicle (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500001402000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Medical vehicle"
+    }
+   ]
+  },
+  "app6_medical_vehicle_hostile": {
+   "file": "assets/medical-vehicle-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Medical vehicle (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500001402000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Medical vehicle"
+    }
+   ]
+  },
+  "app6_medical_vehicle_neutral": {
+   "file": "assets/medical-vehicle-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Medical vehicle (neutral)",
+   "group": "Land equipment",
+   "sidc": "10041500001402000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Medical vehicle"
+    }
+   ]
+  },
+  "app6_medical_vehicle_unknown": {
+   "file": "assets/medical-vehicle-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Medical vehicle (unknown)",
+   "group": "Land equipment",
+   "sidc": "10011500001402000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Medical vehicle"
+    }
+   ]
+  },
+  "app6_howitzer_friend": {
+   "file": "assets/howitzer-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Howitzer (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500001109000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Howitzer"
+    }
+   ]
+  },
+  "app6_howitzer_hostile": {
+   "file": "assets/howitzer-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Howitzer (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500001109000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Howitzer"
+    }
+   ]
+  },
+  "app6_howitzer_neutral": {
+   "file": "assets/howitzer-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Howitzer (neutral)",
+   "group": "Land equipment",
+   "sidc": "10041500001109000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Howitzer"
+    }
+   ]
+  },
+  "app6_howitzer_unknown": {
+   "file": "assets/howitzer-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Howitzer (unknown)",
+   "group": "Land equipment",
+   "sidc": "10011500001109000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Howitzer"
+    }
+   ]
+  },
+  "app6_multiple_rocket_launcher_friend": {
+   "file": "assets/multiple-rocket-launcher-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Multiple rocket launcher (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500001116000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Multiple rocket launcher"
+    }
+   ]
+  },
+  "app6_multiple_rocket_launcher_hostile": {
+   "file": "assets/multiple-rocket-launcher-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Multiple rocket launcher (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500001116000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Multiple rocket launcher"
+    }
+   ]
+  },
+  "app6_multiple_rocket_launcher_neutral": {
+   "file": "assets/multiple-rocket-launcher-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Multiple rocket launcher (neutral)",
+   "group": "Land equipment",
+   "sidc": "10041500001116000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Multiple rocket launcher"
+    }
+   ]
+  },
+  "app6_multiple_rocket_launcher_unknown": {
+   "file": "assets/multiple-rocket-launcher-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Multiple rocket launcher (unknown)",
+   "group": "Land equipment",
+   "sidc": "10011500001116000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Multiple rocket launcher"
+    }
+   ]
+  },
+  "app6_air_defence_missile_launcher_friend": {
+   "file": "assets/air-defence-missile-launcher-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Air defence missile launcher (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500001111000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Air defence missile launcher"
+    }
+   ]
+  },
+  "app6_air_defence_missile_launcher_hostile": {
+   "file": "assets/air-defence-missile-launcher-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Air defence missile launcher (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500001111000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Air defence missile launcher"
+    }
+   ]
+  },
+  "app6_air_defence_missile_launcher_neutral": {
+   "file": "assets/air-defence-missile-launcher-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Air defence missile launcher (neutral)",
+   "group": "Land equipment",
+   "sidc": "10041500001111000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Air defence missile launcher"
+    }
+   ]
+  },
+  "app6_air_defence_missile_launcher_unknown": {
+   "file": "assets/air-defence-missile-launcher-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Air defence missile launcher (unknown)",
+   "group": "Land equipment",
+   "sidc": "10011500001111000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Air defence missile launcher"
+    }
+   ]
+  },
+  "app6_mortar_friend": {
+   "file": "assets/mortar-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Mortar (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500001114000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Mortar"
+    }
+   ]
+  },
+  "app6_mortar_hostile": {
+   "file": "assets/mortar-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Mortar (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500001114000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Mortar"
+    }
+   ]
+  },
+  "app6_mortar_neutral": {
+   "file": "assets/mortar-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Mortar (neutral)",
+   "group": "Land equipment",
+   "sidc": "10041500001114000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Mortar"
+    }
+   ]
+  },
+  "app6_mortar_unknown": {
+   "file": "assets/mortar-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Mortar (unknown)",
+   "group": "Land equipment",
+   "sidc": "10011500001114000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Mortar"
+    }
+   ]
+  },
+  "app6_radar_friend": {
+   "file": "assets/radar-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Radar (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500002203000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Radar"
+    },
+    {
+     "type": "Device",
+     "specialisation": "Radar"
+    }
+   ]
+  },
+  "app6_radar_hostile": {
+   "file": "assets/radar-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Radar (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500002203000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Radar"
+    },
+    {
+     "type": "Device",
+     "specialisation": "Radar"
+    }
+   ]
+  },
+  "app6_radar_neutral": {
+   "file": "assets/radar-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Radar (neutral)",
+   "group": "Land equipment",
+   "sidc": "10041500002203000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Radar"
+    },
+    {
+     "type": "Device",
+     "specialisation": "Radar"
+    }
+   ]
+  },
+  "app6_radar_unknown": {
+   "file": "assets/radar-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Radar (unknown)",
+   "group": "Land equipment",
+   "sidc": "10011500002203000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Radar"
+    },
+    {
+     "type": "Device",
+     "specialisation": "Radar"
+    }
+   ]
+  },
+  "app6_sensor_friend": {
+   "file": "assets/sensor-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Sensor (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500002201000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Sensor"
+    },
+    {
+     "type": "Device",
+     "specialisation": "Sensor"
+    }
+   ]
+  },
+  "app6_sensor_hostile": {
+   "file": "assets/sensor-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Sensor (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500002201000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Sensor"
+    },
+    {
+     "type": "Device",
+     "specialisation": "Sensor"
+    }
+   ]
+  },
+  "app6_sensor_neutral": {
+   "file": "assets/sensor-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Sensor (neutral)",
+   "group": "Land equipment",
+   "sidc": "10041500002201000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Sensor"
+    },
+    {
+     "type": "Device",
+     "specialisation": "Sensor"
+    }
+   ]
+  },
+  "app6_sensor_unknown": {
+   "file": "assets/sensor-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Sensor (unknown)",
+   "group": "Land equipment",
+   "sidc": "10011500002201000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Sensor"
+    },
+    {
+     "type": "Device",
+     "specialisation": "Sensor"
+    }
+   ]
+  },
+  "app6_generator_friend": {
+   "file": "assets/generator-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Generator (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500002007000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Generator"
+    }
+   ]
+  },
+  "app6_generator_hostile": {
+   "file": "assets/generator-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Generator (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500002007000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Generator"
+    }
+   ]
+  },
+  "app6_generator_neutral": {
+   "file": "assets/generator-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Generator (neutral)",
+   "group": "Land equipment",
+   "sidc": "10041500002007000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Generator"
+    }
+   ]
+  },
+  "app6_generator_unknown": {
+   "file": "assets/generator-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Generator (unknown)",
+   "group": "Land equipment",
+   "sidc": "10011500002007000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Generator"
+    }
+   ]
+  },
+  "app6_computer_system_friend": {
+   "file": "assets/computer-system-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Computer system (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500002005000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Device",
+     "specialisation": "Computer system"
+    },
+    {
+     "type": "Equipment",
+     "specialisation": "Computer system"
+    }
+   ]
+  },
+  "app6_computer_system_hostile": {
+   "file": "assets/computer-system-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Computer system (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500002005000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Device",
+     "specialisation": "Computer system"
+    },
+    {
+     "type": "Equipment",
+     "specialisation": "Computer system"
+    }
+   ]
+  },
+  "app6_computer_system_neutral": {
+   "file": "assets/computer-system-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Computer system (neutral)",
+   "group": "Land equipment",
+   "sidc": "10041500002005000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Device",
+     "specialisation": "Computer system"
+    },
+    {
+     "type": "Equipment",
+     "specialisation": "Computer system"
+    }
+   ]
+  },
+  "app6_computer_system_unknown": {
+   "file": "assets/computer-system-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Computer system (unknown)",
+   "group": "Land equipment",
+   "sidc": "10011500002005000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Device",
+     "specialisation": "Computer system"
+    },
+    {
+     "type": "Equipment",
+     "specialisation": "Computer system"
+    }
+   ]
+  },
+  "app6_bridge_friend": {
+   "file": "assets/bridge-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Bridge (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500001301000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Bridge"
+    }
+   ]
+  },
+  "app6_bridge_hostile": {
+   "file": "assets/bridge-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Bridge (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500001301000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Bridge"
+    }
+   ]
+  },
+  "app6_bridge_neutral": {
+   "file": "assets/bridge-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Bridge (neutral)",
+   "group": "Land equipment",
+   "sidc": "10041500001301000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Bridge"
+    }
+   ]
+  },
+  "app6_bridge_unknown": {
+   "file": "assets/bridge-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Bridge (unknown)",
+   "group": "Land equipment",
+   "sidc": "10011500001301000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Bridge"
+    }
+   ]
+  },
+  "app6_tent_friend": {
+   "file": "assets/tent-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Tent (friendly)",
+   "group": "Land equipment",
+   "sidc": "10031500002013000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Tent"
+    }
+   ]
+  },
+  "app6_tent_hostile": {
+   "file": "assets/tent-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Tent (hostile)",
+   "group": "Land equipment",
+   "sidc": "10061500002013000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Tent"
+    }
+   ]
+  },
+  "app6_tent_neutral": {
+   "file": "assets/tent-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Tent (neutral)",
+   "group": "Land equipment",
+   "sidc": "10041500002013000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Tent"
+    }
+   ]
+  },
+  "app6_tent_unknown": {
+   "file": "assets/tent-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Tent (unknown)",
+   "group": "Land equipment",
+   "sidc": "10011500002013000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Tent"
+    }
+   ]
+  },
+  "app6_aircraft_friend": {
+   "file": "assets/aircraft-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Aircraft (friendly)",
+   "group": "Air",
+   "sidc": "10030100001101000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Aircraft"
+    }
+   ]
+  },
+  "app6_aircraft_hostile": {
+   "file": "assets/aircraft-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Aircraft (hostile)",
+   "group": "Air",
+   "sidc": "10060100001101000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Aircraft"
+    }
+   ]
+  },
+  "app6_aircraft_neutral": {
+   "file": "assets/aircraft-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Aircraft (neutral)",
+   "group": "Air",
+   "sidc": "10040100001101000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Aircraft"
+    }
+   ]
+  },
+  "app6_aircraft_unknown": {
+   "file": "assets/aircraft-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Aircraft (unknown)",
+   "group": "Air",
+   "sidc": "10010100001101000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Aircraft"
+    }
+   ]
+  },
+  "app6_helicopter_friend": {
+   "file": "assets/helicopter-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Helicopter (friendly)",
+   "group": "Air",
+   "sidc": "10030100001102000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Helicopter"
+    }
+   ]
+  },
+  "app6_helicopter_hostile": {
+   "file": "assets/helicopter-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Helicopter (hostile)",
+   "group": "Air",
+   "sidc": "10060100001102000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Helicopter"
+    }
+   ]
+  },
+  "app6_helicopter_neutral": {
+   "file": "assets/helicopter-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Helicopter (neutral)",
+   "group": "Air",
+   "sidc": "10040100001102000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Helicopter"
+    }
+   ]
+  },
+  "app6_helicopter_unknown": {
+   "file": "assets/helicopter-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Helicopter (unknown)",
+   "group": "Air",
+   "sidc": "10010100001102000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Helicopter"
+    }
+   ]
+  },
+  "app6_drone_friend": {
+   "file": "assets/drone-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Drone (friendly)",
+   "group": "Air",
+   "sidc": "10030100001103000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Drone"
+    }
+   ]
+  },
+  "app6_drone_hostile": {
+   "file": "assets/drone-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Drone (hostile)",
+   "group": "Air",
+   "sidc": "10060100001103000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Drone"
+    }
+   ]
+  },
+  "app6_drone_neutral": {
+   "file": "assets/drone-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Drone (neutral)",
+   "group": "Air",
+   "sidc": "10040100001103000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Drone"
+    }
+   ]
+  },
+  "app6_drone_unknown": {
+   "file": "assets/drone-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Drone (unknown)",
+   "group": "Air",
+   "sidc": "10010100001103000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Drone"
+    }
+   ]
+  },
+  "app6_satellite_friend": {
+   "file": "assets/satellite-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Satellite (friendly)",
+   "group": "Space",
+   "sidc": "10030500001107000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Satellite"
+    }
+   ]
+  },
+  "app6_satellite_hostile": {
+   "file": "assets/satellite-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Satellite (hostile)",
+   "group": "Space",
+   "sidc": "10060500001107000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Satellite"
+    }
+   ]
+  },
+  "app6_satellite_neutral": {
+   "file": "assets/satellite-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Satellite (neutral)",
+   "group": "Space",
+   "sidc": "10040500001107000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Satellite"
+    }
+   ]
+  },
+  "app6_satellite_unknown": {
+   "file": "assets/satellite-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Satellite (unknown)",
+   "group": "Space",
+   "sidc": "10010500001107000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Satellite"
+    }
+   ]
+  },
+  "app6_communications_satellite_friend": {
+   "file": "assets/communications-satellite-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Communications satellite (friendly)",
+   "group": "Space",
+   "sidc": "10030500001111000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Communications satellite"
+    },
+    {
+     "type": "CommunicationNetwork",
+     "specialisation": "Satellite link"
+    }
+   ]
+  },
+  "app6_communications_satellite_hostile": {
+   "file": "assets/communications-satellite-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Communications satellite (hostile)",
+   "group": "Space",
+   "sidc": "10060500001111000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Communications satellite"
+    },
+    {
+     "type": "CommunicationNetwork",
+     "specialisation": "Satellite link"
+    }
+   ]
+  },
+  "app6_communications_satellite_neutral": {
+   "file": "assets/communications-satellite-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Communications satellite (neutral)",
+   "group": "Space",
+   "sidc": "10040500001111000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Communications satellite"
+    },
+    {
+     "type": "CommunicationNetwork",
+     "specialisation": "Satellite link"
+    }
+   ]
+  },
+  "app6_communications_satellite_unknown": {
+   "file": "assets/communications-satellite-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Communications satellite (unknown)",
+   "group": "Space",
+   "sidc": "10010500001111000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Communications satellite"
+    },
+    {
+     "type": "CommunicationNetwork",
+     "specialisation": "Satellite link"
+    }
+   ]
+  },
+  "app6_earth_observation_satellite_friend": {
+   "file": "assets/earth-observation-satellite-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Earth observation satellite (friendly)",
+   "group": "Space",
+   "sidc": "10030500001112000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Earth observation satellite"
+    }
+   ]
+  },
+  "app6_earth_observation_satellite_hostile": {
+   "file": "assets/earth-observation-satellite-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Earth observation satellite (hostile)",
+   "group": "Space",
+   "sidc": "10060500001112000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Earth observation satellite"
+    }
+   ]
+  },
+  "app6_earth_observation_satellite_neutral": {
+   "file": "assets/earth-observation-satellite-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Earth observation satellite (neutral)",
+   "group": "Space",
+   "sidc": "10040500001112000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Earth observation satellite"
+    }
+   ]
+  },
+  "app6_earth_observation_satellite_unknown": {
+   "file": "assets/earth-observation-satellite-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Earth observation satellite (unknown)",
+   "group": "Space",
+   "sidc": "10010500001112000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Earth observation satellite"
+    }
+   ]
+  },
+  "app6_navigation_satellite_friend": {
+   "file": "assets/navigation-satellite-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Navigation satellite (friendly)",
+   "group": "Space",
+   "sidc": "10030500001114000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Navigation satellite"
+    }
+   ]
+  },
+  "app6_navigation_satellite_hostile": {
+   "file": "assets/navigation-satellite-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Navigation satellite (hostile)",
+   "group": "Space",
+   "sidc": "10060500001114000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Navigation satellite"
+    }
+   ]
+  },
+  "app6_navigation_satellite_neutral": {
+   "file": "assets/navigation-satellite-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Navigation satellite (neutral)",
+   "group": "Space",
+   "sidc": "10040500001114000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Navigation satellite"
+    }
+   ]
+  },
+  "app6_navigation_satellite_unknown": {
+   "file": "assets/navigation-satellite-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Navigation satellite (unknown)",
+   "group": "Space",
+   "sidc": "10010500001114000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Navigation satellite"
+    }
+   ]
+  },
+  "app6_warship_friend": {
+   "file": "assets/warship-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Warship (friendly)",
+   "group": "Sea",
+   "sidc": "10033000001200000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Warship"
+    },
+    {
+     "type": "Equipment",
+     "specialisation": "Ship"
+    }
+   ]
+  },
+  "app6_warship_hostile": {
+   "file": "assets/warship-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Warship (hostile)",
+   "group": "Sea",
+   "sidc": "10063000001200000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Warship"
+    },
+    {
+     "type": "Equipment",
+     "specialisation": "Ship"
+    }
+   ]
+  },
+  "app6_warship_neutral": {
+   "file": "assets/warship-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Warship (neutral)",
+   "group": "Sea",
+   "sidc": "10043000001200000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Warship"
+    },
+    {
+     "type": "Equipment",
+     "specialisation": "Ship"
+    }
+   ]
+  },
+  "app6_warship_unknown": {
+   "file": "assets/warship-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Warship (unknown)",
+   "group": "Sea",
+   "sidc": "10013000001200000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Warship"
+    },
+    {
+     "type": "Equipment",
+     "specialisation": "Ship"
+    }
+   ]
+  },
+  "app6_carrier_friend": {
+   "file": "assets/carrier-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Carrier (friendly)",
+   "group": "Sea",
+   "sidc": "10033000001201000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Carrier"
+    }
+   ]
+  },
+  "app6_carrier_hostile": {
+   "file": "assets/carrier-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Carrier (hostile)",
+   "group": "Sea",
+   "sidc": "10063000001201000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Carrier"
+    }
+   ]
+  },
+  "app6_carrier_neutral": {
+   "file": "assets/carrier-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Carrier (neutral)",
+   "group": "Sea",
+   "sidc": "10043000001201000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Carrier"
+    }
+   ]
+  },
+  "app6_carrier_unknown": {
+   "file": "assets/carrier-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Carrier (unknown)",
+   "group": "Sea",
+   "sidc": "10013000001201000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Carrier"
+    }
+   ]
+  },
+  "app6_amphibious_ship_friend": {
+   "file": "assets/amphibious-ship-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Amphibious ship (friendly)",
+   "group": "Sea",
+   "sidc": "10033000001203000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Amphibious ship"
+    }
+   ]
+  },
+  "app6_amphibious_ship_hostile": {
+   "file": "assets/amphibious-ship-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Amphibious ship (hostile)",
+   "group": "Sea",
+   "sidc": "10063000001203000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Amphibious ship"
+    }
+   ]
+  },
+  "app6_amphibious_ship_neutral": {
+   "file": "assets/amphibious-ship-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Amphibious ship (neutral)",
+   "group": "Sea",
+   "sidc": "10043000001203000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Amphibious ship"
+    }
+   ]
+  },
+  "app6_amphibious_ship_unknown": {
+   "file": "assets/amphibious-ship-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Amphibious ship (unknown)",
+   "group": "Sea",
+   "sidc": "10013000001203000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Amphibious ship"
+    }
+   ]
+  },
+  "app6_patrol_vessel_friend": {
+   "file": "assets/patrol-vessel-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Patrol vessel (friendly)",
+   "group": "Sea",
+   "sidc": "10033000001205000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Patrol vessel"
+    }
+   ]
+  },
+  "app6_patrol_vessel_hostile": {
+   "file": "assets/patrol-vessel-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Patrol vessel (hostile)",
+   "group": "Sea",
+   "sidc": "10063000001205000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Patrol vessel"
+    }
+   ]
+  },
+  "app6_patrol_vessel_neutral": {
+   "file": "assets/patrol-vessel-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Patrol vessel (neutral)",
+   "group": "Sea",
+   "sidc": "10043000001205000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Patrol vessel"
+    }
+   ]
+  },
+  "app6_patrol_vessel_unknown": {
+   "file": "assets/patrol-vessel-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Patrol vessel (unknown)",
+   "group": "Sea",
+   "sidc": "10013000001205000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Patrol vessel"
+    }
+   ]
+  },
+  "app6_auxiliary_ship_friend": {
+   "file": "assets/auxiliary-ship-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Auxiliary ship (friendly)",
+   "group": "Sea",
+   "sidc": "10033000001301000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Auxiliary ship"
+    }
+   ]
+  },
+  "app6_auxiliary_ship_hostile": {
+   "file": "assets/auxiliary-ship-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Auxiliary ship (hostile)",
+   "group": "Sea",
+   "sidc": "10063000001301000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Auxiliary ship"
+    }
+   ]
+  },
+  "app6_auxiliary_ship_neutral": {
+   "file": "assets/auxiliary-ship-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Auxiliary ship (neutral)",
+   "group": "Sea",
+   "sidc": "10043000001301000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Auxiliary ship"
+    }
+   ]
+  },
+  "app6_auxiliary_ship_unknown": {
+   "file": "assets/auxiliary-ship-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Auxiliary ship (unknown)",
+   "group": "Sea",
+   "sidc": "10013000001301000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Auxiliary ship"
+    }
+   ]
+  },
+  "app6_merchant_ship_friend": {
+   "file": "assets/merchant-ship-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Merchant ship (friendly)",
+   "group": "Sea",
+   "sidc": "10033000001401000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Merchant ship"
+    }
+   ]
+  },
+  "app6_merchant_ship_hostile": {
+   "file": "assets/merchant-ship-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Merchant ship (hostile)",
+   "group": "Sea",
+   "sidc": "10063000001401000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Merchant ship"
+    }
+   ]
+  },
+  "app6_merchant_ship_neutral": {
+   "file": "assets/merchant-ship-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Merchant ship (neutral)",
+   "group": "Sea",
+   "sidc": "10043000001401000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Merchant ship"
+    }
+   ]
+  },
+  "app6_merchant_ship_unknown": {
+   "file": "assets/merchant-ship-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Merchant ship (unknown)",
+   "group": "Sea",
+   "sidc": "10013000001401000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Merchant ship"
+    }
+   ]
+  },
+  "app6_submarine_friend": {
+   "file": "assets/submarine-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Submarine (friendly)",
+   "group": "Sea",
+   "sidc": "10033500001101000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Submarine"
+    }
+   ]
+  },
+  "app6_submarine_hostile": {
+   "file": "assets/submarine-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Submarine (hostile)",
+   "group": "Sea",
+   "sidc": "10063500001101000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Submarine"
+    }
+   ]
+  },
+  "app6_submarine_neutral": {
+   "file": "assets/submarine-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Submarine (neutral)",
+   "group": "Sea",
+   "sidc": "10043500001101000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Submarine"
+    }
+   ]
+  },
+  "app6_submarine_unknown": {
+   "file": "assets/submarine-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Submarine (unknown)",
+   "group": "Sea",
+   "sidc": "10013500001101000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Equipment",
+     "specialisation": "Submarine"
+    }
+   ]
+  },
+  "app6_headquarters_site_friend": {
+   "file": "assets/headquarters-site-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Headquarters site (friendly)",
+   "group": "Installations",
+   "sidc": "10032002001100000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Headquarters"
+    }
+   ]
+  },
+  "app6_headquarters_site_hostile": {
+   "file": "assets/headquarters-site-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Headquarters site (hostile)",
+   "group": "Installations",
+   "sidc": "10062002001100000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Headquarters"
+    }
+   ]
+  },
+  "app6_headquarters_site_neutral": {
+   "file": "assets/headquarters-site-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Headquarters site (neutral)",
+   "group": "Installations",
+   "sidc": "10042002001100000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Headquarters"
+    }
+   ]
+  },
+  "app6_headquarters_site_unknown": {
+   "file": "assets/headquarters-site-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Headquarters site (unknown)",
+   "group": "Installations",
+   "sidc": "10012002001100000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Headquarters"
+    }
+   ]
+  },
+  "app6_military_base_friend": {
+   "file": "assets/military-base-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Military base (friendly)",
+   "group": "Installations",
+   "sidc": "10032000001100000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Military base"
+    },
+    {
+     "type": "Location",
+     "specialisation": "Military base"
+    }
+   ]
+  },
+  "app6_military_base_hostile": {
+   "file": "assets/military-base-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Military base (hostile)",
+   "group": "Installations",
+   "sidc": "10062000001100000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Military base"
+    },
+    {
+     "type": "Location",
+     "specialisation": "Military base"
+    }
+   ]
+  },
+  "app6_military_base_neutral": {
+   "file": "assets/military-base-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Military base (neutral)",
+   "group": "Installations",
+   "sidc": "10042000001100000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Military base"
+    },
+    {
+     "type": "Location",
+     "specialisation": "Military base"
+    }
+   ]
+  },
+  "app6_military_base_unknown": {
+   "file": "assets/military-base-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Military base (unknown)",
+   "group": "Installations",
+   "sidc": "10012000001100000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Military base"
+    },
+    {
+     "type": "Location",
+     "specialisation": "Military base"
+    }
+   ]
+  },
+  "app6_forward_base_friend": {
+   "file": "assets/forward-base-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Forward base (friendly)",
+   "group": "Installations",
+   "sidc": "10032000001119000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Forward base"
+    },
+    {
+     "type": "Location",
+     "specialisation": "Forward base"
+    }
+   ]
+  },
+  "app6_forward_base_hostile": {
+   "file": "assets/forward-base-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Forward base (hostile)",
+   "group": "Installations",
+   "sidc": "10062000001119000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Forward base"
+    },
+    {
+     "type": "Location",
+     "specialisation": "Forward base"
+    }
+   ]
+  },
+  "app6_forward_base_neutral": {
+   "file": "assets/forward-base-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Forward base (neutral)",
+   "group": "Installations",
+   "sidc": "10042000001119000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Forward base"
+    },
+    {
+     "type": "Location",
+     "specialisation": "Forward base"
+    }
+   ]
+  },
+  "app6_forward_base_unknown": {
+   "file": "assets/forward-base-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Forward base (unknown)",
+   "group": "Installations",
+   "sidc": "10012000001119000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Forward base"
+    },
+    {
+     "type": "Location",
+     "specialisation": "Forward base"
+    }
+   ]
+  },
+  "app6_supply_depot_friend": {
+   "file": "assets/supply-depot-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Supply depot (friendly)",
+   "group": "Installations",
+   "sidc": "10032000001112000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Supply depot"
+    }
+   ]
+  },
+  "app6_supply_depot_hostile": {
+   "file": "assets/supply-depot-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Supply depot (hostile)",
+   "group": "Installations",
+   "sidc": "10062000001112000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Supply depot"
+    }
+   ]
+  },
+  "app6_supply_depot_neutral": {
+   "file": "assets/supply-depot-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Supply depot (neutral)",
+   "group": "Installations",
+   "sidc": "10042000001112000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Supply depot"
+    }
+   ]
+  },
+  "app6_supply_depot_unknown": {
+   "file": "assets/supply-depot-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Supply depot (unknown)",
+   "group": "Installations",
+   "sidc": "10012000001112000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Supply depot"
+    }
+   ]
+  },
+  "app6_power_station_friend": {
+   "file": "assets/power-station-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Power station (friendly)",
+   "group": "Installations",
+   "sidc": "10032000001205000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Power station"
+    }
+   ]
+  },
+  "app6_power_station_hostile": {
+   "file": "assets/power-station-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Power station (hostile)",
+   "group": "Installations",
+   "sidc": "10062000001205000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Power station"
+    }
+   ]
+  },
+  "app6_power_station_neutral": {
+   "file": "assets/power-station-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Power station (neutral)",
+   "group": "Installations",
+   "sidc": "10042000001205000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Power station"
+    }
+   ]
+  },
+  "app6_power_station_unknown": {
+   "file": "assets/power-station-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Power station (unknown)",
+   "group": "Installations",
+   "sidc": "10012000001205000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Power station"
+    }
+   ]
+  },
+  "app6_telecommunications_site_friend": {
+   "file": "assets/telecommunications-site-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Telecommunications site (friendly)",
+   "group": "Installations",
+   "sidc": "10032000001212000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Telecommunications site"
+    }
+   ]
+  },
+  "app6_telecommunications_site_hostile": {
+   "file": "assets/telecommunications-site-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Telecommunications site (hostile)",
+   "group": "Installations",
+   "sidc": "10062000001212000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Telecommunications site"
+    }
+   ]
+  },
+  "app6_telecommunications_site_neutral": {
+   "file": "assets/telecommunications-site-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Telecommunications site (neutral)",
+   "group": "Installations",
+   "sidc": "10042000001212000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Telecommunications site"
+    }
+   ]
+  },
+  "app6_telecommunications_site_unknown": {
+   "file": "assets/telecommunications-site-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Telecommunications site (unknown)",
+   "group": "Installations",
+   "sidc": "10012000001212000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Telecommunications site"
+    }
+   ]
+  },
+  "app6_transport_hub_friend": {
+   "file": "assets/transport-hub-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Transport hub (friendly)",
+   "group": "Installations",
+   "sidc": "10032000001213000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Transport hub"
+    }
+   ]
+  },
+  "app6_transport_hub_hostile": {
+   "file": "assets/transport-hub-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Transport hub (hostile)",
+   "group": "Installations",
+   "sidc": "10062000001213000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Transport hub"
+    }
+   ]
+  },
+  "app6_transport_hub_neutral": {
+   "file": "assets/transport-hub-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Transport hub (neutral)",
+   "group": "Installations",
+   "sidc": "10042000001213000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Transport hub"
+    }
+   ]
+  },
+  "app6_transport_hub_unknown": {
+   "file": "assets/transport-hub-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Transport hub (unknown)",
+   "group": "Installations",
+   "sidc": "10012000001213000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Transport hub"
+    }
+   ]
+  },
+  "app6_government_site_friend": {
+   "file": "assets/government-site-friend.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Government site (friendly)",
+   "group": "Installations",
+   "sidc": "10032000001109000000",
+   "affiliation": "Friend",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Government site"
+    }
+   ]
+  },
+  "app6_government_site_hostile": {
+   "file": "assets/government-site-hostile.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Government site (hostile)",
+   "group": "Installations",
+   "sidc": "10062000001109000000",
+   "affiliation": "Hostile",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Government site"
+    }
+   ]
+  },
+  "app6_government_site_neutral": {
+   "file": "assets/government-site-neutral.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Government site (neutral)",
+   "group": "Installations",
+   "sidc": "10042000001109000000",
+   "affiliation": "Neutral",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Government site"
+    }
+   ]
+  },
+  "app6_government_site_unknown": {
+   "file": "assets/government-site-unknown.svg",
+   "width": 60,
+   "anchor": "centre",
+   "description": "Government site (unknown)",
+   "group": "Installations",
+   "sidc": "10012000001109000000",
+   "affiliation": "Unknown",
+   "archimate": [
+    {
+     "type": "Facility",
+     "specialisation": "Government site"
+    }
+   ]
+  }
+ }
+}

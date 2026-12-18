@@ -406,7 +406,11 @@ pub fn view_section(
         .iter()
         .filter(|p| p.images().next().is_some())
     {
-        let on = view.packs.is_empty() || view.packs.iter().any(|id| id == p.id());
+        let on = if view.packs.is_empty() {
+            !p.scenes_only
+        } else {
+            view.packs.iter().any(|id| id == p.id())
+        };
         b.push(Block::Row {
             label: p.manifest.name.clone(),
             note: if on { "On".into() } else { "Off".into() },
@@ -561,9 +565,11 @@ impl Delegate {
             .borrow()
             .packs()
             .iter()
+            .filter(|p| !p.scenes_only)
             .map(|p| p.id().to_string())
             .collect();
-        // An empty list means every pack; spell it out before changing it.
+        // An empty list means every pack but the bundled scene packs; spell
+        // it out before changing it.
         let mut on = if view.packs.is_empty() {
             all.clone()
         } else {

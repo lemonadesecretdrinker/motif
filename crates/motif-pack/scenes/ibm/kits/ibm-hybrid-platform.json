@@ -1,0 +1,722 @@
+{
+ "kit": "ibm-hybrid-platform",
+ "title": "IBM hybrid cloud and AI platform",
+ "description": "A business transaction from a digital channel through integration to core systems on IBM Z, with data, AI, automation and security around it.",
+ "story": {
+  "follows": "a transaction from a digital channel through integration and core systems to data and AI, kept running by automation and security",
+  "subject": "hybrid platform",
+  "supporters": "systems, platforms, services and teams"
+ },
+ "detect": [
+  "ibm",
+  "ibm z",
+  "z17",
+  "linuxone",
+  "power",
+  "openshift",
+  "red hat",
+  "watsonx",
+  "db2",
+  "ibm mq",
+  "api connect",
+  "instana",
+  "turbonomic",
+  "ansible",
+  "terraform",
+  "guardium",
+  "cics",
+  "z/os"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 420,
+  "top": 40,
+  "highlight_top": 150,
+  "sky": [
+   "#E6EEF7",
+   "#F7FAFD"
+  ]
+ },
+ "zones": [
+  {
+   "id": "channel",
+   "label": "Digital channels",
+   "row": "surface",
+   "x1": 0,
+   "x2": 280,
+   "keywords": [
+    "channel",
+    "app",
+    "mobile",
+    "web",
+    "customer",
+    "portal"
+   ]
+  },
+  {
+   "id": "integrate",
+   "label": "Integrate",
+   "row": "surface",
+   "x1": 280,
+   "x2": 600,
+   "keywords": [
+    "integration",
+    "api",
+    "mq",
+    "event",
+    "kafka",
+    "app connect",
+    "webmethods",
+    "gateway"
+   ]
+  },
+  {
+   "id": "systems",
+   "label": "Core systems",
+   "row": "surface",
+   "x1": 600,
+   "x2": 920,
+   "keywords": [
+    "ibm z",
+    "mainframe",
+    "z/os",
+    "cics",
+    "ims",
+    "linuxone",
+    "power",
+    "core banking",
+    "core system"
+   ]
+  },
+  {
+   "id": "dataai",
+   "label": "Data and AI",
+   "row": "surface",
+   "x1": 920,
+   "x2": 1260,
+   "keywords": [
+    "watsonx",
+    "data",
+    "ai",
+    "model",
+    "lakehouse",
+    "db2",
+    "analytics"
+   ]
+  },
+  {
+   "id": "operate",
+   "label": "Automate and secure",
+   "row": "surface",
+   "x1": 1260,
+   "x2": 1600,
+   "keywords": [
+    "automation",
+    "observability",
+    "instana",
+    "turbonomic",
+    "ansible",
+    "security",
+    "guardium",
+    "verify",
+    "vault"
+   ]
+  },
+  {
+   "id": "platform",
+   "label": "Hybrid cloud platform and infrastructure",
+   "row": "below",
+   "x1": 20,
+   "x2": 1580,
+   "keywords": [
+    "openshift",
+    "rhel",
+    "red hat",
+    "ibm cloud",
+    "platform",
+    "storage",
+    "flashsystem",
+    "terraform",
+    "cloud"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Shared infrastructure",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "network",
+    "data centre"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Business transaction",
+   "colour": "#1F6FB2",
+   "points": [
+    [
+     110,
+     320
+    ],
+    [
+     440,
+     300
+    ],
+    [
+     760,
+     320
+    ],
+    [
+     1090,
+     300
+    ],
+    [
+     1430,
+     320
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "channel",
+   "label": "Customer starts a transaction",
+   "at": [
+    110,
+    320
+   ],
+   "keywords": [
+    "customer",
+    "start",
+    "request",
+    "order",
+    "apply"
+   ],
+   "label_at": [
+    70,
+    282
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "integrate",
+   "label": "Route through APIs and messaging",
+   "at": [
+    440,
+    300
+   ],
+   "keywords": [
+    "route",
+    "integrate",
+    "api",
+    "message"
+   ],
+   "label_at": [
+    400,
+    262
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "systems",
+   "label": "Process on core systems",
+   "at": [
+    760,
+    320
+   ],
+   "keywords": [
+    "process",
+    "post",
+    "settle",
+    "transaction"
+   ],
+   "label_at": [
+    720,
+    282
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "dataai",
+   "label": "Analyse and apply AI",
+   "at": [
+    1090,
+    300
+   ],
+   "keywords": [
+    "analyse",
+    "score",
+    "predict",
+    "ai",
+    "insight"
+   ],
+   "label_at": [
+    1050,
+    262
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "operate",
+   "label": "Observe, optimise and secure",
+   "at": [
+    1430,
+    320
+   ],
+   "keywords": [
+    "observe",
+    "optimise",
+    "secure",
+    "monitor",
+    "automate"
+   ],
+   "label_at": [
+    1390,
+    282
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "ground",
+   "x1": 0,
+   "x2": 1600,
+   "y": 420,
+   "depth": 220
+  },
+  {
+   "p": "it_end_user",
+   "x": 70,
+   "y": 420,
+   "id": "customer",
+   "zone": "channel",
+   "keywords": [
+    "customer",
+    "user",
+    "citizen",
+    "client"
+   ],
+   "label_at": [
+    40,
+    350
+   ]
+  },
+  {
+   "p": "it_vdi",
+   "x": 210,
+   "y": 414,
+   "id": "channelapp",
+   "zone": "channel",
+   "keywords": [
+    "mobile app",
+    "web app",
+    "digital channel",
+    "portal"
+   ],
+   "label_at": [
+    180,
+    335
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "ibm_api_connect",
+   "x": 333,
+   "y": 414,
+   "id": "apic",
+   "zone": "integrate",
+   "keywords": [
+    "api connect",
+    "api gateway",
+    "api management"
+   ],
+   "label_at": [
+    303,
+    340
+   ]
+  },
+  {
+   "p": "ibm_mq",
+   "x": 440,
+   "y": 390,
+   "id": "mq",
+   "zone": "integrate",
+   "keywords": [
+    "ibm mq",
+    "mq",
+    "messaging",
+    "queue"
+   ],
+   "label_at": [
+    410,
+    340
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "ibm_event_streams",
+   "x": 547,
+   "y": 400,
+   "id": "events",
+   "zone": "integrate",
+   "keywords": [
+    "event streams",
+    "kafka",
+    "events"
+   ],
+   "label_at": [
+    517,
+    345
+   ],
+   "s": 0.6
+  },
+  {
+   "p": "ibm_z17",
+   "x": 653,
+   "y": 420,
+   "id": "z",
+   "zone": "systems",
+   "keywords": [
+    "ibm z",
+    "z17",
+    "mainframe",
+    "z/os"
+   ],
+   "label_at": [
+    623,
+    320
+   ]
+  },
+  {
+   "p": "ibm_zos",
+   "x": 760,
+   "y": 386,
+   "id": "cics",
+   "zone": "systems",
+   "keywords": [
+    "cics",
+    "ims",
+    "db2 for z/os",
+    "cobol",
+    "z/os"
+   ],
+   "label_at": [
+    730,
+    330
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "ibm_power11",
+   "x": 867,
+   "y": 420,
+   "id": "power",
+   "zone": "systems",
+   "keywords": [
+    "power",
+    "power11",
+    "aix",
+    "ibm i"
+   ],
+   "label_at": [
+    837,
+    360
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "ibm_watsonx_data",
+   "x": 962,
+   "y": 400,
+   "id": "wxdata",
+   "zone": "dataai",
+   "keywords": [
+    "watsonx.data",
+    "lakehouse",
+    "data lake"
+   ],
+   "label_at": [
+    932,
+    340
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "ibm_watsonx_ai",
+   "x": 1048,
+   "y": 410,
+   "id": "wxai",
+   "zone": "dataai",
+   "keywords": [
+    "watsonx.ai",
+    "model",
+    "machine learning",
+    "ai"
+   ],
+   "label_at": [
+    1018,
+    330
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "ibm_watsonx_governance",
+   "x": 1218,
+   "y": 420,
+   "id": "wxgov",
+   "zone": "dataai",
+   "keywords": [
+    "watsonx.governance",
+    "ai governance",
+    "model risk"
+   ],
+   "label_at": [
+    1188,
+    350
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "ibm_watsonx_orchestrate",
+   "x": 1132,
+   "y": 410,
+   "id": "wxorch",
+   "zone": "dataai",
+   "keywords": [
+    "orchestrate",
+    "agent",
+    "digital worker"
+   ],
+   "label_at": [
+    1102,
+    345
+   ],
+   "s": 0.65
+  },
+  {
+   "p": "ibm_instana",
+   "x": 1317,
+   "y": 400,
+   "id": "instana",
+   "zone": "operate",
+   "keywords": [
+    "instana",
+    "observability",
+    "apm",
+    "monitoring"
+   ],
+   "label_at": [
+    1287,
+    340
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "ibm_turbonomic",
+   "x": 1430,
+   "y": 390,
+   "id": "turbo",
+   "zone": "operate",
+   "keywords": [
+    "turbonomic",
+    "optimisation",
+    "resource management"
+   ],
+   "label_at": [
+    1400,
+    330
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "ibm_guardium",
+   "x": 1543,
+   "y": 420,
+   "id": "guardium",
+   "zone": "operate",
+   "keywords": [
+    "guardium",
+    "data security",
+    "database activity"
+   ],
+   "label_at": [
+    1513,
+    350
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "ibm_openshift",
+   "x": 150,
+   "y": 600,
+   "id": "openshift",
+   "zone": "platform",
+   "keywords": [
+    "openshift",
+    "kubernetes",
+    "container platform"
+   ],
+   "label_at": [
+    110,
+    625
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "ibm_rhel",
+   "x": 330,
+   "y": 600,
+   "id": "rhel",
+   "zone": "platform",
+   "keywords": [
+    "rhel",
+    "red hat enterprise linux",
+    "linux"
+   ],
+   "label_at": [
+    290,
+    625
+   ]
+  },
+  {
+   "p": "ibm_ansible",
+   "x": 490,
+   "y": 600,
+   "id": "ansible",
+   "zone": "platform",
+   "keywords": [
+    "ansible",
+    "automation platform",
+    "playbook"
+   ],
+   "label_at": [
+    450,
+    625
+   ]
+  },
+  {
+   "p": "ibm_terraform",
+   "x": 650,
+   "y": 600,
+   "id": "terraform",
+   "zone": "platform",
+   "keywords": [
+    "terraform",
+    "infrastructure as code"
+   ],
+   "label_at": [
+    610,
+    625
+   ]
+  },
+  {
+   "p": "ibm_vault",
+   "x": 800,
+   "y": 600,
+   "id": "vault",
+   "zone": "platform",
+   "keywords": [
+    "vault",
+    "secrets"
+   ],
+   "label_at": [
+    760,
+    625
+   ]
+  },
+  {
+   "p": "ibm_cloud",
+   "x": 960,
+   "y": 600,
+   "id": "ibmcloud",
+   "zone": "platform",
+   "keywords": [
+    "ibm cloud",
+    "public cloud"
+   ],
+   "label_at": [
+    920,
+    625
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "ibm_flashsystem",
+   "x": 1130,
+   "y": 600,
+   "id": "flash",
+   "zone": "platform",
+   "keywords": [
+    "flashsystem",
+    "storage",
+    "block storage"
+   ],
+   "label_at": [
+    1090,
+    625
+   ]
+  },
+  {
+   "p": "ibm_storage_defender",
+   "x": 1280,
+   "y": 600,
+   "id": "defender",
+   "zone": "platform",
+   "keywords": [
+    "storage defender",
+    "backup",
+    "resilience",
+    "cyber vault"
+   ],
+   "label_at": [
+    1240,
+    625
+   ]
+  },
+  {
+   "p": "ibm_verify",
+   "x": 1420,
+   "y": 600,
+   "id": "verify",
+   "zone": "platform",
+   "keywords": [
+    "verify",
+    "identity",
+    "access management"
+   ],
+   "label_at": [
+    1380,
+    625
+   ]
+  },
+  {
+   "p": "ibm_db2",
+   "x": 1540,
+   "y": 600,
+   "id": "db2",
+   "zone": "platform",
+   "keywords": [
+    "db2",
+    "database"
+   ],
+   "label_at": [
+    1500,
+    625
+   ]
+  }
+ ],
+ "focus": {
+  "cyber": 1
+ }
+}

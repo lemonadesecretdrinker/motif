@@ -1,0 +1,1182 @@
+{
+ "kit": "ov1-multi-domain-nato",
+ "title": "OV-1 multi-domain integration, NATO (NAF)",
+ "description": "Operational concept across maritime, air, land, space and cyber, integrated by joint command.",
+ "style": "ov1",
+ "focus": {
+  "maritime": 0.2,
+  "air": 0.2,
+  "land": 0.2,
+  "space": 0.2,
+  "cyber": 0.2
+ },
+ "story": {
+  "follows": "the joint force across every domain, integrated by command",
+  "subject": "joint force",
+  "supporters": "units, systems and headquarters in every domain"
+ },
+ "detect": [
+  "ov-1",
+  "ov-1a",
+  "nov-1",
+  "operational concept",
+  "concept of operations",
+  "conops",
+  "operational node",
+  "operational activity",
+  "needline",
+  "modaf",
+  "naf",
+  "operational view",
+  "mission",
+  "naf",
+  "nato",
+  "allied",
+  "alliance",
+  "shape",
+  "jfc",
+  "multinational",
+  "federated mission networking",
+  "allies",
+  "marcom",
+  "aircom",
+  "landcom",
+  "multi-domain",
+  "multi domain",
+  "integrated force",
+  "joint",
+  "all domains",
+  "integration",
+  "cyber",
+  "space",
+  "joint force",
+  "joint command"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 450,
+  "top": 40,
+  "highlight_top": 60,
+  "sky": [
+   "#9EC3E6",
+   "#E8F1F8"
+  ]
+ },
+ "zones": [
+  {
+   "id": "maritime",
+   "label": "Maritime",
+   "row": "surface",
+   "x1": 0,
+   "x2": 320,
+   "keywords": [
+    "maritime",
+    "sea",
+    "naval",
+    "ship",
+    "submarine"
+   ]
+  },
+  {
+   "id": "air",
+   "label": "Air",
+   "row": "surface",
+   "x1": 320,
+   "x2": 640,
+   "keywords": [
+    "air",
+    "aircraft",
+    "fighter",
+    "air base",
+    "uav"
+   ]
+  },
+  {
+   "id": "land",
+   "label": "Land",
+   "row": "surface",
+   "x1": 640,
+   "x2": 960,
+   "keywords": [
+    "land",
+    "army",
+    "armour",
+    "artillery",
+    "air defence"
+   ]
+  },
+  {
+   "id": "space",
+   "label": "Space",
+   "row": "surface",
+   "x1": 960,
+   "x2": 1280,
+   "keywords": [
+    "space",
+    "satellite",
+    "ground station"
+   ]
+  },
+  {
+   "id": "cyber",
+   "label": "Cyber and information",
+   "row": "surface",
+   "x1": 1280,
+   "x2": 1600,
+   "keywords": [
+    "cyber",
+    "network",
+    "information",
+    "cloud",
+    "data",
+    "electromagnetic"
+   ]
+  },
+  {
+   "id": "c2",
+   "label": "Joint command and integration",
+   "row": "below",
+   "x1": 20,
+   "x2": 1580,
+   "keywords": [
+    "command",
+    "joint",
+    "headquarters",
+    "targeting",
+    "integration",
+    "intelligence"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Digital backbone",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "backbone",
+    "shared"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Concept",
+   "colour": "#16385C",
+   "points": [
+    [
+     150,
+     300
+    ],
+    [
+     470,
+     360
+    ],
+    [
+     800,
+     230
+    ],
+    [
+     800,
+     400
+    ],
+    [
+     1120,
+     340
+    ],
+    [
+     1440,
+     330
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "maritime",
+   "label": "Sense and control the sea",
+   "at": [
+    150,
+    300
+   ],
+   "keywords": [
+    "sense",
+    "understand",
+    "sea",
+    "maritime",
+    "project",
+    "sail",
+    "carrier"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "air",
+   "label": "Control the air",
+   "at": [
+    470,
+    360
+   ],
+   "keywords": [
+    "air",
+    "fly",
+    "air policing",
+    "air defence",
+    "deploy"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "c2",
+   "label": "Command and integrate",
+   "at": [
+    800,
+    230
+   ],
+   "keywords": [
+    "command",
+    "integrate",
+    "plan",
+    "direct",
+    "decide",
+    "orchestrate"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "land",
+   "label": "Strike and manoeuvre",
+   "at": [
+    800,
+    400
+   ],
+   "keywords": [
+    "strike",
+    "manoeuvre",
+    "land",
+    "seize",
+    "hold",
+    "advance",
+    "targets"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "space",
+   "label": "Exploit space",
+   "at": [
+    1120,
+    340
+   ],
+   "keywords": [
+    "space",
+    "navigate",
+    "warn",
+    "sustain"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s6",
+   "zone": "cyber",
+   "label": "Operate in cyberspace",
+   "at": [
+    1440,
+    330
+   ],
+   "keywords": [
+    "cyber",
+    "defend networks",
+    "information",
+    "protect data"
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "us_ford",
+   "x": 110,
+   "y": 452,
+   "id": "carrier_110",
+   "zone": "maritime",
+   "keywords": [
+    "aircraft carrier",
+    "carrier",
+    "queen elizabeth",
+    "prince of wales",
+    "carrier strike"
+   ],
+   "label_at": [
+    110,
+    422
+   ],
+   "s": 0.42
+  },
+  {
+   "p": "us_burke",
+   "x": 250,
+   "y": 456,
+   "id": "destroyer_250",
+   "zone": "maritime",
+   "keywords": [
+    "destroyer",
+    "type 45",
+    "air defence destroyer",
+    "arleigh burke"
+   ],
+   "label_at": [
+    250,
+    426
+   ],
+   "s": 0.42
+  },
+  {
+   "p": "us_virginia",
+   "x": 150,
+   "y": 590,
+   "id": "ssn_150",
+   "zone": "maritime",
+   "keywords": [
+    "astute",
+    "attack submarine",
+    "ssn",
+    "virginia",
+    "submarine (friendly)"
+   ],
+   "label_at": [
+    150,
+    560
+   ],
+   "s": 0.55
+  },
+  {
+   "p": "us_f35c",
+   "x": 220,
+   "y": 250,
+   "id": "carrier_jet_220",
+   "zone": "maritime",
+   "keywords": [
+    "f-35b",
+    "f-35c",
+    "carrier air wing",
+    "lightning"
+   ],
+   "label_at": [
+    220,
+    220
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "no_p8a",
+   "x": 160,
+   "y": 330,
+   "id": "mpa_160",
+   "zone": "maritime",
+   "keywords": [
+    "p-8",
+    "p-8a",
+    "poseidon",
+    "maritime patrol aircraft",
+    "mpa"
+   ],
+   "label_at": [
+    160,
+    300
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "nato_mrtt",
+   "x": 660,
+   "y": 90,
+   "id": "tanker_660",
+   "zone": "air",
+   "keywords": [
+    "voyager",
+    "mrtt",
+    "air-to-air refuelling",
+    "tanker aircraft"
+   ],
+   "label_at": [
+    660,
+    60
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "de_ch47f",
+   "x": 600,
+   "y": 395,
+   "id": "support_helo_600",
+   "zone": "air",
+   "keywords": [
+    "chinook",
+    "support helicopter",
+    "heavy lift",
+    "ch-47"
+   ],
+   "label_at": [
+    600,
+    365
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "nl_cv90",
+   "x": 760,
+   "y": 590,
+   "id": "ifv_760",
+   "zone": "land",
+   "keywords": [
+    "boxer",
+    "warrior",
+    "cv90",
+    "infantry fighting vehicle",
+    "mechanised infantry",
+    "armoured infantry"
+   ],
+   "label_at": [
+    760,
+    560
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "uk_man_sv",
+   "x": 900,
+   "y": 590,
+   "id": "logistics_900",
+   "zone": "land",
+   "keywords": [
+    "logistics",
+    "resupply",
+    "man sv",
+    "supply chain",
+    "sustainment",
+    "transport"
+   ],
+   "label_at": [
+    900,
+    560
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "nato_jfc_norfolk",
+   "x": 1040,
+   "y": 250,
+   "id": "joint_hq_1040",
+   "zone": "c2",
+   "keywords": [
+    "pjhq",
+    "permanent joint headquarters",
+    "joint force headquarters",
+    "joint force command",
+    "jfc",
+    "joint headquarters",
+    "jtfhq"
+   ],
+   "label_at": [
+    1040,
+    220
+   ],
+   "s": 1,
+   "inset": true,
+   "r": 44
+  },
+  {
+   "p": "nato_e3a",
+   "x": 420,
+   "y": 110,
+   "id": "aew_420",
+   "zone": "air",
+   "keywords": [
+    "e-7",
+    "wedgetail",
+    "awacs",
+    "e-3",
+    "airborne early warning",
+    "aew",
+    "battle management"
+   ],
+   "label_at": [
+    420,
+    80
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "de_eurofighter",
+   "x": 500,
+   "y": 210,
+   "id": "fighter_500",
+   "zone": "air",
+   "keywords": [
+    "typhoon",
+    "eurofighter",
+    "fighter",
+    "quick reaction alert",
+    "qra",
+    "combat air"
+   ],
+   "label_at": [
+    500,
+    180
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "nato_rq4d",
+   "x": 600,
+   "y": 150,
+   "id": "isr_uav_600",
+   "zone": "air",
+   "keywords": [
+    "protector",
+    "reaper",
+    "global hawk",
+    "rq-4",
+    "uncrewed aircraft",
+    "uav",
+    "remotely piloted",
+    "drone (friendly)"
+   ],
+   "label_at": [
+    600,
+    120
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "hangar",
+   "x": 520,
+   "y": 452,
+   "id": "air_base_520",
+   "zone": "air",
+   "keywords": [
+    "air base",
+    "airbase",
+    "airfield",
+    "main operating base",
+    "air station",
+    "raf "
+   ],
+   "label_at": [
+    520,
+    422
+   ],
+   "s": 0.6
+  },
+  {
+   "p": "nl_ah64e",
+   "x": 820,
+   "y": 270,
+   "id": "attack_helo_820",
+   "zone": "land",
+   "keywords": [
+    "apache",
+    "attack helicopter",
+    "ah-64"
+   ],
+   "label_at": [
+    820,
+    240
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "de_leopard2",
+   "x": 700,
+   "y": 452,
+   "id": "tank_700",
+   "zone": "land",
+   "keywords": [
+    "challenger",
+    "leopard",
+    "abrams",
+    "tank",
+    "main battle tank",
+    "armour",
+    "armoured regiment"
+   ],
+   "label_at": [
+    700,
+    422
+   ],
+   "s": 1.2
+  },
+  {
+   "p": "de_pzh2000",
+   "x": 810,
+   "y": 452,
+   "id": "artillery_810",
+   "zone": "land",
+   "keywords": [
+    "archer",
+    "rch 155",
+    "as90",
+    "pzh 2000",
+    "artillery",
+    "howitzer",
+    "fires"
+   ],
+   "label_at": [
+    810,
+    422
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "no_nasams",
+   "x": 910,
+   "y": 452,
+   "id": "gbad_910",
+   "zone": "land",
+   "keywords": [
+    "sky sabre",
+    "ground based air defence",
+    "ground-based air defence",
+    "gbad",
+    "short range air defence",
+    "nasams",
+    "camm"
+   ],
+   "label_at": [
+    910,
+    422
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "us_wgs",
+   "x": 1040,
+   "y": 80,
+   "id": "satcom_1040",
+   "zone": "space",
+   "keywords": [
+    "skynet",
+    "satellite communications",
+    "satcom",
+    "wgs",
+    "syracuse"
+   ],
+   "label_at": [
+    1040,
+    50
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "it_cosmo",
+   "x": 1200,
+   "y": 120,
+   "id": "eo_sat_1200",
+   "zone": "space",
+   "keywords": [
+    "earth observation",
+    "imagery satellite",
+    "tyche",
+    "optical satellite",
+    "cosmo",
+    "isr satellite",
+    "isr satellites",
+    "space-based isr"
+   ],
+   "label_at": [
+    1200,
+    90
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "nato_satcom_anchor",
+   "x": 1060,
+   "y": 452,
+   "id": "ground_station_1060",
+   "zone": "space",
+   "keywords": [
+    "ground station",
+    "oakhanger",
+    "teleport",
+    "satellite ground station",
+    "ground segment",
+    "anchor station"
+   ],
+   "label_at": [
+    1060,
+    422
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "nato_space_centre",
+   "x": 1190,
+   "y": 452,
+   "id": "space_ops_1190",
+   "zone": "space",
+   "keywords": [
+    "space operations",
+    "space command",
+    "space operations centre",
+    "space domain awareness",
+    "space centre"
+   ],
+   "label_at": [
+    1190,
+    422
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "nato_cyber_rapid_reaction",
+   "x": 1340,
+   "y": 452,
+   "id": "cyber_def_1340",
+   "zone": "cyber",
+   "keywords": [
+    "defensive cyber",
+    "cyber defence",
+    "security operations",
+    "soc",
+    "cyber protection",
+    "cyber rapid reaction"
+   ],
+   "label_at": [
+    1340,
+    422
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "us_cybercom",
+   "x": 1440,
+   "y": 452,
+   "id": "cyber_off_1440",
+   "zone": "cyber",
+   "keywords": [
+    "national cyber force",
+    "offensive cyber",
+    "cyber effects",
+    "cyber command",
+    "cybercom"
+   ],
+   "label_at": [
+    1440,
+    422
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "nato_ncia",
+   "x": 1540,
+   "y": 452,
+   "id": "cloud_1540",
+   "zone": "cyber",
+   "keywords": [
+    "cloud",
+    "data centre",
+    "defence cloud",
+    "data platform",
+    "ncia"
+   ],
+   "label_at": [
+    1540,
+    422
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "nato_shape",
+   "x": 800,
+   "y": 110,
+   "id": "joint_ops_800",
+   "zone": "c2",
+   "keywords": [
+    "joint operations centre",
+    "joint operations",
+    "shape",
+    "strategic headquarters",
+    "joint command"
+   ],
+   "label_at": [
+    800,
+    80
+   ],
+   "s": 1,
+   "inset": true,
+   "r": 56
+  },
+  {
+   "p": "uk_digital_targeting_web",
+   "x": 560,
+   "y": 590,
+   "id": "targeting_560",
+   "zone": "c2",
+   "keywords": [
+    "targeting",
+    "digital targeting web",
+    "kill web",
+    "kill chain",
+    "fires network",
+    "sensor to shooter"
+   ],
+   "label_at": [
+    560,
+    560
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "uk_ew",
+   "x": 680,
+   "y": 590,
+   "id": "ew_680",
+   "zone": "c2",
+   "keywords": [
+    "electronic warfare",
+    "ew",
+    "spectrum",
+    "electromagnetic"
+   ],
+   "label_at": [
+    680,
+    560
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "naf_intel_fusion",
+   "x": 800,
+   "y": 590,
+   "id": "naf_intel_fusion_800",
+   "zone": "c2",
+   "keywords": [
+    "intelligence",
+    "fusion",
+    "all-source",
+    "intelligence cell"
+   ],
+   "label_at": [
+    800,
+    560
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "nato_federated_mission_network",
+   "x": 1400,
+   "y": 590,
+   "id": "network_1400",
+   "zone": "c2",
+   "keywords": [
+    "network",
+    "secure network",
+    "mission network",
+    "federated mission networking",
+    "communications network",
+    "wan"
+   ],
+   "label_at": [
+    1400,
+    560
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "naf_cyber_threat",
+   "x": 1500,
+   "y": 300,
+   "id": "naf_cyber_threat_1500",
+   "zone": "cyber",
+   "keywords": [
+    "cyber attack",
+    "cyber threat",
+    "ransomware",
+    "hostile cyber",
+    "malware",
+    "threat"
+   ],
+   "label_at": [
+    1500,
+    270
+   ],
+   "s": 0.7,
+   "label": "Cyber threat",
+   "when": [
+    "cyber attack",
+    "cyber threat",
+    "ransomware",
+    "hostile cyber",
+    "malware"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_disinformation",
+   "x": 1380,
+   "y": 300,
+   "id": "naf_disinformation_1380",
+   "zone": "cyber",
+   "keywords": [
+    "disinformation",
+    "misinformation",
+    "information operations",
+    "propaganda",
+    "threat"
+   ],
+   "label_at": [
+    1380,
+    270
+   ],
+   "s": 0.7,
+   "label": "Disinformation",
+   "when": [
+    "disinformation",
+    "misinformation",
+    "information operations",
+    "propaganda"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_hostile_fighter",
+   "x": 360,
+   "y": 300,
+   "id": "naf_hostile_fighter_360",
+   "zone": "air",
+   "keywords": [
+    "enemy aircraft",
+    "hostile aircraft",
+    "enemy fighter",
+    "air threat",
+    "hostile air",
+    "threat"
+   ],
+   "label_at": [
+    360,
+    270
+   ],
+   "s": 0.8,
+   "label": "Hostile fighter",
+   "when": [
+    "enemy aircraft",
+    "hostile aircraft",
+    "enemy fighter",
+    "air threat",
+    "hostile air"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_cruise_missile",
+   "x": 200,
+   "y": 160,
+   "id": "naf_cruise_missile_200",
+   "zone": "maritime",
+   "keywords": [
+    "cruise missile",
+    "anti-ship missile",
+    "missile threat",
+    "land attack missile",
+    "threat"
+   ],
+   "label_at": [
+    200,
+    130
+   ],
+   "s": 0.8,
+   "label": "Cruise missile",
+   "when": [
+    "cruise missile",
+    "anti-ship missile",
+    "missile threat",
+    "land attack missile"
+   ],
+   "role": "hostile"
+  }
+ ],
+ "backdrops": [
+  {
+   "picture": "bg_md_temperate_day",
+   "setting": "md_temperate",
+   "time": "day",
+   "title": "Multi-domain (temperate), day",
+   "keywords": [
+    "multi-domain",
+    "multi domain",
+    "integrated force",
+    "all domains",
+    "temperate"
+   ]
+  },
+  {
+   "picture": "bg_md_temperate_dusk",
+   "setting": "md_temperate",
+   "time": "dusk",
+   "title": "Multi-domain (temperate), dusk",
+   "keywords": [
+    "multi-domain",
+    "multi domain",
+    "integrated force",
+    "all domains",
+    "temperate"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_md_temperate_night",
+   "setting": "md_temperate",
+   "time": "night",
+   "title": "Multi-domain (temperate), night",
+   "keywords": [
+    "multi-domain",
+    "multi domain",
+    "integrated force",
+    "all domains",
+    "temperate"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_md_arctic_day",
+   "setting": "md_arctic",
+   "time": "day",
+   "title": "Multi-domain (High North), day",
+   "keywords": [
+    "arctic",
+    "high north",
+    "norway",
+    "snow",
+    "winter",
+    "cold weather"
+   ]
+  },
+  {
+   "picture": "bg_md_arctic_dusk",
+   "setting": "md_arctic",
+   "time": "dusk",
+   "title": "Multi-domain (High North), dusk",
+   "keywords": [
+    "arctic",
+    "high north",
+    "norway",
+    "snow",
+    "winter",
+    "cold weather"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_md_arctic_night",
+   "setting": "md_arctic",
+   "time": "night",
+   "title": "Multi-domain (High North), night",
+   "keywords": [
+    "arctic",
+    "high north",
+    "norway",
+    "snow",
+    "winter",
+    "cold weather"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_md_desert_day",
+   "setting": "md_desert",
+   "time": "day",
+   "title": "Multi-domain (desert), day",
+   "keywords": [
+    "desert",
+    "gulf",
+    "middle east",
+    "arid",
+    "red sea"
+   ]
+  },
+  {
+   "picture": "bg_md_desert_dusk",
+   "setting": "md_desert",
+   "time": "dusk",
+   "title": "Multi-domain (desert), dusk",
+   "keywords": [
+    "desert",
+    "gulf",
+    "middle east",
+    "arid",
+    "red sea"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_md_desert_night",
+   "setting": "md_desert",
+   "time": "night",
+   "title": "Multi-domain (desert), night",
+   "keywords": [
+    "desert",
+    "gulf",
+    "middle east",
+    "arid",
+    "red sea"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_md_pacific_day",
+   "setting": "md_pacific",
+   "time": "day",
+   "title": "Multi-domain (Indo-Pacific), day",
+   "keywords": [
+    "indo-pacific",
+    "pacific",
+    "tropical",
+    "island",
+    "archipelago"
+   ]
+  },
+  {
+   "picture": "bg_md_pacific_dusk",
+   "setting": "md_pacific",
+   "time": "dusk",
+   "title": "Multi-domain (Indo-Pacific), dusk",
+   "keywords": [
+    "indo-pacific",
+    "pacific",
+    "tropical",
+    "island",
+    "archipelago"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_md_pacific_night",
+   "setting": "md_pacific",
+   "time": "night",
+   "title": "Multi-domain (Indo-Pacific), night",
+   "keywords": [
+    "indo-pacific",
+    "pacific",
+    "tropical",
+    "island",
+    "archipelago"
+   ],
+   "halo": "#FFFFFF"
+  }
+ ],
+ "backdrop": "bg_md_temperate_day",
+ "mission_at": [
+  16,
+  52,
+  340
+ ]
+}

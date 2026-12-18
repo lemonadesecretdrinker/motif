@@ -1,0 +1,159 @@
+{
+ "id": "vmware",
+ "title": "VMware Cloud Foundation private cloud",
+ "version": "1.0",
+ "description": "Pictures and a kit for VMware Cloud Foundation private clouds. Product names describe what each picture represents; no logos are drawn, and the pack is not affiliated with Broadcom or VMware. Pictures only, no code.",
+ "requires": [
+  "core",
+  "it-infrastructure"
+ ],
+ "kits": [
+  "kits/vmware-private-cloud.json"
+ ],
+ "assets": {
+  "vmw_vcf": {
+   "file": "assets/vmw-vcf.svg",
+   "width": 130,
+   "description": "VMware Cloud Foundation private cloud (vmware cloud foundation)",
+   "group": "foundation"
+  },
+  "vmw_sddc_manager": {
+   "file": "assets/vmw-sddc-manager.svg",
+   "width": 105,
+   "description": "SDDC Manager (lifecycle management) (vmware cloud foundation)",
+   "group": "foundation"
+  },
+  "vmw_vcenter": {
+   "file": "assets/vmw-vcenter.svg",
+   "width": 105,
+   "description": "vCenter Server (vmware cloud foundation)",
+   "group": "foundation"
+  },
+  "vmw_esxi_host": {
+   "file": "assets/vmw-esxi-host.svg",
+   "width": 75,
+   "description": "ESXi host (compute)",
+   "group": "compute"
+  },
+  "vmw_vsphere_cluster": {
+   "file": "assets/vmw-vsphere-cluster.svg",
+   "width": 120,
+   "description": "vSphere cluster (compute)",
+   "group": "compute"
+  },
+  "vmw_workload_domain": {
+   "file": "assets/vmw-workload-domain.svg",
+   "width": 110,
+   "description": "Workload domain (compute)",
+   "group": "compute"
+  },
+  "vmw_management_domain": {
+   "file": "assets/vmw-management-domain.svg",
+   "width": 110,
+   "description": "Management domain (compute)",
+   "group": "compute"
+  },
+  "vmw_vms": {
+   "file": "assets/vmw-vms.svg",
+   "width": 85,
+   "description": "Virtual machines (workloads)",
+   "group": "apps"
+  },
+  "vmw_vks": {
+   "file": "assets/vmw-vks.svg",
+   "width": 125,
+   "description": "vSphere Kubernetes Service (workloads)",
+   "group": "apps"
+  },
+  "vmw_vsan": {
+   "file": "assets/vmw-vsan.svg",
+   "width": 115,
+   "description": "vSAN (hyperconverged storage) (storage)",
+   "group": "storage"
+  },
+  "vmw_external_storage": {
+   "file": "assets/vmw-external-storage.svg",
+   "width": 95,
+   "description": "External storage (storage)",
+   "group": "storage"
+  },
+  "vmw_nsx": {
+   "file": "assets/vmw-nsx.svg",
+   "width": 125,
+   "description": "NSX (virtual networking) (network and security)",
+   "group": "network"
+  },
+  "vmw_vdefend": {
+   "file": "assets/vmw-vdefend.svg",
+   "width": 110,
+   "description": "vDefend (distributed firewall) (network and security)",
+   "group": "network"
+  },
+  "vmw_avi": {
+   "file": "assets/vmw-avi.svg",
+   "width": 105,
+   "description": "Avi Load Balancer (network and security)",
+   "group": "network"
+  },
+  "vmw_edge": {
+   "file": "assets/vmw-edge.svg",
+   "width": 75,
+   "description": "NSX Edge (north-south routing) (network and security)",
+   "group": "network"
+  },
+  "vmw_vcf_operations": {
+   "file": "assets/vmw-vcf-operations.svg",
+   "width": 105,
+   "description": "VCF Operations (monitoring, capacity, cost) (operations and automation)",
+   "group": "operations"
+  },
+  "vmw_vcf_automation": {
+   "file": "assets/vmw-vcf-automation.svg",
+   "width": 85,
+   "description": "VCF Automation (self-service provisioning) (operations and automation)",
+   "group": "operations"
+  },
+  "vmw_logs": {
+   "file": "assets/vmw-logs.svg",
+   "width": 85,
+   "description": "VCF Operations for logs (operations and automation)",
+   "group": "operations"
+  },
+  "vmw_live_recovery": {
+   "file": "assets/vmw-live-recovery.svg",
+   "width": 135,
+   "description": "VMware Live Recovery (disaster and ransomware recovery) (recovery and migration)",
+   "group": "recovery"
+  },
+  "vmw_hcx": {
+   "file": "assets/vmw-hcx.svg",
+   "width": 125,
+   "description": "HCX (workload migration) (recovery and migration)",
+   "group": "recovery"
+  },
+  "vmw_backup": {
+   "file": "assets/vmw-backup.svg",
+   "width": 80,
+   "description": "Backup (recovery and migration)",
+   "group": "recovery"
+  },
+  "vmw_vdi": {
+   "file": "assets/vmw-vdi.svg",
+   "width": 75,
+   "description": "Virtual desktops (workloads)",
+   "group": "apps"
+  },
+  "vmw_admin": {
+   "file": "assets/vmw-admin.svg",
+   "width": 52,
+   "description": "Cloud administrator (workloads)",
+   "group": "apps"
+  },
+  "vmw_app_owner": {
+   "file": "assets/vmw-app-owner.svg",
+   "width": 52,
+   "description": "Application team (workloads)",
+   "group": "apps"
+  }
+ }
+}

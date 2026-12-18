@@ -1,0 +1,879 @@
+{
+ "kit": "ov1-space-ground-segment-nato",
+ "title": "OV-1 space ground segment, NATO (NAF)",
+ "description": "Operational concept for running satellites from the ground: planning and scheduling, ground stations that command satellites and receive their data, operations and engineering, processing and archive, and distribution to users.",
+ "style": "ov1",
+ "focus": {
+  "space": 0.6,
+  "cyber": 0.25,
+  "land": 0.15
+ },
+ "story": {
+  "follows": "a satellite mission run from the ground",
+  "subject": "ground segment",
+  "supporters": "ground stations, operators, engineers and data systems"
+ },
+ "detect": [
+  "ov-1",
+  "ov-1a",
+  "nov-1",
+  "operational concept",
+  "concept of operations",
+  "conops",
+  "operational node",
+  "operational activity",
+  "needline",
+  "modaf",
+  "naf",
+  "operational view",
+  "mission",
+  "space",
+  "satellite",
+  "satellites",
+  "orbit",
+  "orbital",
+  "constellation",
+  "spacecraft",
+  "military",
+  "defence",
+  "space command",
+  "space force",
+  "space operations centre",
+  "missile warning",
+  "counter-space",
+  "counterspace",
+  "anti-satellite",
+  "asat",
+  "jamming",
+  "threat",
+  "adversary",
+  "protect and defend",
+  "isr",
+  "skynet",
+  "satcom",
+  "naf",
+  "nato",
+  "allied",
+  "alliance",
+  "shape",
+  "jfc",
+  "multinational",
+  "federated mission networking",
+  "allies",
+  "marcom",
+  "aircom",
+  "landcom",
+  "ground segment",
+  "mission control",
+  "ground station",
+  "ground stations",
+  "telemetry",
+  "tracking and command",
+  "tt&c",
+  "flight dynamics",
+  "satellite operations",
+  "payload data",
+  "data processing",
+  "archive",
+  "anomaly",
+  "anomalies",
+  "schedule",
+  "contact",
+  "spacecraft engineers",
+  "mission planning"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 450,
+  "top": 40,
+  "highlight_top": 60,
+  "sky": [
+   "#0A1A3E",
+   "#2D5C96"
+  ]
+ },
+ "zones": [
+  {
+   "id": "plan",
+   "label": "Mission planning",
+   "row": "surface",
+   "x1": 0,
+   "x2": 380,
+   "keywords": [
+    "planning",
+    "scheduling",
+    "flight dynamics",
+    "orbit determination",
+    "mission control"
+   ]
+  },
+  {
+   "id": "stations",
+   "label": "Ground stations",
+   "row": "surface",
+   "x1": 380,
+   "x2": 900,
+   "keywords": [
+    "ground station",
+    "antenna",
+    "uplink",
+    "downlink",
+    "telemetry",
+    "teleport"
+   ]
+  },
+  {
+   "id": "ops",
+   "label": "Operations and engineering",
+   "row": "surface",
+   "x1": 900,
+   "x2": 1180,
+   "keywords": [
+    "operations",
+    "engineering",
+    "anomaly",
+    "health",
+    "monitoring"
+   ]
+  },
+  {
+   "id": "data",
+   "label": "Data processing",
+   "row": "surface",
+   "x1": 1180,
+   "x2": 1380,
+   "keywords": [
+    "processing",
+    "archive",
+    "data centre",
+    "products"
+   ]
+  },
+  {
+   "id": "users",
+   "label": "Users",
+   "row": "surface",
+   "x1": 1380,
+   "x2": 1600,
+   "keywords": [
+    "users",
+    "customers",
+    "distribution",
+    "portal"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Networks and shared services",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "network",
+    "communications",
+    "data",
+    "shared"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Concept",
+   "colour": "#16385C",
+   "points": [
+    [
+     200,
+     300
+    ],
+    [
+     330,
+     400
+    ],
+    [
+     520,
+     330
+    ],
+    [
+     820,
+     330
+    ],
+    [
+     1040,
+     300
+    ],
+    [
+     1280,
+     400
+    ],
+    [
+     1480,
+     320
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "plan",
+   "label": "Plan the mission",
+   "at": [
+    200,
+    300
+   ],
+   "keywords": [
+    "plan",
+    "request",
+    "task",
+    "prioritise"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "plan",
+   "label": "Schedule contacts",
+   "at": [
+    330,
+    400
+   ],
+   "keywords": [
+    "schedule",
+    "flight dynamics",
+    "orbit",
+    "predict",
+    "pass"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "stations",
+   "label": "Command and upload",
+   "at": [
+    520,
+    330
+   ],
+   "keywords": [
+    "command",
+    "upload",
+    "uplink",
+    "send",
+    "tt&c"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "stations",
+   "label": "Receive telemetry and data",
+   "at": [
+    820,
+    330
+   ],
+   "keywords": [
+    "receive",
+    "downlink",
+    "telemetry",
+    "collect"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "ops",
+   "label": "Monitor and fix anomalies",
+   "at": [
+    1040,
+    300
+   ],
+   "keywords": [
+    "monitor",
+    "anomaly",
+    "health",
+    "fix",
+    "recover",
+    "maintain"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s6",
+   "zone": "data",
+   "label": "Process and archive",
+   "at": [
+    1280,
+    400
+   ],
+   "keywords": [
+    "process",
+    "archive",
+    "calibrate",
+    "produce",
+    "store"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s7",
+   "zone": "users",
+   "label": "Distribute to users",
+   "at": [
+    1480,
+    320
+   ],
+   "keywords": [
+    "distribute",
+    "deliver",
+    "publish",
+    "provide"
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "nato_space_centre",
+   "x": 230,
+   "y": 180,
+   "id": "moc",
+   "zone": "plan",
+   "keywords": [
+    "space operations",
+    "space command",
+    "space operations centre",
+    "space domain awareness",
+    "space centre",
+    "mission control",
+    "satellite operations centre",
+    "control centre",
+    "planning"
+   ],
+   "label_at": [
+    230,
+    150
+   ],
+   "s": 1.0,
+   "inset": true,
+   "r": 58
+  },
+  {
+   "p": "naf_mission_planning",
+   "x": 300,
+   "y": 590,
+   "id": "fd",
+   "zone": "plan",
+   "keywords": [
+    "flight dynamics",
+    "orbit determination",
+    "scheduling",
+    "contact planning",
+    "mission planning system"
+   ],
+   "label_at": [
+    300,
+    560
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "sp_ground_station",
+   "x": 500,
+   "y": 451,
+   "id": "gs",
+   "zone": "stations",
+   "keywords": [
+    "ground station",
+    "tracking station",
+    "tt&c",
+    "telemetry",
+    "command station",
+    "antenna"
+   ],
+   "label_at": [
+    500,
+    421
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "sp_radome",
+   "x": 650,
+   "y": 451,
+   "id": "radome",
+   "zone": "stations",
+   "keywords": [
+    "radome",
+    "x-band station",
+    "secure ground station"
+   ],
+   "label_at": [
+    650,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "sp_teleport",
+   "x": 820,
+   "y": 451,
+   "id": "teleport",
+   "zone": "stations",
+   "keywords": [
+    "teleport",
+    "downlink",
+    "gateway",
+    "data reception",
+    "earth station"
+   ],
+   "label_at": [
+    820,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "sp_sat_eo",
+   "x": 700,
+   "y": 110,
+   "id": "sat",
+   "zone": "stations",
+   "keywords": [
+    "satellite",
+    "spacecraft",
+    "payload",
+    "earth observation"
+   ],
+   "label_at": [
+    700,
+    80
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "beam",
+   "x1": 512,
+   "y1": 400,
+   "x2": 690,
+   "y2": 130,
+   "w": 40,
+   "colour": "#7DD3FC",
+   "opacity": 0.2,
+   "with": "gs"
+  },
+  {
+   "p": "beam",
+   "x1": 830,
+   "y1": 420,
+   "x2": 712,
+   "y2": 130,
+   "w": 40,
+   "colour": "#FCD34D",
+   "opacity": 0.18,
+   "with": "teleport"
+  },
+  {
+   "p": "naf_engineers",
+   "x": 1020,
+   "y": 451,
+   "id": "eng",
+   "zone": "ops",
+   "keywords": [
+    "engineers",
+    "spacecraft engineers",
+    "anomaly",
+    "operations team",
+    "controllers"
+   ],
+   "label_at": [
+    1020,
+    421
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "naf_c2_node",
+   "x": 1100,
+   "y": 590,
+   "id": "network",
+   "zone": "ops",
+   "keywords": [
+    "ground network",
+    "wide area network",
+    "network",
+    "communications network"
+   ],
+   "label_at": [
+    1100,
+    560
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "sp_data_centre",
+   "x": 1260,
+   "y": 451,
+   "id": "proc",
+   "zone": "data",
+   "keywords": [
+    "processing",
+    "archive",
+    "data centre",
+    "payload data",
+    "data processing",
+    "product generation"
+   ],
+   "label_at": [
+    1260,
+    421
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "sp_user_terminal",
+   "x": 1460,
+   "y": 451,
+   "id": "portal",
+   "zone": "users",
+   "keywords": [
+    "data portal",
+    "portal",
+    "customers",
+    "distribution",
+    "download"
+   ],
+   "label_at": [
+    1460,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "sp_science_users",
+   "x": 1540,
+   "y": 590,
+   "id": "science",
+   "zone": "users",
+   "keywords": [
+    "scientists",
+    "research",
+    "science users",
+    "universities"
+   ],
+   "label_at": [
+    1540,
+    560
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "nato_cyber_rapid_reaction",
+   "x": 1150,
+   "y": 180,
+   "id": "cyber",
+   "zone": "ops",
+   "keywords": [
+    "defensive cyber",
+    "cyber defence",
+    "security operations",
+    "soc",
+    "cyber protection",
+    "cyber rapid reaction",
+    "ground segment security",
+    "security operations"
+   ],
+   "label_at": [
+    1150,
+    150
+   ],
+   "s": 1.0,
+   "inset": true,
+   "r": 44
+  },
+  {
+   "p": "nato_federated_mission_network",
+   "x": 1180,
+   "y": 590,
+   "id": "secnet",
+   "zone": "ops",
+   "keywords": [
+    "network",
+    "secure network",
+    "mission network",
+    "federated mission networking",
+    "communications network",
+    "wan",
+    "secure network"
+   ],
+   "label_at": [
+    1180,
+    560
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "nato_jfc_norfolk",
+   "x": 1490,
+   "y": 160,
+   "id": "hq",
+   "zone": "users",
+   "keywords": [
+    "pjhq",
+    "permanent joint headquarters",
+    "joint force headquarters",
+    "joint force command",
+    "jfc",
+    "joint headquarters",
+    "jtfhq"
+   ],
+   "label_at": [
+    1490,
+    130
+   ],
+   "s": 1.0,
+   "inset": true,
+   "r": 44
+  },
+  {
+   "p": "naf_cyber_threat",
+   "x": 960,
+   "y": 590,
+   "id": "cthreat",
+   "zone": "ops",
+   "keywords": [
+    "cyber attack",
+    "cyber threat",
+    "intrusion",
+    "ransomware"
+   ],
+   "label_at": [
+    960,
+    560
+   ],
+   "s": 1.0,
+   "role": "hostile",
+   "when": [
+    "cyber attack",
+    "cyber threat",
+    "intrusion",
+    "ransomware"
+   ],
+   "label": "Cyber threat"
+  },
+  {
+   "p": "sp_uplink_jammer",
+   "x": 640,
+   "y": 590,
+   "id": "jammer",
+   "zone": "stations",
+   "keywords": [
+    "jamming",
+    "jammer",
+    "uplink jamming",
+    "interference"
+   ],
+   "label_at": [
+    640,
+    560
+   ],
+   "s": 1.0,
+   "role": "hostile",
+   "when": [
+    "jamming",
+    "jammer",
+    "uplink jamming",
+    "interference"
+   ],
+   "label": "Satellite jammer"
+  }
+ ],
+ "backdrops": [
+  {
+   "picture": "bg_ground_spaceport_day",
+   "setting": "ground_spaceport",
+   "time": "day",
+   "title": "Coastal spaceport, day",
+   "keywords": [
+    "spaceport",
+    "launch site",
+    "launch pad",
+    "vertical launch",
+    "range safety",
+    "launch operations"
+   ]
+  },
+  {
+   "picture": "bg_ground_spaceport_dusk",
+   "setting": "ground_spaceport",
+   "time": "dusk",
+   "title": "Coastal spaceport, dusk",
+   "keywords": [
+    "spaceport",
+    "launch site",
+    "launch pad",
+    "vertical launch",
+    "range safety",
+    "launch operations"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_ground_spaceport_night",
+   "setting": "ground_spaceport",
+   "time": "night",
+   "title": "Coastal spaceport, night",
+   "keywords": [
+    "spaceport",
+    "launch site",
+    "launch pad",
+    "vertical launch",
+    "range safety",
+    "launch operations"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_ground_campus_day",
+   "setting": "ground_campus",
+   "time": "day",
+   "title": "Mission control campus, day",
+   "keywords": [
+    "mission control",
+    "operations centre",
+    "control centre",
+    "campus",
+    "satellite operations",
+    "ground segment",
+    "space operations"
+   ]
+  },
+  {
+   "picture": "bg_ground_campus_dusk",
+   "setting": "ground_campus",
+   "time": "dusk",
+   "title": "Mission control campus, dusk",
+   "keywords": [
+    "mission control",
+    "operations centre",
+    "control centre",
+    "campus",
+    "satellite operations",
+    "ground segment",
+    "space operations"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_ground_campus_night",
+   "setting": "ground_campus",
+   "time": "night",
+   "title": "Mission control campus, night",
+   "keywords": [
+    "mission control",
+    "operations centre",
+    "control centre",
+    "campus",
+    "satellite operations",
+    "ground segment",
+    "space operations"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_ground_polar_day",
+   "setting": "ground_polar",
+   "time": "day",
+   "title": "Polar ground station, day",
+   "keywords": [
+    "polar",
+    "arctic",
+    "high latitude",
+    "svalbard",
+    "polar ground station",
+    "snow"
+   ]
+  },
+  {
+   "picture": "bg_ground_polar_dusk",
+   "setting": "ground_polar",
+   "time": "dusk",
+   "title": "Polar ground station, dusk",
+   "keywords": [
+    "polar",
+    "arctic",
+    "high latitude",
+    "svalbard",
+    "polar ground station",
+    "snow"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_ground_polar_night",
+   "setting": "ground_polar",
+   "time": "night",
+   "title": "Polar ground station, night",
+   "keywords": [
+    "polar",
+    "arctic",
+    "high latitude",
+    "svalbard",
+    "polar ground station",
+    "snow"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_groundseg_day",
+   "setting": "land_groundseg",
+   "time": "day",
+   "title": "Ground segment, day",
+   "keywords": [
+    "ground station",
+    "ground segment",
+    "teleport",
+    "satellite ground station",
+    "antenna farm",
+    "space operations"
+   ]
+  },
+  {
+   "picture": "bg_land_groundseg_dusk",
+   "setting": "land_groundseg",
+   "time": "dusk",
+   "title": "Ground segment, dusk",
+   "keywords": [
+    "ground station",
+    "ground segment",
+    "teleport",
+    "satellite ground station",
+    "antenna farm",
+    "space operations"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_land_groundseg_night",
+   "setting": "land_groundseg",
+   "time": "night",
+   "title": "Ground segment, night",
+   "keywords": [
+    "ground station",
+    "ground segment",
+    "teleport",
+    "satellite ground station",
+    "antenna farm",
+    "space operations"
+   ],
+   "halo": "#FFFFFF"
+  }
+ ],
+ "backdrop": "bg_ground_campus_day",
+ "mission_at": [
+  16,
+  52,
+  340
+ ]
+}

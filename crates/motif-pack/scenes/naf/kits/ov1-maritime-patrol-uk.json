@@ -1,0 +1,1313 @@
+{
+ "kit": "ov1-maritime-patrol-uk",
+ "title": "OV-1 maritime patrol and anti-submarine warfare, UK (MODAF)",
+ "description": "Operational concept for maritime patrol and anti-submarine warfare: base, transit, search with radar and sonobuoys, detect and classify, track, hand over to ships, helicopters and submarines, recover and analyse.",
+ "style": "ov1",
+ "focus": {
+  "maritime": 0.72,
+  "air": 0.28
+ },
+ "story": {
+  "follows": "a maritime patrol mission from tasking to analysis",
+  "subject": "maritime patrol force",
+  "supporters": "aircraft, ships, sensors, people and headquarters"
+ },
+ "detect": [
+  "ov-1",
+  "ov-1a",
+  "nov-1",
+  "operational concept",
+  "concept of operations",
+  "conops",
+  "operational node",
+  "operational activity",
+  "needline",
+  "modaf",
+  "naf",
+  "operational view",
+  "mission",
+  "modaf",
+  "royal navy",
+  "royal air force",
+  "raf",
+  "british army",
+  "royal marines",
+  "ministry of defence",
+  "mod",
+  "pjhq",
+  "uk strategic command",
+  "northwood",
+  "lossiemouth",
+  "royal fleet auxiliary",
+  "maritime patrol",
+  "anti-submarine",
+  "asw",
+  "sonobuoy",
+  "sonobuoys",
+  "submarine",
+  "p-8",
+  "poseidon",
+  "maritime patrol aircraft",
+  "frigate",
+  "towed array",
+  "torpedo",
+  "acoustic"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 450,
+  "top": 40,
+  "highlight_top": 60,
+  "sky": [
+   "#9EC3E6",
+   "#E8F1F8"
+  ]
+ },
+ "zones": [
+  {
+   "id": "base",
+   "label": "Home base",
+   "row": "surface",
+   "x1": 0,
+   "x2": 300,
+   "keywords": [
+    "base",
+    "air station",
+    "airfield",
+    "hangar",
+    "engineering",
+    "maintenance",
+    "fuel",
+    "planning",
+    "brief",
+    "weather",
+    "crew"
+   ]
+  },
+  {
+   "id": "transit",
+   "label": "Transit",
+   "row": "surface",
+   "x1": 300,
+   "x2": 620,
+   "keywords": [
+    "transit",
+    "route",
+    "airspace",
+    "tanker"
+   ]
+  },
+  {
+   "id": "search",
+   "label": "Search and detect",
+   "row": "surface",
+   "x1": 620,
+   "x2": 1000,
+   "keywords": [
+    "search",
+    "sonobuoy",
+    "radar",
+    "acoustic",
+    "detect",
+    "patrol",
+    "sensor",
+    "aircraft"
+   ]
+  },
+  {
+   "id": "prosecute",
+   "label": "Track and prosecute",
+   "row": "surface",
+   "x1": 1000,
+   "x2": 1360,
+   "keywords": [
+    "frigate",
+    "helicopter",
+    "submarine",
+    "torpedo",
+    "track",
+    "link",
+    "sonar",
+    "weapon"
+   ]
+  },
+  {
+   "id": "c2",
+   "label": "Command and analysis",
+   "row": "surface",
+   "x1": 1360,
+   "x2": 1600,
+   "keywords": [
+    "command",
+    "operations centre",
+    "headquarters",
+    "tasking",
+    "intelligence",
+    "analysis",
+    "picture",
+    "satellite",
+    "communications"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Networks and shared services",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "network",
+    "communications",
+    "shared",
+    "data"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Mission",
+   "colour": "#16385C",
+   "points": [
+    [
+     1475,
+     245
+    ],
+    [
+     118,
+     300
+    ],
+    [
+     250,
+     380
+    ],
+    [
+     430,
+     250
+    ],
+    [
+     640,
+     300
+    ],
+    [
+     840,
+     515
+    ],
+    [
+     880,
+     175
+    ],
+    [
+     1225,
+     390
+    ],
+    [
+     290,
+     430
+    ],
+    [
+     1530,
+     400
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "c2",
+   "label": "Task the patrol",
+   "at": [
+    1475,
+    245
+   ],
+   "keywords": [
+    "task",
+    "tasking",
+    "order",
+    "direct",
+    "receive"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "base",
+   "label": "Plan and brief",
+   "at": [
+    118,
+    300
+   ],
+   "keywords": [
+    "plan",
+    "brief",
+    "prepare"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "base",
+   "label": "Launch",
+   "at": [
+    250,
+    380
+   ],
+   "keywords": [
+    "launch",
+    "take off",
+    "depart",
+    "generate"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "transit",
+   "label": "Transit",
+   "at": [
+    430,
+    250
+   ],
+   "keywords": [
+    "transit",
+    "deploy",
+    "fly to",
+    "move"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "search",
+   "label": "Search",
+   "at": [
+    640,
+    300
+   ],
+   "keywords": [
+    "search",
+    "patrol",
+    "surveil",
+    "lay",
+    "drop"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s6",
+   "zone": "search",
+   "label": "Detect and classify",
+   "at": [
+    840,
+    515
+   ],
+   "keywords": [
+    "detect",
+    "classify",
+    "identify",
+    "localise"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s7",
+   "zone": "search",
+   "label": "Track and report",
+   "at": [
+    880,
+    175
+   ],
+   "keywords": [
+    "track",
+    "report",
+    "monitor",
+    "hold"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s8",
+   "zone": "prosecute",
+   "label": "Hand over or prosecute",
+   "at": [
+    1225,
+    390
+   ],
+   "keywords": [
+    "hand over",
+    "handover",
+    "prosecute",
+    "attack",
+    "engage",
+    "cue"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s9",
+   "zone": "base",
+   "label": "Recover",
+   "at": [
+    290,
+    430
+   ],
+   "keywords": [
+    "recover",
+    "return",
+    "land",
+    "debrief"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s10",
+   "zone": "c2",
+   "label": "Analyse and update",
+   "at": [
+    1530,
+    400
+   ],
+   "keywords": [
+    "analyse",
+    "analyze",
+    "exploit",
+    "assess",
+    "update"
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "uk_air_base",
+   "x": 112,
+   "y": 451,
+   "s": 0.72,
+   "id": "base",
+   "zone": "base",
+   "keywords": [
+    "raf lossiemouth",
+    "lossiemouth",
+    "main operating base",
+    "air station",
+    "airfield",
+    "air base",
+    "hangar",
+    "strategic facility",
+    "home base"
+   ],
+   "label_at": [
+    112,
+    420
+   ],
+   "point": [
+    112,
+    420
+   ],
+   "callout": [
+    10,
+    330
+   ]
+  },
+  {
+   "p": "naf_fuel",
+   "x": 214,
+   "y": 451,
+   "id": "fuel",
+   "zone": "base",
+   "keywords": [
+    "fuel",
+    "aviation fuel",
+    "fuel installation"
+   ],
+   "label_at": [
+    214,
+    436
+   ],
+   "callout": [
+    150,
+    470
+   ],
+   "point": [
+    214,
+    436
+   ],
+   "s": 0.5
+  },
+  {
+   "p": "naf_engineers",
+   "x": 34,
+   "y": 452,
+   "id": "eng",
+   "zone": "base",
+   "keywords": [
+    "engineering",
+    "maintenance",
+    "technicians",
+    "ground crew",
+    "engineering and maintenance"
+   ],
+   "label_at": [
+    34,
+    424
+   ],
+   "callout": [
+    8,
+    470
+   ],
+   "point": [
+    34,
+    424
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "naf_mission_planning",
+   "x": 66,
+   "y": 300,
+   "id": "planning",
+   "zone": "base",
+   "keywords": [
+    "mission planning",
+    "planning system",
+    "sortie planning"
+   ],
+   "label_at": [
+    66,
+    275
+   ],
+   "callout": [
+    8,
+    316
+   ],
+   "point": [
+    66,
+    275
+   ],
+   "s": 0.72
+  },
+  {
+   "p": "naf_met_ocean",
+   "x": 170,
+   "y": 300,
+   "id": "met",
+   "zone": "base",
+   "keywords": [
+    "meteorological",
+    "oceanographic",
+    "met office",
+    "weather",
+    "metoc"
+   ],
+   "label_at": [
+    170,
+    275
+   ],
+   "callout": [
+    128,
+    240
+   ],
+   "point": [
+    170,
+    275
+   ],
+   "s": 0.72
+  },
+  {
+   "p": "uk_p8",
+   "x": 760,
+   "y": 205,
+   "id": "mpa",
+   "zone": "search",
+   "keywords": [
+    "p-8",
+    "p-8a",
+    "poseidon",
+    "maritime patrol aircraft",
+    "mpa",
+    "p-3",
+    "p-1",
+    "atlantique"
+   ],
+   "label_at": [
+    770,
+    196
+   ],
+   "callout": [
+    790,
+    112
+   ],
+   "point": [
+    770,
+    196
+   ],
+   "s": 1.6,
+   "port": [
+    760,
+    212
+   ]
+  },
+  {
+   "p": "beam",
+   "x1": 760,
+   "y1": 214,
+   "x2": 760,
+   "y2": 452,
+   "w": 300,
+   "colour": "#7DD3FC",
+   "opacity": 0.22,
+   "id": "radar",
+   "zone": "search",
+   "keywords": [
+    "radar",
+    "surveillance radar",
+    "maritime radar",
+    "search radar"
+   ],
+   "label_at": [
+    880,
+    330
+   ],
+   "point": [
+    870,
+    340
+   ],
+   "callout": [
+    900,
+    300
+   ]
+  },
+  {
+   "p": "naf_sonobuoy_drop",
+   "x": 830,
+   "y": 320,
+   "s": 0.8,
+   "with": "buoys"
+  },
+  {
+   "p": "naf_sonobuoy_drop",
+   "x": 690,
+   "y": 360,
+   "s": 0.7,
+   "with": "buoys"
+  },
+  {
+   "p": "naf_sonobuoy_field",
+   "x": 760,
+   "y": 451,
+   "id": "buoys",
+   "zone": "search",
+   "keywords": [
+    "sonobuoy",
+    "sonobuoys",
+    "sonobuoy field",
+    "buoy pattern",
+    "buoy"
+   ],
+   "label_at": [
+    660,
+    470
+   ],
+   "callout": [
+    520,
+    470
+   ],
+   "point": [
+    660,
+    470
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "naf_contact",
+   "x": 900,
+   "y": 548,
+   "id": "contact",
+   "zone": "search",
+   "keywords": [
+    "submarine contact (model element)"
+   ],
+   "label_at": [
+    900,
+    566
+   ],
+   "callout": [
+    930,
+    590
+   ],
+   "point": [
+    900,
+    566
+   ],
+   "s": 1.0,
+   "role": "hostile",
+   "label": "Submarine contact",
+   "when": [
+    "submarine contact",
+    "hostile submarine",
+    "adversary submarine",
+    "submarine threat",
+    "contact"
+   ]
+  },
+  {
+   "p": "naf_acoustic_console",
+   "x": 640,
+   "y": 112,
+   "id": "acoustic",
+   "zone": "search",
+   "keywords": [
+    "acoustic processing",
+    "acoustic operator",
+    "acoustic system",
+    "sonar operator",
+    "acoustic processor"
+   ],
+   "label_at": [
+    604,
+    120
+   ],
+   "callout": [
+    420,
+    150
+   ],
+   "point": [
+    604,
+    120
+   ],
+   "inset": true,
+   "r": 44
+  },
+  {
+   "p": "naf_torpedo",
+   "x": 1000,
+   "y": 520,
+   "id": "torpedo",
+   "zone": "prosecute",
+   "keywords": [
+    "torpedo",
+    "mk 54",
+    "sting ray",
+    "stingray",
+    "lightweight torpedo"
+   ],
+   "label_at": [
+    1010,
+    512
+   ],
+   "callout": [
+    960,
+    470
+   ],
+   "point": [
+    1010,
+    512
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "uk_type23",
+   "x": 1150,
+   "y": 452,
+   "id": "frigate",
+   "zone": "prosecute",
+   "keywords": [
+    "type 23",
+    "type 26",
+    "frigate",
+    "towed array",
+    "destroyer"
+   ],
+   "label_at": [
+    1150,
+    414
+   ],
+   "callout": [
+    1040,
+    360
+   ],
+   "point": [
+    1150,
+    414
+   ],
+   "s": 1.0,
+   "port": [
+    1150,
+    418
+   ]
+  },
+  {
+   "p": "naf_towed_array",
+   "x": 1060,
+   "y": 450,
+   "s": 1.0,
+   "flip": true,
+   "anchor": [
+    0.99,
+    0.03
+   ],
+   "with": "frigate"
+  },
+  {
+   "p": "uk_merlin_hm2",
+   "x": 1275,
+   "y": 285,
+   "id": "helo",
+   "zone": "prosecute",
+   "keywords": [
+    "merlin",
+    "hm2",
+    "anti-submarine helicopter",
+    "dipping sonar",
+    "helicopter",
+    "seahawk",
+    "mh-60r",
+    "nh90"
+   ],
+   "label_at": [
+    1275,
+    266
+   ],
+   "callout": [
+    1190,
+    196
+   ],
+   "point": [
+    1275,
+    266
+   ],
+   "s": 1.3,
+   "port": [
+    1275,
+    290
+   ]
+  },
+  {
+   "p": "naf_dipping_sonar",
+   "x": 1275,
+   "y": 300,
+   "h": 250,
+   "with": "helo"
+  },
+  {
+   "p": "uk_astute",
+   "x": 1180,
+   "y": 560,
+   "id": "ssn",
+   "zone": "prosecute",
+   "keywords": [
+    "astute",
+    "attack submarine",
+    "ssn",
+    "virginia",
+    "nuclear submarine"
+   ],
+   "label_at": [
+    1180,
+    552
+   ],
+   "callout": [
+    1180,
+    592
+   ],
+   "point": [
+    1180,
+    552
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "uk_skynet6a",
+   "x": 1060,
+   "y": 82,
+   "id": "satcom",
+   "zone": "c2",
+   "keywords": [
+    "skynet",
+    "satellite communications",
+    "satcom",
+    "wgs",
+    "satellite link"
+   ],
+   "label_at": [
+    1060,
+    82
+   ],
+   "callout": [
+    1110,
+    44
+   ],
+   "point": [
+    1060,
+    82
+   ],
+   "s": 0.95,
+   "port": [
+    1060,
+    90
+   ]
+  },
+  {
+   "p": "naf_link16",
+   "x": 1000,
+   "y": 290,
+   "id": "link",
+   "zone": "prosecute",
+   "keywords": [
+    "link 16",
+    "tactical data link",
+    "data link",
+    "link 11",
+    "link 22"
+   ],
+   "label_at": [
+    1000,
+    262
+   ],
+   "callout": [
+    930,
+    210
+   ],
+   "point": [
+    1000,
+    262
+   ],
+   "s": 0.62
+  },
+  {
+   "p": "uk_maritime_ops",
+   "x": 1475,
+   "y": 150,
+   "id": "moc",
+   "zone": "c2",
+   "keywords": [
+    "maritime operations centre",
+    "northwood",
+    "fleet operations",
+    "operations centre",
+    "maritime headquarters",
+    "tasking cell",
+    "air tasking",
+    "maritime command",
+    "marcom"
+   ],
+   "label_at": [
+    1475,
+    150
+   ],
+   "callout": [
+    1380,
+    222
+   ],
+   "point": [
+    1475,
+    150
+   ],
+   "inset": true,
+   "r": 64,
+   "port": [
+    1430,
+    170
+   ]
+  },
+  {
+   "p": "naf_operations_centre",
+   "x": 1478,
+   "y": 451,
+   "id": "msc",
+   "zone": "c2",
+   "keywords": [
+    "mission support",
+    "acoustic analysis",
+    "analysis centre",
+    "exploitation",
+    "mission support centre"
+   ],
+   "label_at": [
+    1478,
+    412
+   ],
+   "callout": [
+    1400,
+    470
+   ],
+   "point": [
+    1478,
+    412
+   ],
+   "s": 0.82,
+   "port": [
+    1470,
+    400
+   ]
+  },
+  {
+   "p": "naf_maritime_picture",
+   "x": 1560,
+   "y": 330,
+   "id": "rmp",
+   "zone": "c2",
+   "keywords": [
+    "recognised maritime picture",
+    "maritime picture",
+    "common operating picture",
+    "cop"
+   ],
+   "label_at": [
+    1560,
+    300
+   ],
+   "callout": [
+    1440,
+    260
+   ],
+   "point": [
+    1560,
+    300
+   ],
+   "s": 0.55
+  },
+  {
+   "p": "naf_intel_fusion",
+   "x": 1405,
+   "y": 330,
+   "id": "intel",
+   "zone": "c2",
+   "keywords": [
+    "intelligence",
+    "fusion",
+    "intelligence reporting",
+    "reporting"
+   ],
+   "label_at": [
+    1405,
+    300
+   ],
+   "callout": [
+    1370,
+    360
+   ],
+   "point": [
+    1405,
+    300
+   ],
+   "s": 0.6
+  }
+ ],
+ "backdrops": [
+  {
+   "picture": "bg_maritime_atlantic_day",
+   "setting": "maritime_atlantic",
+   "time": "day",
+   "title": "North Atlantic (GIUK gap), day",
+   "keywords": [
+    "north atlantic",
+    "atlantic",
+    "giuk",
+    "anti-submarine",
+    "anti-submarine warfare",
+    "asw",
+    "submarine",
+    "sonobuoy",
+    "sonobuoys"
+   ]
+  },
+  {
+   "picture": "bg_maritime_atlantic_dusk",
+   "setting": "maritime_atlantic",
+   "time": "dusk",
+   "title": "North Atlantic (GIUK gap), dusk",
+   "keywords": [
+    "north atlantic",
+    "atlantic",
+    "giuk",
+    "anti-submarine",
+    "anti-submarine warfare",
+    "asw",
+    "submarine",
+    "sonobuoy",
+    "sonobuoys"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_atlantic_night",
+   "setting": "maritime_atlantic",
+   "time": "night",
+   "title": "North Atlantic (GIUK gap), night",
+   "keywords": [
+    "north atlantic",
+    "atlantic",
+    "giuk",
+    "anti-submarine",
+    "anti-submarine warfare",
+    "asw",
+    "submarine",
+    "sonobuoy",
+    "sonobuoys"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_blue_day",
+   "setting": "maritime_blue",
+   "time": "day",
+   "title": "Open ocean (carrier strike), day",
+   "keywords": [
+    "carrier strike",
+    "carrier strike group",
+    "csg",
+    "open ocean",
+    "blue water",
+    "task group",
+    "indian ocean"
+   ]
+  },
+  {
+   "picture": "bg_maritime_blue_dusk",
+   "setting": "maritime_blue",
+   "time": "dusk",
+   "title": "Open ocean (carrier strike), dusk",
+   "keywords": [
+    "carrier strike",
+    "carrier strike group",
+    "csg",
+    "open ocean",
+    "blue water",
+    "task group",
+    "indian ocean"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_blue_night",
+   "setting": "maritime_blue",
+   "time": "night",
+   "title": "Open ocean (carrier strike), night",
+   "keywords": [
+    "carrier strike",
+    "carrier strike group",
+    "csg",
+    "open ocean",
+    "blue water",
+    "task group",
+    "indian ocean"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_strait_day",
+   "setting": "maritime_strait",
+   "time": "day",
+   "title": "Strait or chokepoint, day",
+   "keywords": [
+    "strait",
+    "chokepoint",
+    "hormuz",
+    "bab el-mandeb",
+    "gibraltar",
+    "transit",
+    "freedom of navigation",
+    "shipping lane",
+    "escort"
+   ]
+  },
+  {
+   "picture": "bg_maritime_strait_dusk",
+   "setting": "maritime_strait",
+   "time": "dusk",
+   "title": "Strait or chokepoint, dusk",
+   "keywords": [
+    "strait",
+    "chokepoint",
+    "hormuz",
+    "bab el-mandeb",
+    "gibraltar",
+    "transit",
+    "freedom of navigation",
+    "shipping lane",
+    "escort"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_strait_night",
+   "setting": "maritime_strait",
+   "time": "night",
+   "title": "Strait or chokepoint, night",
+   "keywords": [
+    "strait",
+    "chokepoint",
+    "hormuz",
+    "bab el-mandeb",
+    "gibraltar",
+    "transit",
+    "freedom of navigation",
+    "shipping lane",
+    "escort"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_subsea_day",
+   "setting": "maritime_subsea",
+   "time": "day",
+   "title": "Undersea infrastructure, day",
+   "keywords": [
+    "undersea",
+    "subsea",
+    "seabed",
+    "cable",
+    "cables",
+    "pipeline",
+    "critical undersea infrastructure",
+    "wind farm",
+    "offshore"
+   ]
+  },
+  {
+   "picture": "bg_maritime_subsea_dusk",
+   "setting": "maritime_subsea",
+   "time": "dusk",
+   "title": "Undersea infrastructure, dusk",
+   "keywords": [
+    "undersea",
+    "subsea",
+    "seabed",
+    "cable",
+    "cables",
+    "pipeline",
+    "critical undersea infrastructure",
+    "wind farm",
+    "offshore"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_subsea_night",
+   "setting": "maritime_subsea",
+   "time": "night",
+   "title": "Undersea infrastructure, night",
+   "keywords": [
+    "undersea",
+    "subsea",
+    "seabed",
+    "cable",
+    "cables",
+    "pipeline",
+    "critical undersea infrastructure",
+    "wind farm",
+    "offshore"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_ice_day",
+   "setting": "maritime_ice",
+   "time": "day",
+   "title": "Arctic ocean (ice), day",
+   "keywords": [
+    "arctic",
+    "ice",
+    "high north",
+    "barents",
+    "polar",
+    "under ice",
+    "under-ice"
+   ]
+  },
+  {
+   "picture": "bg_maritime_ice_dusk",
+   "setting": "maritime_ice",
+   "time": "dusk",
+   "title": "Arctic ocean (ice), dusk",
+   "keywords": [
+    "arctic",
+    "ice",
+    "high north",
+    "barents",
+    "polar",
+    "under ice",
+    "under-ice"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_ice_night",
+   "setting": "maritime_ice",
+   "time": "night",
+   "title": "Arctic ocean (ice), night",
+   "keywords": [
+    "arctic",
+    "ice",
+    "high north",
+    "barents",
+    "polar",
+    "under ice",
+    "under-ice"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_mcm_day",
+   "setting": "maritime_mcm",
+   "time": "day",
+   "title": "Harbour approaches (mine clearance), day",
+   "keywords": [
+    "mine",
+    "mines",
+    "mine countermeasures",
+    "mcm",
+    "minehunting",
+    "mine hunting",
+    "harbour",
+    "approaches",
+    "mine clearance"
+   ]
+  },
+  {
+   "picture": "bg_maritime_mcm_dusk",
+   "setting": "maritime_mcm",
+   "time": "dusk",
+   "title": "Harbour approaches (mine clearance), dusk",
+   "keywords": [
+    "mine",
+    "mines",
+    "mine countermeasures",
+    "mcm",
+    "minehunting",
+    "mine hunting",
+    "harbour",
+    "approaches",
+    "mine clearance"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_mcm_night",
+   "setting": "maritime_mcm",
+   "time": "night",
+   "title": "Harbour approaches (mine clearance), night",
+   "keywords": [
+    "mine",
+    "mines",
+    "mine countermeasures",
+    "mcm",
+    "minehunting",
+    "mine hunting",
+    "harbour",
+    "approaches",
+    "mine clearance"
+   ],
+   "halo": "#FFFFFF"
+  }
+ ],
+ "backdrop": "bg_maritime_atlantic_day",
+ "mission_at": [
+  16,
+  52,
+  340
+ ]
+}

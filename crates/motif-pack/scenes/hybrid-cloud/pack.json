@@ -1,0 +1,14 @@
+{
+ "id": "hybrid-cloud",
+ "title": "Hybrid cloud (vendor neutral)",
+ "version": "1.0",
+ "description": "A kit for hybrid and multi-cloud estates, built from the it-infrastructure pictures. Pictures only, no code.",
+ "requires": [
+  "core",
+  "it-infrastructure"
+ ],
+ "kits": [
+  "kits/hybrid-cloud.json"
+ ],
+ "assets": {}
+}

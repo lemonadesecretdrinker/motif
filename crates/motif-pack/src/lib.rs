@@ -129,6 +129,10 @@ pub struct Pack {
     files: BTreeMap<String, Arc<[u8]>>,
     /// ArchiSense scene kits and the drawings they place by name.
     pub scenes: Scenes,
+    /// A pack that comes with Motif for scenes only. Its picture rules
+    /// apply only to views that name it, so bundling it does not change
+    /// the plain pictures of every model.
+    pub scenes_only: bool,
 }
 
 /// What an ArchiSense pack gives scenes: its kits (as written, JSON) and
@@ -292,6 +296,7 @@ impl Pack {
             dir: None,
             files,
             scenes: Scenes::default(),
+            scenes_only: false,
         })
     }
 
@@ -350,23 +355,25 @@ fn inside(file: &str) -> bool {
     !file.is_empty() && p.components().all(|c| matches!(c, Component::Normal(_)))
 }
 
-static BUILTIN: &[(&str, &str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/builtin.rs"));
+type Files = &'static [(&'static str, &'static str, &'static [u8])];
+static BUILTIN: Files = include!(concat!(env!("OUT_DIR"), "/builtin.rs"));
+static SCENES: Files = include!(concat!(env!("OUT_DIR"), "/scenes.rs"));
 
-/// The packs that come with Motif: `everyday`.
-pub fn builtin(registry: &Registry) -> Vec<Pack> {
-    let mut ids: Vec<&str> = BUILTIN.iter().map(|(p, ..)| *p).collect();
+/// Load each pack in a compiled-in listing.
+fn compiled(listing: Files, registry: &Registry) -> Vec<Pack> {
+    let mut ids: Vec<&str> = listing.iter().map(|(p, ..)| *p).collect();
     ids.dedup();
     ids.sort_by_key(|id| (*id != "everyday", *id));
     ids.into_iter()
         .filter_map(|id| {
             let file = |name: &str| {
-                BUILTIN
+                listing
                     .iter()
                     .find(|(p, f, _)| *p == id && *f == name)
                     .map(|(.., b)| b.to_vec())
             };
             let manifest = file(MANIFEST)?;
-            let assets: Vec<String> = BUILTIN
+            let assets: Vec<String> = listing
                 .iter()
                 .filter(|(p, f, _)| *p == id && f.starts_with("assets/"))
                 .map(|(_, f, _)| f.to_string())
@@ -375,6 +382,18 @@ pub fn builtin(registry: &Registry) -> Vec<Pack> {
             Pack::open(&manifest, |f| Ok(file(f)), &assets, registry, id).ok()
         })
         .collect()
+}
+
+/// The packs that come with Motif: `everyday`, then ArchiSense's scene
+/// packs (NAF, medical, logistics, space, APP-6 and the rest), which are
+/// [`Pack::scenes_only`].
+pub fn builtin(registry: &Registry) -> Vec<Pack> {
+    let mut packs = compiled(BUILTIN, registry);
+    packs.extend(compiled(SCENES, registry).into_iter().map(|mut p| {
+        p.scenes_only = true;
+        p
+    }));
+    packs
 }
 
 /// Every pack in the subfolders of `dir` (such as a model's `packs/`
@@ -856,7 +875,15 @@ pub struct Images {
 
 impl Images {
     /// Packs in install order: when a view names no packs, later ones win.
-    pub fn new(packs: Vec<Pack>) -> Self {
+    /// A bundled scene pack gives way to a copy of the same pack loaded
+    /// from a folder (a newer ArchiSense, say).
+    pub fn new(mut packs: Vec<Pack>) -> Self {
+        let loaded: std::collections::HashSet<String> = packs
+            .iter()
+            .filter(|p| p.dir.is_some())
+            .map(|p| p.id().to_string())
+            .collect();
+        packs.retain(|p| !(p.scenes_only && loaded.contains(p.id())));
         Images { packs }
     }
 
@@ -869,10 +896,11 @@ impl Images {
     }
 
     /// The packs a view draws from, in its order. An empty list means every
-    /// installed pack; ids that are not installed are skipped.
+    /// installed pack but the bundled scene packs; ids that are not
+    /// installed are skipped.
     fn chosen<'s>(&'s self, view_packs: &[String]) -> Vec<&'s Pack> {
         if view_packs.is_empty() {
-            self.packs.iter().collect()
+            self.packs.iter().filter(|p| !p.scenes_only).collect()
         } else {
             view_packs.iter().filter_map(|id| self.pack(id)).collect()
         }
@@ -1241,10 +1269,55 @@ mod tests {
     }
 
     #[test]
+    fn bundled_scene_packs_keep_out_of_plain_pictures_unless_chosen() {
+        let r = motif_archimate::registry();
+        let images = Images::new(builtin(&r));
+        assert!(!images.kits().is_empty());
+        assert!(!images.scene_assets().is_empty());
+        // APP-6 has a picture for an Equipment "Tank"; a view that names no
+        // packs still draws Everyday's.
+        let t = TypeRef::parse("archimate:Equipment").unwrap();
+        let tank = q(&t, Some("Tank"), &[]);
+        let app6 = images.pack("app6").unwrap();
+        let plain = images.picture(&[], &tank).unwrap();
+        assert!(images.pack("everyday").unwrap().file(plain.file).is_some());
+        let named = images.picture(&["app6".into()], &tank).unwrap();
+        assert!(
+            app6.file(named.file).is_some(),
+            "a view that names app6 draws from it"
+        );
+        // A copy loaded from a folder replaces the bundled one.
+        let mut packs = builtin(&r);
+        let mut copy = packs.iter().find(|p| p.id() == "med").unwrap().clone();
+        copy.scenes_only = false;
+        copy.dir = Some(PathBuf::from("/elsewhere/med"));
+        packs.push(copy);
+        let images = Images::new(packs);
+        let meds: Vec<&Pack> = images.packs().iter().filter(|p| p.id() == "med").collect();
+        assert_eq!(meds.len(), 1);
+        assert!(meds[0].dir.is_some());
+    }
+
+    #[test]
     fn builtin_packs_load_and_cover_every_element_type() {
         let r = motif_archimate::registry();
         let packs = builtin(&r);
-        assert_eq!(packs.iter().map(Pack::id).collect::<Vec<_>>(), ["everyday"]);
+        let plain: Vec<&str> = packs
+            .iter()
+            .filter(|p| !p.scenes_only)
+            .map(Pack::id)
+            .collect();
+        assert_eq!(plain, ["everyday"]);
+        // Every bundled ArchiSense scene pack loads.
+        let scenes: Vec<&str> = packs
+            .iter()
+            .filter(|p| p.scenes_only)
+            .map(Pack::id)
+            .collect();
+        for want in ["app6", "logs", "med", "naf", "space", "uk-defence"] {
+            assert!(scenes.contains(&want), "{want} in {scenes:?}");
+        }
+        assert_eq!(scenes.len(), 16, "{scenes:?}");
         let images = Images::new(packs);
         let mut missing = vec![];
         for p in r.packages() {
@@ -1262,7 +1335,7 @@ mod tests {
             }
         }
         assert!(missing.is_empty(), "no Everyday picture for {missing:?}");
-        for p in images.packs() {
+        for p in images.packs().iter().filter(|p| !p.scenes_only) {
             for rule in p.images() {
                 assert!(p.file(rule.file).is_some(), "{}", rule.file);
                 assert!(rule.caption.is_some(), "{} has no caption", rule.file);

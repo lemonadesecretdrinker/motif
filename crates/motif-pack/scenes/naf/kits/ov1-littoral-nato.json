@@ -1,0 +1,1543 @@
+{
+ "kit": "ov1-littoral-nato",
+ "title": "OV-1 joint littoral and amphibious operations, NATO (NAF)",
+ "description": "Operational concept for joint and amphibious operations from the sea onto the land.",
+ "style": "ov1",
+ "focus": {
+  "maritime": 0.4,
+  "land": 0.4,
+  "air": 0.2
+ },
+ "story": {
+  "follows": "the operation from planning through landing and manoeuvre to sustainment",
+  "subject": "joint force",
+  "supporters": "ships, aircraft, units and headquarters"
+ },
+ "detect": [
+  "ov-1",
+  "ov-1a",
+  "nov-1",
+  "operational concept",
+  "concept of operations",
+  "conops",
+  "operational node",
+  "operational activity",
+  "needline",
+  "modaf",
+  "naf",
+  "operational view",
+  "mission",
+  "naf",
+  "nato",
+  "allied",
+  "alliance",
+  "shape",
+  "jfc",
+  "multinational",
+  "federated mission networking",
+  "allies",
+  "marcom",
+  "aircom",
+  "landcom",
+  "amphibious",
+  "littoral",
+  "commando",
+  "royal marines",
+  "beach",
+  "landing",
+  "raid",
+  "joint force",
+  "task group",
+  "ashore"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 450,
+  "top": 40,
+  "highlight_top": 60,
+  "sky": [
+   "#9EC3E6",
+   "#E8F1F8"
+  ]
+ },
+ "zones": [
+  {
+   "id": "sea",
+   "label": "At sea",
+   "row": "surface",
+   "x1": 0,
+   "x2": 480,
+   "keywords": [
+    "ship",
+    "sea",
+    "maritime",
+    "naval",
+    "carrier",
+    "task group"
+   ]
+  },
+  {
+   "id": "littoral",
+   "label": "Littoral and beach",
+   "row": "surface",
+   "x1": 480,
+   "x2": 820,
+   "keywords": [
+    "amphibious",
+    "beach",
+    "landing",
+    "commando",
+    "marines",
+    "littoral"
+   ]
+  },
+  {
+   "id": "air",
+   "label": "Air",
+   "row": "surface",
+   "x1": 820,
+   "x2": 1060,
+   "keywords": [
+    "air",
+    "aircraft",
+    "helicopter",
+    "uav",
+    "air defence"
+   ]
+  },
+  {
+   "id": "land",
+   "label": "Inland",
+   "row": "surface",
+   "x1": 1060,
+   "x2": 1300,
+   "keywords": [
+    "land",
+    "army",
+    "armour",
+    "artillery",
+    "brigade"
+   ]
+  },
+  {
+   "id": "c2",
+   "label": "Command and support",
+   "row": "surface",
+   "x1": 1300,
+   "x2": 1600,
+   "keywords": [
+    "command",
+    "headquarters",
+    "logistics",
+    "support",
+    "medical"
+   ]
+  },
+  {
+   "id": "enable",
+   "label": "Space, cyber and communications",
+   "row": "below",
+   "x1": 20,
+   "x2": 1580,
+   "keywords": [
+    "space",
+    "satellite",
+    "cyber",
+    "network",
+    "communications",
+    "intelligence",
+    "electronic warfare",
+    "targeting",
+    "data"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Information backbone",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "backbone",
+    "shared"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Concept",
+   "colour": "#16385C",
+   "points": [
+    [
+     1450,
+     270
+    ],
+    [
+     300,
+     300
+    ],
+    [
+     470,
+     380
+    ],
+    [
+     660,
+     400
+    ],
+    [
+     940,
+     330
+    ],
+    [
+     1180,
+     380
+    ],
+    [
+     1380,
+     420
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "c2",
+   "label": "Plan and command",
+   "at": [
+    1450,
+    270
+   ],
+   "keywords": [
+    "plan",
+    "command",
+    "direct",
+    "decide",
+    "task"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "sea",
+   "label": "Sense and understand",
+   "at": [
+    300,
+    300
+   ],
+   "keywords": [
+    "sense",
+    "detect",
+    "surveil",
+    "understand",
+    "find"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "sea",
+   "label": "Project the force",
+   "at": [
+    470,
+    380
+   ],
+   "keywords": [
+    "project",
+    "deploy",
+    "transit",
+    "embark",
+    "sail"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "littoral",
+   "label": "Land the force",
+   "at": [
+    660,
+    400
+   ],
+   "keywords": [
+    "land",
+    "assault",
+    "insert",
+    "ashore",
+    "raid"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "air",
+   "label": "Strike and protect",
+   "at": [
+    940,
+    330
+   ],
+   "keywords": [
+    "strike",
+    "protect",
+    "defend",
+    "engage",
+    "fires",
+    "attack"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s6",
+   "zone": "land",
+   "label": "Manoeuvre and seize",
+   "at": [
+    1180,
+    380
+   ],
+   "keywords": [
+    "manoeuvre",
+    "seize",
+    "advance",
+    "hold",
+    "secure"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s7",
+   "zone": "c2",
+   "label": "Sustain",
+   "at": [
+    1380,
+    420
+   ],
+   "keywords": [
+    "sustain",
+    "resupply",
+    "support",
+    "recover",
+    "medical"
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "us_ford",
+   "x": 120,
+   "y": 452,
+   "id": "carrier_120",
+   "zone": "sea",
+   "keywords": [
+    "aircraft carrier",
+    "carrier",
+    "queen elizabeth",
+    "prince of wales",
+    "carrier strike"
+   ],
+   "label_at": [
+    120,
+    422
+   ],
+   "s": 0.6
+  },
+  {
+   "p": "us_burke",
+   "x": 300,
+   "y": 452,
+   "id": "destroyer_300",
+   "zone": "sea",
+   "keywords": [
+    "destroyer",
+    "type 45",
+    "air defence destroyer",
+    "arleigh burke"
+   ],
+   "label_at": [
+    300,
+    422
+   ],
+   "s": 0.6
+  },
+  {
+   "p": "fr_mistral",
+   "x": 450,
+   "y": 452,
+   "id": "amphib_450",
+   "zone": "sea",
+   "keywords": [
+    "landing platform",
+    "lpd",
+    "amphibious ship",
+    "albion",
+    "bulwark",
+    "landing ship",
+    "lhd",
+    "assault ship"
+   ],
+   "label_at": [
+    450,
+    422
+   ],
+   "s": 0.6
+  },
+  {
+   "p": "nl_jss",
+   "x": 200,
+   "y": 590,
+   "id": "supply_200",
+   "zone": "sea",
+   "keywords": [
+    "tanker",
+    "replenishment",
+    "solid support",
+    "rfa",
+    "fleet tanker",
+    "supply ship",
+    "support ship"
+   ],
+   "label_at": [
+    200,
+    560
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "us_virginia",
+   "x": 430,
+   "y": 590,
+   "id": "ssn_430",
+   "zone": "sea",
+   "keywords": [
+    "astute",
+    "attack submarine",
+    "ssn",
+    "virginia",
+    "submarine (friendly)"
+   ],
+   "label_at": [
+    430,
+    560
+   ],
+   "s": 0.6
+  },
+  {
+   "p": "nato_e3a",
+   "x": 330,
+   "y": 110,
+   "id": "aew_330",
+   "zone": "sea",
+   "keywords": [
+    "e-7",
+    "wedgetail",
+    "awacs",
+    "e-3",
+    "airborne early warning",
+    "aew",
+    "battle management"
+   ],
+   "label_at": [
+    330,
+    80
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "us_f35c",
+   "x": 200,
+   "y": 230,
+   "id": "carrier_jet_200",
+   "zone": "sea",
+   "keywords": [
+    "f-35b",
+    "f-35c",
+    "carrier air wing",
+    "lightning"
+   ],
+   "label_at": [
+    200,
+    200
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "it_aw101",
+   "x": 640,
+   "y": 250,
+   "id": "commando_helo_640",
+   "zone": "littoral",
+   "keywords": [
+    "merlin hc4",
+    "commando helicopter",
+    "aw101",
+    "puma"
+   ],
+   "label_at": [
+    640,
+    220
+   ],
+   "s": 1.2
+  },
+  {
+   "p": "uk_viking_bvs10",
+   "x": 650,
+   "y": 476,
+   "id": "viking_650",
+   "zone": "littoral",
+   "keywords": [
+    "viking",
+    "bvs10",
+    "all-terrain vehicle"
+   ],
+   "label_at": [
+    650,
+    446
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "uk_royal_marines",
+   "x": 720,
+   "y": 470,
+   "id": "marines_720",
+   "zone": "littoral",
+   "keywords": [
+    "royal marines",
+    "commando",
+    "marines",
+    "littoral response group",
+    "amphibious force"
+   ],
+   "label_at": [
+    720,
+    440
+   ],
+   "s": 1.2
+  },
+  {
+   "p": "nl_ah64e",
+   "x": 900,
+   "y": 240,
+   "id": "attack_helo_900",
+   "zone": "air",
+   "keywords": [
+    "apache",
+    "attack helicopter",
+    "ah-64"
+   ],
+   "label_at": [
+    900,
+    210
+   ],
+   "s": 1.2
+  },
+  {
+   "p": "nato_rq4d",
+   "x": 1000,
+   "y": 150,
+   "id": "isr_uav_1000",
+   "zone": "air",
+   "keywords": [
+    "protector",
+    "reaper",
+    "global hawk",
+    "rq-4",
+    "uncrewed aircraft",
+    "uav",
+    "remotely piloted",
+    "drone (friendly)"
+   ],
+   "label_at": [
+    1000,
+    120
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "de_eurofighter",
+   "x": 860,
+   "y": 120,
+   "id": "fighter_860",
+   "zone": "air",
+   "keywords": [
+    "typhoon",
+    "eurofighter",
+    "fighter",
+    "quick reaction alert",
+    "qra",
+    "combat air"
+   ],
+   "label_at": [
+    860,
+    90
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "no_nasams",
+   "x": 960,
+   "y": 452,
+   "id": "gbad_960",
+   "zone": "air",
+   "keywords": [
+    "sky sabre",
+    "ground based air defence",
+    "ground-based air defence",
+    "gbad",
+    "short range air defence",
+    "nasams",
+    "camm"
+   ],
+   "label_at": [
+    960,
+    422
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "de_leopard2",
+   "x": 1110,
+   "y": 452,
+   "id": "tank_1110",
+   "zone": "land",
+   "keywords": [
+    "challenger",
+    "leopard",
+    "abrams",
+    "tank",
+    "main battle tank",
+    "armour",
+    "armoured regiment"
+   ],
+   "label_at": [
+    1110,
+    422
+   ],
+   "s": 1.2
+  },
+  {
+   "p": "nl_cv90",
+   "x": 1200,
+   "y": 452,
+   "id": "ifv_1200",
+   "zone": "land",
+   "keywords": [
+    "boxer",
+    "warrior",
+    "cv90",
+    "infantry fighting vehicle",
+    "mechanised infantry",
+    "armoured infantry"
+   ],
+   "label_at": [
+    1200,
+    422
+   ],
+   "s": 1.2
+  },
+  {
+   "p": "de_pzh2000",
+   "x": 1270,
+   "y": 470,
+   "id": "artillery_1270",
+   "zone": "land",
+   "keywords": [
+    "archer",
+    "rch 155",
+    "as90",
+    "pzh 2000",
+    "artillery",
+    "howitzer",
+    "fires"
+   ],
+   "label_at": [
+    1270,
+    440
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "naf_deployable_hq",
+   "x": 1360,
+   "y": 452,
+   "id": "naf_deployable_hq_1360",
+   "zone": "c2",
+   "keywords": [
+    "deployable headquarters",
+    "command post",
+    "forward headquarters",
+    "tactical headquarters"
+   ],
+   "label_at": [
+    1360,
+    422
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "uk_man_sv",
+   "x": 1460,
+   "y": 452,
+   "id": "logistics_1460",
+   "zone": "c2",
+   "keywords": [
+    "logistics",
+    "resupply",
+    "man sv",
+    "supply chain",
+    "sustainment",
+    "transport"
+   ],
+   "label_at": [
+    1460,
+    422
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "naf_field_hospital",
+   "x": 1550,
+   "y": 470,
+   "id": "naf_field_hospital_1550",
+   "zone": "c2",
+   "keywords": [
+    "field hospital",
+    "medical",
+    "role 2",
+    "role 3",
+    "casualty",
+    "hospital"
+   ],
+   "label_at": [
+    1550,
+    440
+   ],
+   "s": 0.8,
+   "role": "civil"
+  },
+  {
+   "p": "nato_jfc_norfolk",
+   "x": 1490,
+   "y": 150,
+   "id": "joint_hq_1490",
+   "zone": "c2",
+   "keywords": [
+    "pjhq",
+    "permanent joint headquarters",
+    "joint force headquarters",
+    "joint force command",
+    "jfc",
+    "joint headquarters",
+    "jtfhq"
+   ],
+   "label_at": [
+    1490,
+    120
+   ],
+   "s": 1,
+   "inset": true,
+   "r": 60
+  },
+  {
+   "p": "us_wgs",
+   "x": 1220,
+   "y": 70,
+   "id": "satcom_1220",
+   "zone": "enable",
+   "keywords": [
+    "skynet",
+    "satellite communications",
+    "satcom",
+    "wgs",
+    "syracuse"
+   ],
+   "label_at": [
+    1220,
+    40
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "nato_federated_mission_network",
+   "x": 860,
+   "y": 590,
+   "id": "network_860",
+   "zone": "enable",
+   "keywords": [
+    "network",
+    "secure network",
+    "mission network",
+    "federated mission networking",
+    "communications network",
+    "wan"
+   ],
+   "label_at": [
+    860,
+    560
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "nato_cyber_rapid_reaction",
+   "x": 960,
+   "y": 590,
+   "id": "cyber_def_960",
+   "zone": "enable",
+   "keywords": [
+    "defensive cyber",
+    "cyber defence",
+    "security operations",
+    "soc",
+    "cyber protection",
+    "cyber rapid reaction"
+   ],
+   "label_at": [
+    960,
+    560
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "uk_ew",
+   "x": 1060,
+   "y": 590,
+   "id": "ew_1060",
+   "zone": "enable",
+   "keywords": [
+    "electronic warfare",
+    "ew",
+    "spectrum",
+    "electromagnetic"
+   ],
+   "label_at": [
+    1060,
+    560
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "uk_digital_targeting_web",
+   "x": 1160,
+   "y": 590,
+   "id": "targeting_1160",
+   "zone": "enable",
+   "keywords": [
+    "targeting",
+    "digital targeting web",
+    "kill web",
+    "kill chain",
+    "fires network",
+    "sensor to shooter"
+   ],
+   "label_at": [
+    1160,
+    560
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "naf_intel_fusion",
+   "x": 1260,
+   "y": 590,
+   "id": "naf_intel_fusion_1260",
+   "zone": "enable",
+   "keywords": [
+    "intelligence",
+    "fusion",
+    "all-source",
+    "intelligence cell"
+   ],
+   "label_at": [
+    1260,
+    560
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "naf_satcom_terminal",
+   "x": 1400,
+   "y": 590,
+   "id": "naf_satcom_terminal_1400",
+   "zone": "enable",
+   "keywords": [
+    "satcom terminal",
+    "satellite terminal",
+    "reachback"
+   ],
+   "label_at": [
+    1400,
+    560
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "naf_hostile_armour",
+   "x": 1290,
+   "y": 432,
+   "id": "naf_hostile_armour_1290",
+   "zone": "land",
+   "keywords": [
+    "enemy armour",
+    "enemy armoured",
+    "armoured forces",
+    "hostile armour",
+    "enemy tanks",
+    "adversary forces",
+    "enemy forces",
+    "opposing force",
+    "opfor",
+    "threat"
+   ],
+   "label_at": [
+    1290,
+    402
+   ],
+   "s": 0.5,
+   "label": "Hostile armour",
+   "when": [
+    "enemy armour",
+    "enemy armoured",
+    "armoured forces",
+    "hostile armour",
+    "enemy tanks",
+    "adversary forces",
+    "enemy forces",
+    "opposing force",
+    "opfor",
+    "enemy",
+    "adversary"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_hostile_sam",
+   "x": 1235,
+   "y": 430,
+   "id": "naf_hostile_sam_1235",
+   "zone": "land",
+   "keywords": [
+    "enemy air defence",
+    "hostile air defence",
+    "integrated air defence system",
+    "a2/ad",
+    "anti-access",
+    "surface-to-air",
+    "threat"
+   ],
+   "label_at": [
+    1235,
+    400
+   ],
+   "s": 0.45,
+   "label": "Hostile air defence system",
+   "when": [
+    "enemy air defence",
+    "hostile air defence",
+    "integrated air defence system",
+    "a2/ad",
+    "anti-access",
+    "surface-to-air"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_fast_attack_craft",
+   "x": 540,
+   "y": 446,
+   "id": "naf_fast_attack_craft_540",
+   "zone": "littoral",
+   "keywords": [
+    "fast attack craft",
+    "fast inshore attack",
+    "fiac",
+    "swarming boats",
+    "small boats",
+    "threat"
+   ],
+   "label_at": [
+    540,
+    416
+   ],
+   "s": 0.8,
+   "label": "Fast attack craft",
+   "when": [
+    "fast attack craft",
+    "fast inshore attack",
+    "fiac",
+    "swarming boats",
+    "small boats"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_cruise_missile",
+   "x": 560,
+   "y": 160,
+   "id": "naf_cruise_missile_560",
+   "zone": "littoral",
+   "keywords": [
+    "cruise missile",
+    "anti-ship missile",
+    "missile threat",
+    "land attack missile",
+    "threat"
+   ],
+   "label_at": [
+    560,
+    130
+   ],
+   "s": 0.9,
+   "label": "Cruise missile",
+   "when": [
+    "cruise missile",
+    "anti-ship missile",
+    "missile threat",
+    "land attack missile"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_drone_swarm",
+   "x": 760,
+   "y": 130,
+   "id": "naf_drone_swarm_760",
+   "zone": "littoral",
+   "keywords": [
+    "drone swarm",
+    "swarm",
+    "threat"
+   ],
+   "label_at": [
+    760,
+    100
+   ],
+   "s": 0.8,
+   "label": "Drone swarm",
+   "when": [
+    "drone swarm",
+    "swarm",
+    "drones"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_sea_mine",
+   "x": 520,
+   "y": 600,
+   "id": "naf_sea_mine_520",
+   "zone": "littoral",
+   "keywords": [
+    "minefield",
+    "sea mine",
+    "naval mine",
+    "threat"
+   ],
+   "label_at": [
+    520,
+    570
+   ],
+   "s": 1.0,
+   "label": "Sea mine",
+   "when": [
+    "mine",
+    "mines",
+    "minefield",
+    "sea mine",
+    "naval mine"
+   ],
+   "role": "hostile"
+  }
+ ],
+ "backdrops": [
+  {
+   "picture": "bg_littoral_temperate_day",
+   "setting": "littoral_temperate",
+   "time": "day",
+   "title": "Temperate coast, day",
+   "keywords": [
+    "temperate",
+    "north sea",
+    "english channel",
+    "north-west europe",
+    "coastline",
+    "coastal"
+   ]
+  },
+  {
+   "picture": "bg_littoral_temperate_dusk",
+   "setting": "littoral_temperate",
+   "time": "dusk",
+   "title": "Temperate coast, dusk",
+   "keywords": [
+    "temperate",
+    "north sea",
+    "english channel",
+    "north-west europe",
+    "coastline",
+    "coastal"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_temperate_night",
+   "setting": "littoral_temperate",
+   "time": "night",
+   "title": "Temperate coast, night",
+   "keywords": [
+    "temperate",
+    "north sea",
+    "english channel",
+    "north-west europe",
+    "coastline",
+    "coastal"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_arctic_day",
+   "setting": "littoral_arctic",
+   "time": "day",
+   "title": "Arctic fjord (High North), day",
+   "keywords": [
+    "arctic",
+    "high north",
+    "norway",
+    "norwegian",
+    "fjord",
+    "cold weather",
+    "snow",
+    "winter",
+    "cold response"
+   ]
+  },
+  {
+   "picture": "bg_littoral_arctic_dusk",
+   "setting": "littoral_arctic",
+   "time": "dusk",
+   "title": "Arctic fjord (High North), dusk",
+   "keywords": [
+    "arctic",
+    "high north",
+    "norway",
+    "norwegian",
+    "fjord",
+    "cold weather",
+    "snow",
+    "winter",
+    "cold response"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_arctic_night",
+   "setting": "littoral_arctic",
+   "time": "night",
+   "title": "Arctic fjord (High North), night",
+   "keywords": [
+    "arctic",
+    "high north",
+    "norway",
+    "norwegian",
+    "fjord",
+    "cold weather",
+    "snow",
+    "winter",
+    "cold response"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_baltic_day",
+   "setting": "littoral_baltic",
+   "time": "day",
+   "title": "Baltic coast, day",
+   "keywords": [
+    "baltic",
+    "baltic sea",
+    "estonia",
+    "latvia",
+    "lithuania",
+    "gotland",
+    "finland",
+    "sweden"
+   ]
+  },
+  {
+   "picture": "bg_littoral_baltic_dusk",
+   "setting": "littoral_baltic",
+   "time": "dusk",
+   "title": "Baltic coast, dusk",
+   "keywords": [
+    "baltic",
+    "baltic sea",
+    "estonia",
+    "latvia",
+    "lithuania",
+    "gotland",
+    "finland",
+    "sweden"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_baltic_night",
+   "setting": "littoral_baltic",
+   "time": "night",
+   "title": "Baltic coast, night",
+   "keywords": [
+    "baltic",
+    "baltic sea",
+    "estonia",
+    "latvia",
+    "lithuania",
+    "gotland",
+    "finland",
+    "sweden"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_med_day",
+   "setting": "littoral_med",
+   "time": "day",
+   "title": "Mediterranean coast, day",
+   "keywords": [
+    "mediterranean",
+    "cyprus",
+    "aegean",
+    "greece",
+    "italy",
+    "malta",
+    "levant"
+   ]
+  },
+  {
+   "picture": "bg_littoral_med_dusk",
+   "setting": "littoral_med",
+   "time": "dusk",
+   "title": "Mediterranean coast, dusk",
+   "keywords": [
+    "mediterranean",
+    "cyprus",
+    "aegean",
+    "greece",
+    "italy",
+    "malta",
+    "levant"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_med_night",
+   "setting": "littoral_med",
+   "time": "night",
+   "title": "Mediterranean coast, night",
+   "keywords": [
+    "mediterranean",
+    "cyprus",
+    "aegean",
+    "greece",
+    "italy",
+    "malta",
+    "levant"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_gulf_day",
+   "setting": "littoral_gulf",
+   "time": "day",
+   "title": "Desert coast (Gulf and Red Sea), day",
+   "keywords": [
+    "gulf",
+    "persian gulf",
+    "arabian",
+    "red sea",
+    "bahrain",
+    "oman",
+    "qatar",
+    "middle east",
+    "desert"
+   ]
+  },
+  {
+   "picture": "bg_littoral_gulf_dusk",
+   "setting": "littoral_gulf",
+   "time": "dusk",
+   "title": "Desert coast (Gulf and Red Sea), dusk",
+   "keywords": [
+    "gulf",
+    "persian gulf",
+    "arabian",
+    "red sea",
+    "bahrain",
+    "oman",
+    "qatar",
+    "middle east",
+    "desert"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_gulf_night",
+   "setting": "littoral_gulf",
+   "time": "night",
+   "title": "Desert coast (Gulf and Red Sea), night",
+   "keywords": [
+    "gulf",
+    "persian gulf",
+    "arabian",
+    "red sea",
+    "bahrain",
+    "oman",
+    "qatar",
+    "middle east",
+    "desert"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_pacific_day",
+   "setting": "littoral_pacific",
+   "time": "day",
+   "title": "Tropical islands (Indo-Pacific), day",
+   "keywords": [
+    "indo-pacific",
+    "pacific",
+    "tropical",
+    "island",
+    "islands",
+    "archipelago",
+    "south china sea",
+    "reef"
+   ]
+  },
+  {
+   "picture": "bg_littoral_pacific_dusk",
+   "setting": "littoral_pacific",
+   "time": "dusk",
+   "title": "Tropical islands (Indo-Pacific), dusk",
+   "keywords": [
+    "indo-pacific",
+    "pacific",
+    "tropical",
+    "island",
+    "islands",
+    "archipelago",
+    "south china sea",
+    "reef"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_pacific_night",
+   "setting": "littoral_pacific",
+   "time": "night",
+   "title": "Tropical islands (Indo-Pacific), night",
+   "keywords": [
+    "indo-pacific",
+    "pacific",
+    "tropical",
+    "island",
+    "islands",
+    "archipelago",
+    "south china sea",
+    "reef"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_blacksea_day",
+   "setting": "littoral_blacksea",
+   "time": "day",
+   "title": "Black Sea coast, day",
+   "keywords": [
+    "black sea",
+    "romania",
+    "bulgaria",
+    "constanta",
+    "odesa",
+    "steppe"
+   ]
+  },
+  {
+   "picture": "bg_littoral_blacksea_dusk",
+   "setting": "littoral_blacksea",
+   "time": "dusk",
+   "title": "Black Sea coast, dusk",
+   "keywords": [
+    "black sea",
+    "romania",
+    "bulgaria",
+    "constanta",
+    "odesa",
+    "steppe"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_blacksea_night",
+   "setting": "littoral_blacksea",
+   "time": "night",
+   "title": "Black Sea coast, night",
+   "keywords": [
+    "black sea",
+    "romania",
+    "bulgaria",
+    "constanta",
+    "odesa",
+    "steppe"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_crisis_neo_day",
+   "setting": "crisis_neo",
+   "time": "day",
+   "title": "Port city (evacuation), day",
+   "keywords": [
+    "neo",
+    "non-combatant evacuation",
+    "evacuation",
+    "evacuees",
+    "embassy",
+    "entitled persons",
+    "evacuation handling"
+   ]
+  },
+  {
+   "picture": "bg_crisis_neo_dusk",
+   "setting": "crisis_neo",
+   "time": "dusk",
+   "title": "Port city (evacuation), dusk",
+   "keywords": [
+    "neo",
+    "non-combatant evacuation",
+    "evacuation",
+    "evacuees",
+    "embassy",
+    "entitled persons",
+    "evacuation handling"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_crisis_neo_night",
+   "setting": "crisis_neo",
+   "time": "night",
+   "title": "Port city (evacuation), night",
+   "keywords": [
+    "neo",
+    "non-combatant evacuation",
+    "evacuation",
+    "evacuees",
+    "embassy",
+    "entitled persons",
+    "evacuation handling"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_crisis_storm_day",
+   "setting": "crisis_storm",
+   "time": "day",
+   "title": "Storm-damaged coast (disaster relief), day",
+   "keywords": [
+    "hadr",
+    "humanitarian",
+    "disaster relief",
+    "hurricane",
+    "storm",
+    "flood",
+    "flooding",
+    "cyclone",
+    "tsunami"
+   ]
+  },
+  {
+   "picture": "bg_crisis_storm_dusk",
+   "setting": "crisis_storm",
+   "time": "dusk",
+   "title": "Storm-damaged coast (disaster relief), dusk",
+   "keywords": [
+    "hadr",
+    "humanitarian",
+    "disaster relief",
+    "hurricane",
+    "storm",
+    "flood",
+    "flooding",
+    "cyclone",
+    "tsunami"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_crisis_storm_night",
+   "setting": "crisis_storm",
+   "time": "night",
+   "title": "Storm-damaged coast (disaster relief), night",
+   "keywords": [
+    "hadr",
+    "humanitarian",
+    "disaster relief",
+    "hurricane",
+    "storm",
+    "flood",
+    "flooding",
+    "cyclone",
+    "tsunami"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_crisis_quake_day",
+   "setting": "crisis_quake",
+   "time": "day",
+   "title": "Earthquake-damaged port city, day",
+   "keywords": [
+    "earthquake",
+    "collapsed",
+    "search and rescue",
+    "aftershock",
+    "rubble"
+   ]
+  },
+  {
+   "picture": "bg_crisis_quake_dusk",
+   "setting": "crisis_quake",
+   "time": "dusk",
+   "title": "Earthquake-damaged port city, dusk",
+   "keywords": [
+    "earthquake",
+    "collapsed",
+    "search and rescue",
+    "aftershock",
+    "rubble"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_crisis_quake_night",
+   "setting": "crisis_quake",
+   "time": "night",
+   "title": "Earthquake-damaged port city, night",
+   "keywords": [
+    "earthquake",
+    "collapsed",
+    "search and rescue",
+    "aftershock",
+    "rubble"
+   ],
+   "halo": "#FFFFFF"
+  }
+ ],
+ "backdrop": "bg_littoral_temperate_day",
+ "mission_at": [
+  16,
+  52,
+  340
+ ]
+}

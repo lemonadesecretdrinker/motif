@@ -1,0 +1,213 @@
+{
+ "id": "ibm",
+ "title": "IBM hybrid cloud and AI platform",
+ "version": "1.0",
+ "description": "Pictures and a kit for IBM and Red Hat estates: IBM Z and Power, storage, OpenShift, watsonx, integration, automation and security. Product names describe what each picture represents; no logos are drawn, and the pack is not affiliated with IBM. Pictures only, no code.",
+ "requires": [
+  "core",
+  "it-infrastructure"
+ ],
+ "kits": [
+  "kits/ibm-hybrid-platform.json"
+ ],
+ "assets": {
+  "ibm_z17": {
+   "file": "assets/ibm-z17.svg",
+   "width": 85,
+   "description": "IBM z17 mainframe (systems and storage)",
+   "group": "systems"
+  },
+  "ibm_linuxone": {
+   "file": "assets/ibm-linuxone.svg",
+   "width": 55,
+   "description": "IBM LinuxONE (systems and storage)",
+   "group": "systems"
+  },
+  "ibm_zos": {
+   "file": "assets/ibm-zos.svg",
+   "width": 105,
+   "description": "z/OS, CICS, IMS and Db2 for z/OS (systems and storage)",
+   "group": "systems"
+  },
+  "ibm_power11": {
+   "file": "assets/ibm-power11.svg",
+   "width": 95,
+   "description": "IBM Power11 server (systems and storage)",
+   "group": "systems"
+  },
+  "ibm_flashsystem": {
+   "file": "assets/ibm-flashsystem.svg",
+   "width": 95,
+   "description": "IBM FlashSystem storage (systems and storage)",
+   "group": "systems"
+  },
+  "ibm_storage_scale": {
+   "file": "assets/ibm-storage-scale.svg",
+   "width": 75,
+   "description": "IBM Storage Scale (systems and storage)",
+   "group": "systems"
+  },
+  "ibm_tape": {
+   "file": "assets/ibm-tape.svg",
+   "width": 90,
+   "description": "IBM tape library (systems and storage)",
+   "group": "systems"
+  },
+  "ibm_storage_defender": {
+   "file": "assets/ibm-storage-defender.svg",
+   "width": 80,
+   "description": "IBM Storage Defender (data resilience) (systems and storage)",
+   "group": "systems"
+  },
+  "ibm_cloud": {
+   "file": "assets/ibm-cloud.svg",
+   "width": 120,
+   "description": "IBM Cloud (hybrid cloud platform (red hat))",
+   "group": "platform"
+  },
+  "ibm_openshift": {
+   "file": "assets/ibm-openshift.svg",
+   "width": 125,
+   "description": "Red Hat OpenShift (hybrid cloud platform (red hat))",
+   "group": "platform"
+  },
+  "ibm_rhel": {
+   "file": "assets/ibm-rhel.svg",
+   "width": 75,
+   "description": "Red Hat Enterprise Linux (hybrid cloud platform (red hat))",
+   "group": "platform"
+  },
+  "ibm_ansible": {
+   "file": "assets/ibm-ansible.svg",
+   "width": 90,
+   "description": "Red Hat Ansible Automation Platform (hybrid cloud platform (red hat))",
+   "group": "platform"
+  },
+  "ibm_terraform": {
+   "file": "assets/ibm-terraform.svg",
+   "width": 100,
+   "description": "HashiCorp Terraform (hybrid cloud platform (red hat))",
+   "group": "platform"
+  },
+  "ibm_vault": {
+   "file": "assets/ibm-vault.svg",
+   "width": 80,
+   "description": "HashiCorp Vault (security)",
+   "group": "security"
+  },
+  "ibm_watsonx_ai": {
+   "file": "assets/ibm-watsonx-ai.svg",
+   "width": 90,
+   "description": "IBM watsonx.ai (models and tuning) (data and ai (watsonx))",
+   "group": "data_ai"
+  },
+  "ibm_watsonx_data": {
+   "file": "assets/ibm-watsonx-data.svg",
+   "width": 115,
+   "description": "IBM watsonx.data (lakehouse) (data and ai (watsonx))",
+   "group": "data_ai"
+  },
+  "ibm_watsonx_governance": {
+   "file": "assets/ibm-watsonx-governance.svg",
+   "width": 80,
+   "description": "IBM watsonx.governance (data and ai (watsonx))",
+   "group": "data_ai"
+  },
+  "ibm_watsonx_orchestrate": {
+   "file": "assets/ibm-watsonx-orchestrate.svg",
+   "width": 85,
+   "description": "IBM watsonx Orchestrate (AI agents) (data and ai (watsonx))",
+   "group": "data_ai"
+  },
+  "ibm_db2": {
+   "file": "assets/ibm-db2.svg",
+   "width": 60,
+   "description": "IBM Db2 (data and ai (watsonx))",
+   "group": "data_ai"
+  },
+  "ibm_mq": {
+   "file": "assets/ibm-mq.svg",
+   "width": 115,
+   "description": "IBM MQ (integration)",
+   "group": "integration"
+  },
+  "ibm_event_streams": {
+   "file": "assets/ibm-event-streams.svg",
+   "width": 115,
+   "description": "IBM Event Streams (Kafka) (integration)",
+   "group": "integration"
+  },
+  "ibm_api_connect": {
+   "file": "assets/ibm-api-connect.svg",
+   "width": 75,
+   "description": "IBM API Connect (integration)",
+   "group": "integration"
+  },
+  "ibm_app_connect": {
+   "file": "assets/ibm-app-connect.svg",
+   "width": 130,
+   "description": "IBM App Connect (integration)",
+   "group": "integration"
+  },
+  "ibm_webmethods": {
+   "file": "assets/ibm-webmethods.svg",
+   "width": 130,
+   "description": "IBM webMethods Hybrid Integration (integration)",
+   "group": "integration"
+  },
+  "ibm_instana": {
+   "file": "assets/ibm-instana.svg",
+   "width": 95,
+   "description": "IBM Instana (observability) (automation and observability)",
+   "group": "automation"
+  },
+  "ibm_turbonomic": {
+   "file": "assets/ibm-turbonomic.svg",
+   "width": 105,
+   "description": "IBM Turbonomic (resource optimisation) (automation and observability)",
+   "group": "automation"
+  },
+  "ibm_apptio": {
+   "file": "assets/ibm-apptio.svg",
+   "width": 90,
+   "description": "Apptio (technology business management) (automation and observability)",
+   "group": "automation"
+  },
+  "ibm_concert": {
+   "file": "assets/ibm-concert.svg",
+   "width": 105,
+   "description": "IBM Concert (application risk and resilience) (automation and observability)",
+   "group": "automation"
+  },
+  "ibm_guardium": {
+   "file": "assets/ibm-guardium.svg",
+   "width": 85,
+   "description": "IBM Guardium (data security) (security)",
+   "group": "security"
+  },
+  "ibm_verify": {
+   "file": "assets/ibm-verify.svg",
+   "width": 80,
+   "description": "IBM Verify (identity and access) (security)",
+   "group": "security"
+  },
+  "ibm_maximo": {
+   "file": "assets/ibm-maximo.svg",
+   "width": 85,
+   "description": "IBM Maximo (asset management) (asset, sustainability and quantum)",
+   "group": "industry"
+  },
+  "ibm_envizi": {
+   "file": "assets/ibm-envizi.svg",
+   "width": 70,
+   "description": "IBM Envizi (sustainability data) (asset, sustainability and quantum)",
+   "group": "industry"
+  },
+  "ibm_quantum": {
+   "file": "assets/ibm-quantum.svg",
+   "width": 110,
+   "description": "IBM Quantum System Two (asset, sustainability and quantum)",
+   "group": "industry"
+  }
+ }
+}

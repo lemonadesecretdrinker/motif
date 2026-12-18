@@ -1,0 +1,1248 @@
+{
+ "kit": "ov1-combat-cloud-nato",
+ "title": "OV-1 combat cloud, NATO (NAF)",
+ "description": "Operational concept for a combat cloud: every platform a sensor and an effector, joined into one self-forming cloud of data, links and decision aids, so the kill web runs across the domains and keeps running when links are cut.",
+ "style": "ov1",
+ "focus": {
+  "cyber": 0.4,
+  "air": 0.35,
+  "maritime": 0.1,
+  "land": 0.1,
+  "space": 0.05
+ },
+ "story": {
+  "follows": "the kill web through the combat cloud, from finding a target to assessing the effect",
+  "subject": "combat cloud",
+  "supporters": "platforms, links, applications and command nodes"
+ },
+ "detect": [
+  "ov-1",
+  "ov-1a",
+  "nov-1",
+  "operational concept",
+  "concept of operations",
+  "conops",
+  "operational node",
+  "operational activity",
+  "needline",
+  "modaf",
+  "naf",
+  "operational view",
+  "mission",
+  "naf",
+  "nato",
+  "allied",
+  "alliance",
+  "shape",
+  "jfc",
+  "multinational",
+  "federated mission networking",
+  "allies",
+  "marcom",
+  "aircom",
+  "landcom",
+  "combat cloud",
+  "kill web",
+  "kill chain",
+  "sensor",
+  "sensors",
+  "shooter",
+  "effector",
+  "effectors",
+  "data fabric",
+  "battle management",
+  "self-healing",
+  "self-forming",
+  "every platform",
+  "jadc2",
+  "abms",
+  "mosaic",
+  "f2t2ea",
+  "find",
+  "fix",
+  "engage",
+  "gateway",
+  "datalink",
+  "link 16",
+  "collaborative combat aircraft",
+  "loyal wingman",
+  "distributed control",
+  "decentralised execution",
+  "gcap",
+  "fcas",
+  "deptula",
+  "decision advantage"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 450,
+  "top": 40,
+  "highlight_top": 60,
+  "sky": [
+   "#9EC3E6",
+   "#E8F1F8"
+  ]
+ },
+ "zones": [
+  {
+   "id": "maritime",
+   "label": "Maritime",
+   "row": "surface",
+   "x1": 0,
+   "x2": 360,
+   "keywords": [
+    "maritime",
+    "sea",
+    "ship",
+    "naval",
+    "destroyer",
+    "maritime patrol"
+   ]
+  },
+  {
+   "id": "air",
+   "label": "Air",
+   "row": "surface",
+   "x1": 360,
+   "x2": 1000,
+   "keywords": [
+    "air",
+    "aircraft",
+    "fighter",
+    "tanker",
+    "battle management",
+    "uncrewed"
+   ]
+  },
+  {
+   "id": "land",
+   "label": "Land and air defence",
+   "row": "surface",
+   "x1": 1000,
+   "x2": 1300,
+   "keywords": [
+    "land",
+    "air defence",
+    "ground",
+    "edge"
+   ]
+  },
+  {
+   "id": "c2",
+   "label": "Command",
+   "row": "surface",
+   "x1": 1300,
+   "x2": 1600,
+   "keywords": [
+    "command",
+    "operations centre",
+    "headquarters",
+    "tasking",
+    "partners"
+   ]
+  },
+  {
+   "id": "cloud",
+   "label": "The combat cloud",
+   "row": "below",
+   "x1": 20,
+   "x2": 1580,
+   "keywords": [
+    "cloud",
+    "data",
+    "fabric",
+    "network",
+    "gateway",
+    "security",
+    "ai",
+    "compute"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Networks and shared services",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "network",
+    "shared",
+    "backbone"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Concept",
+   "colour": "#16385C",
+   "points": [
+    [
+     1470,
+     420
+    ],
+    [
+     260,
+     400
+    ],
+    [
+     470,
+     410
+    ],
+    [
+     650,
+     260
+    ],
+    [
+     900,
+     410
+    ],
+    [
+     1110,
+     410
+    ],
+    [
+     1360,
+     230
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "c2",
+   "label": "Plan and task",
+   "at": [
+    1470,
+    420
+   ],
+   "keywords": [
+    "plan",
+    "task",
+    "tasking",
+    "air tasking",
+    "order",
+    "direct"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "maritime",
+   "label": "Find",
+   "at": [
+    260,
+    400
+   ],
+   "keywords": [
+    "find",
+    "detect",
+    "search",
+    "sense",
+    "discover"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "air",
+   "label": "Fix",
+   "at": [
+    470,
+    410
+   ],
+   "keywords": [
+    "fix",
+    "locate",
+    "geolocate",
+    "identify"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "air",
+   "label": "Track",
+   "at": [
+    650,
+    260
+   ],
+   "keywords": [
+    "track",
+    "fuse",
+    "correlate",
+    "picture"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "air",
+   "label": "Target",
+   "at": [
+    900,
+    410
+   ],
+   "keywords": [
+    "target",
+    "pair",
+    "nominate",
+    "decide",
+    "weaponeer"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s6",
+   "zone": "land",
+   "label": "Engage",
+   "at": [
+    1110,
+    410
+   ],
+   "keywords": [
+    "engage",
+    "strike",
+    "attack",
+    "effect",
+    "fire",
+    "deliver"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s7",
+   "zone": "c2",
+   "label": "Assess",
+   "at": [
+    1360,
+    230
+   ],
+   "keywords": [
+    "assess",
+    "battle damage",
+    "evaluate",
+    "re-task",
+    "feedback"
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "naf_combat_cloud",
+   "x": 800,
+   "y": 175,
+   "id": "naf_combat_cloud_800",
+   "zone": "cloud",
+   "keywords": [
+    "combat cloud",
+    "data fabric",
+    "combat cloud data fabric",
+    "air combat cloud",
+    "multi-domain combat cloud",
+    "cloud layer"
+   ],
+   "label_at": [
+    800,
+    145
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "us_wgs",
+   "x": 1460,
+   "y": 78,
+   "id": "satcom_1460",
+   "zone": "c2",
+   "keywords": [
+    "skynet",
+    "satellite communications",
+    "satcom",
+    "wgs",
+    "syracuse"
+   ],
+   "label_at": [
+    1460,
+    48
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "it_cosmo",
+   "x": 1230,
+   "y": 72,
+   "id": "eo_sat_1230",
+   "zone": "c2",
+   "keywords": [
+    "earth observation",
+    "imagery satellite",
+    "tyche",
+    "optical satellite",
+    "cosmo",
+    "isr satellite",
+    "isr satellites",
+    "space-based isr"
+   ],
+   "label_at": [
+    1230,
+    42
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "no_p8a",
+   "x": 150,
+   "y": 300,
+   "id": "mpa_150",
+   "zone": "maritime",
+   "keywords": [
+    "p-8",
+    "p-8a",
+    "poseidon",
+    "maritime patrol aircraft",
+    "mpa"
+   ],
+   "label_at": [
+    150,
+    270
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "us_burke",
+   "x": 210,
+   "y": 456,
+   "id": "destroyer_210",
+   "zone": "maritime",
+   "keywords": [
+    "destroyer",
+    "type 45",
+    "air defence destroyer",
+    "arleigh burke"
+   ],
+   "label_at": [
+    210,
+    426
+   ],
+   "s": 0.42
+  },
+  {
+   "p": "nato_e3a",
+   "x": 420,
+   "y": 292,
+   "id": "aew_420",
+   "zone": "air",
+   "keywords": [
+    "e-7",
+    "wedgetail",
+    "awacs",
+    "e-3",
+    "airborne early warning",
+    "aew",
+    "battle management"
+   ],
+   "label_at": [
+    420,
+    262
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "nl_f35a",
+   "x": 600,
+   "y": 330,
+   "id": "stealth_600",
+   "zone": "air",
+   "keywords": [
+    "f-35",
+    "lightning",
+    "f35"
+   ],
+   "label_at": [
+    600,
+    300
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "naf_cca",
+   "x": 735,
+   "y": 370,
+   "id": "naf_cca_735",
+   "zone": "air",
+   "keywords": [
+    "collaborative combat aircraft",
+    "cca",
+    "loyal wingman",
+    "uncrewed combat aircraft",
+    "remote carrier",
+    "autonomous wingman"
+   ],
+   "label_at": [
+    735,
+    340
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "de_eurofighter",
+   "x": 880,
+   "y": 306,
+   "id": "fighter_880",
+   "zone": "air",
+   "keywords": [
+    "typhoon",
+    "eurofighter",
+    "fighter",
+    "quick reaction alert",
+    "qra",
+    "combat air"
+   ],
+   "label_at": [
+    880,
+    276
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "nato_mrtt",
+   "x": 1050,
+   "y": 285,
+   "id": "tanker_1050",
+   "zone": "air",
+   "keywords": [
+    "voyager",
+    "mrtt",
+    "air-to-air refuelling",
+    "tanker aircraft"
+   ],
+   "label_at": [
+    1050,
+    255
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "naf_friendly_swarm",
+   "x": 1190,
+   "y": 350,
+   "id": "naf_friendly_swarm_1190",
+   "zone": "land",
+   "keywords": [
+    "swarm",
+    "swarming drones",
+    "drone swarm",
+    "alvina",
+    "attritable drones"
+   ],
+   "label_at": [
+    1190,
+    320
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "nato_rq4d",
+   "x": 320,
+   "y": 360,
+   "id": "isr_uav_320",
+   "zone": "maritime",
+   "keywords": [
+    "protector",
+    "reaper",
+    "global hawk",
+    "rq-4",
+    "uncrewed aircraft",
+    "uav",
+    "remotely piloted",
+    "drone (friendly)"
+   ],
+   "label_at": [
+    320,
+    330
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "no_nasams",
+   "x": 1000,
+   "y": 452,
+   "id": "gbad_1000",
+   "zone": "land",
+   "keywords": [
+    "sky sabre",
+    "ground based air defence",
+    "ground-based air defence",
+    "gbad",
+    "short range air defence",
+    "nasams",
+    "camm"
+   ],
+   "label_at": [
+    1000,
+    422
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "naf_edge_node",
+   "x": 780,
+   "y": 452,
+   "id": "naf_edge_node_780",
+   "zone": "cloud",
+   "keywords": [
+    "edge node",
+    "deployable edge",
+    "edge processing",
+    "tactical edge",
+    "deployable node"
+   ],
+   "label_at": [
+    780,
+    422
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "naf_gateway",
+   "x": 520,
+   "y": 590,
+   "id": "naf_gateway_520",
+   "zone": "cloud",
+   "keywords": [
+    "gateway",
+    "translator",
+    "datalink gateway",
+    "link translator",
+    "cross-link gateway"
+   ],
+   "label_at": [
+    520,
+    560
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "naf_ai_aid",
+   "x": 650,
+   "y": 590,
+   "id": "naf_ai_aid_650",
+   "zone": "cloud",
+   "keywords": [
+    "ai decision aid",
+    "decision aids",
+    "ai recommendation",
+    "decision support",
+    "machine learning",
+    "artificial intelligence"
+   ],
+   "label_at": [
+    650,
+    560
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "nato_ncia",
+   "x": 790,
+   "y": 590,
+   "id": "cloud_790",
+   "zone": "cloud",
+   "keywords": [
+    "cloud",
+    "data centre",
+    "defence cloud",
+    "data platform",
+    "ncia"
+   ],
+   "label_at": [
+    790,
+    560
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "nato_federated_mission_network",
+   "x": 930,
+   "y": 590,
+   "id": "network_930",
+   "zone": "cloud",
+   "keywords": [
+    "network",
+    "secure network",
+    "mission network",
+    "federated mission networking",
+    "communications network",
+    "wan"
+   ],
+   "label_at": [
+    930,
+    560
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "nato_cyber_rapid_reaction",
+   "x": 1070,
+   "y": 590,
+   "id": "cyber_def_1070",
+   "zone": "cloud",
+   "keywords": [
+    "defensive cyber",
+    "cyber defence",
+    "security operations",
+    "soc",
+    "cyber protection",
+    "cyber rapid reaction"
+   ],
+   "label_at": [
+    1070,
+    560
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "uk_digital_targeting_web",
+   "x": 1210,
+   "y": 590,
+   "id": "targeting_1210",
+   "zone": "cloud",
+   "keywords": [
+    "targeting",
+    "digital targeting web",
+    "kill web",
+    "kill chain",
+    "fires network",
+    "sensor to shooter"
+   ],
+   "label_at": [
+    1210,
+    560
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "nato_caoc",
+   "x": 1460,
+   "y": 310,
+   "id": "air_ops_1460",
+   "zone": "c2",
+   "keywords": [
+    "air operations centre",
+    "caoc",
+    "air command",
+    "air ops",
+    "control and reporting centre",
+    "crc",
+    "aircom",
+    "air tasking"
+   ],
+   "label_at": [
+    1460,
+    280
+   ],
+   "s": 1,
+   "inset": true,
+   "r": 62
+  },
+  {
+   "p": "nato_jfc_norfolk",
+   "x": 1500,
+   "y": 520,
+   "id": "joint_hq_1500",
+   "zone": "c2",
+   "keywords": [
+    "pjhq",
+    "permanent joint headquarters",
+    "joint force headquarters",
+    "joint force command",
+    "jfc",
+    "joint headquarters",
+    "jtfhq"
+   ],
+   "label_at": [
+    1500,
+    490
+   ],
+   "s": 1,
+   "inset": true,
+   "r": 44
+  },
+  {
+   "p": "naf_intel_fusion",
+   "x": 1350,
+   "y": 590,
+   "id": "naf_intel_fusion_1350",
+   "zone": "cloud",
+   "keywords": [
+    "intelligence",
+    "fusion",
+    "all-source",
+    "intelligence cell"
+   ],
+   "label_at": [
+    1350,
+    560
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "naf_hostile_sam",
+   "x": 1180,
+   "y": 470,
+   "id": "naf_hostile_sam_1180",
+   "zone": "land",
+   "keywords": [
+    "enemy air defence",
+    "hostile air defence",
+    "integrated air defence system",
+    "a2/ad",
+    "anti-access",
+    "surface-to-air",
+    "threat"
+   ],
+   "label_at": [
+    1180,
+    440
+   ],
+   "s": 0.8,
+   "label": "Hostile air defence system",
+   "when": [
+    "enemy air defence",
+    "hostile air defence",
+    "integrated air defence system",
+    "a2/ad",
+    "anti-access",
+    "surface-to-air"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_hostile_fighter",
+   "x": 1080,
+   "y": 380,
+   "id": "naf_hostile_fighter_1080",
+   "zone": "land",
+   "keywords": [
+    "enemy aircraft",
+    "hostile aircraft",
+    "enemy fighter",
+    "air threat",
+    "hostile air",
+    "threat"
+   ],
+   "label_at": [
+    1080,
+    350
+   ],
+   "s": 0.7,
+   "label": "Hostile fighter",
+   "when": [
+    "enemy aircraft",
+    "hostile aircraft",
+    "enemy fighter",
+    "air threat",
+    "hostile air"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_jammer",
+   "x": 380,
+   "y": 590,
+   "id": "naf_jammer_380",
+   "zone": "maritime",
+   "keywords": [
+    "jamming",
+    "jammer",
+    "electronic attack",
+    "gps jamming",
+    "threat"
+   ],
+   "label_at": [
+    380,
+    560
+   ],
+   "s": 0.7,
+   "label": "Electronic warfare",
+   "when": [
+    "jamming",
+    "jammer",
+    "electronic attack",
+    "gps jamming"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_cyber_threat",
+   "x": 1320,
+   "y": 470,
+   "id": "naf_cyber_threat_1320",
+   "zone": "cloud",
+   "keywords": [
+    "cyber attack",
+    "cyber threat",
+    "ransomware",
+    "hostile cyber",
+    "malware",
+    "threat"
+   ],
+   "label_at": [
+    1320,
+    440
+   ],
+   "s": 0.7,
+   "label": "Cyber threat",
+   "when": [
+    "cyber attack",
+    "cyber threat",
+    "ransomware",
+    "hostile cyber",
+    "malware"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "uk_typhoon",
+   "x": 1300,
+   "y": 300,
+   "s": 0.7,
+   "id": "partner",
+   "zone": "c2",
+   "keywords": [
+    "partner nation",
+    "partner forces",
+    "allied forces",
+    "coalition partner",
+    "partner nation forces",
+    "allies"
+   ],
+   "label_at": [
+    1300,
+    270
+   ]
+  },
+  {
+   "p": "needline",
+   "x1": 150,
+   "y1": 282,
+   "x2": 150,
+   "y2": 238,
+   "style": "dash",
+   "colour": "#38BDF8",
+   "bend": 0,
+   "arrow": false,
+   "with": "mpa_150"
+  },
+  {
+   "p": "needline",
+   "x1": 210,
+   "y1": 438,
+   "x2": 210,
+   "y2": 238,
+   "style": "dash",
+   "colour": "#38BDF8",
+   "bend": 0,
+   "arrow": false,
+   "with": "destroyer_210"
+  },
+  {
+   "p": "needline",
+   "x1": 420,
+   "y1": 274,
+   "x2": 420,
+   "y2": 238,
+   "style": "dash",
+   "colour": "#38BDF8",
+   "bend": 0,
+   "arrow": false,
+   "with": "aew_420"
+  },
+  {
+   "p": "needline",
+   "x1": 600,
+   "y1": 312,
+   "x2": 600,
+   "y2": 238,
+   "style": "dash",
+   "colour": "#38BDF8",
+   "bend": 0,
+   "arrow": false,
+   "with": "stealth_600"
+  },
+  {
+   "p": "needline",
+   "x1": 735,
+   "y1": 352,
+   "x2": 735,
+   "y2": 238,
+   "style": "dash",
+   "colour": "#38BDF8",
+   "bend": 0,
+   "arrow": false,
+   "with": "naf_cca_735"
+  },
+  {
+   "p": "needline",
+   "x1": 880,
+   "y1": 288,
+   "x2": 880,
+   "y2": 238,
+   "style": "dash",
+   "colour": "#38BDF8",
+   "bend": 0,
+   "arrow": false,
+   "with": "fighter_880"
+  },
+  {
+   "p": "needline",
+   "x1": 1050,
+   "y1": 267,
+   "x2": 1050,
+   "y2": 238,
+   "style": "dash",
+   "colour": "#38BDF8",
+   "bend": 0,
+   "arrow": false,
+   "with": "tanker_1050"
+  },
+  {
+   "p": "needline",
+   "x1": 1190,
+   "y1": 332,
+   "x2": 1190,
+   "y2": 238,
+   "style": "dash",
+   "colour": "#38BDF8",
+   "bend": 0,
+   "arrow": false,
+   "with": "naf_friendly_swarm_1190"
+  },
+  {
+   "p": "needline",
+   "x1": 320,
+   "y1": 342,
+   "x2": 320,
+   "y2": 238,
+   "style": "dash",
+   "colour": "#38BDF8",
+   "bend": 0,
+   "arrow": false,
+   "with": "isr_uav_320"
+  },
+  {
+   "p": "needline",
+   "x1": 1000,
+   "y1": 434,
+   "x2": 1000,
+   "y2": 238,
+   "style": "dash",
+   "colour": "#38BDF8",
+   "bend": 0,
+   "arrow": false,
+   "with": "gbad_1000"
+  },
+  {
+   "p": "needline",
+   "x1": 780,
+   "y1": 434,
+   "x2": 780,
+   "y2": 238,
+   "style": "dash",
+   "colour": "#38BDF8",
+   "bend": 0,
+   "arrow": false,
+   "with": "naf_edge_node_780"
+  },
+  {
+   "p": "needline",
+   "x1": 1300,
+   "y1": 282,
+   "x2": 1300,
+   "y2": 238,
+   "style": "dash",
+   "colour": "#38BDF8",
+   "bend": 0,
+   "arrow": false,
+   "with": "partner"
+  }
+ ],
+ "backdrops": [
+  {
+   "picture": "bg_md_temperate_day",
+   "setting": "md_temperate",
+   "time": "day",
+   "title": "Multi-domain (temperate), day",
+   "keywords": [
+    "multi-domain",
+    "multi domain",
+    "integrated force",
+    "all domains",
+    "temperate"
+   ]
+  },
+  {
+   "picture": "bg_md_temperate_dusk",
+   "setting": "md_temperate",
+   "time": "dusk",
+   "title": "Multi-domain (temperate), dusk",
+   "keywords": [
+    "multi-domain",
+    "multi domain",
+    "integrated force",
+    "all domains",
+    "temperate"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_md_temperate_night",
+   "setting": "md_temperate",
+   "time": "night",
+   "title": "Multi-domain (temperate), night",
+   "keywords": [
+    "multi-domain",
+    "multi domain",
+    "integrated force",
+    "all domains",
+    "temperate"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_md_arctic_day",
+   "setting": "md_arctic",
+   "time": "day",
+   "title": "Multi-domain (High North), day",
+   "keywords": [
+    "arctic",
+    "high north",
+    "norway",
+    "snow",
+    "winter",
+    "cold weather"
+   ]
+  },
+  {
+   "picture": "bg_md_arctic_dusk",
+   "setting": "md_arctic",
+   "time": "dusk",
+   "title": "Multi-domain (High North), dusk",
+   "keywords": [
+    "arctic",
+    "high north",
+    "norway",
+    "snow",
+    "winter",
+    "cold weather"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_md_arctic_night",
+   "setting": "md_arctic",
+   "time": "night",
+   "title": "Multi-domain (High North), night",
+   "keywords": [
+    "arctic",
+    "high north",
+    "norway",
+    "snow",
+    "winter",
+    "cold weather"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_md_desert_day",
+   "setting": "md_desert",
+   "time": "day",
+   "title": "Multi-domain (desert), day",
+   "keywords": [
+    "desert",
+    "gulf",
+    "middle east",
+    "arid",
+    "red sea"
+   ]
+  },
+  {
+   "picture": "bg_md_desert_dusk",
+   "setting": "md_desert",
+   "time": "dusk",
+   "title": "Multi-domain (desert), dusk",
+   "keywords": [
+    "desert",
+    "gulf",
+    "middle east",
+    "arid",
+    "red sea"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_md_desert_night",
+   "setting": "md_desert",
+   "time": "night",
+   "title": "Multi-domain (desert), night",
+   "keywords": [
+    "desert",
+    "gulf",
+    "middle east",
+    "arid",
+    "red sea"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_md_pacific_day",
+   "setting": "md_pacific",
+   "time": "day",
+   "title": "Multi-domain (Indo-Pacific), day",
+   "keywords": [
+    "indo-pacific",
+    "pacific",
+    "tropical",
+    "island",
+    "archipelago"
+   ]
+  },
+  {
+   "picture": "bg_md_pacific_dusk",
+   "setting": "md_pacific",
+   "time": "dusk",
+   "title": "Multi-domain (Indo-Pacific), dusk",
+   "keywords": [
+    "indo-pacific",
+    "pacific",
+    "tropical",
+    "island",
+    "archipelago"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_md_pacific_night",
+   "setting": "md_pacific",
+   "time": "night",
+   "title": "Multi-domain (Indo-Pacific), night",
+   "keywords": [
+    "indo-pacific",
+    "pacific",
+    "tropical",
+    "island",
+    "archipelago"
+   ],
+   "halo": "#FFFFFF"
+  }
+ ],
+ "backdrop": "bg_md_temperate_day",
+ "mission_at": [
+  16,
+  52,
+  340
+ ]
+}

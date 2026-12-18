@@ -1,0 +1,224 @@
+{
+ "id": "sdlc",
+ "title": "Software development lifecycle",
+ "version": "1.0",
+ "description": "Pictures and a kit for software delivery: plan, code, build and test, secure, release and deploy, operate and learn. Pictures only, no code.",
+ "requires": [
+  "core"
+ ],
+ "kits": [
+  "kits/sdlc.json"
+ ],
+ "assets": {
+  "sdlc_backlog": {
+   "file": "assets/sdlc-backlog.svg",
+   "width": 105,
+   "description": "Backlog and board (plan and design)",
+   "group": "plan"
+  },
+  "sdlc_requirements": {
+   "file": "assets/sdlc-requirements.svg",
+   "width": 70,
+   "description": "Requirements (plan and design)",
+   "group": "plan"
+  },
+  "sdlc_design": {
+   "file": "assets/sdlc-design.svg",
+   "width": 100,
+   "description": "Design and prototypes (plan and design)",
+   "group": "plan"
+  },
+  "sdlc_architecture": {
+   "file": "assets/sdlc-architecture.svg",
+   "width": 65,
+   "description": "Architecture (plan and design)",
+   "group": "plan"
+  },
+  "sdlc_code": {
+   "file": "assets/sdlc-code.svg",
+   "width": 100,
+   "description": "Code (code and review)",
+   "group": "code"
+  },
+  "sdlc_repo": {
+   "file": "assets/sdlc-repo.svg",
+   "width": 120,
+   "description": "Source repository and branches (code and review)",
+   "group": "code"
+  },
+  "sdlc_pull_request": {
+   "file": "assets/sdlc-pull-request.svg",
+   "width": 120,
+   "description": "Pull request and review (code and review)",
+   "group": "code"
+  },
+  "sdlc_ai_assistant": {
+   "file": "assets/sdlc-ai-assistant.svg",
+   "width": 100,
+   "description": "AI coding assistant (code and review)",
+   "group": "code"
+  },
+  "sdlc_build": {
+   "file": "assets/sdlc-build.svg",
+   "width": 95,
+   "description": "Build (continuous integration) (build and test)",
+   "group": "build"
+  },
+  "sdlc_artefacts": {
+   "file": "assets/sdlc-artefacts.svg",
+   "width": 85,
+   "description": "Artefact repository (build and test)",
+   "group": "build"
+  },
+  "sdlc_tests": {
+   "file": "assets/sdlc-tests.svg",
+   "width": 80,
+   "description": "Automated tests (build and test)",
+   "group": "build"
+  },
+  "sdlc_container_image": {
+   "file": "assets/sdlc-container-image.svg",
+   "width": 70,
+   "description": "Container image (build and test)",
+   "group": "build"
+  },
+  "sdlc_security_scan": {
+   "file": "assets/sdlc-security-scan.svg",
+   "width": 100,
+   "description": "Security scanning (secure)",
+   "group": "secure"
+  },
+  "sdlc_sbom": {
+   "file": "assets/sdlc-sbom.svg",
+   "width": 70,
+   "description": "Software bill of materials (secure)",
+   "group": "secure"
+  },
+  "sdlc_secrets": {
+   "file": "assets/sdlc-secrets.svg",
+   "width": 75,
+   "description": "Secrets management (secure)",
+   "group": "secure"
+  },
+  "sdlc_signing": {
+   "file": "assets/sdlc-signing.svg",
+   "width": 70,
+   "description": "Code and artefact signing (secure)",
+   "group": "secure"
+  },
+  "sdlc_test_env": {
+   "file": "assets/sdlc-test-env.svg",
+   "width": 85,
+   "description": "Test environment (release and deploy)",
+   "group": "release"
+  },
+  "sdlc_staging": {
+   "file": "assets/sdlc-staging.svg",
+   "width": 85,
+   "description": "Staging environment (release and deploy)",
+   "group": "release"
+  },
+  "sdlc_production": {
+   "file": "assets/sdlc-production.svg",
+   "width": 85,
+   "description": "Production (release and deploy)",
+   "group": "release"
+  },
+  "sdlc_feature_flags": {
+   "file": "assets/sdlc-feature-flags.svg",
+   "width": 80,
+   "description": "Feature flags (release and deploy)",
+   "group": "release"
+  },
+  "sdlc_release": {
+   "file": "assets/sdlc-release.svg",
+   "width": 65,
+   "description": "Release (release and deploy)",
+   "group": "release"
+  },
+  "sdlc_deploy": {
+   "file": "assets/sdlc-deploy.svg",
+   "width": 105,
+   "description": "Deployment (continuous delivery) (release and deploy)",
+   "group": "release"
+  },
+  "sdlc_change_approval": {
+   "file": "assets/sdlc-change-approval.svg",
+   "width": 70,
+   "description": "Change approval (release and deploy)",
+   "group": "release"
+  },
+  "sdlc_monitoring": {
+   "file": "assets/sdlc-monitoring.svg",
+   "width": 105,
+   "description": "Monitoring (operate and learn)",
+   "group": "operate"
+  },
+  "sdlc_incident": {
+   "file": "assets/sdlc-incident.svg",
+   "width": 70,
+   "description": "Incident (operate and learn)",
+   "group": "operate"
+  },
+  "sdlc_on_call": {
+   "file": "assets/sdlc-on-call.svg",
+   "width": 80,
+   "description": "On-call engineer (operate and learn)",
+   "group": "operate"
+  },
+  "sdlc_retro": {
+   "file": "assets/sdlc-retro.svg",
+   "width": 100,
+   "description": "Retrospective (operate and learn)",
+   "group": "operate"
+  },
+  "sdlc_dora": {
+   "file": "assets/sdlc-dora.svg",
+   "width": 120,
+   "description": "Delivery metrics (DORA) (operate and learn)",
+   "group": "operate"
+  },
+  "sdlc_docs": {
+   "file": "assets/sdlc-docs.svg",
+   "width": 70,
+   "description": "Documentation (operate and learn)",
+   "group": "operate"
+  },
+  "sdlc_product_owner": {
+   "file": "assets/sdlc-product-owner.svg",
+   "width": 48,
+   "description": "Product owner (people)",
+   "group": "people"
+  },
+  "sdlc_developer": {
+   "file": "assets/sdlc-developer.svg",
+   "width": 62,
+   "description": "Developer (people)",
+   "group": "people"
+  },
+  "sdlc_tester": {
+   "file": "assets/sdlc-tester.svg",
+   "width": 62,
+   "description": "Tester (people)",
+   "group": "people"
+  },
+  "sdlc_security_engineer": {
+   "file": "assets/sdlc-security-engineer.svg",
+   "width": 48,
+   "description": "Security engineer (people)",
+   "group": "people"
+  },
+  "sdlc_sre": {
+   "file": "assets/sdlc-sre.svg",
+   "width": 62,
+   "description": "Site reliability engineer (people)",
+   "group": "people"
+  },
+  "sdlc_user": {
+   "file": "assets/sdlc-user.svg",
+   "width": 48,
+   "description": "User (people)",
+   "group": "people"
+  }
+ }
+}

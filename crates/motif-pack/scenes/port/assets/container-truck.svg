@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="120px" height="50px" viewBox="-0.5 -0.5 120 50" content="&lt;mxfile&gt;...&lt;/mxfile&gt;"><defs/><g>
+<rect x="0" y="6" width="80" height="26" fill="#C0392B"/><rect x="0" y="32" width="96" height="5" fill="#3A4652"/>
+<path d="M84,12 L104,12 L116,24 L116,37 L84,37 Z" fill="#ECF0F1" stroke="#7F8C99"/><rect x="96" y="15" width="10" height="9" fill="#AED6F1"/>
+<circle cx="14" cy="42" r="7" fill="#2E3B48"/><circle cx="32" cy="42" r="7" fill="#2E3B48"/><circle cx="102" cy="42" r="7" fill="#2E3B48"/></g></svg>

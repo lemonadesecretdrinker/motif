@@ -1,0 +1,207 @@
+{
+ "id": "nato",
+ "title": "NATO: command structure, capabilities and domains",
+ "version": "1.0",
+ "description": "NATO-owned and multinational capabilities, headquarters, and space and cyber centres, with NATO markings. Illustrative infographic drawings; pictures only, no code.",
+ "requires": [
+  "core",
+  "military"
+ ],
+ "kits": [],
+ "assets": {
+  "nato_e3a": {
+   "file": "assets/nato-e3a.svg",
+   "width": 150,
+   "description": "E-3A AWACS (NATO Airborne Early Warning and Control Force) (NATO, air)",
+   "nation": "nato",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "nato_rq4d": {
+   "file": "assets/nato-rq4d.svg",
+   "width": 110,
+   "description": "RQ-4D Phoenix (NATO Alliance Ground Surveillance) (NATO, air)",
+   "nation": "nato",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "nato_mrtt": {
+   "file": "assets/nato-mrtt.svg",
+   "width": 150,
+   "description": "A330 MRTT (Multinational MRTT Fleet) (NATO, air)",
+   "nation": "nato",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "nato_c17_sac": {
+   "file": "assets/nato-c17-sac.svg",
+   "width": 145,
+   "description": "C-17A (Strategic Airlift Capability, Heavy Airlift Wing) (NATO, air)",
+   "nation": "nato",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "nato_hq": {
+   "file": "assets/nato-hq.svg",
+   "width": 120,
+   "description": "NATO Headquarters, Brussels (NATO, command)",
+   "nation": "nato",
+   "domain": "command"
+  },
+  "nato_shape": {
+   "file": "assets/nato-shape.svg",
+   "width": 120,
+   "description": "SHAPE (Supreme Headquarters Allied Powers Europe), Mons (NATO, command)",
+   "nation": "nato",
+   "domain": "command"
+  },
+  "nato_act": {
+   "file": "assets/nato-act.svg",
+   "width": 120,
+   "description": "Allied Command Transformation, Norfolk (NATO, command)",
+   "nation": "nato",
+   "domain": "command"
+  },
+  "nato_jfc_brunssum": {
+   "file": "assets/nato-jfc-brunssum.svg",
+   "width": 120,
+   "description": "Joint Force Command Brunssum (NATO, command)",
+   "nation": "nato",
+   "domain": "command"
+  },
+  "nato_jfc_naples": {
+   "file": "assets/nato-jfc-naples.svg",
+   "width": 120,
+   "description": "Joint Force Command Naples (NATO, command)",
+   "nation": "nato",
+   "domain": "command"
+  },
+  "nato_jfc_norfolk": {
+   "file": "assets/nato-jfc-norfolk.svg",
+   "width": 120,
+   "description": "Joint Force Command Norfolk (NATO, command)",
+   "nation": "nato",
+   "domain": "command"
+  },
+  "nato_aircom": {
+   "file": "assets/nato-aircom.svg",
+   "width": 120,
+   "description": "Allied Air Command, Ramstein (NATO, air)",
+   "nation": "nato",
+   "domain": "air"
+  },
+  "nato_marcom": {
+   "file": "assets/nato-marcom.svg",
+   "width": 120,
+   "description": "Allied Maritime Command, Northwood (NATO, maritime)",
+   "nation": "nato",
+   "domain": "maritime"
+  },
+  "nato_landcom": {
+   "file": "assets/nato-landcom.svg",
+   "width": 120,
+   "description": "Allied Land Command, Izmir (NATO, land)",
+   "nation": "nato",
+   "domain": "land"
+  },
+  "nato_caoc": {
+   "file": "assets/nato-caoc.svg",
+   "width": 110,
+   "description": "Combined Air Operations Centre (NATO, air)",
+   "nation": "nato",
+   "domain": "air"
+  },
+  "nato_space_centre": {
+   "file": "assets/nato-space-centre.svg",
+   "width": 110,
+   "description": "NATO Space Centre, Ramstein (NATO, space)",
+   "nation": "nato",
+   "domain": "space"
+  },
+  "nato_nicc": {
+   "file": "assets/nato-nicc.svg",
+   "width": 110,
+   "description": "NATO Integrated Cyber Defence Centre (NATO, cyber)",
+   "nation": "nato",
+   "domain": "cyber"
+  },
+  "nato_ncia": {
+   "file": "assets/nato-ncia.svg",
+   "width": 70,
+   "description": "NATO Communications and Information Agency (NATO, cyber)",
+   "nation": "nato",
+   "domain": "cyber"
+  },
+  "nato_ccdcoe": {
+   "file": "assets/nato-ccdcoe.svg",
+   "width": 70,
+   "description": "Cooperative Cyber Defence Centre of Excellence, Tallinn (NATO, cyber)",
+   "nation": "nato",
+   "domain": "cyber"
+  },
+  "nato_cyber_rapid_reaction": {
+   "file": "assets/nato-cyber-rapid-reaction.svg",
+   "width": 70,
+   "description": "Cyber rapid reaction teams (NATO, cyber)",
+   "nation": "nato",
+   "domain": "cyber"
+  },
+  "nato_federated_mission_network": {
+   "file": "assets/nato-federated-mission-network.svg",
+   "width": 70,
+   "description": "Federated Mission Networking (NATO, cyber)",
+   "nation": "nato",
+   "domain": "cyber"
+  },
+  "nato_space_domain": {
+   "file": "assets/nato-space-domain.svg",
+   "width": 70,
+   "description": "Space as an operational domain (NATO, space)",
+   "nation": "nato",
+   "domain": "space"
+  },
+  "nato_satcom_anchor": {
+   "file": "assets/nato-satcom-anchor.svg",
+   "width": 80,
+   "description": "NATO satellite communications ground station (NATO, space)",
+   "nation": "nato",
+   "domain": "space"
+  },
+  "nato_snmg": {
+   "file": "assets/nato-snmg.svg",
+   "width": 200,
+   "description": "Standing NATO Maritime Group (frigate) (NATO, maritime)",
+   "nation": "nato",
+   "domain": "maritime",
+   "anchor": [
+    0.512,
+    0.793
+   ]
+  },
+  "nato_snmcmg": {
+   "file": "assets/nato-snmcmg.svg",
+   "width": 110,
+   "description": "Standing NATO Mine Countermeasures Group (NATO, maritime)",
+   "nation": "nato",
+   "domain": "maritime",
+   "anchor": [
+    0.524,
+    0.762
+   ]
+  },
+  "nato_efp": {
+   "file": "assets/nato-efp.svg",
+   "width": 80,
+   "description": "Forward land forces (multinational battlegroup) (NATO, land)",
+   "nation": "nato",
+   "domain": "land"
+  },
+  "nato_nrf": {
+   "file": "assets/nato-nrf.svg",
+   "width": 85,
+   "description": "Allied Reaction Force (armour) (NATO, land)",
+   "nation": "nato",
+   "domain": "land"
+  }
+ }
+}

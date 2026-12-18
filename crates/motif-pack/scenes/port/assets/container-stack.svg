@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+<svg width="34.4mm" height="17.5mm" viewBox="0 0 130 66" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd">
+<sodipodi:namedview id="namedview1" pagecolor="#ffffff" inkscape:zoom="2"/>
+<g inkscape:label="Layer 1" inkscape:groupmode="layer" id="layer1">
+<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".18"/></linearGradient>
+<rect x="0" y="44" width="42" height="22" fill="#2E86C1"/><rect x="44" y="44" width="42" height="22" fill="#C0392B"/><rect x="88" y="44" width="42" height="22" fill="#27AE60"/>
+<rect x="0" y="22" width="42" height="22" fill="#F39C12"/><rect x="44" y="22" width="42" height="22" fill="#2E86C1"/><rect x="88" y="22" width="42" height="22" fill="#8E44AD"/>
+<rect x="22" y="0" width="42" height="22" fill="#C0392B"/><rect x="66" y="0" width="42" height="22" fill="#27AE60"/>
+<rect x="0" y="0" width="130" height="66" fill="url(#shade)"/></g></svg>

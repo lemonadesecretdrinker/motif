@@ -1,0 +1,1214 @@
+{
+ "kit": "ov1-crisis-response-nato",
+ "title": "OV-1 crisis response (disaster relief and evacuation), NATO (NAF)",
+ "description": "Operational concept for humanitarian assistance, disaster relief and non-combatant evacuation from the sea.",
+ "style": "ov1",
+ "focus": {
+  "maritime": 0.3,
+  "civil": 0.5,
+  "air": 0.2
+ },
+ "story": {
+  "follows": "the response from assessment through relief and evacuation to hand over",
+  "subject": "crisis response",
+  "supporters": "ships, aircraft, teams, partners and headquarters"
+ },
+ "detect": [
+  "ov-1",
+  "ov-1a",
+  "nov-1",
+  "operational concept",
+  "concept of operations",
+  "conops",
+  "operational node",
+  "operational activity",
+  "needline",
+  "modaf",
+  "naf",
+  "operational view",
+  "mission",
+  "naf",
+  "nato",
+  "allied",
+  "alliance",
+  "shape",
+  "jfc",
+  "multinational",
+  "federated mission networking",
+  "allies",
+  "marcom",
+  "aircom",
+  "landcom",
+  "humanitarian",
+  "disaster relief",
+  "hadr",
+  "evacuation",
+  "neo",
+  "non-combatant evacuation",
+  "relief",
+  "civilians",
+  "evacuees",
+  "aid",
+  "embassy",
+  "shelter"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 450,
+  "top": 40,
+  "highlight_top": 60,
+  "sky": [
+   "#9EC3E6",
+   "#E8F1F8"
+  ]
+ },
+ "zones": [
+  {
+   "id": "sea",
+   "label": "Maritime support",
+   "row": "surface",
+   "x1": 0,
+   "x2": 480,
+   "keywords": [
+    "ship",
+    "sea",
+    "maritime",
+    "naval",
+    "helicopter"
+   ]
+  },
+  {
+   "id": "shore",
+   "label": "Port and beach",
+   "row": "surface",
+   "x1": 480,
+   "x2": 820,
+   "keywords": [
+    "port",
+    "beach",
+    "landing",
+    "harbour",
+    "airport"
+   ]
+  },
+  {
+   "id": "relief",
+   "label": "Relief and evacuation",
+   "row": "surface",
+   "x1": 820,
+   "x2": 1160,
+   "keywords": [
+    "relief",
+    "medical",
+    "aid",
+    "water",
+    "evacuation",
+    "engineers"
+   ]
+  },
+  {
+   "id": "population",
+   "label": "Affected population",
+   "row": "surface",
+   "x1": 1160,
+   "x2": 1420,
+   "keywords": [
+    "population",
+    "civilians",
+    "evacuees",
+    "shelter",
+    "camp"
+   ]
+  },
+  {
+   "id": "coord",
+   "label": "Coordination",
+   "row": "surface",
+   "x1": 1420,
+   "x2": 1600,
+   "keywords": [
+    "coordination",
+    "headquarters",
+    "embassy",
+    "ngo",
+    "command",
+    "host nation"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Networks and shared services",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "network",
+    "communications"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Concept",
+   "colour": "#16385C",
+   "points": [
+    [
+     1500,
+     270
+    ],
+    [
+     300,
+     330
+    ],
+    [
+     660,
+     390
+    ],
+    [
+     990,
+     370
+    ],
+    [
+     1290,
+     360
+    ],
+    [
+     1510,
+     420
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "coord",
+   "label": "Assess and plan",
+   "at": [
+    1500,
+    270
+   ],
+   "keywords": [
+    "assess",
+    "plan",
+    "decide",
+    "request"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "sea",
+   "label": "Deploy",
+   "at": [
+    300,
+    330
+   ],
+   "keywords": [
+    "deploy",
+    "sail",
+    "move",
+    "transit"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "shore",
+   "label": "Arrive and land",
+   "at": [
+    660,
+    390
+   ],
+   "keywords": [
+    "arrive",
+    "land",
+    "offload",
+    "secure"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "relief",
+   "label": "Provide relief",
+   "at": [
+    990,
+    370
+   ],
+   "keywords": [
+    "relief",
+    "treat",
+    "distribute",
+    "provide",
+    "repair",
+    "restore"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "population",
+   "label": "Evacuate and shelter",
+   "at": [
+    1290,
+    360
+   ],
+   "keywords": [
+    "evacuate",
+    "shelter",
+    "protect",
+    "process"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s6",
+   "zone": "coord",
+   "label": "Coordinate and hand over",
+   "at": [
+    1510,
+    420
+   ],
+   "keywords": [
+    "coordinate",
+    "hand over",
+    "withdraw",
+    "transition"
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "fr_mistral",
+   "x": 200,
+   "y": 452,
+   "id": "amphib_200",
+   "zone": "sea",
+   "keywords": [
+    "landing platform",
+    "lpd",
+    "amphibious ship",
+    "albion",
+    "bulwark",
+    "landing ship",
+    "lhd",
+    "assault ship"
+   ],
+   "label_at": [
+    200,
+    422
+   ],
+   "s": 0.6
+  },
+  {
+   "p": "nl_jss",
+   "x": 420,
+   "y": 452,
+   "id": "supply_420",
+   "zone": "sea",
+   "keywords": [
+    "tanker",
+    "replenishment",
+    "solid support",
+    "rfa",
+    "fleet tanker",
+    "supply ship",
+    "support ship"
+   ],
+   "label_at": [
+    420,
+    422
+   ],
+   "s": 0.5
+  },
+  {
+   "p": "naf_ferry",
+   "x": 300,
+   "y": 590,
+   "id": "naf_ferry_300",
+   "zone": "sea",
+   "keywords": [
+    "ferry",
+    "passenger ship",
+    "chartered ship"
+   ],
+   "label_at": [
+    300,
+    560
+   ],
+   "s": 0.8,
+   "role": "civil"
+  },
+  {
+   "p": "de_ch47f",
+   "x": 650,
+   "y": 250,
+   "id": "support_helo_650",
+   "zone": "shore",
+   "keywords": [
+    "chinook",
+    "support helicopter",
+    "heavy lift",
+    "ch-47"
+   ],
+   "label_at": [
+    650,
+    220
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "nato_c17_sac",
+   "x": 920,
+   "y": 130,
+   "id": "airlift_920",
+   "zone": "relief",
+   "keywords": [
+    "a400m",
+    "atlas",
+    "c-17",
+    "airlift",
+    "transport aircraft",
+    "strategic air transport"
+   ],
+   "label_at": [
+    920,
+    100
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "naf_air_drop",
+   "x": 1110,
+   "y": 250,
+   "id": "naf_air_drop_1110",
+   "zone": "relief",
+   "keywords": [
+    "air drop",
+    "airdrop",
+    "air-dropped"
+   ],
+   "label_at": [
+    1110,
+    220
+   ],
+   "s": 1.0,
+   "role": "civil"
+  },
+  {
+   "p": "uk_man_sv",
+   "x": 660,
+   "y": 470,
+   "id": "logistics_660",
+   "zone": "shore",
+   "keywords": [
+    "logistics",
+    "resupply",
+    "man sv",
+    "supply chain",
+    "sustainment",
+    "transport"
+   ],
+   "label_at": [
+    660,
+    440
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "uk_viking_bvs10",
+   "x": 760,
+   "y": 480,
+   "id": "viking_760",
+   "zone": "shore",
+   "keywords": [
+    "viking",
+    "bvs10",
+    "all-terrain vehicle"
+   ],
+   "label_at": [
+    760,
+    450
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "naf_field_hospital",
+   "x": 900,
+   "y": 452,
+   "id": "naf_field_hospital_900",
+   "zone": "relief",
+   "keywords": [
+    "field hospital",
+    "medical",
+    "role 2",
+    "role 3",
+    "casualty",
+    "hospital"
+   ],
+   "label_at": [
+    900,
+    422
+   ],
+   "s": 0.9,
+   "role": "civil"
+  },
+  {
+   "p": "naf_water_purification",
+   "x": 1030,
+   "y": 452,
+   "id": "naf_water_purification_1030",
+   "zone": "relief",
+   "keywords": [
+    "water purification",
+    "water supply",
+    "clean water",
+    "water"
+   ],
+   "label_at": [
+    1030,
+    422
+   ],
+   "s": 0.9,
+   "role": "civil"
+  },
+  {
+   "p": "naf_aid_truck",
+   "x": 1120,
+   "y": 470,
+   "id": "naf_aid_truck_1120",
+   "zone": "relief",
+   "keywords": [
+    "aid",
+    "humanitarian aid",
+    "relief supplies",
+    "aid convoy"
+   ],
+   "label_at": [
+    1120,
+    440
+   ],
+   "s": 0.9,
+   "role": "civil"
+  },
+  {
+   "p": "uk_terrier",
+   "x": 980,
+   "y": 590,
+   "id": "engineer_vehicle_980",
+   "zone": "relief",
+   "keywords": [
+    "engineers",
+    "terrier",
+    "royal engineers",
+    "combat engineers",
+    "bridging"
+   ],
+   "label_at": [
+    980,
+    560
+   ],
+   "s": 1.2
+  },
+  {
+   "p": "naf_civilians",
+   "x": 1220,
+   "y": 452,
+   "id": "naf_civilians_1220",
+   "zone": "population",
+   "keywords": [
+    "civilians",
+    "population",
+    "local population",
+    "residents",
+    "community"
+   ],
+   "label_at": [
+    1220,
+    422
+   ],
+   "s": 1.0,
+   "role": "civil"
+  },
+  {
+   "p": "naf_evacuees",
+   "x": 1300,
+   "y": 470,
+   "id": "naf_evacuees_1300",
+   "zone": "population",
+   "keywords": [
+    "evacuees",
+    "entitled persons",
+    "british nationals",
+    "evacuation"
+   ],
+   "label_at": [
+    1300,
+    440
+   ],
+   "s": 1.0,
+   "role": "civil"
+  },
+  {
+   "p": "naf_shelter_camp",
+   "x": 1350,
+   "y": 590,
+   "id": "naf_shelter_camp_1350",
+   "zone": "population",
+   "keywords": [
+    "shelter",
+    "camp",
+    "displaced",
+    "refugee camp",
+    "temporary accommodation"
+   ],
+   "label_at": [
+    1350,
+    560
+   ],
+   "s": 1.0,
+   "role": "civil"
+  },
+  {
+   "p": "naf_evacuation_centre",
+   "x": 760,
+   "y": 590,
+   "id": "naf_evacuation_centre_760",
+   "zone": "shore",
+   "keywords": [
+    "evacuation handling centre",
+    "ehc",
+    "evacuation centre",
+    "processing centre"
+   ],
+   "label_at": [
+    760,
+    560
+   ],
+   "s": 1.0,
+   "role": "civil"
+  },
+  {
+   "p": "naf_deployable_hq",
+   "x": 1440,
+   "y": 452,
+   "id": "naf_deployable_hq_1440",
+   "zone": "coord",
+   "keywords": [
+    "deployable headquarters",
+    "command post",
+    "forward headquarters",
+    "tactical headquarters"
+   ],
+   "label_at": [
+    1440,
+    422
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "naf_coordination",
+   "x": 1560,
+   "y": 360,
+   "id": "naf_coordination_1560",
+   "zone": "coord",
+   "keywords": [
+    "civil-military",
+    "ngo",
+    "un ocha",
+    "local authority",
+    "coordination cell",
+    "host nation"
+   ],
+   "label_at": [
+    1560,
+    330
+   ],
+   "s": 0.7,
+   "role": "civil"
+  },
+  {
+   "p": "naf_embassy",
+   "x": 1540,
+   "y": 452,
+   "id": "naf_embassy_1540",
+   "zone": "coord",
+   "keywords": [
+    "embassy",
+    "high commission",
+    "consulate",
+    "fcdo",
+    "diplomatic",
+    "crisis team"
+   ],
+   "label_at": [
+    1540,
+    422
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "nato_jfc_norfolk",
+   "x": 1490,
+   "y": 150,
+   "id": "joint_hq_1490",
+   "zone": "coord",
+   "keywords": [
+    "pjhq",
+    "permanent joint headquarters",
+    "joint force headquarters",
+    "joint force command",
+    "jfc",
+    "joint headquarters",
+    "jtfhq"
+   ],
+   "label_at": [
+    1490,
+    120
+   ],
+   "s": 1,
+   "inset": true,
+   "r": 60
+  },
+  {
+   "p": "us_wgs",
+   "x": 1180,
+   "y": 80,
+   "id": "satcom_1180",
+   "zone": "coord",
+   "keywords": [
+    "skynet",
+    "satellite communications",
+    "satcom",
+    "wgs",
+    "syracuse"
+   ],
+   "label_at": [
+    1180,
+    50
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "naf_disinformation",
+   "x": 1250,
+   "y": 300,
+   "id": "naf_disinformation_1250",
+   "zone": "population",
+   "keywords": [
+    "disinformation",
+    "misinformation",
+    "information operations",
+    "propaganda",
+    "threat"
+   ],
+   "label_at": [
+    1250,
+    270
+   ],
+   "s": 0.7,
+   "label": "Disinformation",
+   "when": [
+    "disinformation",
+    "misinformation",
+    "information operations",
+    "propaganda"
+   ],
+   "role": "hostile"
+  }
+ ],
+ "backdrops": [
+  {
+   "picture": "bg_littoral_temperate_day",
+   "setting": "littoral_temperate",
+   "time": "day",
+   "title": "Temperate coast, day",
+   "keywords": [
+    "temperate",
+    "north sea",
+    "english channel",
+    "north-west europe",
+    "coastline",
+    "coastal"
+   ]
+  },
+  {
+   "picture": "bg_littoral_temperate_dusk",
+   "setting": "littoral_temperate",
+   "time": "dusk",
+   "title": "Temperate coast, dusk",
+   "keywords": [
+    "temperate",
+    "north sea",
+    "english channel",
+    "north-west europe",
+    "coastline",
+    "coastal"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_temperate_night",
+   "setting": "littoral_temperate",
+   "time": "night",
+   "title": "Temperate coast, night",
+   "keywords": [
+    "temperate",
+    "north sea",
+    "english channel",
+    "north-west europe",
+    "coastline",
+    "coastal"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_arctic_day",
+   "setting": "littoral_arctic",
+   "time": "day",
+   "title": "Arctic fjord (High North), day",
+   "keywords": [
+    "arctic",
+    "high north",
+    "norway",
+    "norwegian",
+    "fjord",
+    "cold weather",
+    "snow",
+    "winter",
+    "cold response"
+   ]
+  },
+  {
+   "picture": "bg_littoral_arctic_dusk",
+   "setting": "littoral_arctic",
+   "time": "dusk",
+   "title": "Arctic fjord (High North), dusk",
+   "keywords": [
+    "arctic",
+    "high north",
+    "norway",
+    "norwegian",
+    "fjord",
+    "cold weather",
+    "snow",
+    "winter",
+    "cold response"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_arctic_night",
+   "setting": "littoral_arctic",
+   "time": "night",
+   "title": "Arctic fjord (High North), night",
+   "keywords": [
+    "arctic",
+    "high north",
+    "norway",
+    "norwegian",
+    "fjord",
+    "cold weather",
+    "snow",
+    "winter",
+    "cold response"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_baltic_day",
+   "setting": "littoral_baltic",
+   "time": "day",
+   "title": "Baltic coast, day",
+   "keywords": [
+    "baltic",
+    "baltic sea",
+    "estonia",
+    "latvia",
+    "lithuania",
+    "gotland",
+    "finland",
+    "sweden"
+   ]
+  },
+  {
+   "picture": "bg_littoral_baltic_dusk",
+   "setting": "littoral_baltic",
+   "time": "dusk",
+   "title": "Baltic coast, dusk",
+   "keywords": [
+    "baltic",
+    "baltic sea",
+    "estonia",
+    "latvia",
+    "lithuania",
+    "gotland",
+    "finland",
+    "sweden"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_baltic_night",
+   "setting": "littoral_baltic",
+   "time": "night",
+   "title": "Baltic coast, night",
+   "keywords": [
+    "baltic",
+    "baltic sea",
+    "estonia",
+    "latvia",
+    "lithuania",
+    "gotland",
+    "finland",
+    "sweden"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_med_day",
+   "setting": "littoral_med",
+   "time": "day",
+   "title": "Mediterranean coast, day",
+   "keywords": [
+    "mediterranean",
+    "cyprus",
+    "aegean",
+    "greece",
+    "italy",
+    "malta",
+    "levant"
+   ]
+  },
+  {
+   "picture": "bg_littoral_med_dusk",
+   "setting": "littoral_med",
+   "time": "dusk",
+   "title": "Mediterranean coast, dusk",
+   "keywords": [
+    "mediterranean",
+    "cyprus",
+    "aegean",
+    "greece",
+    "italy",
+    "malta",
+    "levant"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_med_night",
+   "setting": "littoral_med",
+   "time": "night",
+   "title": "Mediterranean coast, night",
+   "keywords": [
+    "mediterranean",
+    "cyprus",
+    "aegean",
+    "greece",
+    "italy",
+    "malta",
+    "levant"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_gulf_day",
+   "setting": "littoral_gulf",
+   "time": "day",
+   "title": "Desert coast (Gulf and Red Sea), day",
+   "keywords": [
+    "gulf",
+    "persian gulf",
+    "arabian",
+    "red sea",
+    "bahrain",
+    "oman",
+    "qatar",
+    "middle east",
+    "desert"
+   ]
+  },
+  {
+   "picture": "bg_littoral_gulf_dusk",
+   "setting": "littoral_gulf",
+   "time": "dusk",
+   "title": "Desert coast (Gulf and Red Sea), dusk",
+   "keywords": [
+    "gulf",
+    "persian gulf",
+    "arabian",
+    "red sea",
+    "bahrain",
+    "oman",
+    "qatar",
+    "middle east",
+    "desert"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_gulf_night",
+   "setting": "littoral_gulf",
+   "time": "night",
+   "title": "Desert coast (Gulf and Red Sea), night",
+   "keywords": [
+    "gulf",
+    "persian gulf",
+    "arabian",
+    "red sea",
+    "bahrain",
+    "oman",
+    "qatar",
+    "middle east",
+    "desert"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_pacific_day",
+   "setting": "littoral_pacific",
+   "time": "day",
+   "title": "Tropical islands (Indo-Pacific), day",
+   "keywords": [
+    "indo-pacific",
+    "pacific",
+    "tropical",
+    "island",
+    "islands",
+    "archipelago",
+    "south china sea",
+    "reef"
+   ]
+  },
+  {
+   "picture": "bg_littoral_pacific_dusk",
+   "setting": "littoral_pacific",
+   "time": "dusk",
+   "title": "Tropical islands (Indo-Pacific), dusk",
+   "keywords": [
+    "indo-pacific",
+    "pacific",
+    "tropical",
+    "island",
+    "islands",
+    "archipelago",
+    "south china sea",
+    "reef"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_pacific_night",
+   "setting": "littoral_pacific",
+   "time": "night",
+   "title": "Tropical islands (Indo-Pacific), night",
+   "keywords": [
+    "indo-pacific",
+    "pacific",
+    "tropical",
+    "island",
+    "islands",
+    "archipelago",
+    "south china sea",
+    "reef"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_blacksea_day",
+   "setting": "littoral_blacksea",
+   "time": "day",
+   "title": "Black Sea coast, day",
+   "keywords": [
+    "black sea",
+    "romania",
+    "bulgaria",
+    "constanta",
+    "odesa",
+    "steppe"
+   ]
+  },
+  {
+   "picture": "bg_littoral_blacksea_dusk",
+   "setting": "littoral_blacksea",
+   "time": "dusk",
+   "title": "Black Sea coast, dusk",
+   "keywords": [
+    "black sea",
+    "romania",
+    "bulgaria",
+    "constanta",
+    "odesa",
+    "steppe"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_littoral_blacksea_night",
+   "setting": "littoral_blacksea",
+   "time": "night",
+   "title": "Black Sea coast, night",
+   "keywords": [
+    "black sea",
+    "romania",
+    "bulgaria",
+    "constanta",
+    "odesa",
+    "steppe"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_crisis_neo_day",
+   "setting": "crisis_neo",
+   "time": "day",
+   "title": "Port city (evacuation), day",
+   "keywords": [
+    "neo",
+    "non-combatant evacuation",
+    "evacuation",
+    "evacuees",
+    "embassy",
+    "entitled persons",
+    "evacuation handling"
+   ]
+  },
+  {
+   "picture": "bg_crisis_neo_dusk",
+   "setting": "crisis_neo",
+   "time": "dusk",
+   "title": "Port city (evacuation), dusk",
+   "keywords": [
+    "neo",
+    "non-combatant evacuation",
+    "evacuation",
+    "evacuees",
+    "embassy",
+    "entitled persons",
+    "evacuation handling"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_crisis_neo_night",
+   "setting": "crisis_neo",
+   "time": "night",
+   "title": "Port city (evacuation), night",
+   "keywords": [
+    "neo",
+    "non-combatant evacuation",
+    "evacuation",
+    "evacuees",
+    "embassy",
+    "entitled persons",
+    "evacuation handling"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_crisis_storm_day",
+   "setting": "crisis_storm",
+   "time": "day",
+   "title": "Storm-damaged coast (disaster relief), day",
+   "keywords": [
+    "hadr",
+    "humanitarian",
+    "disaster relief",
+    "hurricane",
+    "storm",
+    "flood",
+    "flooding",
+    "cyclone",
+    "tsunami"
+   ]
+  },
+  {
+   "picture": "bg_crisis_storm_dusk",
+   "setting": "crisis_storm",
+   "time": "dusk",
+   "title": "Storm-damaged coast (disaster relief), dusk",
+   "keywords": [
+    "hadr",
+    "humanitarian",
+    "disaster relief",
+    "hurricane",
+    "storm",
+    "flood",
+    "flooding",
+    "cyclone",
+    "tsunami"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_crisis_storm_night",
+   "setting": "crisis_storm",
+   "time": "night",
+   "title": "Storm-damaged coast (disaster relief), night",
+   "keywords": [
+    "hadr",
+    "humanitarian",
+    "disaster relief",
+    "hurricane",
+    "storm",
+    "flood",
+    "flooding",
+    "cyclone",
+    "tsunami"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_crisis_quake_day",
+   "setting": "crisis_quake",
+   "time": "day",
+   "title": "Earthquake-damaged port city, day",
+   "keywords": [
+    "earthquake",
+    "collapsed",
+    "search and rescue",
+    "aftershock",
+    "rubble"
+   ]
+  },
+  {
+   "picture": "bg_crisis_quake_dusk",
+   "setting": "crisis_quake",
+   "time": "dusk",
+   "title": "Earthquake-damaged port city, dusk",
+   "keywords": [
+    "earthquake",
+    "collapsed",
+    "search and rescue",
+    "aftershock",
+    "rubble"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_crisis_quake_night",
+   "setting": "crisis_quake",
+   "time": "night",
+   "title": "Earthquake-damaged port city, night",
+   "keywords": [
+    "earthquake",
+    "collapsed",
+    "search and rescue",
+    "aftershock",
+    "rubble"
+   ],
+   "halo": "#FFFFFF"
+  }
+ ],
+ "backdrop": "bg_crisis_storm_day",
+ "mission_at": [
+  16,
+  52,
+  340
+ ]
+}

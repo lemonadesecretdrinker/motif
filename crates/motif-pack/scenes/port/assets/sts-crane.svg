@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+<svg width="47.6mm" height="60.8mm" viewBox="0 0 180 230" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd">
+<sodipodi:namedview id="namedview1" pagecolor="#ffffff" inkscape:zoom="2"/>
+<g inkscape:label="Layer 1" inkscape:groupmode="layer" id="layer1">
+<rect x="20" y="40" width="10" height="190" fill="#E8A33D"/><rect x="95" y="40" width="10" height="190" fill="#E8A33D"/>
+<path d="M25,120 L100,60 M25,60 L100,120" stroke="#D0902E" stroke-width="4"/>
+<rect x="0" y="34" width="180" height="12" fill="#E8A33D"/><rect x="104" y="20" width="76" height="8" fill="#D0902E"/>
+<path d="M60,34 L60,6 L150,26" stroke="#7F8C99" stroke-width="3" fill="none"/>
+<rect x="45" y="12" width="26" height="22" rx="2" fill="#5F6F80"/><rect x="49" y="16" width="18" height="8" fill="#CFE3F2"/>
+<rect x="128" y="46" width="22" height="12" fill="#5F6F80"/><line x1="139" y1="58" x2="139" y2="110" stroke="#2E3B48" stroke-width="2"/>
+<rect x="126" y="110" width="26" height="12" fill="#C0392B"/>
+<rect x="12" y="222" width="26" height="8" fill="#3A4652"/><rect x="87" y="222" width="26" height="8" fill="#3A4652"/></g></svg>

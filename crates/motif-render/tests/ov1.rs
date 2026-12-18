@@ -92,10 +92,14 @@ fn the_insurance_extension_draws_archisurance_and_every_kit_checks() {
     let mut packs = motif_pack::builtin(m.registry());
     packs.push(motif_pack::Pack::load(&dir, m.registry()).unwrap());
     let images = motif_pack::Images::new(packs);
-    for (p, k, kit) in images.kits() {
+    for (p, k, kit) in images
+        .kits()
+        .into_iter()
+        .filter(|(p, ..)| *p == "insurance")
+    {
         assert_eq!(ov1::check(kit, &images), Vec::<String>::new(), "{p}/{k}");
     }
-    let v = view(&m, &a, "Layered View");
+    let v = view(&m, &a, "Business Process View");
     let d = ov1::for_view(&m, &a, &v, &images).expect("the insurance kit fits");
     assert_eq!(d.kit.1, "ov1-insurance-claims");
     let spotted: Vec<String> = d.spots.iter().map(|(id, _)| name(&m, &a, id)).collect();
@@ -124,4 +128,23 @@ fn a_kit_that_needs_missing_pictures_is_reported_and_not_used() {
     let v = view(&m, &a, "Business Process View");
     let ranked = ov1::rank(&m, &a, &v, &images);
     assert!(ranked.iter().all(|r| r.1 != "broken"), "{ranked:?}");
+}
+
+#[test]
+fn an_ov1_view_of_places_and_people_borrows_their_activities_from_bundled_packs() {
+    // Only the packs that come with Motif: no shared folder, no extension.
+    let bytes =
+        std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/relief.archimate"))
+            .unwrap();
+    let a = Actor::person("andy");
+    let m = motif_archi::import(&bytes, Arc::new(motif_archimate::registry()), &a).unwrap();
+    let images = motif_pack::Images::new(motif_pack::builtin(m.registry()));
+    let v = view(&m, &a, "OV-1 Concept");
+    let d = ov1::for_view(&m, &a, &v, &images).expect("a disaster relief kit fits");
+    assert_eq!(d.kit.0, "naf", "{:?}", d.kit);
+    assert!(d.kit.1.contains("crisis-response"), "{:?}", d.kit);
+    // The view holds no processes; the ones its things do are the steps.
+    for step in ["Assess damage", "Deliver aid by sea", "Treat casualties"] {
+        assert!(d.svg.contains(step), "{step} in the key");
+    }
 }

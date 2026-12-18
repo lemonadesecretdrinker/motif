@@ -1,0 +1,68 @@
+{
+ "id": "port",
+ "title": "Container port: quay, yard, inspection and gate",
+ "version": "1.0",
+ "description": "Pictures and a kit for container terminal scenes. Pictures only, no code: drawn in Inkscape and draw.io and exported as SVG.",
+ "requires": [
+  "core",
+  "military"
+ ],
+ "kits": [
+  "kits/port.json"
+ ],
+ "assets": {
+  "sts_crane": {
+   "file": "assets/sts-crane.svg",
+   "width": 170,
+   "description": "Ship-to-shore container crane",
+   "colours": {
+    "#e8a33d": "hivis"
+   }
+  },
+  "container_ship": {
+   "file": "assets/container-ship.svg",
+   "width": 360,
+   "description": "Container ship, side view"
+  },
+  "container_stack": {
+   "file": "assets/container-stack.svg",
+   "width": 120,
+   "description": "Stack of containers in the yard"
+  },
+  "straddle_carrier": {
+   "file": "assets/straddle-carrier.svg",
+   "width": 72,
+   "description": "Straddle carrier moving a container",
+   "colours": {
+    "#f1c40f": "hivis"
+   }
+  },
+  "container_truck": {
+   "file": "assets/container-truck.svg",
+   "width": 110,
+   "description": "Haulier truck with a container"
+  },
+  "gate_booth": {
+   "file": "assets/gate-booth.svg",
+   "width": 110,
+   "description": "Terminal gate with booth, barrier and camera gantry",
+   "snap": true
+  },
+  "rail_wagon": {
+   "file": "assets/rail-wagon.svg",
+   "width": 150,
+   "description": "Rail wagon with two containers"
+  },
+  "port_office": {
+   "file": "assets/port-office.svg",
+   "width": 120,
+   "description": "Terminal operations centre",
+   "snap": true
+  },
+  "xray_portal": {
+   "file": "assets/xray-portal.svg",
+   "width": 96,
+   "description": "Container x-ray scanning portal"
+  }
+ }
+}

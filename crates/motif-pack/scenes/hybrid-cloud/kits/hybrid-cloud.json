@@ -1,0 +1,731 @@
+{
+ "kit": "hybrid-cloud",
+ "title": "Hybrid cloud (vendor neutral)",
+ "description": "Users and edge sites, on-premises and private cloud, several public clouds and SaaS, connected and run as one estate.",
+ "story": {
+  "follows": "a request from a user or an edge site across the network to workloads placed on premises or in public clouds, with data, security and operations shared",
+  "subject": "hybrid cloud estate",
+  "supporters": "sites, clouds, networks, platforms and teams"
+ },
+ "detect": [
+  "hybrid cloud",
+  "multi-cloud",
+  "public cloud",
+  "private cloud",
+  "on-premises",
+  "edge",
+  "saas",
+  "landing zone",
+  "sd-wan",
+  "cloud",
+  "interconnect",
+  "sovereign"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 420,
+  "top": 40,
+  "highlight_top": 150,
+  "sky": [
+   "#E6EEF7",
+   "#F7FAFD"
+  ]
+ },
+ "zones": [
+  {
+   "id": "users",
+   "label": "Users and edge",
+   "row": "surface",
+   "x1": 0,
+   "x2": 300,
+   "keywords": [
+    "user",
+    "branch",
+    "edge",
+    "site",
+    "device",
+    "office"
+   ]
+  },
+  {
+   "id": "network",
+   "label": "Connect",
+   "row": "surface",
+   "x1": 300,
+   "x2": 560,
+   "keywords": [
+    "network",
+    "wan",
+    "sd-wan",
+    "vpn",
+    "interconnect",
+    "firewall",
+    "gateway"
+   ]
+  },
+  {
+   "id": "onprem",
+   "label": "On premises and private cloud",
+   "row": "surface",
+   "x1": 560,
+   "x2": 940,
+   "keywords": [
+    "on-premises",
+    "data centre",
+    "private cloud",
+    "mainframe",
+    "hypervisor",
+    "virtual"
+   ]
+  },
+  {
+   "id": "public",
+   "label": "Public cloud and SaaS",
+   "row": "surface",
+   "x1": 940,
+   "x2": 1340,
+   "keywords": [
+    "public cloud",
+    "aws",
+    "azure",
+    "google cloud",
+    "oci",
+    "saas",
+    "cloud region",
+    "sovereign cloud"
+   ]
+  },
+  {
+   "id": "data",
+   "label": "Data and integration",
+   "row": "surface",
+   "x1": 1340,
+   "x2": 1600,
+   "keywords": [
+    "data",
+    "database",
+    "integration",
+    "api",
+    "event",
+    "queue",
+    "analytics"
+   ]
+  },
+  {
+   "id": "shared",
+   "label": "Shared services: identity, security, operations, cost",
+   "row": "below",
+   "x1": 20,
+   "x2": 1580,
+   "keywords": [
+    "identity",
+    "security",
+    "monitoring",
+    "automation",
+    "cost",
+    "finops",
+    "policy",
+    "backup",
+    "management",
+    "service desk",
+    "cmdb"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Landing zones and guardrails",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "landing zone",
+    "guardrail",
+    "governance"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Request across the estate",
+   "colour": "#1F6FB2",
+   "points": [
+    [
+     120,
+     320
+    ],
+    [
+     430,
+     300
+    ],
+    [
+     750,
+     320
+    ],
+    [
+     1140,
+     300
+    ],
+    [
+     1470,
+     320
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "users",
+   "label": "User or device makes a request",
+   "at": [
+    120,
+    320
+   ],
+   "keywords": [
+    "request",
+    "access",
+    "use",
+    "connect"
+   ],
+   "label_at": [
+    80,
+    282
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "network",
+   "label": "Route securely",
+   "at": [
+    430,
+    300
+   ],
+   "keywords": [
+    "route",
+    "connect",
+    "secure",
+    "inspect"
+   ],
+   "label_at": [
+    390,
+    262
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "onprem",
+   "label": "Run on premises",
+   "at": [
+    750,
+    320
+   ],
+   "keywords": [
+    "run on premises",
+    "host",
+    "process locally"
+   ],
+   "label_at": [
+    710,
+    282
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "public",
+   "label": "Run in the cloud",
+   "at": [
+    1140,
+    300
+   ],
+   "keywords": [
+    "run in the cloud",
+    "scale",
+    "burst",
+    "deploy"
+   ],
+   "label_at": [
+    1100,
+    262
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "data",
+   "label": "Use and share data",
+   "at": [
+    1470,
+    320
+   ],
+   "keywords": [
+    "data",
+    "share",
+    "integrate",
+    "analyse"
+   ],
+   "label_at": [
+    1430,
+    282
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "ground",
+   "x1": 0,
+   "x2": 1600,
+   "y": 420,
+   "depth": 220
+  },
+  {
+   "p": "it_end_user",
+   "x": 50,
+   "y": 420,
+   "id": "user",
+   "zone": "users",
+   "keywords": [
+    "user",
+    "staff",
+    "customer",
+    "citizen"
+   ],
+   "label_at": [
+    20,
+    350
+   ]
+  },
+  {
+   "p": "it_branch",
+   "x": 150,
+   "y": 420,
+   "id": "branch",
+   "zone": "users",
+   "keywords": [
+    "branch",
+    "office",
+    "campus"
+   ],
+   "label_at": [
+    120,
+    345
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "it_edge_site",
+   "x": 250,
+   "y": 420,
+   "id": "edge",
+   "zone": "users",
+   "keywords": [
+    "edge",
+    "site",
+    "remote site",
+    "deployed"
+   ],
+   "label_at": [
+    220,
+    345
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "it_wan",
+   "x": 343,
+   "y": 390,
+   "id": "wan",
+   "zone": "network",
+   "keywords": [
+    "wan",
+    "sd-wan",
+    "network"
+   ],
+   "label_at": [
+    313,
+    330
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "it_firewall",
+   "x": 517,
+   "y": 420,
+   "id": "firewall",
+   "zone": "network",
+   "keywords": [
+    "firewall",
+    "security gateway",
+    "inspection"
+   ],
+   "label_at": [
+    487,
+    345
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "it_vpn",
+   "x": 430,
+   "y": 410,
+   "id": "interconnect",
+   "zone": "network",
+   "keywords": [
+    "vpn",
+    "interconnect",
+    "direct connect",
+    "expressroute",
+    "private link"
+   ],
+   "label_at": [
+    400,
+    345
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "it_datacentre",
+   "x": 623,
+   "y": 420,
+   "id": "dc",
+   "zone": "onprem",
+   "keywords": [
+    "data centre",
+    "on-premises",
+    "colocation"
+   ],
+   "label_at": [
+    593,
+    345
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "it_private_cloud",
+   "x": 750,
+   "y": 400,
+   "id": "private",
+   "zone": "onprem",
+   "keywords": [
+    "private cloud",
+    "virtualisation",
+    "hypervisor"
+   ],
+   "label_at": [
+    720,
+    335
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "it_mainframe",
+   "x": 877,
+   "y": 420,
+   "id": "mainframe",
+   "zone": "onprem",
+   "keywords": [
+    "mainframe",
+    "core system",
+    "legacy"
+   ],
+   "label_at": [
+    847,
+    330
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "it_public_cloud_a",
+   "x": 990,
+   "y": 390,
+   "id": "cloudA",
+   "zone": "public",
+   "keywords": [
+    "public cloud",
+    "aws",
+    "azure",
+    "google cloud",
+    "provider a"
+   ],
+   "label_at": [
+    960,
+    330
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "it_public_cloud_b",
+   "x": 1090,
+   "y": 410,
+   "id": "cloudB",
+   "zone": "public",
+   "keywords": [
+    "provider b",
+    "second cloud",
+    "oci"
+   ],
+   "label_at": [
+    1060,
+    345
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "it_sovereign_cloud",
+   "x": 1190,
+   "y": 390,
+   "id": "sovereign",
+   "zone": "public",
+   "keywords": [
+    "sovereign cloud",
+    "government cloud",
+    "accredited cloud"
+   ],
+   "label_at": [
+    1160,
+    330
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "it_saas",
+   "x": 1290,
+   "y": 390,
+   "id": "saas",
+   "zone": "public",
+   "keywords": [
+    "saas",
+    "software as a service",
+    "office suite",
+    "crm"
+   ],
+   "label_at": [
+    1260,
+    330
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "it_database",
+   "x": 1405,
+   "y": 420,
+   "id": "db",
+   "zone": "data",
+   "keywords": [
+    "database",
+    "data store"
+   ],
+   "label_at": [
+    1375,
+    350
+   ]
+  },
+  {
+   "p": "it_integration_bus",
+   "x": 1535,
+   "y": 400,
+   "id": "integration",
+   "zone": "data",
+   "keywords": [
+    "integration",
+    "api",
+    "event",
+    "queue",
+    "messaging"
+   ],
+   "label_at": [
+    1505,
+    335
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "it_identity",
+   "x": 110,
+   "y": 600,
+   "id": "identity",
+   "zone": "shared",
+   "keywords": [
+    "identity",
+    "directory",
+    "single sign-on",
+    "iam"
+   ],
+   "label_at": [
+    70,
+    625
+   ]
+  },
+  {
+   "p": "it_zero_trust",
+   "x": 260,
+   "y": 600,
+   "id": "zt",
+   "zone": "shared",
+   "keywords": [
+    "zero trust",
+    "policy",
+    "conditional access"
+   ],
+   "label_at": [
+    220,
+    625
+   ]
+  },
+  {
+   "p": "it_siem",
+   "x": 400,
+   "y": 600,
+   "id": "siem",
+   "zone": "shared",
+   "keywords": [
+    "siem",
+    "security monitoring",
+    "soc"
+   ],
+   "label_at": [
+    360,
+    625
+   ]
+  },
+  {
+   "p": "it_dashboard",
+   "x": 560,
+   "y": 600,
+   "id": "observe",
+   "zone": "shared",
+   "keywords": [
+    "monitoring",
+    "observability",
+    "telemetry"
+   ],
+   "label_at": [
+    520,
+    625
+   ]
+  },
+  {
+   "p": "it_automation",
+   "x": 720,
+   "y": 600,
+   "id": "automation",
+   "zone": "shared",
+   "keywords": [
+    "automation",
+    "orchestration",
+    "runbook"
+   ],
+   "label_at": [
+    680,
+    625
+   ]
+  },
+  {
+   "p": "it_iac",
+   "x": 860,
+   "y": 600,
+   "id": "iac",
+   "zone": "shared",
+   "keywords": [
+    "infrastructure as code",
+    "terraform",
+    "landing zone"
+   ],
+   "label_at": [
+    820,
+    625
+   ]
+  },
+  {
+   "p": "it_finops",
+   "x": 1010,
+   "y": 600,
+   "id": "finops",
+   "zone": "shared",
+   "keywords": [
+    "finops",
+    "cost",
+    "billing",
+    "chargeback"
+   ],
+   "label_at": [
+    970,
+    625
+   ]
+  },
+  {
+   "p": "it_backup",
+   "x": 1150,
+   "y": 600,
+   "id": "backup",
+   "zone": "shared",
+   "keywords": [
+    "backup",
+    "recovery",
+    "resilience"
+   ],
+   "label_at": [
+    1110,
+    625
+   ]
+  },
+  {
+   "p": "it_service_desk",
+   "x": 1290,
+   "y": 600,
+   "id": "desk",
+   "zone": "shared",
+   "keywords": [
+    "service desk",
+    "itsm",
+    "incident",
+    "ticket"
+   ],
+   "label_at": [
+    1250,
+    625
+   ]
+  },
+  {
+   "p": "it_cmdb",
+   "x": 1420,
+   "y": 600,
+   "id": "cmdb",
+   "zone": "shared",
+   "keywords": [
+    "cmdb",
+    "configuration",
+    "asset register"
+   ],
+   "label_at": [
+    1380,
+    625
+   ]
+  },
+  {
+   "p": "it_ops_room",
+   "x": 1530,
+   "y": 600,
+   "id": "ops",
+   "zone": "shared",
+   "keywords": [
+    "operations centre",
+    "noc",
+    "cloud operations"
+   ],
+   "label_at": [
+    1490,
+    625
+   ],
+   "s": 0.8
+  }
+ ],
+ "focus": {
+  "cyber": 1
+ }
+}

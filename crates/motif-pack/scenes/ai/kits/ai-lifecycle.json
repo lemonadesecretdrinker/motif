@@ -1,0 +1,991 @@
+{
+ "kit": "ai-lifecycle",
+ "title": "AI system: from data to decisions",
+ "description": "The AI lifecycle from data to a monitored model in use, with the request path through guardrails, retrieval and the model, and the platform, assurance and governance underneath.",
+ "story": {
+  "follows": "data through preparation, training and assurance into a model in use, and a request from a user through guardrails, retrieval and the model to a reviewed answer",
+  "subject": "AI lifecycle",
+  "supporters": "platforms, models, data stores, safeguards and teams"
+ },
+ "detect": [
+  "ai",
+  "artificial intelligence",
+  "machine learning",
+  "model",
+  "training",
+  "inference",
+  "llm",
+  "language model",
+  "gpu",
+  "embedding",
+  "vector",
+  "retrieval",
+  "rag",
+  "agent",
+  "guardrail",
+  "mlops",
+  "fine-tuning",
+  "prompt",
+  "evaluation",
+  "drift"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 420,
+  "top": 40,
+  "highlight_top": 150,
+  "sky": [
+   "#E6EEF7",
+   "#F7FAFD"
+  ]
+ },
+ "zones": [
+  {
+   "id": "data",
+   "label": "Data",
+   "row": "surface",
+   "x1": 0,
+   "x2": 330,
+   "keywords": [
+    "data",
+    "source",
+    "ingest",
+    "collect",
+    "sensor",
+    "document",
+    "dataset",
+    "label",
+    "catalogue"
+   ]
+  },
+  {
+   "id": "develop",
+   "label": "Develop and train",
+   "row": "surface",
+   "x1": 330,
+   "x2": 680,
+   "keywords": [
+    "train",
+    "training",
+    "develop",
+    "experiment",
+    "fine-tune",
+    "fine-tuning",
+    "feature",
+    "notebook",
+    "data scientist"
+   ]
+  },
+  {
+   "id": "assure",
+   "label": "Assure",
+   "row": "surface",
+   "x1": 680,
+   "x2": 940,
+   "keywords": [
+    "evaluate",
+    "evaluation",
+    "test",
+    "assure",
+    "assurance",
+    "red team",
+    "benchmark",
+    "validate",
+    "approve"
+   ]
+  },
+  {
+   "id": "serve",
+   "label": "Serve and use",
+   "row": "surface",
+   "x1": 940,
+   "x2": 1340,
+   "keywords": [
+    "serve",
+    "serving",
+    "deploy",
+    "inference",
+    "api",
+    "agent",
+    "assistant",
+    "chat",
+    "user",
+    "prompt",
+    "retrieval",
+    "guardrail"
+   ]
+  },
+  {
+   "id": "monitor",
+   "label": "Monitor and improve",
+   "row": "surface",
+   "x1": 1340,
+   "x2": 1600,
+   "keywords": [
+    "monitor",
+    "monitoring",
+    "drift",
+    "feedback",
+    "review",
+    "retrain",
+    "incident",
+    "operations"
+   ]
+  },
+  {
+   "id": "platform",
+   "label": "Platform, data and governance",
+   "row": "below",
+   "x1": 20,
+   "x2": 1580,
+   "keywords": [
+    "platform",
+    "gpu",
+    "cluster",
+    "compute",
+    "store",
+    "database",
+    "registry",
+    "lake",
+    "warehouse",
+    "pipeline",
+    "orchestration",
+    "governance",
+    "policy",
+    "audit",
+    "cloud",
+    "enclave",
+    "service"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Shared infrastructure",
+   "row": "core",
+   "keywords": [
+    "infrastructure",
+    "network",
+    "identity"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "lifecycle",
+   "label": "Model lifecycle",
+   "colour": "#1F6FB2",
+   "points": [
+    [
+     80,
+     330
+    ],
+    [
+     250,
+     300
+    ],
+    [
+     420,
+     320
+    ],
+    [
+     600,
+     300
+    ],
+    [
+     800,
+     320
+    ],
+    [
+     1020,
+     300
+    ],
+    [
+     1460,
+     320
+    ]
+   ]
+  },
+  {
+   "id": "request",
+   "label": "A request through the system",
+   "colour": "#D08C2F",
+   "prefix": "R",
+   "points": [
+    [
+     975,
+     240
+    ],
+    [
+     1070,
+     230
+    ],
+    [
+     1160,
+     240
+    ],
+    [
+     1250,
+     230
+    ],
+    [
+     1340,
+     240
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "path": "lifecycle",
+   "zone": "data",
+   "label": "Collect and prepare data",
+   "at": [
+    80,
+    330
+   ],
+   "keywords": [
+    "collect",
+    "ingest",
+    "prepare",
+    "source",
+    "acquire"
+   ],
+   "label_at": [
+    40,
+    290
+   ]
+  },
+  {
+   "id": "s2",
+   "path": "lifecycle",
+   "zone": "data",
+   "label": "Label and curate",
+   "at": [
+    250,
+    300
+   ],
+   "keywords": [
+    "label",
+    "annotate",
+    "curate",
+    "clean"
+   ],
+   "label_at": [
+    220,
+    262
+   ]
+  },
+  {
+   "id": "s3",
+   "path": "lifecycle",
+   "zone": "develop",
+   "label": "Train or fine-tune the model",
+   "at": [
+    420,
+    320
+   ],
+   "keywords": [
+    "train",
+    "fine-tune",
+    "develop",
+    "build the model"
+   ],
+   "label_at": [
+    380,
+    282
+   ]
+  },
+  {
+   "id": "s4",
+   "path": "lifecycle",
+   "zone": "develop",
+   "label": "Package and register",
+   "at": [
+    600,
+    300
+   ],
+   "keywords": [
+    "register",
+    "package",
+    "version",
+    "release"
+   ],
+   "label_at": [
+    560,
+    262
+   ]
+  },
+  {
+   "id": "s5",
+   "path": "lifecycle",
+   "zone": "assure",
+   "label": "Evaluate and assure",
+   "at": [
+    800,
+    320
+   ],
+   "keywords": [
+    "evaluate",
+    "assure",
+    "test",
+    "red team",
+    "approve",
+    "validate"
+   ],
+   "label_at": [
+    760,
+    282
+   ]
+  },
+  {
+   "id": "s6",
+   "path": "lifecycle",
+   "zone": "serve",
+   "label": "Deploy and serve",
+   "at": [
+    1020,
+    300
+   ],
+   "keywords": [
+    "deploy",
+    "serve",
+    "release to service",
+    "go live"
+   ],
+   "label_at": [
+    990,
+    262
+   ]
+  },
+  {
+   "id": "s7",
+   "path": "lifecycle",
+   "zone": "monitor",
+   "label": "Monitor and improve",
+   "at": [
+    1460,
+    320
+   ],
+   "keywords": [
+    "monitor",
+    "improve",
+    "retrain",
+    "drift",
+    "feedback"
+   ],
+   "label_at": [
+    1420,
+    282
+   ]
+  },
+  {
+   "id": "r1",
+   "path": "request",
+   "zone": "serve",
+   "label": "Ask",
+   "at": [
+    975,
+    240
+   ],
+   "keywords": [
+    "ask",
+    "question",
+    "prompt",
+    "query"
+   ],
+   "label_w": 82,
+   "label_at": [
+    937,
+    162
+   ]
+  },
+  {
+   "id": "r2",
+   "path": "request",
+   "zone": "serve",
+   "label": "Check the request",
+   "at": [
+    1070,
+    230
+   ],
+   "keywords": [
+    "check",
+    "screen",
+    "guardrail",
+    "policy",
+    "filter"
+   ],
+   "label_w": 82,
+   "label_at": [
+    1032,
+    152
+   ]
+  },
+  {
+   "id": "r3",
+   "path": "request",
+   "zone": "serve",
+   "label": "Retrieve context",
+   "at": [
+    1160,
+    240
+   ],
+   "keywords": [
+    "retrieve",
+    "search",
+    "context",
+    "grounding"
+   ],
+   "label_w": 82,
+   "label_at": [
+    1122,
+    162
+   ]
+  },
+  {
+   "id": "r4",
+   "path": "request",
+   "zone": "serve",
+   "label": "Generate an answer",
+   "at": [
+    1250,
+    230
+   ],
+   "keywords": [
+    "generate",
+    "answer",
+    "respond",
+    "infer"
+   ],
+   "label_w": 82,
+   "label_at": [
+    1212,
+    152
+   ]
+  },
+  {
+   "id": "r5",
+   "path": "request",
+   "zone": "serve",
+   "label": "Review and act",
+   "at": [
+    1340,
+    240
+   ],
+   "keywords": [
+    "review the answer",
+    "act",
+    "decide",
+    "approve the answer"
+   ],
+   "label_w": 82,
+   "label_at": [
+    1302,
+    162
+   ]
+  }
+ ],
+ "items": [
+  {
+   "p": "ground",
+   "x1": 0,
+   "x2": 1600,
+   "y": 420,
+   "depth": 220
+  },
+  {
+   "p": "cloud",
+   "x": 300,
+   "y": 80,
+   "s": 0.7
+  },
+  {
+   "p": "cloud",
+   "x": 1200,
+   "y": 70,
+   "s": 0.6
+  },
+  {
+   "p": "ai_sensors",
+   "x": 60,
+   "y": 420,
+   "id": "sensors",
+   "zone": "data",
+   "keywords": [
+    "sensor",
+    "device",
+    "iot",
+    "camera",
+    "telemetry"
+   ],
+   "label_at": [
+    20,
+    380
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "ai_document_corpus",
+   "x": 165,
+   "y": 420,
+   "id": "documents",
+   "zone": "data",
+   "keywords": [
+    "document",
+    "corpus",
+    "records",
+    "reports",
+    "knowledge base"
+   ],
+   "label_at": [
+    130,
+    360
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "ai_labelling_team",
+   "x": 270,
+   "y": 420,
+   "id": "labelling",
+   "zone": "data",
+   "keywords": [
+    "label",
+    "annotation",
+    "annotator",
+    "labelling"
+   ],
+   "label_at": [
+    240,
+    345
+   ]
+  },
+  {
+   "p": "ai_data_scientist",
+   "x": 410,
+   "y": 420,
+   "id": "scientist",
+   "zone": "develop",
+   "keywords": [
+    "data scientist",
+    "notebook",
+    "experiment"
+   ],
+   "label_at": [
+    380,
+    350
+   ]
+  },
+  {
+   "p": "ai_training_job",
+   "x": 540,
+   "y": 420,
+   "id": "training",
+   "zone": "develop",
+   "keywords": [
+    "training",
+    "train",
+    "fine-tune",
+    "fine-tuning",
+    "training job"
+   ],
+   "label_at": [
+    500,
+    345
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "ai_model_artifact",
+   "x": 645,
+   "y": 420,
+   "id": "artefact",
+   "zone": "develop",
+   "keywords": [
+    "model artefact",
+    "model artifact",
+    "weights",
+    "checkpoint"
+   ],
+   "label_at": [
+    620,
+    370
+   ]
+  },
+  {
+   "p": "ai_evaluation",
+   "x": 745,
+   "y": 390,
+   "id": "evaluation",
+   "zone": "assure",
+   "keywords": [
+    "evaluation",
+    "evaluate",
+    "test harness",
+    "scorecard",
+    "metrics"
+   ],
+   "label_at": [
+    700,
+    330
+   ]
+  },
+  {
+   "p": "ai_red_team",
+   "x": 860,
+   "y": 420,
+   "id": "redteam",
+   "zone": "assure",
+   "keywords": [
+    "red team",
+    "adversarial",
+    "attack testing"
+   ],
+   "label_at": [
+    830,
+    350
+   ]
+  },
+  {
+   "p": "ai_end_user",
+   "x": 985,
+   "y": 416,
+   "id": "user",
+   "zone": "serve",
+   "keywords": [
+    "user",
+    "analyst",
+    "citizen",
+    "customer",
+    "operator"
+   ],
+   "label_at": [
+    950,
+    345
+   ],
+   "s": 0.95
+  },
+  {
+   "p": "ai_guardrails",
+   "x": 1080,
+   "y": 420,
+   "id": "guardrails",
+   "zone": "serve",
+   "keywords": [
+    "guardrail",
+    "content filter",
+    "safety filter",
+    "policy enforcement"
+   ],
+   "label_at": [
+    1050,
+    350
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "ai_rag",
+   "x": 1175,
+   "y": 410,
+   "id": "rag",
+   "zone": "serve",
+   "keywords": [
+    "retrieval",
+    "rag",
+    "search",
+    "grounding"
+   ],
+   "label_at": [
+    1130,
+    340
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "ai_llm",
+   "x": 1265,
+   "y": 414,
+   "id": "llm",
+   "zone": "serve",
+   "keywords": [
+    "language model",
+    "llm",
+    "model",
+    "generative",
+    "assistant model"
+   ],
+   "label_at": [
+    1235,
+    340
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "ai_reviewer",
+   "x": 1300,
+   "y": 422,
+   "id": "reviewer",
+   "zone": "serve",
+   "keywords": [
+    "reviewer",
+    "human review",
+    "approver",
+    "decision maker"
+   ],
+   "label_at": [
+    1290,
+    395
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "ai_agent",
+   "x": 1500,
+   "y": 190,
+   "id": "agent",
+   "zone": "monitor",
+   "keywords": [
+    "agent",
+    "agentic",
+    "tool use",
+    "automation"
+   ],
+   "label_at": [
+    1460,
+    150
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "ai_monitoring",
+   "x": 1430,
+   "y": 400,
+   "id": "monitoring",
+   "zone": "monitor",
+   "keywords": [
+    "monitoring",
+    "monitor",
+    "drift",
+    "observability",
+    "telemetry"
+   ],
+   "label_at": [
+    1390,
+    340
+   ]
+  },
+  {
+   "p": "ai_feedback_loop",
+   "x": 1540,
+   "y": 412,
+   "id": "feedback",
+   "zone": "monitor",
+   "keywords": [
+    "feedback",
+    "retraining",
+    "continuous improvement"
+   ],
+   "label_at": [
+    1510,
+    360
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "ai_gpu_cluster",
+   "x": 120,
+   "y": 600,
+   "id": "gpu",
+   "zone": "platform",
+   "keywords": [
+    "gpu",
+    "cluster",
+    "compute",
+    "accelerator",
+    "high performance computing"
+   ],
+   "label_at": [
+    80,
+    625
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "ai_data_lake",
+   "x": 290,
+   "y": 600,
+   "id": "lake",
+   "zone": "platform",
+   "keywords": [
+    "data lake",
+    "lakehouse",
+    "object store",
+    "data platform"
+   ],
+   "label_at": [
+    250,
+    625
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "ai_feature_store",
+   "x": 430,
+   "y": 600,
+   "id": "features",
+   "zone": "platform",
+   "keywords": [
+    "feature store",
+    "features"
+   ],
+   "label_at": [
+    400,
+    625
+   ]
+  },
+  {
+   "p": "ai_vector_db",
+   "x": 540,
+   "y": 600,
+   "id": "vectordb",
+   "zone": "platform",
+   "keywords": [
+    "vector",
+    "vector database",
+    "embedding store",
+    "index"
+   ],
+   "label_at": [
+    510,
+    625
+   ]
+  },
+  {
+   "p": "ai_model_registry",
+   "x": 660,
+   "y": 600,
+   "id": "registry",
+   "zone": "platform",
+   "keywords": [
+    "model registry",
+    "registry",
+    "model catalogue",
+    "versioning"
+   ],
+   "label_at": [
+    620,
+    625
+   ]
+  },
+  {
+   "p": "ai_mlops_pipeline",
+   "x": 820,
+   "y": 600,
+   "id": "mlops",
+   "zone": "platform",
+   "keywords": [
+    "mlops",
+    "ci/cd",
+    "pipeline",
+    "deployment pipeline"
+   ],
+   "label_at": [
+    780,
+    625
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "ai_orchestrator",
+   "x": 990,
+   "y": 600,
+   "id": "orchestration",
+   "zone": "platform",
+   "keywords": [
+    "orchestration",
+    "workflow",
+    "scheduler"
+   ],
+   "label_at": [
+    950,
+    625
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "ai_inference_server",
+   "x": 1130,
+   "y": 600,
+   "id": "inference",
+   "zone": "platform",
+   "keywords": [
+    "inference",
+    "serving",
+    "model server",
+    "endpoint"
+   ],
+   "label_at": [
+    1090,
+    625
+   ]
+  },
+  {
+   "p": "ai_governance_board",
+   "x": 1270,
+   "y": 600,
+   "id": "governance",
+   "zone": "platform",
+   "keywords": [
+    "governance",
+    "ethics",
+    "board",
+    "responsible ai"
+   ],
+   "label_at": [
+    1230,
+    625
+   ]
+  },
+  {
+   "p": "ai_audit_log",
+   "x": 1400,
+   "y": 600,
+   "id": "audit",
+   "zone": "platform",
+   "keywords": [
+    "audit",
+    "provenance",
+    "logging",
+    "trace"
+   ],
+   "label_at": [
+    1370,
+    625
+   ]
+  },
+  {
+   "p": "ai_secure_enclave",
+   "x": 1515,
+   "y": 600,
+   "id": "enclave",
+   "zone": "platform",
+   "keywords": [
+    "secure enclave",
+    "accredited",
+    "sovereign",
+    "air-gapped",
+    "classified"
+   ],
+   "label_at": [
+    1480,
+    625
+   ],
+   "s": 0.9
+  }
+ ],
+ "focus": {
+  "cyber": 1
+ }
+}

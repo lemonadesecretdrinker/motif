@@ -1,0 +1,940 @@
+{
+ "id": "uk-defence",
+ "title": "UK Defence: air, land, maritime, space and cyber",
+ "version": "1.0",
+ "description": "Royal Air Force, Royal Navy and Royal Fleet Auxiliary, British Army, UK Space Command and cyber, with national markings. Illustrative infographic drawings; pictures only, no code.",
+ "requires": [
+  "core",
+  "military"
+ ],
+ "kits": [
+  "kits/uk-joint-force.json"
+ ],
+ "assets": {
+  "uk_typhoon": {
+   "file": "assets/uk-typhoon.svg",
+   "width": 90,
+   "description": "Typhoon FGR4 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_f35b": {
+   "file": "assets/uk-f35b.svg",
+   "width": 90,
+   "description": "F-35B Lightning (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_gcap": {
+   "file": "assets/uk-gcap.svg",
+   "width": 95,
+   "description": "GCAP (concept) (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_voyager": {
+   "file": "assets/uk-voyager.svg",
+   "width": 150,
+   "description": "Voyager KC2 tanker (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_c17": {
+   "file": "assets/uk-c17.svg",
+   "width": 145,
+   "description": "C-17A Globemaster III (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_atlas": {
+   "file": "assets/uk-atlas.svg",
+   "width": 135,
+   "description": "A400M Atlas C1 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_p8": {
+   "file": "assets/uk-p8.svg",
+   "width": 140,
+   "description": "P-8A Poseidon MRA1 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_e7": {
+   "file": "assets/uk-e7.svg",
+   "width": 140,
+   "description": "E-7A Wedgetail AEW1 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_rc135": {
+   "file": "assets/uk-rc135.svg",
+   "width": 145,
+   "description": "RC-135W Rivet Joint (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_shadow": {
+   "file": "assets/uk-shadow.svg",
+   "width": 85,
+   "description": "Shadow R2 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_envoy": {
+   "file": "assets/uk-envoy.svg",
+   "width": 100,
+   "description": "Envoy IV CC1 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_protector": {
+   "file": "assets/uk-protector.svg",
+   "width": 90,
+   "description": "Protector RG1 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_hawk_t2": {
+   "file": "assets/uk-hawk-t2.svg",
+   "width": 75,
+   "description": "Hawk T2 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_red_arrows": {
+   "file": "assets/uk-red-arrows.svg",
+   "width": 75,
+   "description": "Hawk T1 (Red Arrows) (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_texan": {
+   "file": "assets/uk-texan.svg",
+   "width": 65,
+   "description": "Texan T1 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_prefect": {
+   "file": "assets/uk-prefect.svg",
+   "width": 58,
+   "description": "Prefect T1 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_phenom": {
+   "file": "assets/uk-phenom.svg",
+   "width": 80,
+   "description": "Phenom T1 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_tutor": {
+   "file": "assets/uk-tutor.svg",
+   "width": 55,
+   "description": "Tutor T1 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_viking_glider": {
+   "file": "assets/uk-viking-glider.svg",
+   "width": 70,
+   "description": "Viking T1 glider (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_chinook": {
+   "file": "assets/uk-chinook.svg",
+   "width": 100,
+   "description": "Chinook HC6 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_nmh": {
+   "file": "assets/uk-nmh.svg",
+   "width": 80,
+   "description": "AW149 New Medium Helicopter (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_juno": {
+   "file": "assets/uk-juno.svg",
+   "width": 55,
+   "description": "Juno HT1 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_jupiter": {
+   "file": "assets/uk-jupiter.svg",
+   "width": 60,
+   "description": "Jupiter HT1 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_merlin_hm2": {
+   "file": "assets/uk-merlin-hm2.svg",
+   "width": 90,
+   "description": "Merlin HM2 (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": "centre"
+  },
+  "uk_merlin_hc4": {
+   "file": "assets/uk-merlin-hc4.svg",
+   "width": 90,
+   "description": "Merlin HC4 (Commando Helicopter Force) (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_wildcat_hma2": {
+   "file": "assets/uk-wildcat-hma2.svg",
+   "width": 75,
+   "description": "Wildcat HMA2 (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": "centre"
+  },
+  "uk_wildcat_ah1": {
+   "file": "assets/uk-wildcat-ah1.svg",
+   "width": 75,
+   "description": "Wildcat AH1 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_apache": {
+   "file": "assets/uk-apache.svg",
+   "width": 80,
+   "description": "Apache AH-64E (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_watchkeeper": {
+   "file": "assets/uk-watchkeeper.svg",
+   "width": 60,
+   "description": "Watchkeeper WK450 (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "uk_challenger3": {
+   "file": "assets/uk-challenger3.svg",
+   "width": 85,
+   "description": "Challenger 3 main battle tank (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_challenger2": {
+   "file": "assets/uk-challenger2.svg",
+   "width": 85,
+   "description": "Challenger 2 main battle tank (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_ajax": {
+   "file": "assets/uk-ajax.svg",
+   "width": 80,
+   "description": "Ajax reconnaissance vehicle (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_ares": {
+   "file": "assets/uk-ares.svg",
+   "width": 80,
+   "description": "Ares armoured personnel carrier (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_warrior": {
+   "file": "assets/uk-warrior.svg",
+   "width": 78,
+   "description": "Warrior infantry fighting vehicle (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_boxer": {
+   "file": "assets/uk-boxer.svg",
+   "width": 80,
+   "description": "Boxer mechanised infantry vehicle (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_rch155": {
+   "file": "assets/uk-rch155.svg",
+   "width": 88,
+   "description": "RCH 155 self-propelled gun (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_archer": {
+   "file": "assets/uk-archer.svg",
+   "width": 90,
+   "description": "Archer 155mm self-propelled gun (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_mlrs": {
+   "file": "assets/uk-mlrs.svg",
+   "width": 80,
+   "description": "M270A2 MLRS (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_sky_sabre": {
+   "file": "assets/uk-sky-sabre.svg",
+   "width": 90,
+   "description": "Sky Sabre air defence launcher (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_giraffe": {
+   "file": "assets/uk-giraffe.svg",
+   "width": 85,
+   "description": "Giraffe AMB radar (Sky Sabre) (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_stormer_hvm": {
+   "file": "assets/uk-stormer-hvm.svg",
+   "width": 72,
+   "description": "Stormer HVM (Starstreak) (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_jackal": {
+   "file": "assets/uk-jackal.svg",
+   "width": 62,
+   "description": "Jackal 2 reconnaissance vehicle (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_coyote": {
+   "file": "assets/uk-coyote.svg",
+   "width": 72,
+   "description": "Coyote tactical support vehicle (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_foxhound": {
+   "file": "assets/uk-foxhound.svg",
+   "width": 60,
+   "description": "Foxhound patrol vehicle (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_mastiff": {
+   "file": "assets/uk-mastiff.svg",
+   "width": 75,
+   "description": "Mastiff protected patrol vehicle (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_ridgback": {
+   "file": "assets/uk-ridgback.svg",
+   "width": 66,
+   "description": "Ridgback protected patrol vehicle (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_wolfhound": {
+   "file": "assets/uk-wolfhound.svg",
+   "width": 75,
+   "description": "Wolfhound tactical support vehicle (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_husky": {
+   "file": "assets/uk-husky.svg",
+   "width": 62,
+   "description": "Husky tactical support vehicle (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_panther": {
+   "file": "assets/uk-panther.svg",
+   "width": 60,
+   "description": "Panther command and liaison vehicle (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_land_rover": {
+   "file": "assets/uk-land-rover.svg",
+   "width": 52,
+   "description": "Land Rover Wolf (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_terrier": {
+   "file": "assets/uk-terrier.svg",
+   "width": 75,
+   "description": "Terrier combat engineer vehicle (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_trojan": {
+   "file": "assets/uk-trojan.svg",
+   "width": 88,
+   "description": "Trojan armoured engineer vehicle (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_titan": {
+   "file": "assets/uk-titan.svg",
+   "width": 88,
+   "description": "Titan armoured vehicle-launched bridge (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_viking_bvs10": {
+   "file": "assets/uk-viking-bvs10.svg",
+   "width": 85,
+   "description": "Viking BvS10 all-terrain vehicle (Royal Marines) (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_man_sv": {
+   "file": "assets/uk-man-sv.svg",
+   "width": 85,
+   "description": "MAN SV support vehicle (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_epls": {
+   "file": "assets/uk-epls.svg",
+   "width": 90,
+   "description": "Enhanced Palletised Load System (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_fuel": {
+   "file": "assets/uk-fuel.svg",
+   "width": 90,
+   "description": "Close support tanker (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_infantry": {
+   "file": "assets/uk-infantry.svg",
+   "width": 40,
+   "description": "Infantry section (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_royal_marines": {
+   "file": "assets/uk-royal-marines.svg",
+   "width": 40,
+   "description": "Royal Marines commandos (United Kingdom, land)",
+   "nation": "uk",
+   "domain": "land"
+  },
+  "uk_qe": {
+   "file": "assets/uk-qe.svg",
+   "width": 360,
+   "description": "HMS Queen Elizabeth (aircraft carrier) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.519,
+    0.815
+   ]
+  },
+  "uk_pow": {
+   "file": "assets/uk-pow.svg",
+   "width": 360,
+   "description": "HMS Prince of Wales (aircraft carrier) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.519,
+    0.815
+   ]
+  },
+  "uk_type45": {
+   "file": "assets/uk-type45.svg",
+   "width": 220,
+   "description": "Type 45 destroyer (HMS Daring) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.511,
+    0.783
+   ]
+  },
+  "uk_type45_dauntless": {
+   "file": "assets/uk-type45-dauntless.svg",
+   "width": 220,
+   "description": "Type 45 destroyer (HMS Dauntless) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.511,
+    0.783
+   ]
+  },
+  "uk_type45_diamond": {
+   "file": "assets/uk-type45-diamond.svg",
+   "width": 220,
+   "description": "Type 45 destroyer (HMS Diamond) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.511,
+    0.783
+   ]
+  },
+  "uk_type45_dragon": {
+   "file": "assets/uk-type45-dragon.svg",
+   "width": 220,
+   "description": "Type 45 destroyer (HMS Dragon) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.511,
+    0.783
+   ]
+  },
+  "uk_type45_defender": {
+   "file": "assets/uk-type45-defender.svg",
+   "width": 220,
+   "description": "Type 45 destroyer (HMS Defender) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.511,
+    0.783
+   ]
+  },
+  "uk_type45_duncan": {
+   "file": "assets/uk-type45-duncan.svg",
+   "width": 220,
+   "description": "Type 45 destroyer (HMS Duncan) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.511,
+    0.783
+   ]
+  },
+  "uk_type23": {
+   "file": "assets/uk-type23.svg",
+   "width": 200,
+   "description": "Type 23 frigate (HMS Kent) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.512,
+    0.771
+   ]
+  },
+  "uk_type26": {
+   "file": "assets/uk-type26.svg",
+   "width": 210,
+   "description": "Type 26 frigate (HMS Glasgow) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.512,
+    0.793
+   ]
+  },
+  "uk_type31": {
+   "file": "assets/uk-type31.svg",
+   "width": 195,
+   "description": "Type 31 frigate (HMS Venturer) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.513,
+    0.79
+   ]
+  },
+  "uk_river2": {
+   "file": "assets/uk-river2.svg",
+   "width": 150,
+   "description": "River class offshore patrol vessel (HMS Forth) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.517,
+    0.756
+   ]
+  },
+  "uk_hms_protector": {
+   "file": "assets/uk-hms-protector.svg",
+   "width": 150,
+   "description": "HMS Protector (ice patrol ship) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.517,
+    0.741
+   ]
+  },
+  "uk_scott": {
+   "file": "assets/uk-scott.svg",
+   "width": 170,
+   "description": "HMS Scott (ocean survey vessel) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.513,
+    0.747
+   ]
+  },
+  "uk_hunt": {
+   "file": "assets/uk-hunt.svg",
+   "width": 110,
+   "description": "Hunt class mine countermeasures vessel (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.524,
+    0.762
+   ]
+  },
+  "uk_stirling_castle": {
+   "file": "assets/uk-stirling-castle.svg",
+   "width": 150,
+   "description": "RFA Stirling Castle (mine countermeasures mothership) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.517,
+    0.743
+   ]
+  },
+  "uk_albion": {
+   "file": "assets/uk-albion.svg",
+   "width": 210,
+   "description": "HMS Albion (landing platform dock) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.512,
+    0.777
+   ]
+  },
+  "uk_bay": {
+   "file": "assets/uk-bay.svg",
+   "width": 220,
+   "description": "RFA Lyme Bay (Bay class landing ship) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.511,
+    0.742
+   ]
+  },
+  "uk_tide": {
+   "file": "assets/uk-tide.svg",
+   "width": 240,
+   "description": "RFA Tidespring (Tide class tanker) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.51,
+    0.751
+   ]
+  },
+  "uk_fort_victoria": {
+   "file": "assets/uk-fort-victoria.svg",
+   "width": 230,
+   "description": "RFA Fort Victoria (replenishment ship) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.51,
+    0.74
+   ]
+  },
+  "uk_proteus": {
+   "file": "assets/uk-proteus.svg",
+   "width": 170,
+   "description": "RFA Proteus (multi-role ocean surveillance) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.514,
+    0.736
+   ]
+  },
+  "uk_astute": {
+   "file": "assets/uk-astute.svg",
+   "width": 170,
+   "description": "Astute class attack submarine (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.629
+   ]
+  },
+  "uk_vanguard": {
+   "file": "assets/uk-vanguard.svg",
+   "width": 190,
+   "description": "Vanguard class ballistic missile submarine (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.615
+   ]
+  },
+  "uk_dreadnought": {
+   "file": "assets/uk-dreadnought.svg",
+   "width": 195,
+   "description": "Dreadnought class ballistic missile submarine (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.615
+   ]
+  },
+  "uk_p2000": {
+   "file": "assets/uk-p2000.svg",
+   "width": 55,
+   "description": "Archer class patrol boat (P2000) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.531,
+    0.81
+   ]
+  },
+  "uk_usv": {
+   "file": "assets/uk-usv.svg",
+   "width": 45,
+   "description": "Uncrewed surface vessel (mine hunting) (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.531,
+    0.797
+   ]
+  },
+  "uk_excalibur": {
+   "file": "assets/uk-excalibur.svg",
+   "width": 70,
+   "description": "Excalibur extra-large uncrewed underwater vehicle (United Kingdom, maritime)",
+   "nation": "uk",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.542
+   ]
+  },
+  "uk_skynet5": {
+   "file": "assets/uk-skynet5.svg",
+   "width": 90,
+   "description": "Skynet 5 communications satellite (United Kingdom, space)",
+   "nation": "uk",
+   "domain": "space",
+   "anchor": "centre"
+  },
+  "uk_skynet6a": {
+   "file": "assets/uk-skynet6a.svg",
+   "width": 90,
+   "description": "Skynet 6A communications satellite (United Kingdom, space)",
+   "nation": "uk",
+   "domain": "space",
+   "anchor": "centre"
+  },
+  "uk_tyche": {
+   "file": "assets/uk-tyche.svg",
+   "width": 60,
+   "description": "Tyche imaging satellite (United Kingdom, space)",
+   "nation": "uk",
+   "domain": "space",
+   "anchor": "centre"
+  },
+  "uk_isr_sat": {
+   "file": "assets/uk-isr-sat.svg",
+   "width": 75,
+   "description": "Earth observation satellite (radar) (United Kingdom, space)",
+   "nation": "uk",
+   "domain": "space",
+   "anchor": "centre"
+  },
+  "uk_fylingdales": {
+   "file": "assets/uk-fylingdales.svg",
+   "width": 80,
+   "description": "RAF Fylingdales (missile warning radar) (United Kingdom, space)",
+   "nation": "uk",
+   "domain": "space"
+  },
+  "uk_oakhanger": {
+   "file": "assets/uk-oakhanger.svg",
+   "width": 80,
+   "description": "RAF Oakhanger (satellite ground station) (United Kingdom, space)",
+   "nation": "uk",
+   "domain": "space"
+  },
+  "uk_space_ops": {
+   "file": "assets/uk-space-ops.svg",
+   "width": 110,
+   "description": "UK Space Operations Centre (United Kingdom, space)",
+   "nation": "uk",
+   "domain": "space"
+  },
+  "uk_space_command": {
+   "file": "assets/uk-space-command.svg",
+   "width": 120,
+   "description": "UK Space Command (United Kingdom, space)",
+   "nation": "uk",
+   "domain": "space"
+  },
+  "uk_ncf": {
+   "file": "assets/uk-ncf.svg",
+   "width": 70,
+   "description": "National Cyber Force (United Kingdom, cyber)",
+   "nation": "uk",
+   "domain": "cyber"
+  },
+  "uk_defensive_cyber": {
+   "file": "assets/uk-defensive-cyber.svg",
+   "width": 70,
+   "description": "Defensive cyber operations (United Kingdom, cyber)",
+   "nation": "uk",
+   "domain": "cyber"
+  },
+  "uk_cyber_intel": {
+   "file": "assets/uk-cyber-intel.svg",
+   "width": 70,
+   "description": "Cyber intelligence (United Kingdom, cyber)",
+   "nation": "uk",
+   "domain": "cyber"
+  },
+  "uk_secure_networks": {
+   "file": "assets/uk-secure-networks.svg",
+   "width": 70,
+   "description": "Secure networks and cryptography (United Kingdom, cyber)",
+   "nation": "uk",
+   "domain": "cyber"
+  },
+  "uk_ew": {
+   "file": "assets/uk-ew.svg",
+   "width": 70,
+   "description": "Electronic warfare (United Kingdom, cyber)",
+   "nation": "uk",
+   "domain": "cyber"
+  },
+  "uk_defence_cloud": {
+   "file": "assets/uk-defence-cloud.svg",
+   "width": 70,
+   "description": "Defence data centre and cloud (United Kingdom, cyber)",
+   "nation": "uk",
+   "domain": "cyber"
+  },
+  "uk_digital_targeting_web": {
+   "file": "assets/uk-digital-targeting-web.svg",
+   "width": 70,
+   "description": "Digital targeting web (United Kingdom, cyber)",
+   "nation": "uk",
+   "domain": "cyber"
+  },
+  "uk_cyber_ops": {
+   "file": "assets/uk-cyber-ops.svg",
+   "width": 110,
+   "description": "Cyber operations centre (United Kingdom, cyber)",
+   "nation": "uk",
+   "domain": "cyber"
+  },
+  "uk_joint_ops": {
+   "file": "assets/uk-joint-ops.svg",
+   "width": 110,
+   "description": "Joint operations centre (United Kingdom, command)",
+   "nation": "uk",
+   "domain": "command"
+  },
+  "uk_air_ops": {
+   "file": "assets/uk-air-ops.svg",
+   "width": 110,
+   "description": "Combined air operations centre (United Kingdom, command)",
+   "nation": "uk",
+   "domain": "command"
+  },
+  "uk_maritime_ops": {
+   "file": "assets/uk-maritime-ops.svg",
+   "width": 110,
+   "description": "Maritime operations centre (United Kingdom, command)",
+   "nation": "uk",
+   "domain": "command"
+  },
+  "uk_mod": {
+   "file": "assets/uk-mod.svg",
+   "width": 120,
+   "description": "Ministry of Defence (United Kingdom, command)",
+   "nation": "uk",
+   "domain": "command"
+  },
+  "uk_pjhq": {
+   "file": "assets/uk-pjhq.svg",
+   "width": 120,
+   "description": "Permanent Joint Headquarters (United Kingdom, command)",
+   "nation": "uk",
+   "domain": "command"
+  },
+  "uk_cso_command": {
+   "file": "assets/uk-cso-command.svg",
+   "width": 120,
+   "description": "Cyber and Specialist Operations Command (United Kingdom, cyber)",
+   "nation": "uk",
+   "domain": "cyber"
+  },
+  "uk_air_command": {
+   "file": "assets/uk-air-command.svg",
+   "width": 120,
+   "description": "Air Command (United Kingdom, command)",
+   "nation": "uk",
+   "domain": "command"
+  },
+  "uk_navy_command": {
+   "file": "assets/uk-navy-command.svg",
+   "width": 120,
+   "description": "Navy Command (United Kingdom, command)",
+   "nation": "uk",
+   "domain": "command"
+  },
+  "uk_army_hq": {
+   "file": "assets/uk-army-hq.svg",
+   "width": 120,
+   "description": "Army Headquarters (United Kingdom, command)",
+   "nation": "uk",
+   "domain": "command"
+  },
+  "uk_air_base": {
+   "file": "assets/uk-air-base.svg",
+   "width": 120,
+   "description": "RAF air base hangar (United Kingdom, air)",
+   "nation": "uk",
+   "domain": "air"
+  }
+ }
+}

@@ -1,0 +1,241 @@
+{
+ "id": "med",
+ "title": "Medical: urgent and emergency care",
+ "version": "1.0",
+ "description": "Town and city backgrounds by day, at dusk and at night; generic pictures of ambulances, the air ambulance, hospitals, urgent treatment centres, general practice, homes, care homes, mental health crisis care, call centres, wards and shared records; and an OV-1 kit for the patient journey through urgent and emergency care. No logos, names or protected emblems. Pictures only, no code.",
+ "requires": [
+  "core"
+ ],
+ "kits": [
+  "kits/ov1-urgent-emergency-care.json"
+ ],
+ "assets": {
+  "bg_uec_town_day": {
+   "file": "assets/bg-uec-town-day.svg",
+   "width": 1600,
+   "description": "County town and its hospital, day background (backgrounds)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_uec_town_dusk": {
+   "file": "assets/bg-uec-town-dusk.svg",
+   "width": 1600,
+   "description": "County town and its hospital, dusk background (backgrounds)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_uec_town_night": {
+   "file": "assets/bg-uec-town-night.svg",
+   "width": 1600,
+   "description": "County town and its hospital, night background (backgrounds)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_uec_city_day": {
+   "file": "assets/bg-uec-city-day.svg",
+   "width": 1600,
+   "description": "City and its hospitals, day background (backgrounds)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_uec_city_dusk": {
+   "file": "assets/bg-uec-city-dusk.svg",
+   "width": 1600,
+   "description": "City and its hospitals, dusk background (backgrounds)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_uec_city_night": {
+   "file": "assets/bg-uec-city-night.svg",
+   "width": 1600,
+   "description": "City and its hospitals, night background (backgrounds)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "med_ambulance": {
+   "file": "assets/med-ambulance.svg",
+   "width": 120,
+   "description": "Emergency ambulance (vehicles)",
+   "group": "vehicle",
+   "anchor": [
+    0.507,
+    0.96
+   ]
+  },
+  "med_response_car": {
+   "file": "assets/med-response-car.svg",
+   "width": 90,
+   "description": "Rapid response car (vehicles)",
+   "group": "vehicle",
+   "anchor": [
+    0.5,
+    0.959
+   ]
+  },
+  "med_air_ambulance": {
+   "file": "assets/med-air-ambulance.svg",
+   "width": 140,
+   "description": "Air ambulance helicopter (vehicles)",
+   "group": "vehicle",
+   "anchor": "centre"
+  },
+  "med_community_car": {
+   "file": "assets/med-community-car.svg",
+   "width": 96,
+   "description": "Community nurse or urgent community response (vehicles)",
+   "group": "vehicle",
+   "anchor": [
+    0.479,
+    0.908
+   ]
+  },
+  "med_blue_lights": {
+   "file": "assets/med-blue-lights.svg",
+   "width": 150,
+   "description": "Police and fire and rescue (blue light partners) (vehicles)",
+   "group": "vehicle",
+   "anchor": [
+    0.505,
+    0.94
+   ]
+  },
+  "med_hospital": {
+   "file": "assets/med-hospital.svg",
+   "width": 230,
+   "description": "Acute hospital with emergency department (buildings and places of care)",
+   "group": "building",
+   "anchor": [
+    0.492,
+    0.96
+   ]
+  },
+  "med_utc": {
+   "file": "assets/med-utc.svg",
+   "width": 120,
+   "description": "Urgent treatment centre or walk-in clinic (buildings and places of care)",
+   "group": "building",
+   "anchor": [
+    0.5,
+    0.957
+   ]
+  },
+  "med_gp": {
+   "file": "assets/med-gp.svg",
+   "width": 100,
+   "description": "General practice surgery (buildings and places of care)",
+   "group": "building",
+   "anchor": [
+    0.5,
+    0.961
+   ]
+  },
+  "med_home_patient": {
+   "file": "assets/med-home-patient.svg",
+   "width": 96,
+   "description": "Home, with a patient calling for help (buildings and places of care)",
+   "group": "building",
+   "anchor": [
+    0.531,
+    0.947
+   ]
+  },
+  "med_care_home": {
+   "file": "assets/med-care-home.svg",
+   "width": 130,
+   "description": "Care home (buildings and places of care)",
+   "group": "building",
+   "anchor": [
+    0.5,
+    0.936
+   ]
+  },
+  "med_mental_health": {
+   "file": "assets/med-mental-health.svg",
+   "width": 130,
+   "description": "Mental health crisis assessment centre (buildings and places of care)",
+   "group": "building",
+   "anchor": [
+    0.494,
+    0.931
+   ]
+  },
+  "med_data_platform": {
+   "file": "assets/med-data-platform.svg",
+   "width": 104,
+   "description": "National data platform and shared record services (buildings and places of care)",
+   "group": "building",
+   "anchor": [
+    0.5,
+    0.947
+   ]
+  },
+  "med_discharge": {
+   "file": "assets/med-discharge.svg",
+   "width": 70,
+   "description": "Patient going home with a carer (people)",
+   "group": "people",
+   "anchor": [
+    0.413,
+    0.931
+   ]
+  },
+  "med_paramedic": {
+   "file": "assets/med-paramedic.svg",
+   "width": 34,
+   "description": "Paramedic with a tablet record (people)",
+   "group": "people",
+   "anchor": [
+    0.437,
+    0.936
+   ]
+  },
+  "med_phone_app": {
+   "file": "assets/med-phone-app.svg",
+   "width": 40,
+   "description": "Phone with an online symptom checker (digital)",
+   "group": "digital",
+   "anchor": "centre"
+  },
+  "med_call_centre": {
+   "file": "assets/med-call-centre.svg",
+   "width": 150,
+   "description": "Emergency operations or NHS 111 call centre (inside) (inside views)",
+   "group": "inset",
+   "anchor": "centre"
+  },
+  "med_emergency_dept": {
+   "file": "assets/med-emergency-dept.svg",
+   "width": 150,
+   "description": "Emergency department (inside) (inside views)",
+   "group": "inset",
+   "anchor": "centre"
+  },
+  "med_ward": {
+   "file": "assets/med-ward.svg",
+   "width": 150,
+   "description": "Hospital ward (inside) (inside views)",
+   "group": "inset",
+   "anchor": "centre"
+  },
+  "med_shared_record": {
+   "file": "assets/med-shared-record.svg",
+   "width": 130,
+   "description": "Shared patient record (inside views)",
+   "group": "inset",
+   "anchor": "centre"
+  },
+  "med_control_room": {
+   "file": "assets/med-control-room.svg",
+   "width": 150,
+   "description": "System control centre: demand, beds and handovers (inside views)",
+   "group": "inset",
+   "anchor": "centre"
+  }
+ }
+}

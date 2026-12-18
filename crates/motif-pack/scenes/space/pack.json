@@ -1,0 +1,623 @@
+{
+ "id": "space",
+ "title": "Space: ground, ground to space and space to space",
+ "version": "1.0",
+ "description": "Backgrounds for the ground segment, ground to space and orbit, by day, at dusk and at night; civil and military space pictures (satellites by mission, launch, ground stations, sensors that watch space, users, servicing and inspection, debris and space weather, and generic threats); and OV-1 kits, civil, UK (MODAF) and NATO (NAF), for the ground segment, space services end to end, space-to-space operations and space domain awareness. Pictures only, no code.",
+ "requires": [
+  "core",
+  "uk-defence",
+  "nato",
+  "allies",
+  "naf"
+ ],
+ "kits": [
+  "kits/ov1-space-ground-to-space-civil.json",
+  "kits/ov1-space-ground-to-space-uk.json",
+  "kits/ov1-space-ground-to-space-nato.json",
+  "kits/ov1-space-space-to-space-civil.json",
+  "kits/ov1-space-space-to-space-uk.json",
+  "kits/ov1-space-space-to-space-nato.json",
+  "kits/ov1-space-domain-awareness-civil.json",
+  "kits/ov1-space-domain-awareness-uk.json",
+  "kits/ov1-space-domain-awareness-nato.json",
+  "kits/ov1-space-ground-segment-civil.json",
+  "kits/ov1-space-ground-segment-uk.json",
+  "kits/ov1-space-ground-segment-nato.json"
+ ],
+ "assets": {
+  "bg_g2s_temperate_day": {
+   "file": "assets/bg-g2s-temperate-day.svg",
+   "width": 1600,
+   "description": "Ground to space (temperate), day background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "ground-to-space"
+  },
+  "bg_g2s_temperate_dusk": {
+   "file": "assets/bg-g2s-temperate-dusk.svg",
+   "width": 1600,
+   "description": "Ground to space (temperate), dusk background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "ground-to-space"
+  },
+  "bg_g2s_temperate_night": {
+   "file": "assets/bg-g2s-temperate-night.svg",
+   "width": 1600,
+   "description": "Ground to space (temperate), night background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "ground-to-space"
+  },
+  "bg_g2s_polar_day": {
+   "file": "assets/bg-g2s-polar-day.svg",
+   "width": 1600,
+   "description": "Ground to space (polar station), day background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "ground-to-space"
+  },
+  "bg_g2s_polar_dusk": {
+   "file": "assets/bg-g2s-polar-dusk.svg",
+   "width": 1600,
+   "description": "Ground to space (polar station), dusk background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "ground-to-space"
+  },
+  "bg_g2s_polar_night": {
+   "file": "assets/bg-g2s-polar-night.svg",
+   "width": 1600,
+   "description": "Ground to space (polar station), night background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "ground-to-space"
+  },
+  "bg_g2s_desert_day": {
+   "file": "assets/bg-g2s-desert-day.svg",
+   "width": 1600,
+   "description": "Ground to space (desert range), day background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "ground-to-space"
+  },
+  "bg_g2s_desert_dusk": {
+   "file": "assets/bg-g2s-desert-dusk.svg",
+   "width": 1600,
+   "description": "Ground to space (desert range), dusk background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "ground-to-space"
+  },
+  "bg_g2s_desert_night": {
+   "file": "assets/bg-g2s-desert-night.svg",
+   "width": 1600,
+   "description": "Ground to space (desert range), night background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "ground-to-space"
+  },
+  "bg_g2s_coast_day": {
+   "file": "assets/bg-g2s-coast-day.svg",
+   "width": 1600,
+   "description": "Ground to space (coastal spaceport), day background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "ground-to-space"
+  },
+  "bg_g2s_coast_dusk": {
+   "file": "assets/bg-g2s-coast-dusk.svg",
+   "width": 1600,
+   "description": "Ground to space (coastal spaceport), dusk background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "ground-to-space"
+  },
+  "bg_g2s_coast_night": {
+   "file": "assets/bg-g2s-coast-night.svg",
+   "width": 1600,
+   "description": "Ground to space (coastal spaceport), night background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "ground-to-space"
+  },
+  "bg_ground_spaceport_day": {
+   "file": "assets/bg-ground-spaceport-day.svg",
+   "width": 1600,
+   "description": "Coastal spaceport, day background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_ground_spaceport_dusk": {
+   "file": "assets/bg-ground-spaceport-dusk.svg",
+   "width": 1600,
+   "description": "Coastal spaceport, dusk background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_ground_spaceport_night": {
+   "file": "assets/bg-ground-spaceport-night.svg",
+   "width": 1600,
+   "description": "Coastal spaceport, night background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_ground_campus_day": {
+   "file": "assets/bg-ground-campus-day.svg",
+   "width": 1600,
+   "description": "Mission control campus, day background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_ground_campus_dusk": {
+   "file": "assets/bg-ground-campus-dusk.svg",
+   "width": 1600,
+   "description": "Mission control campus, dusk background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_ground_campus_night": {
+   "file": "assets/bg-ground-campus-night.svg",
+   "width": 1600,
+   "description": "Mission control campus, night background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_ground_polar_day": {
+   "file": "assets/bg-ground-polar-day.svg",
+   "width": 1600,
+   "description": "Polar ground station, day background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_ground_polar_dusk": {
+   "file": "assets/bg-ground-polar-dusk.svg",
+   "width": 1600,
+   "description": "Polar ground station, dusk background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_ground_polar_night": {
+   "file": "assets/bg-ground-polar-night.svg",
+   "width": 1600,
+   "description": "Polar ground station, night background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_orbit_leo_day": {
+   "file": "assets/bg-orbit-leo-day.svg",
+   "width": 1600,
+   "description": "Low Earth orbit, day background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "orbit"
+  },
+  "bg_orbit_leo_dusk": {
+   "file": "assets/bg-orbit-leo-dusk.svg",
+   "width": 1600,
+   "description": "Low Earth orbit, dusk background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "orbit"
+  },
+  "bg_orbit_leo_night": {
+   "file": "assets/bg-orbit-leo-night.svg",
+   "width": 1600,
+   "description": "Low Earth orbit, night background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "orbit"
+  },
+  "bg_orbit_polar_day": {
+   "file": "assets/bg-orbit-polar-day.svg",
+   "width": 1600,
+   "description": "Polar orbit, day background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "orbit"
+  },
+  "bg_orbit_polar_dusk": {
+   "file": "assets/bg-orbit-polar-dusk.svg",
+   "width": 1600,
+   "description": "Polar orbit, dusk background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "orbit"
+  },
+  "bg_orbit_polar_night": {
+   "file": "assets/bg-orbit-polar-night.svg",
+   "width": 1600,
+   "description": "Polar orbit, night background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "orbit"
+  },
+  "bg_orbit_geo_day": {
+   "file": "assets/bg-orbit-geo-day.svg",
+   "width": 1600,
+   "description": "Geostationary orbit, day background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "orbit"
+  },
+  "bg_orbit_geo_dusk": {
+   "file": "assets/bg-orbit-geo-dusk.svg",
+   "width": 1600,
+   "description": "Geostationary orbit, dusk background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "orbit"
+  },
+  "bg_orbit_geo_night": {
+   "file": "assets/bg-orbit-geo-night.svg",
+   "width": 1600,
+   "description": "Geostationary orbit, night background (space background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "orbit"
+  },
+  "sp_sat_geo_comms": {
+   "file": "assets/sp-sat-geo-comms.svg",
+   "width": 150,
+   "description": "Geostationary communications satellite (satellites)",
+   "group": "satellite",
+   "anchor": "centre"
+  },
+  "sp_sat_leo_broadband": {
+   "file": "assets/sp-sat-leo-broadband.svg",
+   "width": 110,
+   "description": "Low-orbit broadband satellite (satellites)",
+   "group": "satellite",
+   "anchor": "centre"
+  },
+  "sp_constellation": {
+   "file": "assets/sp-constellation.svg",
+   "width": 260,
+   "description": "Satellite constellation (one orbital plane) (satellites)",
+   "group": "satellite",
+   "anchor": "centre"
+  },
+  "sp_sat_eo": {
+   "file": "assets/sp-sat-eo.svg",
+   "width": 110,
+   "description": "Optical Earth observation satellite (satellites)",
+   "group": "satellite",
+   "anchor": "centre"
+  },
+  "sp_sat_sar": {
+   "file": "assets/sp-sat-sar.svg",
+   "width": 120,
+   "description": "Radar (SAR) satellite (satellites)",
+   "group": "satellite",
+   "anchor": "centre"
+  },
+  "sp_sat_weather": {
+   "file": "assets/sp-sat-weather.svg",
+   "width": 110,
+   "description": "Weather satellite (satellites)",
+   "group": "satellite",
+   "anchor": "centre"
+  },
+  "sp_sat_gnss": {
+   "file": "assets/sp-sat-gnss.svg",
+   "width": 120,
+   "description": "Navigation satellite (GNSS) (satellites)",
+   "group": "satellite",
+   "anchor": "centre"
+  },
+  "sp_sat_warning": {
+   "file": "assets/sp-sat-warning.svg",
+   "width": 120,
+   "description": "Missile warning satellite (satellites)",
+   "group": "satellite",
+   "anchor": "centre"
+  },
+  "sp_sat_relay": {
+   "file": "assets/sp-sat-relay.svg",
+   "width": 140,
+   "description": "Data relay satellite (satellites)",
+   "group": "satellite",
+   "anchor": "centre"
+  },
+  "sp_cubesat": {
+   "file": "assets/sp-cubesat.svg",
+   "width": 60,
+   "description": "Small satellite (CubeSat) (satellites)",
+   "group": "satellite",
+   "anchor": "centre"
+  },
+  "sp_space_station": {
+   "file": "assets/sp-space-station.svg",
+   "width": 220,
+   "description": "Crewed space station (satellites)",
+   "group": "satellite",
+   "anchor": "centre"
+  },
+  "sp_crew_capsule": {
+   "file": "assets/sp-crew-capsule.svg",
+   "width": 44,
+   "description": "Crew or cargo capsule (satellites)",
+   "group": "satellite",
+   "anchor": "centre"
+  },
+  "sp_space_telescope": {
+   "file": "assets/sp-space-telescope.svg",
+   "width": 110,
+   "description": "Space science telescope (satellites)",
+   "group": "satellite",
+   "anchor": "centre"
+  },
+  "sp_inspector": {
+   "file": "assets/sp-inspector.svg",
+   "width": 80,
+   "description": "Inspection satellite (rendezvous and proximity operations) (space-to-space)",
+   "group": "space-to-space",
+   "anchor": "centre"
+  },
+  "sp_servicer": {
+   "file": "assets/sp-servicer.svg",
+   "width": 120,
+   "description": "Servicing vehicle with robotic arm (space-to-space)",
+   "group": "space-to-space",
+   "anchor": "centre"
+  },
+  "sp_sda_sat": {
+   "file": "assets/sp-sda-sat.svg",
+   "width": 110,
+   "description": "Space-based space surveillance satellite (space-to-space)",
+   "group": "space-to-space",
+   "anchor": "centre"
+  },
+  "sp_debris": {
+   "file": "assets/sp-debris.svg",
+   "width": 170,
+   "description": "Space debris (space-to-space)",
+   "group": "space-to-space",
+   "anchor": "centre"
+  },
+  "sp_rocket_body": {
+   "file": "assets/sp-rocket-body.svg",
+   "width": 80,
+   "description": "Spent rocket body (space-to-space)",
+   "group": "space-to-space",
+   "anchor": "centre"
+  },
+  "sp_solar_storm": {
+   "file": "assets/sp-solar-storm.svg",
+   "width": 120,
+   "description": "Space weather (solar storm) (space-to-space)",
+   "group": "space-to-space",
+   "anchor": "centre"
+  },
+  "sp_launch_pad": {
+   "file": "assets/sp-launch-pad.svg",
+   "width": 90,
+   "description": "Launch site with launcher on the pad (launch)",
+   "group": "launch",
+   "anchor": [
+    0.5,
+    0.972
+   ]
+  },
+  "sp_launcher": {
+   "file": "assets/sp-launcher.svg",
+   "width": 50,
+   "description": "Launcher in flight (launch)",
+   "group": "launch",
+   "anchor": "centre"
+  },
+  "sp_ground_station": {
+   "file": "assets/sp-ground-station.svg",
+   "width": 100,
+   "description": "Tracking, telemetry and command ground station (ground segment)",
+   "group": "ground",
+   "anchor": [
+    0.538,
+    0.971
+   ]
+  },
+  "sp_teleport": {
+   "file": "assets/sp-teleport.svg",
+   "width": 150,
+   "description": "Teleport (dish array) (ground segment)",
+   "group": "ground",
+   "anchor": [
+    0.5,
+    0.897
+   ]
+  },
+  "sp_radome": {
+   "file": "assets/sp-radome.svg",
+   "width": 72,
+   "description": "Radome ground station (ground segment)",
+   "group": "ground",
+   "anchor": [
+    0.5,
+    0.959
+   ]
+  },
+  "sp_mission_control": {
+   "file": "assets/sp-mission-control.svg",
+   "width": 130,
+   "description": "Mission control centre (ground segment)",
+   "group": "ground",
+   "anchor": [
+    0.5,
+    0.992
+   ]
+  },
+  "sp_space_ops_centre": {
+   "file": "assets/sp-space-ops-centre.svg",
+   "width": 130,
+   "description": "Space operations centre (military) (ground segment)",
+   "group": "ground",
+   "anchor": [
+    0.5,
+    0.992
+   ]
+  },
+  "sp_sda_radar": {
+   "file": "assets/sp-sda-radar.svg",
+   "width": 100,
+   "description": "Space surveillance radar (ground segment)",
+   "group": "ground",
+   "anchor": [
+    0.5,
+    0.968
+   ]
+  },
+  "sp_telescope": {
+   "file": "assets/sp-telescope.svg",
+   "width": 72,
+   "description": "Optical tracking telescope (ground segment)",
+   "group": "ground",
+   "anchor": [
+    0.5,
+    0.972
+   ]
+  },
+  "sp_laser_ranging": {
+   "file": "assets/sp-laser-ranging.svg",
+   "width": 48,
+   "description": "Satellite laser ranging station (ground segment)",
+   "group": "ground",
+   "anchor": [
+    0.5,
+    0.972
+   ]
+  },
+  "sp_data_centre": {
+   "file": "assets/sp-data-centre.svg",
+   "width": 96,
+   "description": "Processing and archive centre (ground segment)",
+   "group": "ground",
+   "anchor": [
+    0.5,
+    0.947
+   ]
+  },
+  "sp_user_terminal": {
+   "file": "assets/sp-user-terminal.svg",
+   "width": 64,
+   "description": "Satellite user terminal (users)",
+   "group": "user",
+   "anchor": [
+    0.588,
+    0.935
+   ]
+  },
+  "sp_gnss_user": {
+   "file": "assets/sp-gnss-user.svg",
+   "width": 46,
+   "description": "Positioning, navigation and timing user (users)",
+   "group": "user",
+   "anchor": [
+    0.307,
+    0.95
+   ]
+  },
+  "sp_farm_user": {
+   "file": "assets/sp-farm-user.svg",
+   "width": 80,
+   "description": "Precision farming user (users)",
+   "group": "user",
+   "anchor": [
+    0.525,
+    0.967
+   ]
+  },
+  "sp_emergency_user": {
+   "file": "assets/sp-emergency-user.svg",
+   "width": 86,
+   "description": "Emergency services user (users)",
+   "group": "user",
+   "anchor": [
+    0.508,
+    0.963
+   ]
+  },
+  "sp_weather_centre": {
+   "file": "assets/sp-weather-centre.svg",
+   "width": 120,
+   "description": "Weather forecasting centre (users)",
+   "group": "user",
+   "anchor": [
+    0.5,
+    0.997
+   ]
+  },
+  "sp_science_users": {
+   "file": "assets/sp-science-users.svg",
+   "width": 76,
+   "description": "Science and research users (users)",
+   "group": "user",
+   "anchor": [
+    0.517,
+    0.926
+   ]
+  },
+  "sp_uplink_jammer": {
+   "file": "assets/sp-uplink-jammer.svg",
+   "width": 86,
+   "description": "Satellite jammer (threat) (threats (generic red force))",
+   "group": "threat",
+   "anchor": [
+    0.518,
+    0.967
+   ]
+  },
+  "sp_laser_dazzler": {
+   "file": "assets/sp-laser-dazzler.svg",
+   "width": 52,
+   "description": "Ground-based laser (threat) (threats (generic red force))",
+   "group": "threat",
+   "anchor": [
+    0.5,
+    0.972
+   ]
+  },
+  "sp_asat_launcher": {
+   "file": "assets/sp-asat-launcher.svg",
+   "width": 100,
+   "description": "Direct-ascent anti-satellite launcher (threat) (threats (generic red force))",
+   "group": "threat",
+   "anchor": [
+    0.5,
+    0.971
+   ]
+  },
+  "sp_hostile_sat": {
+   "file": "assets/sp-hostile-sat.svg",
+   "width": 110,
+   "description": "Hostile satellite (threat) (threats (generic red force))",
+   "group": "threat",
+   "anchor": "centre"
+  },
+  "sp_hostile_inspector": {
+   "file": "assets/sp-hostile-inspector.svg",
+   "width": 100,
+   "description": "Hostile co-orbital vehicle (threat) (threats (generic red force))",
+   "group": "threat",
+   "anchor": "centre"
+  },
+  "sp_hostile_ground_station": {
+   "file": "assets/sp-hostile-ground-station.svg",
+   "width": 100,
+   "description": "Adversary space control station (threat) (threats (generic red force))",
+   "group": "threat",
+   "anchor": [
+    0.538,
+    0.971
+   ]
+  }
+ }
+}

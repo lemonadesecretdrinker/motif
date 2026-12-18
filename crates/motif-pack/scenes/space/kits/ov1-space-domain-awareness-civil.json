@@ -1,0 +1,859 @@
+{
+ "kit": "ov1-space-domain-awareness-civil",
+ "title": "OV-1 space domain awareness, civil",
+ "description": "Operational concept for knowing what is in orbit: ground and space-based sensors detect and track objects, the catalogue is kept, risks are assessed, and operators are warned so they can act.",
+ "style": "ov1",
+ "focus": {
+  "space": 0.85,
+  "cyber": 0.15
+ },
+ "story": {
+  "follows": "an object from first detection to a warning acted on",
+  "subject": "space domain awareness service",
+  "supporters": "sensors, analysts, catalogue and operators"
+ },
+ "detect": [
+  "ov-1",
+  "ov-1a",
+  "nov-1",
+  "operational concept",
+  "concept of operations",
+  "conops",
+  "operational node",
+  "operational activity",
+  "needline",
+  "modaf",
+  "naf",
+  "operational view",
+  "mission",
+  "space",
+  "satellite",
+  "satellites",
+  "orbit",
+  "orbital",
+  "constellation",
+  "spacecraft",
+  "civil space",
+  "space agency",
+  "commercial space",
+  "satellite operator",
+  "operator",
+  "earth observation",
+  "copernicus",
+  "climate",
+  "weather",
+  "agriculture",
+  "emergency services",
+  "broadband",
+  "science",
+  "research",
+  "space traffic management",
+  "insurance",
+  "licence",
+  "licensing",
+  "regulator",
+  "uk space agency",
+  "esa",
+  "european space agency",
+  "caa",
+  "space domain awareness",
+  "space situational awareness",
+  "space surveillance",
+  "space surveillance and tracking",
+  "sst",
+  "catalogue",
+  "conjunction",
+  "conjunctions",
+  "orbit determination",
+  "tracking",
+  "characterise",
+  "characterisation",
+  "space traffic management",
+  "telescope",
+  "telescopes",
+  "laser ranging",
+  "debris",
+  "collision",
+  "warnings",
+  "space weather"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 450,
+  "top": 40,
+  "highlight_top": 60,
+  "sky": [
+   "#0A1A3E",
+   "#2D5C96"
+  ]
+ },
+ "zones": [
+  {
+   "id": "sensors",
+   "label": "Sensors",
+   "row": "surface",
+   "x1": 0,
+   "x2": 520,
+   "keywords": [
+    "radar",
+    "telescope",
+    "laser ranging",
+    "sensor",
+    "space-based"
+   ]
+  },
+  {
+   "id": "objects",
+   "label": "Objects in orbit",
+   "row": "surface",
+   "x1": 520,
+   "x2": 1180,
+   "keywords": [
+    "satellite",
+    "debris",
+    "rocket body",
+    "object",
+    "orbit"
+   ]
+  },
+  {
+   "id": "centre",
+   "label": "Catalogue and analysis",
+   "row": "below",
+   "x1": 520,
+   "x2": 1180,
+   "keywords": [
+    "catalogue",
+    "orbit determination",
+    "analysis",
+    "conjunction",
+    "data"
+   ]
+  },
+  {
+   "id": "users",
+   "label": "Warnings and users",
+   "row": "surface",
+   "x1": 1180,
+   "x2": 1600,
+   "keywords": [
+    "operators",
+    "warning",
+    "users",
+    "notification",
+    "command"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Networks and shared services",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "network",
+    "communications",
+    "data",
+    "shared"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Concept",
+   "colour": "#16385C",
+   "points": [
+    [
+     260,
+     380
+    ],
+    [
+     470,
+     300
+    ],
+    [
+     760,
+     250
+    ],
+    [
+     960,
+     400
+    ],
+    [
+     1120,
+     280
+    ],
+    [
+     1400,
+     330
+    ],
+    [
+     1300,
+     220
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "sensors",
+   "label": "Detect",
+   "at": [
+    260,
+    380
+   ],
+   "keywords": [
+    "detect",
+    "observe",
+    "sense",
+    "search",
+    "survey"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "sensors",
+   "label": "Track",
+   "at": [
+    470,
+    300
+   ],
+   "keywords": [
+    "track",
+    "measure",
+    "range",
+    "follow"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "objects",
+   "label": "Identify and characterise",
+   "at": [
+    760,
+    250
+   ],
+   "keywords": [
+    "identify",
+    "characterise",
+    "classify",
+    "attribute"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "centre",
+   "label": "Catalogue",
+   "at": [
+    960,
+    400
+   ],
+   "keywords": [
+    "catalogue",
+    "orbit determination",
+    "maintain",
+    "fuse",
+    "correlate"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "objects",
+   "label": "Assess risk",
+   "at": [
+    1120,
+    280
+   ],
+   "keywords": [
+    "assess",
+    "conjunction",
+    "predict",
+    "screen",
+    "analyse",
+    "threat"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s6",
+   "zone": "users",
+   "label": "Warn and advise",
+   "at": [
+    1400,
+    330
+   ],
+   "keywords": [
+    "warn",
+    "advise",
+    "notify",
+    "alert",
+    "report",
+    "share"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s7",
+   "zone": "users",
+   "label": "Act on the warning",
+   "at": [
+    1300,
+    220
+   ],
+   "keywords": [
+    "manoeuvre",
+    "avoid",
+    "protect",
+    "respond",
+    "decide"
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "sp_sda_radar",
+   "x": 160,
+   "y": 451,
+   "id": "radar",
+   "zone": "sensors",
+   "keywords": [
+    "space surveillance radar",
+    "tracking radar",
+    "radar",
+    "phased array"
+   ],
+   "label_at": [
+    160,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "beam",
+   "x1": 166,
+   "y1": 410,
+   "x2": 820,
+   "y2": 350,
+   "w": 70,
+   "colour": "#A7F3D0",
+   "opacity": 0.18,
+   "with": "radar"
+  },
+  {
+   "p": "sp_telescope",
+   "x": 300,
+   "y": 451,
+   "id": "telescope",
+   "zone": "sensors",
+   "keywords": [
+    "telescope",
+    "optical sensor",
+    "optical tracking",
+    "observatory"
+   ],
+   "label_at": [
+    300,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "beam",
+   "x1": 306,
+   "y1": 380,
+   "x2": 1060,
+   "y2": 134,
+   "w": 40,
+   "colour": "#FCD34D",
+   "opacity": 0.16,
+   "with": "telescope"
+  },
+  {
+   "p": "sp_laser_ranging",
+   "x": 410,
+   "y": 451,
+   "id": "slr",
+   "zone": "sensors",
+   "keywords": [
+    "laser ranging",
+    "satellite laser ranging"
+   ],
+   "label_at": [
+    410,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "sp_sda_sat",
+   "x": 520,
+   "y": 284,
+   "id": "spacesensor",
+   "zone": "sensors",
+   "keywords": [
+    "space-based sensor",
+    "space-based surveillance",
+    "surveillance satellite"
+   ],
+   "label_at": [
+    520,
+    254
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "sp_sat_eo",
+   "x": 820,
+   "y": 340,
+   "id": "sat",
+   "zone": "objects",
+   "keywords": [
+    "active satellite",
+    "operational satellite",
+    "satellite",
+    "payload"
+   ],
+   "label_at": [
+    820,
+    310
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "sp_sat_geo_comms",
+   "x": 1060,
+   "y": 124,
+   "id": "geo",
+   "zone": "objects",
+   "keywords": [
+    "geostationary satellite",
+    "communications satellite",
+    "geo object"
+   ],
+   "label_at": [
+    1060,
+    94
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "sp_debris",
+   "x": 980,
+   "y": 302,
+   "id": "debris",
+   "zone": "objects",
+   "keywords": [
+    "debris",
+    "space debris",
+    "fragments",
+    "fragmentation"
+   ],
+   "label_at": [
+    980,
+    272
+   ],
+   "s": 0.8,
+   "role": "hostile",
+   "when": [
+    "debris",
+    "space debris",
+    "fragments",
+    "fragmentation"
+   ],
+   "label": "Space debris"
+  },
+  {
+   "p": "sp_rocket_body",
+   "x": 1140,
+   "y": 337,
+   "id": "rb",
+   "zone": "objects",
+   "keywords": [
+    "rocket body",
+    "upper stage",
+    "derelict"
+   ],
+   "label_at": [
+    1140,
+    307
+   ],
+   "s": 0.9,
+   "role": "hostile",
+   "when": [
+    "rocket body",
+    "upper stage",
+    "derelict"
+   ],
+   "label": "Spent rocket body"
+  },
+  {
+   "p": "sp_constellation",
+   "x": 680,
+   "y": 231,
+   "id": "constellation",
+   "zone": "objects",
+   "keywords": [
+    "constellation",
+    "megaconstellation",
+    "large constellation"
+   ],
+   "label_at": [
+    680,
+    201
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "sp_data_centre",
+   "x": 960,
+   "y": 590,
+   "id": "catalogue",
+   "zone": "centre",
+   "keywords": [
+    "catalogue",
+    "space object catalogue",
+    "orbit determination",
+    "conjunction screening",
+    "data centre",
+    "processing"
+   ],
+   "label_at": [
+    960,
+    560
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "label",
+   "x": 1590,
+   "y": 148,
+   "text": "Geostationary, 36,000 km",
+   "colour": "#CFE3FF",
+   "size": 11,
+   "weight": 600,
+   "anchor": "end",
+   "scenery": true,
+   "backdrop": true
+  },
+  {
+   "p": "label",
+   "x": 1590,
+   "y": 258,
+   "text": "Medium Earth orbit, 20,000 km",
+   "colour": "#CFE3FF",
+   "size": 11,
+   "weight": 600,
+   "anchor": "end",
+   "scenery": true,
+   "backdrop": true
+  },
+  {
+   "p": "label",
+   "x": 1590,
+   "y": 368,
+   "text": "Low Earth orbit, up to 2,000 km",
+   "colour": "#CFE3FF",
+   "size": 11,
+   "weight": 600,
+   "anchor": "end",
+   "scenery": true,
+   "backdrop": true
+  },
+  {
+   "p": "sp_mission_control",
+   "x": 1320,
+   "y": 451,
+   "id": "ops",
+   "zone": "users",
+   "keywords": [
+    "satellite operators",
+    "operators",
+    "owner-operators",
+    "mission control",
+    "flight operations"
+   ],
+   "label_at": [
+    1320,
+    421
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "sp_mission_control",
+   "x": 1350,
+   "y": 170,
+   "id": "stm",
+   "zone": "users",
+   "keywords": [
+    "space traffic management",
+    "space surveillance and tracking service",
+    "sst service",
+    "conjunction service",
+    "warning service"
+   ],
+   "label_at": [
+    1350,
+    140
+   ],
+   "s": 1.0,
+   "inset": true,
+   "r": 48
+  },
+  {
+   "p": "sp_science_users",
+   "x": 1500,
+   "y": 590,
+   "id": "regulator",
+   "zone": "users",
+   "keywords": [
+    "regulator",
+    "licensing",
+    "insurers",
+    "insurance",
+    "agency",
+    "space agency"
+   ],
+   "label_at": [
+    1500,
+    560
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "sp_solar_storm",
+   "x": 1500,
+   "y": 300,
+   "id": "swx",
+   "zone": "users",
+   "keywords": [
+    "space weather",
+    "solar storm",
+    "drag",
+    "atmospheric drag"
+   ],
+   "label_at": [
+    1500,
+    270
+   ],
+   "s": 0.6,
+   "role": "hostile",
+   "when": [
+    "space weather",
+    "solar storm",
+    "drag",
+    "atmospheric drag"
+   ],
+   "label": "Space weather"
+  }
+ ],
+ "backdrops": [
+  {
+   "picture": "bg_g2s_temperate_day",
+   "setting": "g2s_temperate",
+   "time": "day",
+   "title": "Ground to space (temperate), day",
+   "keywords": [
+    "ground to space",
+    "uplink",
+    "downlink",
+    "ground station",
+    "ground segment",
+    "telemetry",
+    "tracking and command",
+    "satellite operations",
+    "temperate",
+    "uk"
+   ]
+  },
+  {
+   "picture": "bg_g2s_temperate_dusk",
+   "setting": "g2s_temperate",
+   "time": "dusk",
+   "title": "Ground to space (temperate), dusk",
+   "keywords": [
+    "ground to space",
+    "uplink",
+    "downlink",
+    "ground station",
+    "ground segment",
+    "telemetry",
+    "tracking and command",
+    "satellite operations",
+    "temperate",
+    "uk"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_g2s_temperate_night",
+   "setting": "g2s_temperate",
+   "time": "night",
+   "title": "Ground to space (temperate), night",
+   "keywords": [
+    "ground to space",
+    "uplink",
+    "downlink",
+    "ground station",
+    "ground segment",
+    "telemetry",
+    "tracking and command",
+    "satellite operations",
+    "temperate",
+    "uk"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_g2s_polar_day",
+   "setting": "g2s_polar",
+   "time": "day",
+   "title": "Ground to space (polar station), day",
+   "keywords": [
+    "polar",
+    "arctic",
+    "high latitude",
+    "svalbard",
+    "polar orbit",
+    "snow",
+    "kiruna",
+    "north"
+   ]
+  },
+  {
+   "picture": "bg_g2s_polar_dusk",
+   "setting": "g2s_polar",
+   "time": "dusk",
+   "title": "Ground to space (polar station), dusk",
+   "keywords": [
+    "polar",
+    "arctic",
+    "high latitude",
+    "svalbard",
+    "polar orbit",
+    "snow",
+    "kiruna",
+    "north"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_g2s_polar_night",
+   "setting": "g2s_polar",
+   "time": "night",
+   "title": "Ground to space (polar station), night",
+   "keywords": [
+    "polar",
+    "arctic",
+    "high latitude",
+    "svalbard",
+    "polar orbit",
+    "snow",
+    "kiruna",
+    "north"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_g2s_desert_day",
+   "setting": "g2s_desert",
+   "time": "day",
+   "title": "Ground to space (desert range), day",
+   "keywords": [
+    "desert",
+    "range",
+    "test range",
+    "arid",
+    "equatorial"
+   ]
+  },
+  {
+   "picture": "bg_g2s_desert_dusk",
+   "setting": "g2s_desert",
+   "time": "dusk",
+   "title": "Ground to space (desert range), dusk",
+   "keywords": [
+    "desert",
+    "range",
+    "test range",
+    "arid",
+    "equatorial"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_g2s_desert_night",
+   "setting": "g2s_desert",
+   "time": "night",
+   "title": "Ground to space (desert range), night",
+   "keywords": [
+    "desert",
+    "range",
+    "test range",
+    "arid",
+    "equatorial"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_g2s_coast_day",
+   "setting": "g2s_coast",
+   "time": "day",
+   "title": "Ground to space (coastal spaceport), day",
+   "keywords": [
+    "spaceport",
+    "launch",
+    "launch site",
+    "coastal",
+    "vertical launch",
+    "small launch",
+    "sea"
+   ]
+  },
+  {
+   "picture": "bg_g2s_coast_dusk",
+   "setting": "g2s_coast",
+   "time": "dusk",
+   "title": "Ground to space (coastal spaceport), dusk",
+   "keywords": [
+    "spaceport",
+    "launch",
+    "launch site",
+    "coastal",
+    "vertical launch",
+    "small launch",
+    "sea"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_g2s_coast_night",
+   "setting": "g2s_coast",
+   "time": "night",
+   "title": "Ground to space (coastal spaceport), night",
+   "keywords": [
+    "spaceport",
+    "launch",
+    "launch site",
+    "coastal",
+    "vertical launch",
+    "small launch",
+    "sea"
+   ],
+   "halo": "#FFFFFF"
+  }
+ ],
+ "backdrop": "bg_g2s_temperate_night",
+ "mission_at": [
+  16,
+  52,
+  340
+ ]
+}

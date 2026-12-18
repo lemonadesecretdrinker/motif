@@ -1,0 +1,751 @@
+{
+ "kit": "semantic-layer",
+ "title": "Semantic analysis layer",
+ "description": "A semantic layer between data sources and the people and systems that ask questions: connect and map, give shared meaning, resolve and link, reason and query, and answer with lineage and access control.",
+ "story": {
+  "follows": "a question from a user, interpreted in shared terms, answered by querying and reasoning over linked data from many sources",
+  "subject": "semantic layer",
+  "supporters": "sources, models, services and people"
+ },
+ "detect": [
+  "semantic",
+  "ontology",
+  "knowledge graph",
+  "taxonomy",
+  "vocabulary",
+  "entity resolution",
+  "reasoner",
+  "sparql",
+  "rdf",
+  "owl",
+  "mapping",
+  "federated query",
+  "virtual graph",
+  "lineage",
+  "semantic layer"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 420,
+  "top": 40,
+  "highlight_top": 150,
+  "sky": [
+   "#E6EEF7",
+   "#F7FAFD"
+  ]
+ },
+ "zones": [
+  {
+   "id": "ask",
+   "label": "Ask",
+   "row": "surface",
+   "x1": 0,
+   "x2": 200,
+   "keywords": [
+    "user",
+    "analyst",
+    "question",
+    "natural language",
+    "ask"
+   ]
+  },
+  {
+   "id": "meaning",
+   "label": "Shared meaning",
+   "row": "surface",
+   "x1": 200,
+   "x2": 470,
+   "keywords": [
+    "ontology",
+    "taxonomy",
+    "vocabulary",
+    "model",
+    "schema",
+    "concept"
+   ]
+  },
+  {
+   "id": "sources",
+   "label": "Sources",
+   "row": "surface",
+   "x1": 470,
+   "x2": 720,
+   "keywords": [
+    "source",
+    "database",
+    "system",
+    "file",
+    "api",
+    "stream",
+    "connector",
+    "adapter",
+    "feed"
+   ]
+  },
+  {
+   "id": "map",
+   "label": "Connect and map",
+   "row": "surface",
+   "x1": 720,
+   "x2": 940,
+   "keywords": [
+    "mapping",
+    "connector",
+    "ingest",
+    "transform",
+    "virtualise",
+    "r2rml"
+   ]
+  },
+  {
+   "id": "link",
+   "label": "Resolve and link",
+   "row": "surface",
+   "x1": 940,
+   "x2": 1180,
+   "keywords": [
+    "entity",
+    "resolution",
+    "link",
+    "graph",
+    "knowledge graph",
+    "triple",
+    "store"
+   ]
+  },
+  {
+   "id": "reason",
+   "label": "Reason and query",
+   "row": "surface",
+   "x1": 1180,
+   "x2": 1400,
+   "keywords": [
+    "reason",
+    "reasoner",
+    "rule",
+    "inference",
+    "query",
+    "sparql",
+    "graphql"
+   ]
+  },
+  {
+   "id": "use",
+   "label": "Answer and use",
+   "row": "surface",
+   "x1": 1400,
+   "x2": 1600,
+   "keywords": [
+    "answer",
+    "analytics",
+    "dashboard",
+    "api",
+    "data product",
+    "ai"
+   ]
+  },
+  {
+   "id": "govern",
+   "label": "Governance, catalogue and access",
+   "row": "below",
+   "x1": 20,
+   "x2": 1580,
+   "keywords": [
+    "governance",
+    "catalogue",
+    "metadata",
+    "lineage",
+    "provenance",
+    "access",
+    "policy",
+    "steward",
+    "ontologist",
+    "releasability"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Data fabric and infrastructure",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "data fabric",
+    "infrastructure",
+    "platform"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "A question answered from many sources",
+   "colour": "#1F6FB2",
+   "points": [
+    [
+     100,
+     320
+    ],
+    [
+     335,
+     300
+    ],
+    [
+     700,
+     320
+    ],
+    [
+     1060,
+     300
+    ],
+    [
+     1290,
+     320
+    ],
+    [
+     1500,
+     300
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "ask",
+   "label": "Ask a question",
+   "at": [
+    100,
+    320
+   ],
+   "keywords": [
+    "ask",
+    "question",
+    "request"
+   ],
+   "label_at": [
+    60,
+    282
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "meaning",
+   "label": "Interpret it in shared terms",
+   "at": [
+    335,
+    300
+   ],
+   "keywords": [
+    "interpret",
+    "understand",
+    "translate"
+   ],
+   "label_at": [
+    295,
+    262
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "sources",
+   "label": "Reach the right sources",
+   "at": [
+    700,
+    320
+   ],
+   "keywords": [
+    "reach",
+    "federate",
+    "connect",
+    "query sources"
+   ],
+   "label_at": [
+    660,
+    282
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "link",
+   "label": "Resolve and link entities",
+   "at": [
+    1060,
+    300
+   ],
+   "keywords": [
+    "resolve",
+    "link",
+    "match",
+    "deduplicate"
+   ],
+   "label_at": [
+    960,
+    262
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "reason",
+   "label": "Reason over the graph",
+   "at": [
+    1290,
+    320
+   ],
+   "keywords": [
+    "reason",
+    "infer",
+    "apply rules"
+   ],
+   "label_at": [
+    1220,
+    282
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s6",
+   "zone": "use",
+   "label": "Answer with lineage",
+   "at": [
+    1500,
+    300
+   ],
+   "keywords": [
+    "answer",
+    "explain",
+    "return",
+    "present"
+   ],
+   "label_at": [
+    1460,
+    262
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "ground",
+   "x1": 0,
+   "x2": 1600,
+   "y": 420,
+   "depth": 220
+  },
+  {
+   "p": "sem_sources",
+   "x": 532,
+   "y": 400,
+   "id": "sources",
+   "zone": "sources",
+   "keywords": [
+    "source system",
+    "database",
+    "feed",
+    "file",
+    "api"
+   ],
+   "label_at": [
+    502,
+    335
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "sem_connectors",
+   "x": 658,
+   "y": 420,
+   "id": "connectors",
+   "zone": "sources",
+   "keywords": [
+    "connector",
+    "adapter"
+   ],
+   "label_at": [
+    628,
+    345
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "sem_mapping",
+   "x": 830,
+   "y": 400,
+   "id": "mapping",
+   "zone": "map",
+   "keywords": [
+    "mapping",
+    "r2rml",
+    "transform",
+    "virtualisation"
+   ],
+   "label_at": [
+    800,
+    335
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "sem_ontology",
+   "x": 245,
+   "y": 400,
+   "id": "ontology",
+   "zone": "meaning",
+   "keywords": [
+    "ontology",
+    "owl",
+    "conceptual model",
+    "schema"
+   ],
+   "label_at": [
+    215,
+    335
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "sem_taxonomy",
+   "x": 425,
+   "y": 420,
+   "id": "taxonomy",
+   "zone": "meaning",
+   "keywords": [
+    "taxonomy",
+    "classification"
+   ],
+   "label_at": [
+    395,
+    345
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "sem_vocabulary",
+   "x": 335,
+   "y": 410,
+   "id": "vocab",
+   "zone": "meaning",
+   "keywords": [
+    "vocabulary",
+    "skos",
+    "glossary",
+    "thesaurus"
+   ],
+   "label_at": [
+    305,
+    345
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "sem_entity_resolution",
+   "x": 980,
+   "y": 400,
+   "id": "er",
+   "zone": "link",
+   "keywords": [
+    "entity resolution",
+    "matching",
+    "master data",
+    "deduplication"
+   ],
+   "label_at": [
+    950,
+    335
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "sem_knowledge_graph",
+   "x": 1140,
+   "y": 400,
+   "id": "kg",
+   "zone": "link",
+   "keywords": [
+    "knowledge graph",
+    "graph",
+    "linked data"
+   ],
+   "label_at": [
+    1110,
+    335
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "sem_virtual_graph",
+   "x": 1060,
+   "y": 410,
+   "id": "virtual",
+   "zone": "link",
+   "keywords": [
+    "virtual graph",
+    "federated",
+    "federation",
+    "obda"
+   ],
+   "label_at": [
+    1030,
+    345
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "sem_reasoner",
+   "x": 1217,
+   "y": 410,
+   "id": "reasoner",
+   "zone": "reason",
+   "keywords": [
+    "reasoner",
+    "inference engine",
+    "owl reasoning"
+   ],
+   "label_at": [
+    1187,
+    340
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "sem_query",
+   "x": 1363,
+   "y": 390,
+   "id": "query",
+   "zone": "reason",
+   "keywords": [
+    "sparql",
+    "query",
+    "graphql",
+    "semantic query"
+   ],
+   "label_at": [
+    1333,
+    330
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "sem_rules",
+   "x": 1290,
+   "y": 410,
+   "id": "rules",
+   "zone": "reason",
+   "keywords": [
+    "rules",
+    "shacl",
+    "business rules"
+   ],
+   "label_at": [
+    1260,
+    345
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "sem_nl_question",
+   "x": 100,
+   "y": 420,
+   "id": "user",
+   "zone": "ask",
+   "keywords": [
+    "user",
+    "analyst",
+    "question",
+    "natural language"
+   ],
+   "label_at": [
+    70,
+    350
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "sem_dashboard",
+   "x": 1550,
+   "y": 390,
+   "id": "analytics",
+   "zone": "use",
+   "keywords": [
+    "analytics",
+    "dashboard",
+    "report"
+   ],
+   "label_at": [
+    1520,
+    330
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "sem_ai_grounding",
+   "x": 1450,
+   "y": 410,
+   "id": "ai",
+   "zone": "use",
+   "keywords": [
+    "ai",
+    "assistant",
+    "llm",
+    "grounded"
+   ],
+   "label_at": [
+    1420,
+    345
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "sem_triple_store",
+   "x": 150,
+   "y": 600,
+   "id": "store",
+   "zone": "govern",
+   "keywords": [
+    "triple store",
+    "graph store",
+    "graph database",
+    "rdf store"
+   ],
+   "label_at": [
+    110,
+    625
+   ]
+  },
+  {
+   "p": "sem_catalogue",
+   "x": 330,
+   "y": 600,
+   "id": "catalogue",
+   "zone": "govern",
+   "keywords": [
+    "catalogue",
+    "metadata",
+    "data catalogue"
+   ],
+   "label_at": [
+    290,
+    625
+   ]
+  },
+  {
+   "p": "sem_lineage",
+   "x": 520,
+   "y": 600,
+   "id": "lineage",
+   "zone": "govern",
+   "keywords": [
+    "lineage",
+    "provenance",
+    "audit"
+   ],
+   "label_at": [
+    480,
+    625
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "sem_access_policy",
+   "x": 720,
+   "y": 600,
+   "id": "access",
+   "zone": "govern",
+   "keywords": [
+    "access",
+    "policy",
+    "releasability",
+    "abac",
+    "classification"
+   ],
+   "label_at": [
+    680,
+    625
+   ]
+  },
+  {
+   "p": "sem_api",
+   "x": 880,
+   "y": 600,
+   "id": "graphapi",
+   "zone": "govern",
+   "keywords": [
+    "graph api",
+    "service endpoint"
+   ],
+   "label_at": [
+    840,
+    625
+   ]
+  },
+  {
+   "p": "sem_data_product",
+   "x": 1030,
+   "y": 600,
+   "id": "product",
+   "zone": "govern",
+   "keywords": [
+    "data product",
+    "dataset"
+   ],
+   "label_at": [
+    990,
+    625
+   ]
+  },
+  {
+   "p": "sem_steward",
+   "x": 1180,
+   "y": 600,
+   "id": "steward",
+   "zone": "govern",
+   "keywords": [
+    "steward",
+    "data owner"
+   ],
+   "label_at": [
+    1140,
+    625
+   ]
+  },
+  {
+   "p": "sem_ontologist",
+   "x": 1330,
+   "y": 600,
+   "id": "ontologist",
+   "zone": "govern",
+   "keywords": [
+    "ontologist",
+    "knowledge engineer"
+   ],
+   "label_at": [
+    1290,
+    625
+   ]
+  },
+  {
+   "p": "ai_gpu_server",
+   "x": 1500,
+   "y": 600,
+   "id": "compute",
+   "zone": "govern",
+   "keywords": [
+    "compute",
+    "server",
+    "cluster"
+   ],
+   "label_at": [
+    1460,
+    625
+   ]
+  }
+ ],
+ "focus": {
+  "cyber": 1
+ }
+}

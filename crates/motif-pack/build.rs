@@ -1,5 +1,6 @@
 //! Compiles the built-in packs (the `packs/` folder) into the library, so
-//! every Motif build can draw pictures with no setup.
+//! every Motif build can draw pictures with no setup, and ArchiSense's
+//! scene packs (the `scenes/` folder) so every build can draw scenes.
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
@@ -19,15 +20,18 @@ fn files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-fn main() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("packs");
+/// Rust source listing every file under `root` as (pack, path, bytes).
+fn listing(root: &Path) -> String {
     println!("cargo:rerun-if-changed={}", root.display());
     let mut all = vec![];
-    files(&root, &mut all);
+    files(root, &mut all);
     let mut src = String::from("&[\n");
     for p in &all {
         println!("cargo:rerun-if-changed={}", p.display());
-        let rel = p.strip_prefix(&root).expect("inside packs");
+        let rel = p.strip_prefix(root).expect("inside packs");
+        if rel.components().count() < 2 {
+            continue; // a note beside the packs, not in one
+        }
         let mut parts = rel.components();
         let pack = parts
             .next()
@@ -43,6 +47,13 @@ fn main() {
         .unwrap();
     }
     src.push(']');
-    let out = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("builtin.rs");
-    std::fs::write(out, src).unwrap();
+    src
+}
+
+fn main() {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
+    std::fs::write(out.join("builtin.rs"), listing(&here.join("packs"))).unwrap();
+    // ArchiSense's scene packs, for OV-1 style scenes.
+    std::fs::write(out.join("scenes.rs"), listing(&here.join("scenes"))).unwrap();
 }

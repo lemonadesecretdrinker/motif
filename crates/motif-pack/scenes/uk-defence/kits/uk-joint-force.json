@@ -1,0 +1,759 @@
+{
+ "kit": "uk-joint-force",
+ "title": "UK joint force: maritime, air, land, space and cyber",
+ "description": "An operational concept (OV-1) of a UK joint force across every domain, drawn from the uk-defence pictures.",
+ "story": {
+  "follows": "a joint operation from sensing and command through strike, manoeuvre and sustainment",
+  "subject": "joint operation",
+  "supporters": "ships, aircraft, vehicles, satellites, networks and headquarters"
+ },
+ "detect": [
+  "joint force",
+  "carrier strike",
+  "typhoon",
+  "f-35",
+  "wedgetail",
+  "type 45",
+  "astute",
+  "challenger",
+  "boxer",
+  "sky sabre",
+  "skynet",
+  "pjhq",
+  "national cyber force",
+  "royal navy",
+  "british army",
+  "royal air force"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 430,
+  "top": 40,
+  "highlight_top": 150,
+  "sky": [
+   "#CFE0EF",
+   "#F2F7FB"
+  ]
+ },
+ "zones": [
+  {
+   "id": "maritime",
+   "label": "Maritime",
+   "row": "surface",
+   "x1": 0,
+   "x2": 500,
+   "keywords": [
+    "navy",
+    "naval",
+    "maritime",
+    "ship",
+    "carrier",
+    "submarine",
+    "frigate",
+    "destroyer",
+    "fleet"
+   ]
+  },
+  {
+   "id": "air",
+   "label": "Air and ISR",
+   "row": "surface",
+   "x1": 500,
+   "x2": 980,
+   "keywords": [
+    "air",
+    "aircraft",
+    "fighter",
+    "tanker",
+    "isr",
+    "surveillance",
+    "airborne",
+    "combat air"
+   ]
+  },
+  {
+   "id": "land",
+   "label": "Land",
+   "row": "surface",
+   "x1": 980,
+   "x2": 1600,
+   "keywords": [
+    "army",
+    "land",
+    "armour",
+    "armoured",
+    "artillery",
+    "air defence",
+    "logistics",
+    "brigade",
+    "division"
+   ]
+  },
+  {
+   "id": "c2",
+   "label": "Space, cyber and command",
+   "row": "below",
+   "x1": 20,
+   "x2": 1580,
+   "keywords": [
+    "cyber",
+    "network",
+    "data",
+    "space",
+    "satellite",
+    "command",
+    "headquarters",
+    "operations centre",
+    "cloud"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Defence digital backbone",
+   "row": "core",
+   "keywords": [
+    "backbone",
+    "defence digital",
+    "enterprise"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "joint",
+   "label": "Joint operation",
+   "colour": "#1F6FB2",
+   "points": [
+    [
+     170,
+     300
+    ],
+    [
+     420,
+     250
+    ],
+    [
+     640,
+     320
+    ],
+    [
+     880,
+     300
+    ],
+    [
+     1120,
+     330
+    ],
+    [
+     1450,
+     350
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "path": "joint",
+   "zone": "maritime",
+   "label": "Sense and understand",
+   "at": [
+    170,
+    300
+   ],
+   "keywords": [
+    "sense",
+    "detect",
+    "understand",
+    "surveil",
+    "find"
+   ]
+  },
+  {
+   "id": "s2",
+   "path": "joint",
+   "zone": "maritime",
+   "label": "Project the force",
+   "at": [
+    420,
+    250
+   ],
+   "keywords": [
+    "project",
+    "deploy",
+    "carrier strike",
+    "transit"
+   ]
+  },
+  {
+   "id": "s3",
+   "path": "joint",
+   "zone": "air",
+   "label": "Decide and direct",
+   "at": [
+    640,
+    320
+   ],
+   "keywords": [
+    "decide",
+    "direct",
+    "command",
+    "plan",
+    "task"
+   ]
+  },
+  {
+   "id": "s4",
+   "path": "joint",
+   "zone": "air",
+   "label": "Strike",
+   "at": [
+    880,
+    300
+   ],
+   "keywords": [
+    "strike",
+    "engage",
+    "fires",
+    "attack",
+    "target"
+   ]
+  },
+  {
+   "id": "s5",
+   "path": "joint",
+   "zone": "land",
+   "label": "Manoeuvre",
+   "at": [
+    1120,
+    330
+   ],
+   "keywords": [
+    "manoeuvre",
+    "advance",
+    "seize",
+    "hold"
+   ]
+  },
+  {
+   "id": "s6",
+   "path": "joint",
+   "zone": "land",
+   "label": "Sustain",
+   "at": [
+    1450,
+    350
+   ],
+   "keywords": [
+    "sustain",
+    "resupply",
+    "logistics",
+    "support"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "p": "sea",
+   "x1": 0,
+   "x2": 500,
+   "y": 434,
+   "depth": 60
+  },
+  {
+   "p": "ground",
+   "x1": 500,
+   "x2": 1600,
+   "y": 430,
+   "depth": 210
+  },
+  {
+   "p": "cloud",
+   "x": 560,
+   "y": 70,
+   "s": 0.8
+  },
+  {
+   "p": "cloud",
+   "x": 1330,
+   "y": 60,
+   "s": 0.7
+  },
+  {
+   "p": "uk_skynet6a",
+   "x": 250,
+   "y": 70,
+   "id": "skynet",
+   "zone": "c2",
+   "keywords": [
+    "skynet",
+    "satellite communications",
+    "satcom"
+   ],
+   "label_at": [
+    330,
+    62
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "uk_tyche",
+   "x": 1180,
+   "y": 70,
+   "id": "tyche",
+   "zone": "c2",
+   "keywords": [
+    "tyche",
+    "earth observation",
+    "imagery satellite",
+    "space-based isr"
+   ],
+   "label_at": [
+    1250,
+    62
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "uk_qe",
+   "x": 210,
+   "y": 432,
+   "id": "carrier",
+   "zone": "maritime",
+   "keywords": [
+    "carrier",
+    "queen elizabeth",
+    "prince of wales",
+    "carrier strike"
+   ],
+   "label_at": [
+    120,
+    330
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "uk_type45",
+   "x": 440,
+   "y": 432,
+   "id": "destroyer",
+   "zone": "maritime",
+   "keywords": [
+    "type 45",
+    "destroyer",
+    "air defence ship",
+    "sea viper"
+   ],
+   "label_at": [
+    400,
+    360
+   ],
+   "s": 0.55
+  },
+  {
+   "p": "uk_astute",
+   "x": 120,
+   "y": 462,
+   "id": "submarine",
+   "zone": "maritime",
+   "keywords": [
+    "astute",
+    "submarine",
+    "ssn"
+   ],
+   "label_at": [
+    70,
+    470
+   ],
+   "s": 0.6
+  },
+  {
+   "p": "uk_f35b",
+   "x": 300,
+   "y": 220,
+   "id": "f35",
+   "zone": "maritime",
+   "keywords": [
+    "f-35",
+    "lightning",
+    "f35"
+   ],
+   "label_at": [
+    300,
+    190
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "uk_p8",
+   "x": 470,
+   "y": 150,
+   "id": "p8",
+   "zone": "maritime",
+   "keywords": [
+    "p-8",
+    "poseidon",
+    "maritime patrol",
+    "anti-submarine"
+   ],
+   "label_at": [
+    430,
+    115
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "uk_e7",
+   "x": 700,
+   "y": 140,
+   "id": "e7",
+   "zone": "air",
+   "keywords": [
+    "wedgetail",
+    "e-7",
+    "airborne early warning",
+    "battle management"
+   ],
+   "label_at": [
+    660,
+    105
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "uk_voyager",
+   "x": 880,
+   "y": 110,
+   "id": "voyager",
+   "zone": "air",
+   "keywords": [
+    "voyager",
+    "tanker",
+    "air-to-air refuelling"
+   ],
+   "label_at": [
+    850,
+    75
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "uk_typhoon",
+   "x": 640,
+   "y": 240,
+   "id": "typhoon",
+   "zone": "air",
+   "keywords": [
+    "typhoon",
+    "fighter",
+    "quick reaction alert",
+    "combat air"
+   ],
+   "label_at": [
+    600,
+    210
+   ]
+  },
+  {
+   "p": "uk_typhoon",
+   "x": 740,
+   "y": 262,
+   "s": 0.9
+  },
+  {
+   "p": "uk_protector",
+   "x": 930,
+   "y": 210,
+   "id": "protector",
+   "zone": "air",
+   "keywords": [
+    "protector",
+    "remotely piloted",
+    "uncrewed aircraft",
+    "uav"
+   ],
+   "label_at": [
+    900,
+    180
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "uk_chinook",
+   "x": 1080,
+   "y": 220,
+   "id": "chinook",
+   "zone": "land",
+   "keywords": [
+    "chinook",
+    "support helicopter",
+    "lift"
+   ],
+   "label_at": [
+    1040,
+    185
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "uk_apache",
+   "x": 1300,
+   "y": 250,
+   "id": "apache",
+   "zone": "land",
+   "keywords": [
+    "apache",
+    "attack helicopter"
+   ],
+   "label_at": [
+    1270,
+    222
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "uk_challenger3",
+   "x": 1040,
+   "y": 430,
+   "id": "tank",
+   "zone": "land",
+   "keywords": [
+    "challenger",
+    "tank",
+    "armour",
+    "main battle tank"
+   ],
+   "label_at": [
+    1000,
+    380
+   ],
+   "s": 1.3
+  },
+  {
+   "p": "uk_boxer",
+   "x": 1150,
+   "y": 430,
+   "id": "boxer",
+   "zone": "land",
+   "keywords": [
+    "boxer",
+    "mechanised infantry",
+    "infantry"
+   ],
+   "label_at": [
+    1120,
+    382
+   ],
+   "s": 1.3
+  },
+  {
+   "p": "uk_archer",
+   "x": 1265,
+   "y": 430,
+   "id": "artillery",
+   "zone": "land",
+   "keywords": [
+    "archer",
+    "artillery",
+    "fires",
+    "rch 155",
+    "mlrs"
+   ],
+   "label_at": [
+    1230,
+    385
+   ],
+   "s": 1.3
+  },
+  {
+   "p": "uk_sky_sabre",
+   "x": 1385,
+   "y": 430,
+   "id": "gbad",
+   "zone": "land",
+   "keywords": [
+    "sky sabre",
+    "ground based air defence",
+    "gbad",
+    "air defence"
+   ],
+   "label_at": [
+    1350,
+    360
+   ],
+   "s": 1.3
+  },
+  {
+   "p": "uk_man_sv",
+   "x": 1505,
+   "y": 430,
+   "id": "logistics",
+   "zone": "land",
+   "keywords": [
+    "logistics",
+    "supply",
+    "man sv",
+    "support vehicle"
+   ],
+   "label_at": [
+    1475,
+    388
+   ],
+   "s": 1.3
+  },
+  {
+   "p": "uk_infantry",
+   "x": 1585,
+   "y": 430,
+   "s": 1.1
+  },
+  {
+   "p": "uk_ncf",
+   "x": 140,
+   "y": 560,
+   "id": "ncf",
+   "zone": "c2",
+   "keywords": [
+    "national cyber force",
+    "offensive cyber",
+    "cyber operations"
+   ],
+   "label_at": [
+    100,
+    600
+   ]
+  },
+  {
+   "p": "uk_defensive_cyber",
+   "x": 290,
+   "y": 560,
+   "id": "defcyber",
+   "zone": "c2",
+   "keywords": [
+    "defensive cyber",
+    "cyber defence",
+    "security operations"
+   ],
+   "label_at": [
+    250,
+    600
+   ]
+  },
+  {
+   "p": "uk_joint_ops",
+   "x": 480,
+   "y": 565,
+   "id": "jocc",
+   "zone": "c2",
+   "keywords": [
+    "joint operations",
+    "joint headquarters",
+    "command and control",
+    "c2"
+   ],
+   "label_at": [
+    430,
+    610
+   ]
+  },
+  {
+   "p": "uk_pjhq",
+   "x": 690,
+   "y": 575,
+   "id": "pjhq",
+   "zone": "c2",
+   "keywords": [
+    "pjhq",
+    "permanent joint headquarters",
+    "headquarters"
+   ],
+   "label_at": [
+    640,
+    612
+   ]
+  },
+  {
+   "p": "uk_space_ops",
+   "x": 900,
+   "y": 565,
+   "id": "spaceops",
+   "zone": "c2",
+   "keywords": [
+    "space operations",
+    "space command",
+    "space domain awareness"
+   ],
+   "label_at": [
+    850,
+    610
+   ]
+  },
+  {
+   "p": "uk_fylingdales",
+   "x": 1080,
+   "y": 560,
+   "id": "fylingdales",
+   "zone": "c2",
+   "keywords": [
+    "fylingdales",
+    "missile warning",
+    "early warning radar"
+   ],
+   "label_at": [
+    1040,
+    600
+   ]
+  },
+  {
+   "p": "uk_defence_cloud",
+   "x": 1240,
+   "y": 560,
+   "id": "cloud",
+   "zone": "c2",
+   "keywords": [
+    "cloud",
+    "data centre",
+    "data",
+    "mod cloud"
+   ],
+   "label_at": [
+    1200,
+    600
+   ]
+  },
+  {
+   "p": "uk_ew",
+   "x": 1390,
+   "y": 560,
+   "id": "ew",
+   "zone": "c2",
+   "keywords": [
+    "electronic warfare",
+    "ew",
+    "spectrum"
+   ],
+   "label_at": [
+    1350,
+    600
+   ]
+  },
+  {
+   "p": "uk_digital_targeting_web",
+   "x": 1530,
+   "y": 560,
+   "id": "dtw",
+   "zone": "c2",
+   "keywords": [
+    "digital targeting web",
+    "targeting",
+    "kill web",
+    "network"
+   ],
+   "label_at": [
+    1480,
+    600
+   ]
+  }
+ ]
+}

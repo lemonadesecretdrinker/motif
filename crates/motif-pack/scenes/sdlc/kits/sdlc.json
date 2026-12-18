@@ -1,0 +1,808 @@
+{
+ "kit": "sdlc",
+ "title": "Software development lifecycle",
+ "description": "From backlog to production and back: plan, code, build and test, secure, release and deploy, operate and learn.",
+ "story": {
+  "follows": "a change from the backlog through code, build, test and security checks to production, and what is learnt from running it",
+  "subject": "delivery pipeline",
+  "supporters": "tools, environments and people"
+ },
+ "detect": [
+  "sdlc",
+  "software development",
+  "devops",
+  "devsecops",
+  "ci/cd",
+  "pipeline",
+  "backlog",
+  "sprint",
+  "pull request",
+  "build",
+  "release",
+  "deployment",
+  "repository",
+  "git",
+  "test automation"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 420,
+  "top": 40,
+  "highlight_top": 150,
+  "sky": [
+   "#E6EEF7",
+   "#F7FAFD"
+  ]
+ },
+ "zones": [
+  {
+   "id": "plan",
+   "label": "Plan and design",
+   "row": "surface",
+   "x1": 0,
+   "x2": 260,
+   "keywords": [
+    "plan",
+    "backlog",
+    "requirement",
+    "story",
+    "design",
+    "architecture",
+    "product owner"
+   ]
+  },
+  {
+   "id": "code",
+   "label": "Code and review",
+   "row": "surface",
+   "x1": 260,
+   "x2": 520,
+   "keywords": [
+    "code",
+    "repository",
+    "git",
+    "branch",
+    "pull request",
+    "review",
+    "developer",
+    "ide"
+   ]
+  },
+  {
+   "id": "build",
+   "label": "Build and test",
+   "row": "surface",
+   "x1": 520,
+   "x2": 820,
+   "keywords": [
+    "build",
+    "ci",
+    "compile",
+    "test",
+    "artefact",
+    "artifact",
+    "image",
+    "tester"
+   ]
+  },
+  {
+   "id": "secure",
+   "label": "Secure",
+   "row": "surface",
+   "x1": 820,
+   "x2": 1060,
+   "keywords": [
+    "security",
+    "scan",
+    "sast",
+    "dast",
+    "sbom",
+    "vulnerability",
+    "secret",
+    "signing"
+   ]
+  },
+  {
+   "id": "release",
+   "label": "Release and deploy",
+   "row": "surface",
+   "x1": 1060,
+   "x2": 1340,
+   "keywords": [
+    "release",
+    "deploy",
+    "cd",
+    "staging",
+    "production",
+    "feature flag",
+    "change approval"
+   ]
+  },
+  {
+   "id": "operate",
+   "label": "Operate and learn",
+   "row": "surface",
+   "x1": 1340,
+   "x2": 1600,
+   "keywords": [
+    "operate",
+    "monitor",
+    "incident",
+    "on-call",
+    "sre",
+    "retrospective",
+    "feedback",
+    "metrics"
+   ]
+  },
+  {
+   "id": "toolchain",
+   "label": "Toolchain and environments",
+   "row": "below",
+   "x1": 20,
+   "x2": 1580,
+   "keywords": [
+    "tool",
+    "platform",
+    "environment",
+    "repository",
+    "registry",
+    "pipeline"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Shared platforms",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "infrastructure",
+    "cloud"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "A change from idea to production",
+   "colour": "#1F6FB2",
+   "points": [
+    [
+     110,
+     320
+    ],
+    [
+     390,
+     300
+    ],
+    [
+     670,
+     320
+    ],
+    [
+     940,
+     300
+    ],
+    [
+     1200,
+     320
+    ],
+    [
+     1470,
+     300
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "plan",
+   "label": "Plan the change",
+   "at": [
+    110,
+    320
+   ],
+   "keywords": [
+    "plan",
+    "refine",
+    "prioritise",
+    "design"
+   ],
+   "label_at": [
+    70,
+    282
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "code",
+   "label": "Write and review code",
+   "at": [
+    390,
+    300
+   ],
+   "keywords": [
+    "write",
+    "code",
+    "review",
+    "merge"
+   ],
+   "label_at": [
+    350,
+    262
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "build",
+   "label": "Build and test",
+   "at": [
+    670,
+    320
+   ],
+   "keywords": [
+    "build",
+    "test",
+    "integrate"
+   ],
+   "label_at": [
+    630,
+    282
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "secure",
+   "label": "Scan and sign",
+   "at": [
+    940,
+    300
+   ],
+   "keywords": [
+    "scan",
+    "sign",
+    "check",
+    "secure"
+   ],
+   "label_at": [
+    900,
+    262
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "release",
+   "label": "Release and deploy",
+   "at": [
+    1200,
+    320
+   ],
+   "keywords": [
+    "release",
+    "deploy",
+    "approve",
+    "roll out"
+   ],
+   "label_at": [
+    1160,
+    282
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s6",
+   "zone": "operate",
+   "label": "Run, monitor and learn",
+   "at": [
+    1470,
+    300
+   ],
+   "keywords": [
+    "run",
+    "monitor",
+    "learn",
+    "respond",
+    "improve"
+   ],
+   "label_at": [
+    1430,
+    262
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "ground",
+   "x1": 0,
+   "x2": 1600,
+   "y": 420,
+   "depth": 220
+  },
+  {
+   "p": "sdlc_product_owner",
+   "x": 43,
+   "y": 420,
+   "id": "po",
+   "zone": "plan",
+   "keywords": [
+    "product owner",
+    "product manager",
+    "business analyst"
+   ],
+   "label_at": [
+    13,
+    350
+   ]
+  },
+  {
+   "p": "sdlc_backlog",
+   "x": 130,
+   "y": 390,
+   "id": "backlog",
+   "zone": "plan",
+   "keywords": [
+    "backlog",
+    "board",
+    "jira",
+    "work item",
+    "story"
+   ],
+   "label_at": [
+    100,
+    330
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "sdlc_design",
+   "x": 217,
+   "y": 410,
+   "id": "design",
+   "zone": "plan",
+   "keywords": [
+    "design",
+    "prototype",
+    "ux"
+   ],
+   "label_at": [
+    187,
+    345
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "sdlc_developer",
+   "x": 303,
+   "y": 420,
+   "id": "dev",
+   "zone": "code",
+   "keywords": [
+    "developer",
+    "engineer",
+    "programmer"
+   ],
+   "label_at": [
+    273,
+    345
+   ]
+  },
+  {
+   "p": "sdlc_repo",
+   "x": 477,
+   "y": 390,
+   "id": "repo",
+   "zone": "code",
+   "keywords": [
+    "repository",
+    "git",
+    "source control",
+    "branch"
+   ],
+   "label_at": [
+    447,
+    330
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "sdlc_ai_assistant",
+   "x": 390,
+   "y": 410,
+   "id": "copilot",
+   "zone": "code",
+   "keywords": [
+    "ai coding assistant",
+    "code assistant",
+    "copilot"
+   ],
+   "label_at": [
+    360,
+    345
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "sdlc_build",
+   "x": 570,
+   "y": 420,
+   "id": "ci",
+   "zone": "build",
+   "keywords": [
+    "build",
+    "ci",
+    "continuous integration",
+    "build server"
+   ],
+   "label_at": [
+    540,
+    345
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "sdlc_tests",
+   "x": 670,
+   "y": 410,
+   "id": "tests",
+   "zone": "build",
+   "keywords": [
+    "test",
+    "unit test",
+    "integration test",
+    "automated test"
+   ],
+   "label_at": [
+    640,
+    345
+   ]
+  },
+  {
+   "p": "sdlc_tester",
+   "x": 770,
+   "y": 420,
+   "id": "tester",
+   "zone": "build",
+   "keywords": [
+    "tester",
+    "quality assurance",
+    "qa"
+   ],
+   "label_at": [
+    740,
+    360
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "sdlc_security_scan",
+   "x": 880,
+   "y": 390,
+   "id": "scan",
+   "zone": "secure",
+   "keywords": [
+    "security scan",
+    "sast",
+    "dast",
+    "vulnerability scan",
+    "dependency scan"
+   ],
+   "label_at": [
+    850,
+    330
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "sdlc_sbom",
+   "x": 1000,
+   "y": 420,
+   "id": "sbom",
+   "zone": "secure",
+   "keywords": [
+    "sbom",
+    "bill of materials",
+    "supply chain"
+   ],
+   "label_at": [
+    970,
+    350
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "sdlc_change_approval",
+   "x": 1095,
+   "y": 420,
+   "id": "cab",
+   "zone": "release",
+   "keywords": [
+    "change approval",
+    "change advisory",
+    "approval"
+   ],
+   "label_at": [
+    1065,
+    350
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "sdlc_deploy",
+   "x": 1165,
+   "y": 416,
+   "id": "cd",
+   "zone": "release",
+   "keywords": [
+    "deploy",
+    "continuous delivery",
+    "cd",
+    "release pipeline"
+   ],
+   "label_at": [
+    1135,
+    340
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "sdlc_production",
+   "x": 1305,
+   "y": 420,
+   "id": "prod",
+   "zone": "release",
+   "keywords": [
+    "production",
+    "live service"
+   ],
+   "label_at": [
+    1275,
+    345
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "sdlc_feature_flags",
+   "x": 1235,
+   "y": 410,
+   "id": "flags",
+   "zone": "release",
+   "keywords": [
+    "feature flag",
+    "toggle",
+    "canary"
+   ],
+   "label_at": [
+    1205,
+    345
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "sdlc_monitoring",
+   "x": 1383,
+   "y": 390,
+   "id": "monitor",
+   "zone": "operate",
+   "keywords": [
+    "monitoring",
+    "observability",
+    "telemetry",
+    "alerting"
+   ],
+   "label_at": [
+    1353,
+    330
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "sdlc_sre",
+   "x": 1557,
+   "y": 420,
+   "id": "sre",
+   "zone": "operate",
+   "keywords": [
+    "sre",
+    "site reliability",
+    "on-call",
+    "operations"
+   ],
+   "label_at": [
+    1527,
+    345
+   ]
+  },
+  {
+   "p": "sdlc_incident",
+   "x": 1470,
+   "y": 410,
+   "id": "incident",
+   "zone": "operate",
+   "keywords": [
+    "incident",
+    "outage",
+    "major incident"
+   ],
+   "label_at": [
+    1440,
+    345
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "sdlc_code",
+   "x": 130,
+   "y": 600,
+   "id": "ide",
+   "zone": "toolchain",
+   "keywords": [
+    "ide",
+    "editor",
+    "workstation"
+   ],
+   "label_at": [
+    90,
+    625
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "sdlc_artefacts",
+   "x": 300,
+   "y": 600,
+   "id": "artefacts",
+   "zone": "toolchain",
+   "keywords": [
+    "artefact repository",
+    "artifact repository",
+    "package registry",
+    "artifactory"
+   ],
+   "label_at": [
+    260,
+    625
+   ]
+  },
+  {
+   "p": "sdlc_container_image",
+   "x": 450,
+   "y": 600,
+   "id": "image",
+   "zone": "toolchain",
+   "keywords": [
+    "container image",
+    "container registry",
+    "docker"
+   ],
+   "label_at": [
+    410,
+    625
+   ]
+  },
+  {
+   "p": "sdlc_secrets",
+   "x": 590,
+   "y": 600,
+   "id": "secrets",
+   "zone": "toolchain",
+   "keywords": [
+    "secrets",
+    "vault",
+    "credentials"
+   ],
+   "label_at": [
+    550,
+    625
+   ]
+  },
+  {
+   "p": "sdlc_test_env",
+   "x": 740,
+   "y": 600,
+   "id": "testenv",
+   "zone": "toolchain",
+   "keywords": [
+    "test environment",
+    "integration environment"
+   ],
+   "label_at": [
+    700,
+    625
+   ]
+  },
+  {
+   "p": "sdlc_staging",
+   "x": 890,
+   "y": 600,
+   "id": "staging",
+   "zone": "toolchain",
+   "keywords": [
+    "staging",
+    "pre-production",
+    "pre-prod"
+   ],
+   "label_at": [
+    850,
+    625
+   ]
+  },
+  {
+   "p": "sdlc_dora",
+   "x": 1060,
+   "y": 600,
+   "id": "dora",
+   "zone": "toolchain",
+   "keywords": [
+    "dora",
+    "delivery metrics",
+    "lead time",
+    "deployment frequency"
+   ],
+   "label_at": [
+    1020,
+    625
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "sdlc_retro",
+   "x": 1230,
+   "y": 600,
+   "id": "retro",
+   "zone": "toolchain",
+   "keywords": [
+    "retrospective",
+    "lessons learnt",
+    "post-incident review"
+   ],
+   "label_at": [
+    1190,
+    625
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "sdlc_docs",
+   "x": 1380,
+   "y": 600,
+   "id": "docs",
+   "zone": "toolchain",
+   "keywords": [
+    "documentation",
+    "wiki",
+    "runbook"
+   ],
+   "label_at": [
+    1340,
+    625
+   ]
+  },
+  {
+   "p": "sdlc_signing",
+   "x": 1520,
+   "y": 600,
+   "id": "signing",
+   "zone": "toolchain",
+   "keywords": [
+    "signing",
+    "attestation",
+    "provenance"
+   ],
+   "label_at": [
+    1480,
+    625
+   ]
+  }
+ ],
+ "focus": {
+  "cyber": 1
+ }
+}

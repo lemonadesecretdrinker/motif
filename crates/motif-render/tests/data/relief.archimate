@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<archimate:model xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:archimate="http://www.archimatetool.com/archimate" name="Storm relief" id="model-relief" version="5.0.0">
+<folder name="Business" id="f-business" type="business">
+<element xsi:type="archimate:BusinessActor" name="Relief team" id="a-team"/>
+<element xsi:type="archimate:BusinessActor" name="Crisis team" id="a-crisis"/>
+<element xsi:type="archimate:BusinessProcess" name="Assess damage" id="p-assess"/>
+<element xsi:type="archimate:BusinessProcess" name="Deliver aid by sea" id="p-deliver"/>
+<element xsi:type="archimate:BusinessProcess" name="Treat casualties" id="p-treat"/>
+</folder>
+<folder name="Technology &amp; Physical" id="f-tech" type="technology">
+<element xsi:type="archimate:Facility" name="Field hospital" id="fa-hospital"/>
+<element xsi:type="archimate:Equipment" name="Aid ship" id="eq-ship"/>
+</folder>
+<folder name="Other" id="f-other" type="other">
+<element xsi:type="archimate:Location" name="Storm-damaged coast" id="l-coast"/>
+</folder>
+<folder name="Relations" id="f-rel" type="relations">
+<element xsi:type="archimate:AssignmentRelationship" id="r1" source="a-team" target="p-assess"/>
+<element xsi:type="archimate:AssociationRelationship" id="r2" source="eq-ship" target="p-deliver"/>
+<element xsi:type="archimate:AssignmentRelationship" id="r3" source="fa-hospital" target="p-treat"/>
+<element xsi:type="archimate:TriggeringRelationship" id="r4" source="p-assess" target="p-deliver"/>
+<element xsi:type="archimate:TriggeringRelationship" id="r5" source="p-deliver" target="p-treat"/>
+</folder>
+<folder name="Views" id="f-views" type="diagrams">
+<element xsi:type="archimate:ArchimateDiagramModel" name="OV-1 Concept" id="v-ov1"><documentation>Operational concept (OV-1) for the hurricane disaster relief and humanitarian aid response.</documentation>
+<child xsi:type="archimate:DiagramObject" id="d1" archimateElement="a-team"><bounds x="20" y="20" width="120" height="55"/></child>
+<child xsi:type="archimate:DiagramObject" id="d2" archimateElement="a-crisis"><bounds x="160" y="20" width="120" height="55"/></child>
+<child xsi:type="archimate:DiagramObject" id="d3" archimateElement="fa-hospital"><bounds x="300" y="20" width="120" height="55"/></child>
+<child xsi:type="archimate:DiagramObject" id="d4" archimateElement="eq-ship"><bounds x="440" y="20" width="120" height="55"/></child>
+<child xsi:type="archimate:DiagramObject" id="d5" archimateElement="l-coast"><bounds x="580" y="20" width="120" height="55"/></child>
+</element>
+</folder>
+</archimate:model>

@@ -1,0 +1,1187 @@
+{
+ "kit": "ov1-space-ground-to-space-uk",
+ "title": "OV-1 space services, ground to space, UK (MODAF)",
+ "description": "Operational concept for a space service end to end: launch, the ground segment that commands satellites and receives their data, satellites in low, medium and geostationary orbit, the sensors that watch space, and the users the service is for.",
+ "style": "ov1",
+ "focus": {
+  "space": 0.7,
+  "cyber": 0.1,
+  "land": 0.1,
+  "air": 0.1
+ },
+ "story": {
+  "follows": "a space service from launch to its users",
+  "subject": "space service",
+  "supporters": "satellites, ground stations, operators and users"
+ },
+ "detect": [
+  "ov-1",
+  "ov-1a",
+  "nov-1",
+  "operational concept",
+  "concept of operations",
+  "conops",
+  "operational node",
+  "operational activity",
+  "needline",
+  "modaf",
+  "naf",
+  "operational view",
+  "mission",
+  "space",
+  "satellite",
+  "satellites",
+  "orbit",
+  "orbital",
+  "constellation",
+  "spacecraft",
+  "military",
+  "defence",
+  "space command",
+  "space force",
+  "space operations centre",
+  "missile warning",
+  "counter-space",
+  "counterspace",
+  "anti-satellite",
+  "asat",
+  "jamming",
+  "threat",
+  "adversary",
+  "protect and defend",
+  "isr",
+  "skynet",
+  "satcom",
+  "modaf",
+  "royal navy",
+  "royal air force",
+  "raf",
+  "british army",
+  "royal marines",
+  "ministry of defence",
+  "mod",
+  "pjhq",
+  "uk strategic command",
+  "northwood",
+  "lossiemouth",
+  "royal fleet auxiliary",
+  "ground to space",
+  "uplink",
+  "downlink",
+  "payload",
+  "satellite services",
+  "launch",
+  "spaceport",
+  "launch vehicle",
+  "ground station",
+  "earth observation",
+  "imagery",
+  "imaging",
+  "gnss",
+  "gps",
+  "navigation",
+  "positioning",
+  "satellite communications",
+  "satcom",
+  "skynet",
+  "broadband",
+  "weather",
+  "missile warning",
+  "users",
+  "deliver",
+  "services",
+  "radar satellite",
+  "communications satellite"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 450,
+  "top": 40,
+  "highlight_top": 60,
+  "sky": [
+   "#0A1A3E",
+   "#2D5C96"
+  ]
+ },
+ "zones": [
+  {
+   "id": "launch",
+   "label": "Launch",
+   "row": "surface",
+   "x1": 0,
+   "x2": 240,
+   "keywords": [
+    "launch",
+    "spaceport",
+    "launcher",
+    "rocket",
+    "launch site"
+   ]
+  },
+  {
+   "id": "ground",
+   "label": "Ground segment",
+   "row": "surface",
+   "x1": 240,
+   "x2": 720,
+   "keywords": [
+    "ground station",
+    "mission control",
+    "operations",
+    "teleport",
+    "processing",
+    "telemetry",
+    "command"
+   ]
+  },
+  {
+   "id": "space",
+   "label": "Space segment",
+   "row": "surface",
+   "x1": 720,
+   "x2": 1180,
+   "keywords": [
+    "satellite",
+    "constellation",
+    "orbit",
+    "payload",
+    "space station"
+   ]
+  },
+  {
+   "id": "sda",
+   "label": "Watching space",
+   "row": "surface",
+   "x1": 1180,
+   "x2": 1400,
+   "keywords": [
+    "radar",
+    "telescope",
+    "space surveillance",
+    "tracking",
+    "space domain awareness"
+   ]
+  },
+  {
+   "id": "users",
+   "label": "Users",
+   "row": "surface",
+   "x1": 1400,
+   "x2": 1600,
+   "keywords": [
+    "users",
+    "terminal",
+    "forces",
+    "services",
+    "customers"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Networks and shared services",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "network",
+    "communications",
+    "data",
+    "shared"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Concept",
+   "colour": "#16385C",
+   "points": [
+    [
+     150,
+     310
+    ],
+    [
+     440,
+     300
+    ],
+    [
+     860,
+     260
+    ],
+    [
+     600,
+     410
+    ],
+    [
+     1500,
+     320
+    ],
+    [
+     1290,
+     380
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "launch",
+   "label": "Launch",
+   "at": [
+    150,
+    310
+   ],
+   "keywords": [
+    "launch",
+    "deploy",
+    "place in orbit",
+    "lift off"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "ground",
+   "label": "Operate and command",
+   "at": [
+    440,
+    300
+   ],
+   "keywords": [
+    "command",
+    "operate",
+    "control",
+    "telemetry",
+    "tracking",
+    "uplink",
+    "plan"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "space",
+   "label": "Collect, relay and navigate",
+   "at": [
+    860,
+    260
+   ],
+   "keywords": [
+    "collect",
+    "image",
+    "observe",
+    "relay",
+    "navigate",
+    "broadcast",
+    "sense",
+    "measure"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "ground",
+   "label": "Downlink and process",
+   "at": [
+    600,
+    410
+   ],
+   "keywords": [
+    "downlink",
+    "receive",
+    "process",
+    "archive",
+    "exploit",
+    "analyse"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "users",
+   "label": "Deliver to users",
+   "at": [
+    1500,
+    320
+   ],
+   "keywords": [
+    "deliver",
+    "distribute",
+    "provide",
+    "serve",
+    "disseminate",
+    "use"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s6",
+   "zone": "sda",
+   "label": "Watch and protect",
+   "at": [
+    1290,
+    380
+   ],
+   "keywords": [
+    "track",
+    "monitor",
+    "protect",
+    "warn",
+    "detect",
+    "catalogue",
+    "avoid"
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "sp_launch_pad",
+   "x": 110,
+   "y": 451,
+   "id": "pad",
+   "zone": "launch",
+   "keywords": [
+    "launch site",
+    "spaceport",
+    "launch pad",
+    "launch operator",
+    "range"
+   ],
+   "label_at": [
+    110,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "sp_launcher",
+   "x": 210,
+   "y": 230,
+   "id": "launcher",
+   "zone": "launch",
+   "keywords": [
+    "launcher",
+    "launch vehicle",
+    "rocket",
+    "small launch vehicle"
+   ],
+   "label_at": [
+    210,
+    200
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "uk_space_ops",
+   "x": 420,
+   "y": 170,
+   "id": "moc",
+   "zone": "ground",
+   "keywords": [
+    "space operations",
+    "space command",
+    "space operations centre",
+    "space domain awareness",
+    "space centre",
+    "mission control",
+    "satellite operations centre",
+    "flight operations",
+    "control centre",
+    "operations centre"
+   ],
+   "label_at": [
+    420,
+    140
+   ],
+   "s": 1.0,
+   "inset": true,
+   "r": 56
+  },
+  {
+   "p": "uk_oakhanger",
+   "x": 360,
+   "y": 451,
+   "id": "gs",
+   "zone": "ground",
+   "keywords": [
+    "ground station",
+    "oakhanger",
+    "teleport",
+    "satellite ground station",
+    "ground segment",
+    "anchor station",
+    "ground station",
+    "tracking station",
+    "telemetry",
+    "tt&c",
+    "command station",
+    "tracking, telemetry and command"
+   ],
+   "label_at": [
+    360,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "beam",
+   "x1": 372,
+   "y1": 400,
+   "x2": 880,
+   "y2": 344,
+   "w": 60,
+   "colour": "#7DD3FC",
+   "opacity": 0.22,
+   "with": "gs"
+  },
+  {
+   "p": "sp_teleport",
+   "x": 540,
+   "y": 451,
+   "id": "teleport",
+   "zone": "ground",
+   "keywords": [
+    "teleport",
+    "gateway",
+    "downlink station",
+    "earth station",
+    "antenna farm",
+    "downlink"
+   ],
+   "label_at": [
+    540,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "beam",
+   "x1": 548,
+   "y1": 420,
+   "x2": 870,
+   "y2": 348,
+   "w": 34,
+   "colour": "#FCD34D",
+   "opacity": 0.2,
+   "with": "teleport"
+  },
+  {
+   "p": "sp_data_centre",
+   "x": 690,
+   "y": 451,
+   "id": "proc",
+   "zone": "ground",
+   "keywords": [
+    "processing",
+    "archive",
+    "data centre",
+    "ground processing",
+    "payload data",
+    "data processing"
+   ],
+   "label_at": [
+    690,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "uk_skynet6a",
+   "x": 1000,
+   "y": 122,
+   "id": "comms",
+   "zone": "space",
+   "keywords": [
+    "skynet",
+    "satellite communications",
+    "satcom",
+    "wgs",
+    "syracuse",
+    "communications satellite",
+    "geostationary",
+    "broadcast satellite",
+    "satcom",
+    "comms satellite"
+   ],
+   "label_at": [
+    1000,
+    92
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "us_gps3",
+   "x": 560,
+   "y": 233,
+   "id": "nav",
+   "zone": "space",
+   "keywords": [
+    "gps",
+    "gnss",
+    "navigation satellite",
+    "positioning",
+    "pnt",
+    "galileo",
+    "navigation satellite",
+    "gnss",
+    "galileo",
+    "gps",
+    "positioning",
+    "timing"
+   ],
+   "label_at": [
+    560,
+    203
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "uk_tyche",
+   "x": 880,
+   "y": 340,
+   "id": "eo",
+   "zone": "space",
+   "keywords": [
+    "earth observation",
+    "imagery satellite",
+    "tyche",
+    "optical satellite",
+    "cosmo",
+    "isr satellite",
+    "isr satellites",
+    "space-based isr",
+    "earth observation",
+    "imaging satellite",
+    "optical satellite",
+    "imagery"
+   ],
+   "label_at": [
+    880,
+    310
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "uk_isr_sat",
+   "x": 1150,
+   "y": 347,
+   "id": "sar",
+   "zone": "space",
+   "keywords": [
+    "radar satellite",
+    "sar satellite",
+    "synthetic aperture",
+    "sarah",
+    "radar satellite",
+    "sar satellite",
+    "synthetic aperture"
+   ],
+   "label_at": [
+    1150,
+    317
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "sp_constellation",
+   "x": 690,
+   "y": 311,
+   "id": "constellation",
+   "zone": "space",
+   "keywords": [
+    "constellation",
+    "broadband constellation",
+    "low earth orbit constellation",
+    "proliferated",
+    "megaconstellation"
+   ],
+   "label_at": [
+    690,
+    281
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "sp_sda_radar",
+   "x": 1230,
+   "y": 451,
+   "id": "radar",
+   "zone": "sda",
+   "keywords": [
+    "space surveillance radar",
+    "tracking radar",
+    "space tracking radar",
+    "space surveillance and tracking",
+    "sst",
+    "space domain awareness",
+    "fylingdales",
+    "early warning radar",
+    "ballistic missile early warning",
+    "missile warning"
+   ],
+   "label_at": [
+    1230,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "beam",
+   "x1": 1236,
+   "y1": 410,
+   "x2": 1090,
+   "y2": 365,
+   "w": 50,
+   "colour": "#A7F3D0",
+   "opacity": 0.18,
+   "with": "radar"
+  },
+  {
+   "p": "sp_telescope",
+   "x": 1340,
+   "y": 451,
+   "id": "telescope",
+   "zone": "sda",
+   "keywords": [
+    "telescope",
+    "optical tracking",
+    "observatory",
+    "optical sensor"
+   ],
+   "label_at": [
+    1340,
+    421
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "sp_laser_ranging",
+   "x": 1310,
+   "y": 590,
+   "id": "slr",
+   "zone": "sda",
+   "keywords": [
+    "laser ranging",
+    "satellite laser ranging"
+   ],
+   "label_at": [
+    1310,
+    560
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "label",
+   "x": 1590,
+   "y": 148,
+   "text": "Geostationary, 36,000 km",
+   "colour": "#CFE3FF",
+   "size": 11,
+   "weight": 600,
+   "anchor": "end",
+   "scenery": true,
+   "backdrop": true
+  },
+  {
+   "p": "label",
+   "x": 1590,
+   "y": 258,
+   "text": "Medium Earth orbit, 20,000 km",
+   "colour": "#CFE3FF",
+   "size": 11,
+   "weight": 600,
+   "anchor": "end",
+   "scenery": true,
+   "backdrop": true
+  },
+  {
+   "p": "label",
+   "x": 1590,
+   "y": 368,
+   "text": "Low Earth orbit, up to 2,000 km",
+   "colour": "#CFE3FF",
+   "size": 11,
+   "weight": 600,
+   "anchor": "end",
+   "scenery": true,
+   "backdrop": true
+  },
+  {
+   "p": "us_sbirs",
+   "x": 1290,
+   "y": 134,
+   "id": "mw",
+   "zone": "space",
+   "keywords": [
+    "missile warning satellite",
+    "sbirs",
+    "infrared warning",
+    "launch detection",
+    "missile warning",
+    "infrared satellite"
+   ],
+   "label_at": [
+    1290,
+    104
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "uk_fylingdales",
+   "x": 1450,
+   "y": 590,
+   "id": "bmew",
+   "zone": "sda",
+   "keywords": [
+    "fylingdales",
+    "early warning radar",
+    "ballistic missile early warning",
+    "missile warning"
+   ],
+   "label_at": [
+    1450,
+    560
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "naf_satcom_terminal",
+   "x": 1470,
+   "y": 451,
+   "id": "term",
+   "zone": "users",
+   "keywords": [
+    "satcom terminal",
+    "satellite terminal",
+    "reachback",
+    "user terminal",
+    "terminal"
+   ],
+   "label_at": [
+    1470,
+    421
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "uk_typhoon",
+   "x": 1480,
+   "y": 310,
+   "id": "fighter",
+   "zone": "users",
+   "keywords": [
+    "typhoon",
+    "eurofighter",
+    "fighter",
+    "quick reaction alert",
+    "qra",
+    "combat air"
+   ],
+   "label_at": [
+    1480,
+    280
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "uk_type45",
+   "x": 1560,
+   "y": 590,
+   "id": "ship",
+   "zone": "users",
+   "keywords": [
+    "destroyer",
+    "type 45",
+    "air defence destroyer",
+    "arleigh burke"
+   ],
+   "label_at": [
+    1560,
+    560
+   ],
+   "s": 0.45
+  },
+  {
+   "p": "uk_boxer",
+   "x": 1400,
+   "y": 590,
+   "id": "land",
+   "zone": "users",
+   "keywords": [
+    "boxer",
+    "warrior",
+    "cv90",
+    "infantry fighting vehicle",
+    "mechanised infantry",
+    "armoured infantry"
+   ],
+   "label_at": [
+    1400,
+    560
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "uk_pjhq",
+   "x": 1360,
+   "y": 150,
+   "id": "hq",
+   "zone": "users",
+   "keywords": [
+    "pjhq",
+    "permanent joint headquarters",
+    "joint force headquarters",
+    "joint force command",
+    "jfc",
+    "joint headquarters",
+    "jtfhq"
+   ],
+   "label_at": [
+    1360,
+    120
+   ],
+   "s": 1.0,
+   "inset": true,
+   "r": 44
+  },
+  {
+   "p": "sp_uplink_jammer",
+   "x": 820,
+   "y": 590,
+   "id": "jammer",
+   "zone": "sda",
+   "keywords": [
+    "jammer",
+    "jamming",
+    "uplink jamming",
+    "downlink jamming",
+    "electronic attack"
+   ],
+   "label_at": [
+    820,
+    560
+   ],
+   "s": 1.0,
+   "role": "hostile",
+   "when": [
+    "jammer",
+    "jamming",
+    "uplink jamming",
+    "downlink jamming",
+    "electronic attack"
+   ],
+   "label": "Satellite jammer"
+  },
+  {
+   "p": "sp_laser_dazzler",
+   "x": 980,
+   "y": 590,
+   "id": "laser",
+   "zone": "sda",
+   "keywords": [
+    "laser",
+    "dazzling",
+    "dazzler",
+    "directed energy"
+   ],
+   "label_at": [
+    980,
+    560
+   ],
+   "s": 1.0,
+   "role": "hostile",
+   "when": [
+    "laser",
+    "dazzling",
+    "dazzler",
+    "directed energy"
+   ],
+   "label": "Ground-based laser"
+  },
+  {
+   "p": "sp_asat_launcher",
+   "x": 1110,
+   "y": 590,
+   "id": "asat",
+   "zone": "sda",
+   "keywords": [
+    "anti-satellite",
+    "asat",
+    "direct-ascent",
+    "counter-space",
+    "counterspace"
+   ],
+   "label_at": [
+    1110,
+    560
+   ],
+   "s": 1.0,
+   "role": "hostile",
+   "when": [
+    "anti-satellite",
+    "asat",
+    "direct-ascent",
+    "counter-space",
+    "counterspace"
+   ],
+   "label": "Direct-ascent anti-satellite launcher"
+  },
+  {
+   "p": "sp_hostile_sat",
+   "x": 1230,
+   "y": 240,
+   "id": "hsat",
+   "zone": "space",
+   "keywords": [
+    "hostile satellite",
+    "adversary satellite",
+    "co-orbital",
+    "enemy satellite"
+   ],
+   "label_at": [
+    1230,
+    210
+   ],
+   "s": 1.0,
+   "role": "hostile",
+   "when": [
+    "hostile satellite",
+    "adversary satellite",
+    "co-orbital",
+    "enemy satellite"
+   ],
+   "label": "Hostile satellite"
+  },
+  {
+   "p": "naf_cyber_threat",
+   "x": 610,
+   "y": 590,
+   "id": "cyber",
+   "zone": "ground",
+   "keywords": [
+    "cyber attack",
+    "cyber threat",
+    "hacking",
+    "ground segment attack"
+   ],
+   "label_at": [
+    610,
+    560
+   ],
+   "s": 1.0,
+   "role": "hostile",
+   "when": [
+    "cyber attack",
+    "cyber threat",
+    "hacking",
+    "ground segment attack"
+   ],
+   "label": "Cyber threat"
+  }
+ ],
+ "backdrops": [
+  {
+   "picture": "bg_g2s_temperate_day",
+   "setting": "g2s_temperate",
+   "time": "day",
+   "title": "Ground to space (temperate), day",
+   "keywords": [
+    "ground to space",
+    "uplink",
+    "downlink",
+    "ground station",
+    "ground segment",
+    "telemetry",
+    "tracking and command",
+    "satellite operations",
+    "temperate",
+    "uk"
+   ]
+  },
+  {
+   "picture": "bg_g2s_temperate_dusk",
+   "setting": "g2s_temperate",
+   "time": "dusk",
+   "title": "Ground to space (temperate), dusk",
+   "keywords": [
+    "ground to space",
+    "uplink",
+    "downlink",
+    "ground station",
+    "ground segment",
+    "telemetry",
+    "tracking and command",
+    "satellite operations",
+    "temperate",
+    "uk"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_g2s_temperate_night",
+   "setting": "g2s_temperate",
+   "time": "night",
+   "title": "Ground to space (temperate), night",
+   "keywords": [
+    "ground to space",
+    "uplink",
+    "downlink",
+    "ground station",
+    "ground segment",
+    "telemetry",
+    "tracking and command",
+    "satellite operations",
+    "temperate",
+    "uk"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_g2s_polar_day",
+   "setting": "g2s_polar",
+   "time": "day",
+   "title": "Ground to space (polar station), day",
+   "keywords": [
+    "polar",
+    "arctic",
+    "high latitude",
+    "svalbard",
+    "polar orbit",
+    "snow",
+    "kiruna",
+    "north"
+   ]
+  },
+  {
+   "picture": "bg_g2s_polar_dusk",
+   "setting": "g2s_polar",
+   "time": "dusk",
+   "title": "Ground to space (polar station), dusk",
+   "keywords": [
+    "polar",
+    "arctic",
+    "high latitude",
+    "svalbard",
+    "polar orbit",
+    "snow",
+    "kiruna",
+    "north"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_g2s_polar_night",
+   "setting": "g2s_polar",
+   "time": "night",
+   "title": "Ground to space (polar station), night",
+   "keywords": [
+    "polar",
+    "arctic",
+    "high latitude",
+    "svalbard",
+    "polar orbit",
+    "snow",
+    "kiruna",
+    "north"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_g2s_desert_day",
+   "setting": "g2s_desert",
+   "time": "day",
+   "title": "Ground to space (desert range), day",
+   "keywords": [
+    "desert",
+    "range",
+    "test range",
+    "arid",
+    "equatorial"
+   ]
+  },
+  {
+   "picture": "bg_g2s_desert_dusk",
+   "setting": "g2s_desert",
+   "time": "dusk",
+   "title": "Ground to space (desert range), dusk",
+   "keywords": [
+    "desert",
+    "range",
+    "test range",
+    "arid",
+    "equatorial"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_g2s_desert_night",
+   "setting": "g2s_desert",
+   "time": "night",
+   "title": "Ground to space (desert range), night",
+   "keywords": [
+    "desert",
+    "range",
+    "test range",
+    "arid",
+    "equatorial"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_g2s_coast_day",
+   "setting": "g2s_coast",
+   "time": "day",
+   "title": "Ground to space (coastal spaceport), day",
+   "keywords": [
+    "spaceport",
+    "launch",
+    "launch site",
+    "coastal",
+    "vertical launch",
+    "small launch",
+    "sea"
+   ]
+  },
+  {
+   "picture": "bg_g2s_coast_dusk",
+   "setting": "g2s_coast",
+   "time": "dusk",
+   "title": "Ground to space (coastal spaceport), dusk",
+   "keywords": [
+    "spaceport",
+    "launch",
+    "launch site",
+    "coastal",
+    "vertical launch",
+    "small launch",
+    "sea"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_g2s_coast_night",
+   "setting": "g2s_coast",
+   "time": "night",
+   "title": "Ground to space (coastal spaceport), night",
+   "keywords": [
+    "spaceport",
+    "launch",
+    "launch site",
+    "coastal",
+    "vertical launch",
+    "small launch",
+    "sea"
+   ],
+   "halo": "#FFFFFF"
+  }
+ ],
+ "backdrop": "bg_g2s_temperate_day",
+ "mission_at": [
+  16,
+  52,
+  340
+ ]
+}

@@ -130,6 +130,11 @@ On other systems it is `$XDG_DATA_HOME/motif/packs` or
 `MOTIF_PACKS`, separated as in `PATH`. A model folder's own `packs/` folder is
 read too.
 
+Motif comes with ArchiSense's own scene packs (NAF, medical, logistics,
+space, APP-6 and others; see `crates/motif-pack/scenes`). Your kits can place
+their pictures by name. A pack you install with the same id as a bundled one
+replaces it.
+
 ArchiSense reads the same packs. Copy a pack folder into
 `archisense/scenes/packs`. ArchiSense's `KitEditor.html` can edit kits
 visually.

@@ -1,0 +1,1163 @@
+{
+ "kit": "ov1-maritime-nato",
+ "title": "OV-1 maritime operations (task group and sea control), NATO (NAF)",
+ "description": "Operational concept for a maritime task group: the air and surface picture, protecting and striking, the underwater battle and command.",
+ "style": "ov1",
+ "focus": {
+  "maritime": 0.8,
+  "air": 0.2
+ },
+ "story": {
+  "follows": "the task group from sailing through building the picture, protection and strike to sustainment",
+  "subject": "maritime force",
+  "supporters": "ships, aircraft, submarines and headquarters"
+ },
+ "detect": [
+  "ov-1",
+  "ov-1a",
+  "nov-1",
+  "operational concept",
+  "concept of operations",
+  "conops",
+  "operational node",
+  "operational activity",
+  "needline",
+  "modaf",
+  "naf",
+  "operational view",
+  "mission",
+  "naf",
+  "nato",
+  "allied",
+  "alliance",
+  "shape",
+  "jfc",
+  "multinational",
+  "federated mission networking",
+  "allies",
+  "marcom",
+  "aircom",
+  "landcom",
+  "task group",
+  "carrier strike",
+  "sea control",
+  "maritime",
+  "destroyer",
+  "frigate",
+  "carrier",
+  "escort",
+  "naval",
+  "fleet",
+  "submarine"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 450,
+  "top": 40,
+  "highlight_top": 60,
+  "sky": [
+   "#9EC3E6",
+   "#E8F1F8"
+  ]
+ },
+ "zones": [
+  {
+   "id": "home",
+   "label": "Home port and base",
+   "row": "surface",
+   "x1": 0,
+   "x2": 300,
+   "keywords": [
+    "naval base",
+    "port",
+    "dock",
+    "air base",
+    "home",
+    "logistics"
+   ]
+  },
+  {
+   "id": "picture",
+   "label": "Air and surface picture",
+   "row": "surface",
+   "x1": 300,
+   "x2": 620,
+   "keywords": [
+    "early warning",
+    "surveillance",
+    "picture",
+    "radar",
+    "air defence"
+   ]
+  },
+  {
+   "id": "taskgroup",
+   "label": "Task group",
+   "row": "surface",
+   "x1": 620,
+   "x2": 1060,
+   "keywords": [
+    "carrier",
+    "task group",
+    "destroyer",
+    "frigate",
+    "escort",
+    "replenishment"
+   ]
+  },
+  {
+   "id": "underwater",
+   "label": "Underwater",
+   "row": "surface",
+   "x1": 1060,
+   "x2": 1360,
+   "keywords": [
+    "submarine",
+    "anti-submarine",
+    "sonar",
+    "underwater",
+    "seabed",
+    "mine",
+    "torpedo"
+   ]
+  },
+  {
+   "id": "c2",
+   "label": "Maritime command",
+   "row": "surface",
+   "x1": 1360,
+   "x2": 1600,
+   "keywords": [
+    "command",
+    "headquarters",
+    "operations centre",
+    "intelligence",
+    "picture"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Networks and shared services",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "network",
+    "communications"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Concept",
+   "colour": "#16385C",
+   "points": [
+    [
+     1475,
+     245
+    ],
+    [
+     200,
+     380
+    ],
+    [
+     430,
+     300
+    ],
+    [
+     800,
+     330
+    ],
+    [
+     1220,
+     480
+    ],
+    [
+     260,
+     430
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "c2",
+   "label": "Command",
+   "at": [
+    1475,
+    245
+   ],
+   "keywords": [
+    "command",
+    "direct",
+    "task",
+    "plan",
+    "order"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "home",
+   "label": "Prepare and sail",
+   "at": [
+    200,
+    380
+   ],
+   "keywords": [
+    "prepare",
+    "sail",
+    "deploy",
+    "generate",
+    "embark"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "picture",
+   "label": "Build the picture",
+   "at": [
+    430,
+    300
+   ],
+   "keywords": [
+    "detect",
+    "surveil",
+    "track",
+    "picture",
+    "warn",
+    "sense"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "taskgroup",
+   "label": "Protect and strike",
+   "at": [
+    800,
+    330
+   ],
+   "keywords": [
+    "protect",
+    "defend",
+    "strike",
+    "escort",
+    "engage",
+    "launch"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "underwater",
+   "label": "Find and track submarines",
+   "at": [
+    1220,
+    480
+   ],
+   "keywords": [
+    "submarine",
+    "anti-submarine",
+    "hunt",
+    "sonar",
+    "underwater",
+    "clear"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s6",
+   "zone": "home",
+   "label": "Sustain",
+   "at": [
+    260,
+    430
+   ],
+   "keywords": [
+    "sustain",
+    "replenish",
+    "resupply",
+    "support",
+    "recover"
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "hangar",
+   "x": 112,
+   "y": 451,
+   "id": "air_base_112",
+   "zone": "home",
+   "keywords": [
+    "air base",
+    "airbase",
+    "airfield",
+    "main operating base",
+    "air station",
+    "raf "
+   ],
+   "label_at": [
+    112,
+    421
+   ],
+   "s": 0.7
+  },
+  {
+   "p": "naf_fuel",
+   "x": 214,
+   "y": 451,
+   "id": "naf_fuel_214",
+   "zone": "home",
+   "keywords": [
+    "fuel",
+    "fuel depot",
+    "fuel installation",
+    "naval base",
+    "port"
+   ],
+   "label_at": [
+    214,
+    421
+   ],
+   "s": 0.5
+  },
+  {
+   "p": "nato_e3a",
+   "x": 450,
+   "y": 110,
+   "id": "aew_450",
+   "zone": "picture",
+   "keywords": [
+    "e-7",
+    "wedgetail",
+    "awacs",
+    "e-3",
+    "airborne early warning",
+    "aew",
+    "battle management"
+   ],
+   "label_at": [
+    450,
+    80
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "no_p8a",
+   "x": 500,
+   "y": 230,
+   "id": "mpa_500",
+   "zone": "picture",
+   "keywords": [
+    "p-8",
+    "p-8a",
+    "poseidon",
+    "maritime patrol aircraft",
+    "mpa"
+   ],
+   "label_at": [
+    500,
+    200
+   ],
+   "s": 1.2
+  },
+  {
+   "p": "it_fremm",
+   "x": 430,
+   "y": 452,
+   "id": "frigate_430",
+   "zone": "picture",
+   "keywords": [
+    "frigate",
+    "type 26",
+    "type 31",
+    "fremm",
+    "escort"
+   ],
+   "label_at": [
+    430,
+    422
+   ],
+   "s": 0.8
+  },
+  {
+   "p": "uk_usv",
+   "x": 330,
+   "y": 452,
+   "id": "usv_330",
+   "zone": "picture",
+   "keywords": [
+    "uncrewed surface",
+    "usv",
+    "autonomous boat",
+    "mine hunting system"
+   ],
+   "label_at": [
+    330,
+    422
+   ],
+   "s": 1.2
+  },
+  {
+   "p": "us_f35c",
+   "x": 820,
+   "y": 170,
+   "id": "carrier_jet_820",
+   "zone": "taskgroup",
+   "keywords": [
+    "f-35b",
+    "f-35c",
+    "carrier air wing",
+    "lightning"
+   ],
+   "label_at": [
+    820,
+    140
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "us_ford",
+   "x": 830,
+   "y": 452,
+   "id": "carrier_830",
+   "zone": "taskgroup",
+   "keywords": [
+    "aircraft carrier",
+    "carrier",
+    "queen elizabeth",
+    "prince of wales",
+    "carrier strike"
+   ],
+   "label_at": [
+    830,
+    422
+   ],
+   "s": 0.75
+  },
+  {
+   "p": "nl_jss",
+   "x": 660,
+   "y": 452,
+   "id": "supply_660",
+   "zone": "taskgroup",
+   "keywords": [
+    "tanker",
+    "replenishment",
+    "solid support",
+    "rfa",
+    "fleet tanker",
+    "supply ship",
+    "support ship"
+   ],
+   "label_at": [
+    660,
+    422
+   ],
+   "s": 0.55
+  },
+  {
+   "p": "us_burke",
+   "x": 1000,
+   "y": 452,
+   "id": "destroyer_1000",
+   "zone": "taskgroup",
+   "keywords": [
+    "destroyer",
+    "type 45",
+    "air defence destroyer",
+    "arleigh burke"
+   ],
+   "label_at": [
+    1000,
+    422
+   ],
+   "s": 0.65
+  },
+  {
+   "p": "no_nansen",
+   "x": 1200,
+   "y": 452,
+   "id": "frigate_asw",
+   "zone": "underwater",
+   "keywords": [
+    "type 23",
+    "anti-submarine frigate",
+    "towed array"
+   ],
+   "label_at": [
+    1200,
+    422
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "naf_towed_array",
+   "x": 1120,
+   "y": 450,
+   "s": 0.9,
+   "flip": true,
+   "anchor": [
+    0.99,
+    0.03
+   ],
+   "with": "frigate_asw"
+  },
+  {
+   "p": "us_mh60r",
+   "x": 1280,
+   "y": 260,
+   "id": "asw_helo",
+   "zone": "underwater",
+   "keywords": [
+    "merlin hm2",
+    "anti-submarine helicopter",
+    "seahawk",
+    "mh-60r",
+    "wildcat"
+   ],
+   "label_at": [
+    1280,
+    230
+   ],
+   "s": 1.2
+  },
+  {
+   "p": "naf_dipping_sonar",
+   "x": 1280,
+   "y": 275,
+   "h": 250,
+   "with": "asw_helo"
+  },
+  {
+   "p": "us_virginia",
+   "x": 1180,
+   "y": 560,
+   "id": "ssn_1180",
+   "zone": "underwater",
+   "keywords": [
+    "astute",
+    "attack submarine",
+    "ssn",
+    "virginia",
+    "submarine (friendly)"
+   ],
+   "label_at": [
+    1180,
+    530
+   ],
+   "s": 0.85
+  },
+  {
+   "p": "naf_uuv",
+   "x": 700,
+   "y": 540,
+   "id": "naf_uuv_700",
+   "zone": "taskgroup",
+   "keywords": [
+    "uuv",
+    "uncrewed underwater",
+    "autonomous underwater"
+   ],
+   "label_at": [
+    700,
+    510
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "naf_subsea_cable",
+   "x": 820,
+   "y": 585,
+   "id": "naf_subsea_cable_820",
+   "zone": "taskgroup",
+   "keywords": [
+    "undersea cable",
+    "subsea cable",
+    "cable"
+   ],
+   "label_at": [
+    820,
+    555
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "naf_contact",
+   "x": 1000,
+   "y": 550,
+   "id": "naf_contact_1000",
+   "zone": "underwater",
+   "keywords": [
+    "submarine contact",
+    "hostile submarine",
+    "adversary submarine",
+    "submarine threat",
+    "threat"
+   ],
+   "label_at": [
+    1000,
+    520
+   ],
+   "s": 1.0,
+   "label": "Submarine contact",
+   "when": [
+    "submarine contact",
+    "hostile submarine",
+    "adversary submarine",
+    "submarine threat",
+    "contact"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_sea_mine",
+   "x": 560,
+   "y": 520,
+   "id": "naf_sea_mine_560",
+   "zone": "picture",
+   "keywords": [
+    "minefield",
+    "sea mine",
+    "naval mine",
+    "threat"
+   ],
+   "label_at": [
+    560,
+    490
+   ],
+   "s": 1.0,
+   "label": "Sea mine",
+   "when": [
+    "mine",
+    "mines",
+    "minefield",
+    "sea mine",
+    "naval mine"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_hostile_warship",
+   "x": 1240,
+   "y": 430,
+   "id": "naf_hostile_warship_1240",
+   "zone": "underwater",
+   "keywords": [
+    "enemy warship",
+    "hostile warship",
+    "surface action group",
+    "hostile ship",
+    "adversary navy",
+    "threat"
+   ],
+   "label_at": [
+    1240,
+    400
+   ],
+   "s": 0.5,
+   "label": "Hostile warship",
+   "when": [
+    "enemy warship",
+    "hostile warship",
+    "surface action group",
+    "hostile ship",
+    "adversary navy"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_cruise_missile",
+   "x": 1150,
+   "y": 130,
+   "id": "naf_cruise_missile_1150",
+   "zone": "underwater",
+   "keywords": [
+    "cruise missile",
+    "anti-ship missile",
+    "missile threat",
+    "land attack missile",
+    "threat"
+   ],
+   "label_at": [
+    1150,
+    100
+   ],
+   "s": 0.9,
+   "label": "Cruise missile",
+   "when": [
+    "cruise missile",
+    "anti-ship missile",
+    "missile threat",
+    "land attack missile"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_drone_swarm",
+   "x": 640,
+   "y": 120,
+   "id": "naf_drone_swarm_640",
+   "zone": "picture",
+   "keywords": [
+    "drone swarm",
+    "swarm",
+    "threat"
+   ],
+   "label_at": [
+    640,
+    90
+   ],
+   "s": 0.8,
+   "label": "Drone swarm",
+   "when": [
+    "drone swarm",
+    "swarm",
+    "drones"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "naf_hostile_fighter",
+   "x": 330,
+   "y": 170,
+   "id": "naf_hostile_fighter_330",
+   "zone": "picture",
+   "keywords": [
+    "enemy aircraft",
+    "hostile aircraft",
+    "enemy fighter",
+    "air threat",
+    "hostile air",
+    "threat"
+   ],
+   "label_at": [
+    330,
+    140
+   ],
+   "s": 0.9,
+   "label": "Hostile fighter",
+   "when": [
+    "enemy aircraft",
+    "hostile aircraft",
+    "enemy fighter",
+    "air threat",
+    "hostile air"
+   ],
+   "role": "hostile"
+  },
+  {
+   "p": "us_wgs",
+   "x": 1040,
+   "y": 70,
+   "id": "satcom_1040",
+   "zone": "c2",
+   "keywords": [
+    "skynet",
+    "satellite communications",
+    "satcom",
+    "wgs",
+    "syracuse"
+   ],
+   "label_at": [
+    1040,
+    40
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "nato_marcom",
+   "x": 1475,
+   "y": 150,
+   "id": "maritime_hq_1475",
+   "zone": "c2",
+   "keywords": [
+    "maritime operations centre",
+    "northwood",
+    "fleet headquarters",
+    "maritime component",
+    "marcom",
+    "maritime headquarters"
+   ],
+   "label_at": [
+    1475,
+    120
+   ],
+   "s": 1,
+   "inset": true,
+   "r": 64
+  },
+  {
+   "p": "naf_operations_centre",
+   "x": 1478,
+   "y": 451,
+   "id": "naf_operations_centre_1478",
+   "zone": "c2",
+   "keywords": [
+    "operations centre",
+    "operations room",
+    "control room"
+   ],
+   "label_at": [
+    1478,
+    421
+   ],
+   "s": 0.82
+  },
+  {
+   "p": "naf_maritime_picture",
+   "x": 1560,
+   "y": 330,
+   "id": "naf_maritime_picture_1560",
+   "zone": "c2",
+   "keywords": [
+    "recognised maritime picture",
+    "maritime picture"
+   ],
+   "label_at": [
+    1560,
+    300
+   ],
+   "s": 0.55
+  },
+  {
+   "p": "naf_intel_fusion",
+   "x": 1405,
+   "y": 330,
+   "id": "naf_intel_fusion_1405",
+   "zone": "c2",
+   "keywords": [
+    "intelligence",
+    "fusion",
+    "all-source",
+    "intelligence cell"
+   ],
+   "label_at": [
+    1405,
+    300
+   ],
+   "s": 0.6
+  }
+ ],
+ "backdrops": [
+  {
+   "picture": "bg_maritime_atlantic_day",
+   "setting": "maritime_atlantic",
+   "time": "day",
+   "title": "North Atlantic (GIUK gap), day",
+   "keywords": [
+    "north atlantic",
+    "atlantic",
+    "giuk",
+    "anti-submarine",
+    "anti-submarine warfare",
+    "asw",
+    "submarine",
+    "sonobuoy",
+    "sonobuoys"
+   ]
+  },
+  {
+   "picture": "bg_maritime_atlantic_dusk",
+   "setting": "maritime_atlantic",
+   "time": "dusk",
+   "title": "North Atlantic (GIUK gap), dusk",
+   "keywords": [
+    "north atlantic",
+    "atlantic",
+    "giuk",
+    "anti-submarine",
+    "anti-submarine warfare",
+    "asw",
+    "submarine",
+    "sonobuoy",
+    "sonobuoys"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_atlantic_night",
+   "setting": "maritime_atlantic",
+   "time": "night",
+   "title": "North Atlantic (GIUK gap), night",
+   "keywords": [
+    "north atlantic",
+    "atlantic",
+    "giuk",
+    "anti-submarine",
+    "anti-submarine warfare",
+    "asw",
+    "submarine",
+    "sonobuoy",
+    "sonobuoys"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_blue_day",
+   "setting": "maritime_blue",
+   "time": "day",
+   "title": "Open ocean (carrier strike), day",
+   "keywords": [
+    "carrier strike",
+    "carrier strike group",
+    "csg",
+    "open ocean",
+    "blue water",
+    "task group",
+    "indian ocean"
+   ]
+  },
+  {
+   "picture": "bg_maritime_blue_dusk",
+   "setting": "maritime_blue",
+   "time": "dusk",
+   "title": "Open ocean (carrier strike), dusk",
+   "keywords": [
+    "carrier strike",
+    "carrier strike group",
+    "csg",
+    "open ocean",
+    "blue water",
+    "task group",
+    "indian ocean"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_blue_night",
+   "setting": "maritime_blue",
+   "time": "night",
+   "title": "Open ocean (carrier strike), night",
+   "keywords": [
+    "carrier strike",
+    "carrier strike group",
+    "csg",
+    "open ocean",
+    "blue water",
+    "task group",
+    "indian ocean"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_strait_day",
+   "setting": "maritime_strait",
+   "time": "day",
+   "title": "Strait or chokepoint, day",
+   "keywords": [
+    "strait",
+    "chokepoint",
+    "hormuz",
+    "bab el-mandeb",
+    "gibraltar",
+    "transit",
+    "freedom of navigation",
+    "shipping lane",
+    "escort"
+   ]
+  },
+  {
+   "picture": "bg_maritime_strait_dusk",
+   "setting": "maritime_strait",
+   "time": "dusk",
+   "title": "Strait or chokepoint, dusk",
+   "keywords": [
+    "strait",
+    "chokepoint",
+    "hormuz",
+    "bab el-mandeb",
+    "gibraltar",
+    "transit",
+    "freedom of navigation",
+    "shipping lane",
+    "escort"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_strait_night",
+   "setting": "maritime_strait",
+   "time": "night",
+   "title": "Strait or chokepoint, night",
+   "keywords": [
+    "strait",
+    "chokepoint",
+    "hormuz",
+    "bab el-mandeb",
+    "gibraltar",
+    "transit",
+    "freedom of navigation",
+    "shipping lane",
+    "escort"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_subsea_day",
+   "setting": "maritime_subsea",
+   "time": "day",
+   "title": "Undersea infrastructure, day",
+   "keywords": [
+    "undersea",
+    "subsea",
+    "seabed",
+    "cable",
+    "cables",
+    "pipeline",
+    "critical undersea infrastructure",
+    "wind farm",
+    "offshore"
+   ]
+  },
+  {
+   "picture": "bg_maritime_subsea_dusk",
+   "setting": "maritime_subsea",
+   "time": "dusk",
+   "title": "Undersea infrastructure, dusk",
+   "keywords": [
+    "undersea",
+    "subsea",
+    "seabed",
+    "cable",
+    "cables",
+    "pipeline",
+    "critical undersea infrastructure",
+    "wind farm",
+    "offshore"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_subsea_night",
+   "setting": "maritime_subsea",
+   "time": "night",
+   "title": "Undersea infrastructure, night",
+   "keywords": [
+    "undersea",
+    "subsea",
+    "seabed",
+    "cable",
+    "cables",
+    "pipeline",
+    "critical undersea infrastructure",
+    "wind farm",
+    "offshore"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_ice_day",
+   "setting": "maritime_ice",
+   "time": "day",
+   "title": "Arctic ocean (ice), day",
+   "keywords": [
+    "arctic",
+    "ice",
+    "high north",
+    "barents",
+    "polar",
+    "under ice",
+    "under-ice"
+   ]
+  },
+  {
+   "picture": "bg_maritime_ice_dusk",
+   "setting": "maritime_ice",
+   "time": "dusk",
+   "title": "Arctic ocean (ice), dusk",
+   "keywords": [
+    "arctic",
+    "ice",
+    "high north",
+    "barents",
+    "polar",
+    "under ice",
+    "under-ice"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_ice_night",
+   "setting": "maritime_ice",
+   "time": "night",
+   "title": "Arctic ocean (ice), night",
+   "keywords": [
+    "arctic",
+    "ice",
+    "high north",
+    "barents",
+    "polar",
+    "under ice",
+    "under-ice"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_mcm_day",
+   "setting": "maritime_mcm",
+   "time": "day",
+   "title": "Harbour approaches (mine clearance), day",
+   "keywords": [
+    "mine",
+    "mines",
+    "mine countermeasures",
+    "mcm",
+    "minehunting",
+    "mine hunting",
+    "harbour",
+    "approaches",
+    "mine clearance"
+   ]
+  },
+  {
+   "picture": "bg_maritime_mcm_dusk",
+   "setting": "maritime_mcm",
+   "time": "dusk",
+   "title": "Harbour approaches (mine clearance), dusk",
+   "keywords": [
+    "mine",
+    "mines",
+    "mine countermeasures",
+    "mcm",
+    "minehunting",
+    "mine hunting",
+    "harbour",
+    "approaches",
+    "mine clearance"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_maritime_mcm_night",
+   "setting": "maritime_mcm",
+   "time": "night",
+   "title": "Harbour approaches (mine clearance), night",
+   "keywords": [
+    "mine",
+    "mines",
+    "mine countermeasures",
+    "mcm",
+    "minehunting",
+    "mine hunting",
+    "harbour",
+    "approaches",
+    "mine clearance"
+   ],
+   "halo": "#FFFFFF"
+  }
+ ],
+ "backdrop": "bg_maritime_blue_day",
+ "mission_at": [
+  16,
+  52,
+  340
+ ]
+}

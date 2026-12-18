@@ -1,0 +1,330 @@
+{
+ "id": "it-infrastructure",
+ "title": "IT infrastructure: compute, storage, network, cloud, security and operations",
+ "version": "1.0",
+ "description": "Vendor-neutral pictures for IT estates, used by the hybrid cloud, VMware, IBM and other kits. Pictures only, no code.",
+ "requires": [
+  "core"
+ ],
+ "kits": [],
+ "assets": {
+  "it_server": {
+   "file": "assets/it-server.svg",
+   "width": 70,
+   "description": "Server (compute)",
+   "group": "compute"
+  },
+  "it_server_rack": {
+   "file": "assets/it-server-rack.svg",
+   "width": 52,
+   "description": "Server rack (compute)",
+   "group": "compute"
+  },
+  "it_host_cluster": {
+   "file": "assets/it-host-cluster.svg",
+   "width": 110,
+   "description": "Host cluster (compute)",
+   "group": "compute"
+  },
+  "it_hci_cluster": {
+   "file": "assets/it-hci-cluster.svg",
+   "width": 110,
+   "description": "Hyperconverged cluster (compute)",
+   "group": "compute"
+  },
+  "it_vms": {
+   "file": "assets/it-vms.svg",
+   "width": 80,
+   "description": "Virtual machines (compute)",
+   "group": "compute"
+  },
+  "it_hypervisor": {
+   "file": "assets/it-hypervisor.svg",
+   "width": 110,
+   "description": "Hypervisor stack (compute)",
+   "group": "compute"
+  },
+  "it_containers": {
+   "file": "assets/it-containers.svg",
+   "width": 90,
+   "description": "Containers (compute)",
+   "group": "compute"
+  },
+  "it_k8s_cluster": {
+   "file": "assets/it-k8s-cluster.svg",
+   "width": 120,
+   "description": "Container platform cluster (compute)",
+   "group": "compute"
+  },
+  "it_gpu_server": {
+   "file": "assets/it-gpu-server.svg",
+   "width": 52,
+   "description": "GPU server (compute)",
+   "group": "compute"
+  },
+  "it_mainframe": {
+   "file": "assets/it-mainframe.svg",
+   "width": 80,
+   "description": "Mainframe (compute)",
+   "group": "compute"
+  },
+  "it_vdi": {
+   "file": "assets/it-vdi.svg",
+   "width": 70,
+   "description": "Virtual desktop (compute)",
+   "group": "compute"
+  },
+  "it_storage_array": {
+   "file": "assets/it-storage-array.svg",
+   "width": 90,
+   "description": "Storage array (storage and protection)",
+   "group": "storage"
+  },
+  "it_object_storage": {
+   "file": "assets/it-object-storage.svg",
+   "width": 70,
+   "description": "Object storage (storage and protection)",
+   "group": "storage"
+  },
+  "it_tape_library": {
+   "file": "assets/it-tape-library.svg",
+   "width": 85,
+   "description": "Tape library (storage and protection)",
+   "group": "storage"
+  },
+  "it_backup": {
+   "file": "assets/it-backup.svg",
+   "width": 80,
+   "description": "Backup and restore (storage and protection)",
+   "group": "storage"
+  },
+  "it_dr_site": {
+   "file": "assets/it-dr-site.svg",
+   "width": 130,
+   "description": "Disaster recovery site (storage and protection)",
+   "group": "storage"
+  },
+  "it_switch": {
+   "file": "assets/it-switch.svg",
+   "width": 85,
+   "description": "Network switch (network and connectivity)",
+   "group": "network"
+  },
+  "it_router": {
+   "file": "assets/it-router.svg",
+   "width": 70,
+   "description": "Router (network and connectivity)",
+   "group": "network"
+  },
+  "it_firewall": {
+   "file": "assets/it-firewall.svg",
+   "width": 85,
+   "description": "Firewall (network and connectivity)",
+   "group": "network"
+  },
+  "it_load_balancer": {
+   "file": "assets/it-load-balancer.svg",
+   "width": 100,
+   "description": "Load balancer (network and connectivity)",
+   "group": "network"
+  },
+  "it_vpn": {
+   "file": "assets/it-vpn.svg",
+   "width": 120,
+   "description": "Secure tunnel (VPN) (network and connectivity)",
+   "group": "network"
+  },
+  "it_wan": {
+   "file": "assets/it-wan.svg",
+   "width": 125,
+   "description": "Wide area network (network and connectivity)",
+   "group": "network"
+  },
+  "it_microsegmentation": {
+   "file": "assets/it-microsegmentation.svg",
+   "width": 105,
+   "description": "Micro-segmentation (network and connectivity)",
+   "group": "network"
+  },
+  "it_datacentre": {
+   "file": "assets/it-datacentre.svg",
+   "width": 100,
+   "description": "Data centre (sites and clouds)",
+   "group": "cloud"
+  },
+  "it_edge_site": {
+   "file": "assets/it-edge-site.svg",
+   "width": 80,
+   "description": "Edge site (sites and clouds)",
+   "group": "cloud"
+  },
+  "it_branch": {
+   "file": "assets/it-branch.svg",
+   "width": 80,
+   "description": "Branch office (sites and clouds)",
+   "group": "cloud"
+  },
+  "it_private_cloud": {
+   "file": "assets/it-private-cloud.svg",
+   "width": 120,
+   "description": "Private cloud (sites and clouds)",
+   "group": "cloud"
+  },
+  "it_public_cloud_a": {
+   "file": "assets/it-public-cloud-a.svg",
+   "width": 120,
+   "description": "Public cloud (provider A) (sites and clouds)",
+   "group": "cloud"
+  },
+  "it_public_cloud_b": {
+   "file": "assets/it-public-cloud-b.svg",
+   "width": 120,
+   "description": "Public cloud (provider B) (sites and clouds)",
+   "group": "cloud"
+  },
+  "it_sovereign_cloud": {
+   "file": "assets/it-sovereign-cloud.svg",
+   "width": 120,
+   "description": "Sovereign cloud (sites and clouds)",
+   "group": "cloud"
+  },
+  "it_saas": {
+   "file": "assets/it-saas.svg",
+   "width": 120,
+   "description": "Software as a service (sites and clouds)",
+   "group": "cloud"
+  },
+  "it_identity": {
+   "file": "assets/it-identity.svg",
+   "width": 80,
+   "description": "Identity (security and identity)",
+   "group": "security"
+  },
+  "it_mfa": {
+   "file": "assets/it-mfa.svg",
+   "width": 60,
+   "description": "Multi-factor authentication (security and identity)",
+   "group": "security"
+  },
+  "it_secrets_vault": {
+   "file": "assets/it-secrets-vault.svg",
+   "width": 75,
+   "description": "Secrets and keys vault (security and identity)",
+   "group": "security"
+  },
+  "it_siem": {
+   "file": "assets/it-siem.svg",
+   "width": 95,
+   "description": "Security monitoring (SIEM) (security and identity)",
+   "group": "security"
+  },
+  "it_zero_trust": {
+   "file": "assets/it-zero-trust.svg",
+   "width": 65,
+   "description": "Zero trust policy (security and identity)",
+   "group": "security"
+  },
+  "it_dashboard": {
+   "file": "assets/it-dashboard.svg",
+   "width": 105,
+   "description": "Monitoring dashboard (operations and automation)",
+   "group": "operations"
+  },
+  "it_logs": {
+   "file": "assets/it-logs.svg",
+   "width": 85,
+   "description": "Logs (operations and automation)",
+   "group": "operations"
+  },
+  "it_traces": {
+   "file": "assets/it-traces.svg",
+   "width": 95,
+   "description": "Application traces (operations and automation)",
+   "group": "operations"
+  },
+  "it_finops": {
+   "file": "assets/it-finops.svg",
+   "width": 90,
+   "description": "Cost management (FinOps) (operations and automation)",
+   "group": "operations"
+  },
+  "it_automation": {
+   "file": "assets/it-automation.svg",
+   "width": 80,
+   "description": "Automation (operations and automation)",
+   "group": "operations"
+  },
+  "it_iac": {
+   "file": "assets/it-iac.svg",
+   "width": 95,
+   "description": "Infrastructure as code (operations and automation)",
+   "group": "operations"
+  },
+  "it_service_desk": {
+   "file": "assets/it-service-desk.svg",
+   "width": 80,
+   "description": "Service desk (operations and automation)",
+   "group": "operations"
+  },
+  "it_cmdb": {
+   "file": "assets/it-cmdb.svg",
+   "width": 85,
+   "description": "Configuration management database (operations and automation)",
+   "group": "operations"
+  },
+  "it_ops_room": {
+   "file": "assets/it-ops-room.svg",
+   "width": 110,
+   "description": "Operations centre (operations and automation)",
+   "group": "operations"
+  },
+  "it_database": {
+   "file": "assets/it-database.svg",
+   "width": 55,
+   "description": "Database (data and integration)",
+   "group": "data"
+  },
+  "it_message_queue": {
+   "file": "assets/it-message-queue.svg",
+   "width": 115,
+   "description": "Message queue (data and integration)",
+   "group": "data"
+  },
+  "it_api": {
+   "file": "assets/it-api.svg",
+   "width": 70,
+   "description": "API (data and integration)",
+   "group": "data"
+  },
+  "it_integration_bus": {
+   "file": "assets/it-integration-bus.svg",
+   "width": 130,
+   "description": "Integration bus (data and integration)",
+   "group": "data"
+  },
+  "it_end_user": {
+   "file": "assets/it-end-user.svg",
+   "width": 48,
+   "description": "End user (people)",
+   "group": "people"
+  },
+  "it_admin": {
+   "file": "assets/it-admin.svg",
+   "width": 48,
+   "description": "Administrator (people)",
+   "group": "people"
+  },
+  "it_developer": {
+   "file": "assets/it-developer.svg",
+   "width": 62,
+   "description": "Developer (people)",
+   "group": "people"
+  },
+  "it_operator": {
+   "file": "assets/it-operator.svg",
+   "width": 62,
+   "description": "Operator (people)",
+   "group": "people"
+  }
+ }
+}

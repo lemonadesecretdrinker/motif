@@ -1,0 +1,778 @@
+{
+ "kit": "ov1-space-space-to-space-civil",
+ "title": "OV-1 space to space operations, civil",
+ "description": "Operational concept for activity between objects in orbit: watching space from space, avoiding debris and conjunctions, approaching and inspecting, servicing or removing satellites, and relaying data across orbits.",
+ "style": "ov1",
+ "focus": {
+  "space": 0.9,
+  "cyber": 0.1
+ },
+ "story": {
+  "follows": "operations between objects in orbit",
+  "subject": "space-to-space operation",
+  "supporters": "satellites, servicers, sensors and relays"
+ },
+ "detect": [
+  "ov-1",
+  "ov-1a",
+  "nov-1",
+  "operational concept",
+  "concept of operations",
+  "conops",
+  "operational node",
+  "operational activity",
+  "needline",
+  "modaf",
+  "naf",
+  "operational view",
+  "mission",
+  "space",
+  "satellite",
+  "satellites",
+  "orbit",
+  "orbital",
+  "constellation",
+  "spacecraft",
+  "civil space",
+  "space agency",
+  "commercial space",
+  "satellite operator",
+  "operator",
+  "earth observation",
+  "copernicus",
+  "climate",
+  "weather",
+  "agriculture",
+  "emergency services",
+  "broadband",
+  "science",
+  "research",
+  "space traffic management",
+  "insurance",
+  "licence",
+  "licensing",
+  "regulator",
+  "uk space agency",
+  "esa",
+  "european space agency",
+  "caa",
+  "space to space",
+  "in-orbit",
+  "on-orbit",
+  "in orbit",
+  "rendezvous",
+  "proximity",
+  "proximity operations",
+  "servicing",
+  "inspection",
+  "crosslink",
+  "inter-satellite",
+  "relay satellite",
+  "data relay",
+  "debris removal",
+  "refuel",
+  "refuelling",
+  "life extension",
+  "robotic arm",
+  "capture",
+  "docking",
+  "co-orbital"
+ ],
+ "canvas": {
+  "width": 1600,
+  "height": 640,
+  "horizon": 450,
+  "top": 40,
+  "highlight_top": 60,
+  "sky": [
+   "#0A1A3E",
+   "#2D5C96"
+  ]
+ },
+ "zones": [
+  {
+   "id": "watch",
+   "label": "Watch",
+   "row": "surface",
+   "x1": 0,
+   "x2": 380,
+   "keywords": [
+    "surveillance",
+    "space-based sensor",
+    "detect",
+    "track"
+   ]
+  },
+  {
+   "id": "avoid",
+   "label": "Avoid",
+   "row": "surface",
+   "x1": 380,
+   "x2": 720,
+   "keywords": [
+    "debris",
+    "conjunction",
+    "collision",
+    "avoidance",
+    "manoeuvre"
+   ]
+  },
+  {
+   "id": "approach",
+   "label": "Approach and inspect",
+   "row": "surface",
+   "x1": 720,
+   "x2": 1000,
+   "keywords": [
+    "rendezvous",
+    "proximity",
+    "inspection",
+    "docking",
+    "approach"
+   ]
+  },
+  {
+   "id": "service",
+   "label": "Service",
+   "row": "surface",
+   "x1": 1000,
+   "x2": 1250,
+   "keywords": [
+    "servicing",
+    "refuelling",
+    "repair",
+    "removal",
+    "station",
+    "resupply"
+   ]
+  },
+  {
+   "id": "relay",
+   "label": "Relay",
+   "row": "surface",
+   "x1": 1250,
+   "x2": 1600,
+   "keywords": [
+    "relay",
+    "crosslink",
+    "inter-satellite link",
+    "constellation",
+    "laser link"
+   ]
+  },
+  {
+   "id": "core",
+   "label": "Networks and shared services",
+   "row": "core",
+   "x1": 0,
+   "x2": 0,
+   "keywords": [
+    "network",
+    "communications",
+    "data",
+    "shared"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "main",
+   "label": "Concept",
+   "colour": "#16385C",
+   "points": [
+    [
+     200,
+     330
+    ],
+    [
+     560,
+     440
+    ],
+    [
+     860,
+     380
+    ],
+    [
+     1120,
+     430
+    ],
+    [
+     1420,
+     310
+    ]
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "id": "s1",
+   "zone": "watch",
+   "label": "Detect and track from space",
+   "at": [
+    200,
+    330
+   ],
+   "keywords": [
+    "detect",
+    "track",
+    "observe",
+    "surveil",
+    "monitor"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s2",
+   "zone": "avoid",
+   "label": "Warn and avoid",
+   "at": [
+    560,
+    440
+   ],
+   "keywords": [
+    "warn",
+    "avoid",
+    "conjunction",
+    "manoeuvre",
+    "move"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s3",
+   "zone": "approach",
+   "label": "Approach and inspect",
+   "at": [
+    860,
+    380
+   ],
+   "keywords": [
+    "rendezvous",
+    "approach",
+    "inspect",
+    "characterise",
+    "image",
+    "proximity"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s4",
+   "zone": "service",
+   "label": "Service, refuel or remove",
+   "at": [
+    1120,
+    430
+   ],
+   "keywords": [
+    "service",
+    "refuel",
+    "repair",
+    "remove",
+    "dock",
+    "capture",
+    "de-orbit",
+    "resupply"
+   ],
+   "path": "main"
+  },
+  {
+   "id": "s5",
+   "zone": "relay",
+   "label": "Relay across orbits",
+   "at": [
+    1420,
+    310
+   ],
+   "keywords": [
+    "relay",
+    "crosslink",
+    "route",
+    "forward",
+    "link"
+   ],
+   "path": "main"
+  }
+ ],
+ "items": [
+  {
+   "p": "sp_sda_sat",
+   "x": 180,
+   "y": 170,
+   "id": "sda",
+   "zone": "watch",
+   "keywords": [
+    "space-based surveillance",
+    "space-based sensor",
+    "surveillance satellite",
+    "space situational awareness satellite"
+   ],
+   "label_at": [
+    180,
+    140
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "beam",
+   "x1": 180,
+   "y1": 190,
+   "x2": 520,
+   "y2": 360,
+   "w": 70,
+   "colour": "#A7F3D0",
+   "opacity": 0.16,
+   "with": "sda"
+  },
+  {
+   "p": "sp_debris",
+   "x": 560,
+   "y": 340,
+   "id": "debris",
+   "zone": "avoid",
+   "keywords": [
+    "debris",
+    "space debris",
+    "fragments",
+    "conjunction",
+    "collision risk"
+   ],
+   "label_at": [
+    560,
+    310
+   ],
+   "s": 0.9,
+   "role": "hostile",
+   "when": [
+    "debris",
+    "space debris",
+    "fragments",
+    "conjunction",
+    "collision risk"
+   ],
+   "label": "Space debris"
+  },
+  {
+   "p": "sp_rocket_body",
+   "x": 420,
+   "y": 250,
+   "id": "rb",
+   "zone": "avoid",
+   "keywords": [
+    "rocket body",
+    "spent upper stage",
+    "upper stage",
+    "derelict"
+   ],
+   "label_at": [
+    420,
+    220
+   ],
+   "s": 0.9,
+   "role": "hostile",
+   "when": [
+    "rocket body",
+    "spent upper stage",
+    "upper stage",
+    "derelict"
+   ],
+   "label": "Spent rocket body"
+  },
+  {
+   "p": "sp_cubesat",
+   "x": 360,
+   "y": 430,
+   "id": "cube",
+   "zone": "avoid",
+   "keywords": [
+    "cubesat",
+    "small satellite",
+    "smallsat",
+    "nanosatellite"
+   ],
+   "label_at": [
+    360,
+    400
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "sp_inspector",
+   "x": 850,
+   "y": 270,
+   "id": "inspector",
+   "zone": "approach",
+   "keywords": [
+    "inspection",
+    "inspector",
+    "rendezvous",
+    "proximity operations",
+    "rpo",
+    "inspection satellite"
+   ],
+   "label_at": [
+    850,
+    240
+   ],
+   "s": 1.1
+  },
+  {
+   "p": "needline",
+   "x1": 860,
+   "y1": 290,
+   "x2": 950,
+   "y2": 380,
+   "style": "dash",
+   "colour": "#FCD34D",
+   "bend": 0.08,
+   "arrow": true,
+   "with": "inspector"
+  },
+  {
+   "p": "sp_servicer",
+   "x": 1110,
+   "y": 330,
+   "id": "servicer",
+   "zone": "service",
+   "keywords": [
+    "servicing",
+    "servicer",
+    "refuelling",
+    "life extension",
+    "robotic arm",
+    "in-orbit servicing",
+    "active debris removal",
+    "debris removal",
+    "tug"
+   ],
+   "label_at": [
+    1110,
+    300
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "sp_sat_relay",
+   "x": 1400,
+   "y": 120,
+   "id": "relay",
+   "zone": "relay",
+   "keywords": [
+    "data relay",
+    "relay satellite",
+    "geo relay",
+    "optical relay"
+   ],
+   "label_at": [
+    1400,
+    90
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "needline",
+   "x1": 1400,
+   "y1": 140,
+   "x2": 1330,
+   "y2": 400,
+   "style": "dash",
+   "colour": "#4ADE80",
+   "bend": 0.08,
+   "arrow": true,
+   "with": "relay"
+  },
+  {
+   "p": "needline",
+   "x1": 1440,
+   "y1": 140,
+   "x2": 1150,
+   "y2": 300,
+   "style": "dash",
+   "colour": "#4ADE80",
+   "bend": 0.08,
+   "arrow": true,
+   "with": "relay"
+  },
+  {
+   "p": "sp_mission_control",
+   "x": 1500,
+   "y": 560,
+   "id": "moc",
+   "zone": "relay",
+   "keywords": [
+    "mission control",
+    "operations centre",
+    "control centre",
+    "satellite operator",
+    "operator"
+   ],
+   "label_at": [
+    1500,
+    530
+   ],
+   "s": 1.0,
+   "inset": true,
+   "r": 50
+  },
+  {
+   "p": "sp_constellation",
+   "x": 1360,
+   "y": 420,
+   "id": "constellation",
+   "zone": "relay",
+   "keywords": [
+    "constellation",
+    "inter-satellite link",
+    "crosslink",
+    "mesh",
+    "proliferated"
+   ],
+   "label_at": [
+    1360,
+    390
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "sp_sat_eo",
+   "x": 980,
+   "y": 400,
+   "id": "client",
+   "zone": "approach",
+   "keywords": [
+    "client satellite",
+    "customer satellite",
+    "target satellite",
+    "earth observation"
+   ],
+   "label_at": [
+    980,
+    370
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "sp_space_station",
+   "x": 1000,
+   "y": 140,
+   "id": "iss",
+   "zone": "service",
+   "keywords": [
+    "space station",
+    "iss",
+    "crewed station",
+    "commercial station"
+   ],
+   "label_at": [
+    1000,
+    110
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "sp_crew_capsule",
+   "x": 1190,
+   "y": 220,
+   "id": "capsule",
+   "zone": "service",
+   "keywords": [
+    "crew vehicle",
+    "cargo vehicle",
+    "resupply",
+    "capsule",
+    "crew"
+   ],
+   "label_at": [
+    1190,
+    190
+   ],
+   "s": 1.0
+  },
+  {
+   "p": "sp_space_telescope",
+   "x": 600,
+   "y": 150,
+   "id": "telescope",
+   "zone": "avoid",
+   "keywords": [
+    "space telescope",
+    "science mission",
+    "observatory"
+   ],
+   "label_at": [
+    600,
+    120
+   ],
+   "s": 0.9
+  },
+  {
+   "p": "sp_solar_storm",
+   "x": 1530,
+   "y": 470,
+   "id": "swx",
+   "zone": "relay",
+   "keywords": [
+    "space weather",
+    "solar storm",
+    "geomagnetic storm",
+    "radiation"
+   ],
+   "label_at": [
+    1530,
+    440
+   ],
+   "s": 0.7,
+   "role": "hostile",
+   "when": [
+    "space weather",
+    "solar storm",
+    "geomagnetic storm",
+    "radiation"
+   ],
+   "label": "Space weather"
+  }
+ ],
+ "backdrops": [
+  {
+   "picture": "bg_orbit_leo_day",
+   "setting": "orbit_leo",
+   "time": "day",
+   "title": "Low Earth orbit, day",
+   "keywords": [
+    "low earth orbit",
+    "leo",
+    "orbit",
+    "in orbit",
+    "on orbit",
+    "space to space",
+    "constellation",
+    "rendezvous",
+    "proximity operations"
+   ]
+  },
+  {
+   "picture": "bg_orbit_leo_dusk",
+   "setting": "orbit_leo",
+   "time": "dusk",
+   "title": "Low Earth orbit, dusk",
+   "keywords": [
+    "low earth orbit",
+    "leo",
+    "orbit",
+    "in orbit",
+    "on orbit",
+    "space to space",
+    "constellation",
+    "rendezvous",
+    "proximity operations"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_orbit_leo_night",
+   "setting": "orbit_leo",
+   "time": "night",
+   "title": "Low Earth orbit, night",
+   "keywords": [
+    "low earth orbit",
+    "leo",
+    "orbit",
+    "in orbit",
+    "on orbit",
+    "space to space",
+    "constellation",
+    "rendezvous",
+    "proximity operations"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_orbit_polar_day",
+   "setting": "orbit_polar",
+   "time": "day",
+   "title": "Polar orbit, day",
+   "keywords": [
+    "polar orbit",
+    "sun-synchronous",
+    "arctic",
+    "polar"
+   ]
+  },
+  {
+   "picture": "bg_orbit_polar_dusk",
+   "setting": "orbit_polar",
+   "time": "dusk",
+   "title": "Polar orbit, dusk",
+   "keywords": [
+    "polar orbit",
+    "sun-synchronous",
+    "arctic",
+    "polar"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_orbit_polar_night",
+   "setting": "orbit_polar",
+   "time": "night",
+   "title": "Polar orbit, night",
+   "keywords": [
+    "polar orbit",
+    "sun-synchronous",
+    "arctic",
+    "polar"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_orbit_geo_day",
+   "setting": "orbit_geo",
+   "time": "day",
+   "title": "Geostationary orbit, day",
+   "keywords": [
+    "geostationary",
+    "geo",
+    "high orbit",
+    "geosynchronous",
+    "graveyard orbit",
+    "deep space"
+   ]
+  },
+  {
+   "picture": "bg_orbit_geo_dusk",
+   "setting": "orbit_geo",
+   "time": "dusk",
+   "title": "Geostationary orbit, dusk",
+   "keywords": [
+    "geostationary",
+    "geo",
+    "high orbit",
+    "geosynchronous",
+    "graveyard orbit",
+    "deep space"
+   ],
+   "halo": "#FFFFFF"
+  },
+  {
+   "picture": "bg_orbit_geo_night",
+   "setting": "orbit_geo",
+   "time": "night",
+   "title": "Geostationary orbit, night",
+   "keywords": [
+    "geostationary",
+    "geo",
+    "high orbit",
+    "geosynchronous",
+    "graveyard orbit",
+    "deep space"
+   ],
+   "halo": "#FFFFFF"
+  }
+ ],
+ "backdrop": "bg_orbit_leo_day",
+ "mission_at": [
+  16,
+  52,
+  340
+ ]
+}

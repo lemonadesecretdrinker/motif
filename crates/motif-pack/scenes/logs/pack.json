@@ -1,0 +1,220 @@
+{
+ "id": "logs",
+ "title": "Logistics: worldwide shipment network",
+ "version": "1.0",
+ "description": "A trade corridor across the sea and an inland distribution background, by day, at dusk and at night; generic pictures of freighter aircraft, container ships, trucks, trains, delivery vans, couriers, shippers, hubs, fulfilment centres, customs, lockers, receivers, the cloud platform, the hub sorter, the control tower and the shared shipment record; and an OV-1 kit for a shipment from booking to delivery. No liveries, logos or names. Pictures only, no code.",
+ "requires": [
+  "core"
+ ],
+ "kits": [
+  "kits/ov1-global-logistics.json"
+ ],
+ "assets": {
+  "bg_logs_corridor_day": {
+   "file": "assets/bg-logs-corridor-day.svg",
+   "width": 1600,
+   "description": "Trade corridor across the sea, day background (backgrounds)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_logs_corridor_dusk": {
+   "file": "assets/bg-logs-corridor-dusk.svg",
+   "width": 1600,
+   "description": "Trade corridor across the sea, dusk background (backgrounds)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_logs_corridor_night": {
+   "file": "assets/bg-logs-corridor-night.svg",
+   "width": 1600,
+   "description": "Trade corridor across the sea, night background (backgrounds)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_logs_inland_day": {
+   "file": "assets/bg-logs-inland-day.svg",
+   "width": 1600,
+   "description": "Inland distribution, day background (backgrounds)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_logs_inland_dusk": {
+   "file": "assets/bg-logs-inland-dusk.svg",
+   "width": 1600,
+   "description": "Inland distribution, dusk background (backgrounds)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_logs_inland_night": {
+   "file": "assets/bg-logs-inland-night.svg",
+   "width": 1600,
+   "description": "Inland distribution, night background (backgrounds)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "logs_cargo_aircraft": {
+   "file": "assets/logs-cargo-aircraft.svg",
+   "width": 190,
+   "description": "Freighter aircraft in flight (transport)",
+   "group": "transport",
+   "anchor": "centre"
+  },
+  "logs_container_ship": {
+   "file": "assets/logs-container-ship.svg",
+   "width": 220,
+   "description": "Container ship (transport)",
+   "group": "transport",
+   "anchor": [
+    0.5,
+    0.837
+   ]
+  },
+  "logs_truck": {
+   "file": "assets/logs-truck.svg",
+   "width": 150,
+   "description": "Linehaul truck (transport)",
+   "group": "transport",
+   "anchor": [
+    0.51,
+    0.932
+   ]
+  },
+  "logs_train": {
+   "file": "assets/logs-train.svg",
+   "width": 230,
+   "description": "Freight train (transport)",
+   "group": "transport",
+   "anchor": [
+    0.497,
+    0.843
+   ]
+  },
+  "logs_van": {
+   "file": "assets/logs-van.svg",
+   "width": 90,
+   "description": "Electric delivery van (transport)",
+   "group": "transport",
+   "anchor": [
+    0.509,
+    0.962
+   ]
+  },
+  "logs_courier": {
+   "file": "assets/logs-courier.svg",
+   "width": 36,
+   "description": "Courier with a handheld scanner (people)",
+   "group": "people",
+   "anchor": [
+    0.414,
+    0.936
+   ]
+  },
+  "logs_shipper": {
+   "file": "assets/logs-shipper.svg",
+   "width": 140,
+   "description": "Shipper: factory or seller's warehouse (places in the network)",
+   "group": "place",
+   "anchor": [
+    0.476,
+    0.95
+   ]
+  },
+  "logs_air_hub": {
+   "file": "assets/logs-air-hub.svg",
+   "width": 230,
+   "description": "Air hub and sort building (places in the network)",
+   "group": "place",
+   "anchor": [
+    0.489,
+    0.932
+   ]
+  },
+  "logs_warehouse": {
+   "file": "assets/logs-warehouse.svg",
+   "width": 190,
+   "description": "Fulfilment centre (places in the network)",
+   "group": "place",
+   "anchor": [
+    0.5,
+    0.916
+   ]
+  },
+  "logs_customs": {
+   "file": "assets/logs-customs.svg",
+   "width": 150,
+   "description": "Customs and border post (places in the network)",
+   "group": "place",
+   "anchor": [
+    0.479,
+    0.926
+   ]
+  },
+  "logs_lockers": {
+   "file": "assets/logs-lockers.svg",
+   "width": 96,
+   "description": "Parcel lockers and service point (places in the network)",
+   "group": "place",
+   "anchor": [
+    0.483,
+    0.933
+   ]
+  },
+  "logs_receiver": {
+   "file": "assets/logs-receiver.svg",
+   "width": 96,
+   "description": "Receiver at home (places in the network)",
+   "group": "place",
+   "anchor": [
+    0.5,
+    0.945
+   ]
+  },
+  "logs_cloud": {
+   "file": "assets/logs-cloud.svg",
+   "width": 120,
+   "description": "Cloud regions hosting the shipment platform (digital)",
+   "group": "digital",
+   "anchor": [
+    0.484,
+    0.96
+   ]
+  },
+  "logs_portal": {
+   "file": "assets/logs-portal.svg",
+   "width": 76,
+   "description": "Customer booking online or by API (digital)",
+   "group": "digital",
+   "anchor": [
+    0.504,
+    0.936
+   ]
+  },
+  "logs_hub_sorter": {
+   "file": "assets/logs-hub-sorter.svg",
+   "width": 150,
+   "description": "Hub sorter (inside) (inside views)",
+   "group": "inset",
+   "anchor": "centre"
+  },
+  "logs_control_tower": {
+   "file": "assets/logs-control-tower.svg",
+   "width": 150,
+   "description": "Network control tower (inside views)",
+   "group": "inset",
+   "anchor": "centre"
+  },
+  "logs_shipment_record": {
+   "file": "assets/logs-shipment-record.svg",
+   "width": 130,
+   "description": "Shared shipment record (inside views)",
+   "group": "inset",
+   "anchor": "centre"
+  }
+ }
+}

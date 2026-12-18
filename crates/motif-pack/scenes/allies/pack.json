@@ -1,0 +1,1747 @@
+{
+ "id": "allies",
+ "title": "Allies: air, land, maritime, space and cyber",
+ "version": "1.0",
+ "description": "Allied forces of the United States, France, Germany, Italy, the Netherlands, Norway, Denmark, Poland, Spain, Turkey, Greece, Belgium, Portugal, Romania, Czechia, Hungary, Canada, Sweden, Finland, Australia and Japan, with national markings. Illustrative infographic drawings; pictures only, no code.",
+ "requires": [
+  "core",
+  "military"
+ ],
+ "kits": [],
+ "assets": {
+  "us_f35a": {
+   "file": "assets/us-f35a.svg",
+   "width": 90,
+   "description": "F-35A Lightning II (US Air Force) (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_f35b": {
+   "file": "assets/us-f35b.svg",
+   "width": 90,
+   "description": "F-35B Lightning II (US Marine Corps) (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_f35c": {
+   "file": "assets/us-f35c.svg",
+   "width": 90,
+   "description": "F-35C Lightning II (US Navy) (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_f22": {
+   "file": "assets/us-f22.svg",
+   "width": 95,
+   "description": "F-22A Raptor (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_f15ex": {
+   "file": "assets/us-f15ex.svg",
+   "width": 98,
+   "description": "F-15EX Eagle II (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_f16": {
+   "file": "assets/us-f16.svg",
+   "width": 82,
+   "description": "F-16 Fighting Falcon (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_fa18ef": {
+   "file": "assets/us-fa18ef.svg",
+   "width": 92,
+   "description": "F/A-18E/F Super Hornet (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_ea18g": {
+   "file": "assets/us-ea18g.svg",
+   "width": 92,
+   "description": "EA-18G Growler (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_b2": {
+   "file": "assets/us-b2.svg",
+   "width": 120,
+   "description": "B-2 Spirit (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_b21": {
+   "file": "assets/us-b21.svg",
+   "width": 115,
+   "description": "B-21 Raider (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_b52": {
+   "file": "assets/us-b52.svg",
+   "width": 170,
+   "description": "B-52H Stratofortress (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_b1": {
+   "file": "assets/us-b1.svg",
+   "width": 140,
+   "description": "B-1B Lancer (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_kc46": {
+   "file": "assets/us-kc46.svg",
+   "width": 150,
+   "description": "KC-46A Pegasus (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_kc135": {
+   "file": "assets/us-kc135.svg",
+   "width": 145,
+   "description": "KC-135 Stratotanker (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_c17": {
+   "file": "assets/us-c17.svg",
+   "width": 145,
+   "description": "C-17A Globemaster III (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_c5m": {
+   "file": "assets/us-c5m.svg",
+   "width": 165,
+   "description": "C-5M Super Galaxy (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_c130j": {
+   "file": "assets/us-c130j.svg",
+   "width": 115,
+   "description": "C-130J Super Hercules (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_e3g": {
+   "file": "assets/us-e3g.svg",
+   "width": 150,
+   "description": "E-3G Sentry (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_e2d": {
+   "file": "assets/us-e2d.svg",
+   "width": 95,
+   "description": "E-2D Advanced Hawkeye (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_p8a": {
+   "file": "assets/us-p8a.svg",
+   "width": 140,
+   "description": "P-8A Poseidon (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_rc135": {
+   "file": "assets/us-rc135.svg",
+   "width": 145,
+   "description": "RC-135V/W Rivet Joint (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_mq9": {
+   "file": "assets/us-mq9.svg",
+   "width": 85,
+   "description": "MQ-9 Reaper (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_rq4": {
+   "file": "assets/us-rq4.svg",
+   "width": 110,
+   "description": "RQ-4 Global Hawk (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_mq25": {
+   "file": "assets/us-mq25.svg",
+   "width": 75,
+   "description": "MQ-25 Stingray (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_mv22": {
+   "file": "assets/us-mv22.svg",
+   "width": 95,
+   "description": "MV-22 Osprey (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_ah64e": {
+   "file": "assets/us-ah64e.svg",
+   "width": 80,
+   "description": "AH-64E Apache (US Army) (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_uh60": {
+   "file": "assets/us-uh60.svg",
+   "width": 78,
+   "description": "UH-60 Black Hawk (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_ch47f": {
+   "file": "assets/us-ch47f.svg",
+   "width": 100,
+   "description": "CH-47F Chinook (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_mh60r": {
+   "file": "assets/us-mh60r.svg",
+   "width": 78,
+   "description": "MH-60R Seahawk (United States, maritime)",
+   "nation": "usa",
+   "domain": "maritime",
+   "anchor": "centre"
+  },
+  "us_ch53k": {
+   "file": "assets/us-ch53k.svg",
+   "width": 105,
+   "description": "CH-53K King Stallion (United States, air)",
+   "nation": "usa",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "us_abrams": {
+   "file": "assets/us-abrams.svg",
+   "width": 88,
+   "description": "M1A2 Abrams (United States, land)",
+   "nation": "usa",
+   "domain": "land"
+  },
+  "us_bradley": {
+   "file": "assets/us-bradley.svg",
+   "width": 80,
+   "description": "M2A4 Bradley (United States, land)",
+   "nation": "usa",
+   "domain": "land"
+  },
+  "us_ampv": {
+   "file": "assets/us-ampv.svg",
+   "width": 80,
+   "description": "Armored Multi-Purpose Vehicle (United States, land)",
+   "nation": "usa",
+   "domain": "land"
+  },
+  "us_m109a7": {
+   "file": "assets/us-m109a7.svg",
+   "width": 85,
+   "description": "M109A7 Paladin (United States, land)",
+   "nation": "usa",
+   "domain": "land"
+  },
+  "us_stryker": {
+   "file": "assets/us-stryker.svg",
+   "width": 80,
+   "description": "Stryker (United States, land)",
+   "nation": "usa",
+   "domain": "land"
+  },
+  "us_jltv": {
+   "file": "assets/us-jltv.svg",
+   "width": 62,
+   "description": "Joint Light Tactical Vehicle (United States, land)",
+   "nation": "usa",
+   "domain": "land"
+  },
+  "us_himars": {
+   "file": "assets/us-himars.svg",
+   "width": 85,
+   "description": "M142 HIMARS (United States, land)",
+   "nation": "usa",
+   "domain": "land"
+  },
+  "us_patriot": {
+   "file": "assets/us-patriot.svg",
+   "width": 92,
+   "description": "Patriot air and missile defence launcher (United States, land)",
+   "nation": "usa",
+   "domain": "land"
+  },
+  "us_thaad": {
+   "file": "assets/us-thaad.svg",
+   "width": 95,
+   "description": "THAAD launcher (United States, land)",
+   "nation": "usa",
+   "domain": "land"
+  },
+  "us_ford": {
+   "file": "assets/us-ford.svg",
+   "width": 380,
+   "description": "USS Gerald R. Ford (aircraft carrier) (United States, maritime)",
+   "nation": "usa",
+   "domain": "maritime",
+   "anchor": [
+    0.517,
+    0.821
+   ]
+  },
+  "us_nimitz": {
+   "file": "assets/us-nimitz.svg",
+   "width": 380,
+   "description": "Nimitz class aircraft carrier (United States, maritime)",
+   "nation": "usa",
+   "domain": "maritime",
+   "anchor": [
+    0.517,
+    0.821
+   ]
+  },
+  "us_america": {
+   "file": "assets/us-america.svg",
+   "width": 320,
+   "description": "USS America (amphibious assault ship) (United States, maritime)",
+   "nation": "usa",
+   "domain": "maritime",
+   "anchor": [
+    0.519,
+    0.817
+   ]
+  },
+  "us_burke": {
+   "file": "assets/us-burke.svg",
+   "width": 220,
+   "description": "Arleigh Burke class destroyer (United States, maritime)",
+   "nation": "usa",
+   "domain": "maritime",
+   "anchor": [
+    0.511,
+    0.801
+   ]
+  },
+  "us_constellation": {
+   "file": "assets/us-constellation.svg",
+   "width": 205,
+   "description": "Constellation class frigate (United States, maritime)",
+   "nation": "usa",
+   "domain": "maritime",
+   "anchor": [
+    0.512,
+    0.796
+   ]
+  },
+  "us_san_antonio": {
+   "file": "assets/us-san-antonio.svg",
+   "width": 220,
+   "description": "San Antonio class amphibious transport dock (United States, maritime)",
+   "nation": "usa",
+   "domain": "maritime",
+   "anchor": [
+    0.511,
+    0.792
+   ]
+  },
+  "us_lcs": {
+   "file": "assets/us-lcs.svg",
+   "width": 150,
+   "description": "Littoral combat ship (United States, maritime)",
+   "nation": "usa",
+   "domain": "maritime",
+   "anchor": [
+    0.517,
+    0.784
+   ]
+  },
+  "us_virginia": {
+   "file": "assets/us-virginia.svg",
+   "width": 175,
+   "description": "Virginia class attack submarine (United States, maritime)",
+   "nation": "usa",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.628
+   ]
+  },
+  "us_columbia": {
+   "file": "assets/us-columbia.svg",
+   "width": 200,
+   "description": "Columbia class ballistic missile submarine (United States, maritime)",
+   "nation": "usa",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.614
+   ]
+  },
+  "us_ohio": {
+   "file": "assets/us-ohio.svg",
+   "width": 200,
+   "description": "Ohio class submarine (United States, maritime)",
+   "nation": "usa",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.614
+   ]
+  },
+  "us_gps3": {
+   "file": "assets/us-gps3.svg",
+   "width": 90,
+   "description": "GPS III navigation satellite (United States, space)",
+   "nation": "usa",
+   "domain": "space",
+   "anchor": "centre"
+  },
+  "us_wgs": {
+   "file": "assets/us-wgs.svg",
+   "width": 90,
+   "description": "Wideband Global SATCOM (United States, space)",
+   "nation": "usa",
+   "domain": "space",
+   "anchor": "centre"
+  },
+  "us_sbirs": {
+   "file": "assets/us-sbirs.svg",
+   "width": 75,
+   "description": "Missile warning satellite (SBIRS) (United States, space)",
+   "nation": "usa",
+   "domain": "space",
+   "anchor": "centre"
+  },
+  "us_space_force_ops": {
+   "file": "assets/us-space-force-ops.svg",
+   "width": 110,
+   "description": "US Space Force operations (United States, space)",
+   "nation": "usa",
+   "domain": "space"
+  },
+  "us_cybercom": {
+   "file": "assets/us-cybercom.svg",
+   "width": 70,
+   "description": "US Cyber Command (United States, cyber)",
+   "nation": "usa",
+   "domain": "cyber"
+  },
+  "fr_rafale": {
+   "file": "assets/fr-rafale.svg",
+   "width": 90,
+   "description": "Rafale (France, air)",
+   "nation": "france",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "fr_rafale_m": {
+   "file": "assets/fr-rafale-m.svg",
+   "width": 90,
+   "description": "Rafale M (French Navy) (France, maritime)",
+   "nation": "france",
+   "domain": "maritime",
+   "anchor": "centre"
+  },
+  "fr_mirage2000": {
+   "file": "assets/fr-mirage2000.svg",
+   "width": 85,
+   "description": "Mirage 2000 (France, air)",
+   "nation": "france",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "fr_a400m": {
+   "file": "assets/fr-a400m.svg",
+   "width": 135,
+   "description": "A400M Atlas (France, air)",
+   "nation": "france",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "fr_mrtt": {
+   "file": "assets/fr-mrtt.svg",
+   "width": 150,
+   "description": "A330 Phénix MRTT (France, air)",
+   "nation": "france",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "fr_e3f": {
+   "file": "assets/fr-e3f.svg",
+   "width": 150,
+   "description": "E-3F AWACS (France, air)",
+   "nation": "france",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "fr_tigre": {
+   "file": "assets/fr-tigre.svg",
+   "width": 75,
+   "description": "Tigre attack helicopter (France, air)",
+   "nation": "france",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "fr_nh90": {
+   "file": "assets/fr-nh90.svg",
+   "width": 78,
+   "description": "NH90 Caïman (France, air)",
+   "nation": "france",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "fr_caracal": {
+   "file": "assets/fr-caracal.svg",
+   "width": 80,
+   "description": "H225M Caracal (France, air)",
+   "nation": "france",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "fr_leclerc": {
+   "file": "assets/fr-leclerc.svg",
+   "width": 85,
+   "description": "Leclerc (France, land)",
+   "nation": "france",
+   "domain": "land"
+  },
+  "fr_vbci": {
+   "file": "assets/fr-vbci.svg",
+   "width": 80,
+   "description": "VBCI (France, land)",
+   "nation": "france",
+   "domain": "land"
+  },
+  "fr_griffon": {
+   "file": "assets/fr-griffon.svg",
+   "width": 72,
+   "description": "VBMR Griffon (France, land)",
+   "nation": "france",
+   "domain": "land"
+  },
+  "fr_serval": {
+   "file": "assets/fr-serval.svg",
+   "width": 60,
+   "description": "VBMR-L Serval (France, land)",
+   "nation": "france",
+   "domain": "land"
+  },
+  "fr_caesar": {
+   "file": "assets/fr-caesar.svg",
+   "width": 88,
+   "description": "CAESAR self-propelled gun (France, land)",
+   "nation": "france",
+   "domain": "land"
+  },
+  "fr_cdg": {
+   "file": "assets/fr-cdg.svg",
+   "width": 330,
+   "description": "Charles de Gaulle (aircraft carrier) (France, maritime)",
+   "nation": "france",
+   "domain": "maritime",
+   "anchor": [
+    0.521,
+    0.819
+   ]
+  },
+  "fr_fremm": {
+   "file": "assets/fr-fremm.svg",
+   "width": 205,
+   "description": "FREMM Aquitaine (France, maritime)",
+   "nation": "france",
+   "domain": "maritime",
+   "anchor": [
+    0.512,
+    0.793
+   ]
+  },
+  "fr_horizon": {
+   "file": "assets/fr-horizon.svg",
+   "width": 210,
+   "description": "Horizon class Forbin (France, maritime)",
+   "nation": "france",
+   "domain": "maritime",
+   "anchor": [
+    0.511,
+    0.776
+   ]
+  },
+  "fr_mistral": {
+   "file": "assets/fr-mistral.svg",
+   "width": 230,
+   "description": "Mistral (amphibious helicopter carrier) (France, maritime)",
+   "nation": "france",
+   "domain": "maritime",
+   "anchor": [
+    0.511,
+    0.783
+   ]
+  },
+  "fr_suffren": {
+   "file": "assets/fr-suffren.svg",
+   "width": 160,
+   "description": "Suffren class attack submarine (France, maritime)",
+   "nation": "france",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.633
+   ]
+  },
+  "fr_triomphant": {
+   "file": "assets/fr-triomphant.svg",
+   "width": 185,
+   "description": "Triomphant class ballistic missile submarine (France, maritime)",
+   "nation": "france",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.617
+   ]
+  },
+  "fr_syracuse": {
+   "file": "assets/fr-syracuse.svg",
+   "width": 90,
+   "description": "Syracuse IV communications satellite (France, space)",
+   "nation": "france",
+   "domain": "space",
+   "anchor": "centre"
+  },
+  "fr_cso": {
+   "file": "assets/fr-cso.svg",
+   "width": 60,
+   "description": "CSO optical imaging satellite (France, space)",
+   "nation": "france",
+   "domain": "space",
+   "anchor": "centre"
+  },
+  "fr_comcyber": {
+   "file": "assets/fr-comcyber.svg",
+   "width": 70,
+   "description": "COMCYBER (France, cyber)",
+   "nation": "france",
+   "domain": "cyber"
+  },
+  "de_eurofighter": {
+   "file": "assets/de-eurofighter.svg",
+   "width": 90,
+   "description": "Eurofighter (Luftwaffe) (Germany, air)",
+   "nation": "germany",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "de_f35a": {
+   "file": "assets/de-f35a.svg",
+   "width": 90,
+   "description": "F-35A (Luftwaffe) (Germany, air)",
+   "nation": "germany",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "de_tornado": {
+   "file": "assets/de-tornado.svg",
+   "width": 92,
+   "description": "Tornado (Germany, air)",
+   "nation": "germany",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "de_a400m": {
+   "file": "assets/de-a400m.svg",
+   "width": 135,
+   "description": "A400M (Germany, air)",
+   "nation": "germany",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "de_p8a": {
+   "file": "assets/de-p8a.svg",
+   "width": 140,
+   "description": "P-8A Poseidon (German Navy) (Germany, maritime)",
+   "nation": "germany",
+   "domain": "maritime",
+   "anchor": "centre"
+  },
+  "de_ch47f": {
+   "file": "assets/de-ch47f.svg",
+   "width": 100,
+   "description": "CH-47F Chinook (Germany, air)",
+   "nation": "germany",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "de_nh90": {
+   "file": "assets/de-nh90.svg",
+   "width": 78,
+   "description": "NH90 (Germany, air)",
+   "nation": "germany",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "de_tiger": {
+   "file": "assets/de-tiger.svg",
+   "width": 75,
+   "description": "Tiger (Germany, air)",
+   "nation": "germany",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "de_leopard2": {
+   "file": "assets/de-leopard2.svg",
+   "width": 88,
+   "description": "Leopard 2A7 (Germany, land)",
+   "nation": "germany",
+   "domain": "land"
+  },
+  "de_puma": {
+   "file": "assets/de-puma.svg",
+   "width": 82,
+   "description": "Puma infantry fighting vehicle (Germany, land)",
+   "nation": "germany",
+   "domain": "land"
+  },
+  "de_pzh2000": {
+   "file": "assets/de-pzh2000.svg",
+   "width": 92,
+   "description": "PzH 2000 self-propelled howitzer (Germany, land)",
+   "nation": "germany",
+   "domain": "land"
+  },
+  "de_boxer": {
+   "file": "assets/de-boxer.svg",
+   "width": 80,
+   "description": "Boxer (Germany, land)",
+   "nation": "germany",
+   "domain": "land"
+  },
+  "de_iris_t": {
+   "file": "assets/de-iris-t.svg",
+   "width": 90,
+   "description": "IRIS-T SLM launcher (Germany, land)",
+   "nation": "germany",
+   "domain": "land"
+  },
+  "de_patriot": {
+   "file": "assets/de-patriot.svg",
+   "width": 92,
+   "description": "Patriot launcher (Germany, land)",
+   "nation": "germany",
+   "domain": "land"
+  },
+  "de_f125": {
+   "file": "assets/de-f125.svg",
+   "width": 215,
+   "description": "Baden-Württemberg class frigate (Germany, maritime)",
+   "nation": "germany",
+   "domain": "maritime",
+   "anchor": [
+    0.511,
+    0.792
+   ]
+  },
+  "de_f124": {
+   "file": "assets/de-f124.svg",
+   "width": 205,
+   "description": "Sachsen class frigate (Germany, maritime)",
+   "nation": "germany",
+   "domain": "maritime",
+   "anchor": [
+    0.512,
+    0.795
+   ]
+  },
+  "de_k130": {
+   "file": "assets/de-k130.svg",
+   "width": 150,
+   "description": "Braunschweig class corvette (Germany, maritime)",
+   "nation": "germany",
+   "domain": "maritime",
+   "anchor": [
+    0.516,
+    0.782
+   ]
+  },
+  "de_type212": {
+   "file": "assets/de-type212.svg",
+   "width": 100,
+   "description": "Type 212A submarine (Germany, maritime)",
+   "nation": "germany",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.637
+   ]
+  },
+  "de_sarah": {
+   "file": "assets/de-sarah.svg",
+   "width": 75,
+   "description": "SARah radar satellite (Germany, space)",
+   "nation": "germany",
+   "domain": "space",
+   "anchor": "centre"
+  },
+  "de_cir": {
+   "file": "assets/de-cir.svg",
+   "width": 70,
+   "description": "Cyber and Information Domain Service (Germany, cyber)",
+   "nation": "germany",
+   "domain": "cyber"
+  },
+  "it_eurofighter": {
+   "file": "assets/it-eurofighter.svg",
+   "width": 90,
+   "description": "Eurofighter (Italian Air Force) (Italy, air)",
+   "nation": "italy",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "it_f35a": {
+   "file": "assets/it-f35a.svg",
+   "width": 90,
+   "description": "F-35A (Italian Air Force) (Italy, air)",
+   "nation": "italy",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "it_f35b": {
+   "file": "assets/it-f35b.svg",
+   "width": 90,
+   "description": "F-35B (Italian Navy) (Italy, maritime)",
+   "nation": "italy",
+   "domain": "maritime",
+   "anchor": "centre"
+  },
+  "it_kc767": {
+   "file": "assets/it-kc767.svg",
+   "width": 150,
+   "description": "KC-767A tanker (Italy, air)",
+   "nation": "italy",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "it_aw101": {
+   "file": "assets/it-aw101.svg",
+   "width": 90,
+   "description": "AW101 (Italy, air)",
+   "nation": "italy",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "it_nh90": {
+   "file": "assets/it-nh90.svg",
+   "width": 78,
+   "description": "NH90 (Italy, air)",
+   "nation": "italy",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "it_ariete": {
+   "file": "assets/it-ariete.svg",
+   "width": 85,
+   "description": "Ariete (Italy, land)",
+   "nation": "italy",
+   "domain": "land"
+  },
+  "it_centauro2": {
+   "file": "assets/it-centauro2.svg",
+   "width": 85,
+   "description": "Centauro II (Italy, land)",
+   "nation": "italy",
+   "domain": "land"
+  },
+  "it_freccia": {
+   "file": "assets/it-freccia.svg",
+   "width": 80,
+   "description": "Freccia (Italy, land)",
+   "nation": "italy",
+   "domain": "land"
+  },
+  "it_cavour": {
+   "file": "assets/it-cavour.svg",
+   "width": 310,
+   "description": "Cavour (aircraft carrier) (Italy, maritime)",
+   "nation": "italy",
+   "domain": "maritime",
+   "anchor": [
+    0.524,
+    0.812
+   ]
+  },
+  "it_trieste": {
+   "file": "assets/it-trieste.svg",
+   "width": 315,
+   "description": "Trieste (landing helicopter dock) (Italy, maritime)",
+   "nation": "italy",
+   "domain": "maritime",
+   "anchor": [
+    0.523,
+    0.813
+   ]
+  },
+  "it_fremm": {
+   "file": "assets/it-fremm.svg",
+   "width": 205,
+   "description": "FREMM Bergamini class (Italy, maritime)",
+   "nation": "italy",
+   "domain": "maritime",
+   "anchor": [
+    0.512,
+    0.793
+   ]
+  },
+  "it_todaro": {
+   "file": "assets/it-todaro.svg",
+   "width": 100,
+   "description": "Todaro class submarine (Italy, maritime)",
+   "nation": "italy",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.637
+   ]
+  },
+  "it_cosmo": {
+   "file": "assets/it-cosmo.svg",
+   "width": 75,
+   "description": "COSMO-SkyMed radar satellite (Italy, space)",
+   "nation": "italy",
+   "domain": "space",
+   "anchor": "centre"
+  },
+  "nl_f35a": {
+   "file": "assets/nl-f35a.svg",
+   "width": 90,
+   "description": "F-35A (Royal Netherlands Air and Space Force) (Netherlands, air)",
+   "nation": "netherlands",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "nl_ch47f": {
+   "file": "assets/nl-ch47f.svg",
+   "width": 100,
+   "description": "CH-47F Chinook (Netherlands, air)",
+   "nation": "netherlands",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "nl_ah64e": {
+   "file": "assets/nl-ah64e.svg",
+   "width": 80,
+   "description": "AH-64E Apache (Netherlands, air)",
+   "nation": "netherlands",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "nl_cv90": {
+   "file": "assets/nl-cv90.svg",
+   "width": 80,
+   "description": "CV90 (Netherlands, land)",
+   "nation": "netherlands",
+   "domain": "land"
+  },
+  "nl_boxer": {
+   "file": "assets/nl-boxer.svg",
+   "width": 80,
+   "description": "Boxer (Netherlands, land)",
+   "nation": "netherlands",
+   "domain": "land"
+  },
+  "nl_lcf": {
+   "file": "assets/nl-lcf.svg",
+   "width": 210,
+   "description": "De Zeven Provinciën class frigate (Netherlands, maritime)",
+   "nation": "netherlands",
+   "domain": "maritime",
+   "anchor": [
+    0.512,
+    0.796
+   ]
+  },
+  "nl_jss": {
+   "file": "assets/nl-jss.svg",
+   "width": 240,
+   "description": "Karel Doorman (joint support ship) (Netherlands, maritime)",
+   "nation": "netherlands",
+   "domain": "maritime",
+   "anchor": [
+    0.51,
+    0.769
+   ]
+  },
+  "nl_walrus": {
+   "file": "assets/nl-walrus.svg",
+   "width": 105,
+   "description": "Walrus class submarine (Netherlands, maritime)",
+   "nation": "netherlands",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.636
+   ]
+  },
+  "no_f35a": {
+   "file": "assets/no-f35a.svg",
+   "width": 90,
+   "description": "F-35A (Royal Norwegian Air Force) (Norway, air)",
+   "nation": "norway",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "no_p8a": {
+   "file": "assets/no-p8a.svg",
+   "width": 140,
+   "description": "P-8A Poseidon (Norway, air)",
+   "nation": "norway",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "no_leopard2": {
+   "file": "assets/no-leopard2.svg",
+   "width": 88,
+   "description": "Leopard 2 (Norway, land)",
+   "nation": "norway",
+   "domain": "land"
+  },
+  "no_cv90": {
+   "file": "assets/no-cv90.svg",
+   "width": 80,
+   "description": "CV90 (Norway, land)",
+   "nation": "norway",
+   "domain": "land"
+  },
+  "no_nasams": {
+   "file": "assets/no-nasams.svg",
+   "width": 85,
+   "description": "NASAMS launcher (Norway, land)",
+   "nation": "norway",
+   "domain": "land"
+  },
+  "no_nansen": {
+   "file": "assets/no-nansen.svg",
+   "width": 200,
+   "description": "Fridtjof Nansen class frigate (Norway, maritime)",
+   "nation": "norway",
+   "domain": "maritime",
+   "anchor": [
+    0.512,
+    0.79
+   ]
+  },
+  "no_ula": {
+   "file": "assets/no-ula.svg",
+   "width": 95,
+   "description": "Ula class submarine (Norway, maritime)",
+   "nation": "norway",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.632
+   ]
+  },
+  "dk_f35a": {
+   "file": "assets/dk-f35a.svg",
+   "width": 90,
+   "description": "F-35A (Royal Danish Air Force) (Denmark, air)",
+   "nation": "denmark",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "dk_f16": {
+   "file": "assets/dk-f16.svg",
+   "width": 82,
+   "description": "F-16 (Royal Danish Air Force) (Denmark, air)",
+   "nation": "denmark",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "dk_huitfeldt": {
+   "file": "assets/dk-huitfeldt.svg",
+   "width": 210,
+   "description": "Iver Huitfeldt class frigate (Denmark, maritime)",
+   "nation": "denmark",
+   "domain": "maritime",
+   "anchor": [
+    0.512,
+    0.795
+   ]
+  },
+  "dk_absalon": {
+   "file": "assets/dk-absalon.svg",
+   "width": 200,
+   "description": "Absalon class support ship (Denmark, maritime)",
+   "nation": "denmark",
+   "domain": "maritime",
+   "anchor": [
+    0.512,
+    0.79
+   ]
+  },
+  "pl_f35a": {
+   "file": "assets/pl-f35a.svg",
+   "width": 90,
+   "description": "F-35A Husarz (Poland, air)",
+   "nation": "poland",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "pl_f16": {
+   "file": "assets/pl-f16.svg",
+   "width": 82,
+   "description": "F-16 Jastrząb (Poland, air)",
+   "nation": "poland",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "pl_fa50": {
+   "file": "assets/pl-fa50.svg",
+   "width": 78,
+   "description": "FA-50 (Poland, air)",
+   "nation": "poland",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "pl_k2": {
+   "file": "assets/pl-k2.svg",
+   "width": 88,
+   "description": "K2 Black Panther (Poland, land)",
+   "nation": "poland",
+   "domain": "land"
+  },
+  "pl_abrams": {
+   "file": "assets/pl-abrams.svg",
+   "width": 88,
+   "description": "M1A2 Abrams (Polish Army) (Poland, land)",
+   "nation": "poland",
+   "domain": "land"
+  },
+  "pl_krab": {
+   "file": "assets/pl-krab.svg",
+   "width": 90,
+   "description": "Krab self-propelled howitzer (Poland, land)",
+   "nation": "poland",
+   "domain": "land"
+  },
+  "pl_rosomak": {
+   "file": "assets/pl-rosomak.svg",
+   "width": 80,
+   "description": "Rosomak (Poland, land)",
+   "nation": "poland",
+   "domain": "land"
+  },
+  "pl_homar": {
+   "file": "assets/pl-homar.svg",
+   "width": 85,
+   "description": "Homar-A (HIMARS) (Poland, land)",
+   "nation": "poland",
+   "domain": "land"
+  },
+  "pl_wisla": {
+   "file": "assets/pl-wisla.svg",
+   "width": 92,
+   "description": "Wisła (Patriot) (Poland, land)",
+   "nation": "poland",
+   "domain": "land"
+  },
+  "es_eurofighter": {
+   "file": "assets/es-eurofighter.svg",
+   "width": 90,
+   "description": "Eurofighter (Spanish Air and Space Force) (Spain, air)",
+   "nation": "spain",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "es_hornet": {
+   "file": "assets/es-hornet.svg",
+   "width": 88,
+   "description": "EF-18 Hornet (Spain, air)",
+   "nation": "spain",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "es_a400m": {
+   "file": "assets/es-a400m.svg",
+   "width": 135,
+   "description": "A400M (Spain, air)",
+   "nation": "spain",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "es_leopard2e": {
+   "file": "assets/es-leopard2e.svg",
+   "width": 88,
+   "description": "Leopard 2E (Spain, land)",
+   "nation": "spain",
+   "domain": "land"
+  },
+  "es_juan_carlos": {
+   "file": "assets/es-juan-carlos.svg",
+   "width": 300,
+   "description": "Juan Carlos I (landing helicopter dock) (Spain, maritime)",
+   "nation": "spain",
+   "domain": "maritime",
+   "anchor": [
+    0.525,
+    0.817
+   ]
+  },
+  "es_f100": {
+   "file": "assets/es-f100.svg",
+   "width": 205,
+   "description": "Álvaro de Bazán class frigate (Spain, maritime)",
+   "nation": "spain",
+   "domain": "maritime",
+   "anchor": [
+    0.512,
+    0.796
+   ]
+  },
+  "es_s80": {
+   "file": "assets/es-s80.svg",
+   "width": 115,
+   "description": "S-80 Isaac Peral class submarine (Spain, maritime)",
+   "nation": "spain",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.633
+   ]
+  },
+  "tr_f16": {
+   "file": "assets/tr-f16.svg",
+   "width": 82,
+   "description": "F-16 (Turkish Air Force) (Türkiye, air)",
+   "nation": "turkey",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "tr_kaan": {
+   "file": "assets/tr-kaan.svg",
+   "width": 95,
+   "description": "KAAN (Türkiye, air)",
+   "nation": "turkey",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "tr_tb2": {
+   "file": "assets/tr-tb2.svg",
+   "width": 60,
+   "description": "Bayraktar TB2 (Türkiye, air)",
+   "nation": "turkey",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "tr_akinci": {
+   "file": "assets/tr-akinci.svg",
+   "width": 80,
+   "description": "Bayraktar Akıncı (Türkiye, air)",
+   "nation": "turkey",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "tr_altay": {
+   "file": "assets/tr-altay.svg",
+   "width": 88,
+   "description": "Altay (Türkiye, land)",
+   "nation": "turkey",
+   "domain": "land"
+  },
+  "tr_anadolu": {
+   "file": "assets/tr-anadolu.svg",
+   "width": 300,
+   "description": "TCG Anadolu (amphibious assault ship) (Türkiye, maritime)",
+   "nation": "turkey",
+   "domain": "maritime",
+   "anchor": [
+    0.525,
+    0.817
+   ]
+  },
+  "tr_istif": {
+   "file": "assets/tr-istif.svg",
+   "width": 195,
+   "description": "Istif class frigate (Türkiye, maritime)",
+   "nation": "turkey",
+   "domain": "maritime",
+   "anchor": [
+    0.513,
+    0.79
+   ]
+  },
+  "gr_rafale": {
+   "file": "assets/gr-rafale.svg",
+   "width": 90,
+   "description": "Rafale (Hellenic Air Force) (Greece, air)",
+   "nation": "greece",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "gr_f16": {
+   "file": "assets/gr-f16.svg",
+   "width": 82,
+   "description": "F-16 Viper (Hellenic Air Force) (Greece, air)",
+   "nation": "greece",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "gr_hydra": {
+   "file": "assets/gr-hydra.svg",
+   "width": 195,
+   "description": "Hydra class frigate (Greece, maritime)",
+   "nation": "greece",
+   "domain": "maritime",
+   "anchor": [
+    0.513,
+    0.761
+   ]
+  },
+  "be_f35a": {
+   "file": "assets/be-f35a.svg",
+   "width": 90,
+   "description": "F-35A (Belgian Air Component) (Belgium, air)",
+   "nation": "belgium",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "be_f16": {
+   "file": "assets/be-f16.svg",
+   "width": 82,
+   "description": "F-16 (Belgian Air Component) (Belgium, air)",
+   "nation": "belgium",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "pt_f16": {
+   "file": "assets/pt-f16.svg",
+   "width": 82,
+   "description": "F-16 (Portuguese Air Force) (Portugal, air)",
+   "nation": "portugal",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "pt_vasco_da_gama": {
+   "file": "assets/pt-vasco-da-gama.svg",
+   "width": 190,
+   "description": "Vasco da Gama class frigate (Portugal, maritime)",
+   "nation": "portugal",
+   "domain": "maritime",
+   "anchor": [
+    0.513,
+    0.761
+   ]
+  },
+  "ro_f16": {
+   "file": "assets/ro-f16.svg",
+   "width": 82,
+   "description": "F-16 (Romanian Air Force) (Romania, air)",
+   "nation": "romania",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "ro_patriot": {
+   "file": "assets/ro-patriot.svg",
+   "width": 92,
+   "description": "Patriot (Romanian Air Force) (Romania, land)",
+   "nation": "romania",
+   "domain": "land"
+  },
+  "cz_gripen": {
+   "file": "assets/cz-gripen.svg",
+   "width": 80,
+   "description": "Gripen (Czech Air Force) (Czechia, air)",
+   "nation": "czechia",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "cz_cv90": {
+   "file": "assets/cz-cv90.svg",
+   "width": 80,
+   "description": "CV90 (Czech Army) (Czechia, land)",
+   "nation": "czechia",
+   "domain": "land"
+  },
+  "hu_gripen": {
+   "file": "assets/hu-gripen.svg",
+   "width": 80,
+   "description": "Gripen (Hungarian Air Force) (Hungary, air)",
+   "nation": "hungary",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "hu_lynx": {
+   "file": "assets/hu-lynx.svg",
+   "width": 82,
+   "description": "Lynx KF41 (Hungary, land)",
+   "nation": "hungary",
+   "domain": "land"
+  },
+  "ca_cf18": {
+   "file": "assets/ca-cf18.svg",
+   "width": 88,
+   "description": "CF-18 Hornet (Canada, air)",
+   "nation": "canada",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "ca_f35a": {
+   "file": "assets/ca-f35a.svg",
+   "width": 90,
+   "description": "F-35A (Royal Canadian Air Force) (Canada, air)",
+   "nation": "canada",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "ca_p8a": {
+   "file": "assets/ca-p8a.svg",
+   "width": 140,
+   "description": "P-8A Poseidon (Royal Canadian Air Force) (Canada, air)",
+   "nation": "canada",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "ca_cc330": {
+   "file": "assets/ca-cc330.svg",
+   "width": 150,
+   "description": "CC-330 Husky (Canada, air)",
+   "nation": "canada",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "ca_cp140": {
+   "file": "assets/ca-cp140.svg",
+   "width": 125,
+   "description": "CP-140 Aurora (Canada, air)",
+   "nation": "canada",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "ca_leopard2": {
+   "file": "assets/ca-leopard2.svg",
+   "width": 88,
+   "description": "Leopard 2A6 (Canadian Army) (Canada, land)",
+   "nation": "canada",
+   "domain": "land"
+  },
+  "ca_lav6": {
+   "file": "assets/ca-lav6.svg",
+   "width": 78,
+   "description": "LAV 6.0 (Canada, land)",
+   "nation": "canada",
+   "domain": "land"
+  },
+  "ca_halifax": {
+   "file": "assets/ca-halifax.svg",
+   "width": 195,
+   "description": "Halifax class frigate (Canada, maritime)",
+   "nation": "canada",
+   "domain": "maritime",
+   "anchor": [
+    0.513,
+    0.79
+   ]
+  },
+  "se_gripen": {
+   "file": "assets/se-gripen.svg",
+   "width": 80,
+   "description": "Gripen E (Sweden, air)",
+   "nation": "sweden",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "se_globaleye": {
+   "file": "assets/se-globaleye.svg",
+   "width": 115,
+   "description": "GlobalEye (Sweden, air)",
+   "nation": "sweden",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "se_cv90": {
+   "file": "assets/se-cv90.svg",
+   "width": 80,
+   "description": "CV90 (Swedish Army) (Sweden, land)",
+   "nation": "sweden",
+   "domain": "land"
+  },
+  "se_strv122": {
+   "file": "assets/se-strv122.svg",
+   "width": 88,
+   "description": "Stridsvagn 122 (Sweden, land)",
+   "nation": "sweden",
+   "domain": "land"
+  },
+  "se_archer": {
+   "file": "assets/se-archer.svg",
+   "width": 90,
+   "description": "Archer artillery system (Sweden, land)",
+   "nation": "sweden",
+   "domain": "land"
+  },
+  "se_visby": {
+   "file": "assets/se-visby.svg",
+   "width": 140,
+   "description": "Visby class corvette (Sweden, maritime)",
+   "nation": "sweden",
+   "domain": "maritime",
+   "anchor": [
+    0.518,
+    0.754
+   ]
+  },
+  "se_gotland": {
+   "file": "assets/se-gotland.svg",
+   "width": 100,
+   "description": "Gotland class submarine (Sweden, maritime)",
+   "nation": "sweden",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.63
+   ]
+  },
+  "fi_hornet": {
+   "file": "assets/fi-hornet.svg",
+   "width": 88,
+   "description": "F/A-18 Hornet (Finnish Air Force) (Finland, air)",
+   "nation": "finland",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "fi_f35a": {
+   "file": "assets/fi-f35a.svg",
+   "width": 90,
+   "description": "F-35A (Finnish Air Force) (Finland, air)",
+   "nation": "finland",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "fi_leopard2": {
+   "file": "assets/fi-leopard2.svg",
+   "width": 88,
+   "description": "Leopard 2A6 (Finnish Army) (Finland, land)",
+   "nation": "finland",
+   "domain": "land"
+  },
+  "fi_patria": {
+   "file": "assets/fi-patria.svg",
+   "width": 80,
+   "description": "Patria AMV (Finland, land)",
+   "nation": "finland",
+   "domain": "land"
+  },
+  "fi_k9": {
+   "file": "assets/fi-k9.svg",
+   "width": 90,
+   "description": "K9 Moukari (Finland, land)",
+   "nation": "finland",
+   "domain": "land"
+  },
+  "au_f35a": {
+   "file": "assets/au-f35a.svg",
+   "width": 90,
+   "description": "F-35A (Royal Australian Air Force) (Australia, air)",
+   "nation": "australia",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "au_e7": {
+   "file": "assets/au-e7.svg",
+   "width": 140,
+   "description": "E-7A Wedgetail (Australia, air)",
+   "nation": "australia",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "au_p8a": {
+   "file": "assets/au-p8a.svg",
+   "width": 140,
+   "description": "P-8A Poseidon (Australia, air)",
+   "nation": "australia",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "au_ea18g": {
+   "file": "assets/au-ea18g.svg",
+   "width": 92,
+   "description": "EA-18G Growler (Australia, air)",
+   "nation": "australia",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "au_kc30": {
+   "file": "assets/au-kc30.svg",
+   "width": 150,
+   "description": "KC-30A tanker (Australia, air)",
+   "nation": "australia",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "au_c17": {
+   "file": "assets/au-c17.svg",
+   "width": 145,
+   "description": "C-17A Globemaster III (Australia, air)",
+   "nation": "australia",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "au_triton": {
+   "file": "assets/au-triton.svg",
+   "width": 110,
+   "description": "MQ-4C Triton (Australia, air)",
+   "nation": "australia",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "au_apache": {
+   "file": "assets/au-apache.svg",
+   "width": 80,
+   "description": "AH-64E Apache (Australia, air)",
+   "nation": "australia",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "au_abrams": {
+   "file": "assets/au-abrams.svg",
+   "width": 88,
+   "description": "M1A2 Abrams (Australian Army) (Australia, land)",
+   "nation": "australia",
+   "domain": "land"
+  },
+  "au_boxer": {
+   "file": "assets/au-boxer.svg",
+   "width": 80,
+   "description": "Boxer combat reconnaissance vehicle (Australia, land)",
+   "nation": "australia",
+   "domain": "land"
+  },
+  "au_bushmaster": {
+   "file": "assets/au-bushmaster.svg",
+   "width": 66,
+   "description": "Bushmaster (Australia, land)",
+   "nation": "australia",
+   "domain": "land"
+  },
+  "au_hobart": {
+   "file": "assets/au-hobart.svg",
+   "width": 215,
+   "description": "Hobart class destroyer (Australia, maritime)",
+   "nation": "australia",
+   "domain": "maritime",
+   "anchor": [
+    0.512,
+    0.795
+   ]
+  },
+  "au_canberra": {
+   "file": "assets/au-canberra.svg",
+   "width": 300,
+   "description": "Canberra class landing helicopter dock (Australia, maritime)",
+   "nation": "australia",
+   "domain": "maritime",
+   "anchor": [
+    0.525,
+    0.817
+   ]
+  },
+  "au_collins": {
+   "file": "assets/au-collins.svg",
+   "width": 115,
+   "description": "Collins class submarine (Australia, maritime)",
+   "nation": "australia",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.633
+   ]
+  },
+  "jp_f35a": {
+   "file": "assets/jp-f35a.svg",
+   "width": 90,
+   "description": "F-35A (Japan Air Self-Defense Force) (Japan, air)",
+   "nation": "japan",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "jp_f15j": {
+   "file": "assets/jp-f15j.svg",
+   "width": 98,
+   "description": "F-15J Eagle (Japan, air)",
+   "nation": "japan",
+   "domain": "air",
+   "anchor": "centre"
+  },
+  "jp_type10": {
+   "file": "assets/jp-type10.svg",
+   "width": 82,
+   "description": "Type 10 tank (Japan, land)",
+   "nation": "japan",
+   "domain": "land"
+  },
+  "jp_izumo": {
+   "file": "assets/jp-izumo.svg",
+   "width": 320,
+   "description": "Izumo class (helicopter destroyer) (Japan, maritime)",
+   "nation": "japan",
+   "domain": "maritime",
+   "anchor": [
+    0.534,
+    0.809
+   ]
+  },
+  "jp_maya": {
+   "file": "assets/jp-maya.svg",
+   "width": 220,
+   "description": "Maya class destroyer (Japan, maritime)",
+   "nation": "japan",
+   "domain": "maritime",
+   "anchor": [
+    0.525,
+    0.799
+   ]
+  },
+  "jp_taigei": {
+   "file": "assets/jp-taigei.svg",
+   "width": 125,
+   "description": "Taigei class submarine (Japan, maritime)",
+   "nation": "japan",
+   "domain": "maritime",
+   "anchor": [
+    0.5,
+    0.674
+   ]
+  }
+ }
+}

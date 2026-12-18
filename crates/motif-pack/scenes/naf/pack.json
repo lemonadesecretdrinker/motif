@@ -1,0 +1,1273 @@
+{
+ "id": "naf",
+ "title": "NAF and MODAF operational concepts (OV-1)",
+ "version": "1.0",
+ "description": "Scenario backgrounds (littoral, land, maritime, multi-domain and crisis response, by day, at dusk and at night), OV-1 pictures (anti-submarine and maritime patrol detail, generic threats, crisis response and civil, command and support) and OV-1 kits for UK (MODAF) and NATO (NAF) forces. Pictures only, no code.",
+ "requires": [
+  "core",
+  "uk-defence",
+  "nato",
+  "allies"
+ ],
+ "kits": [
+  "kits/ov1-maritime-patrol-uk.json",
+  "kits/ov1-maritime-patrol-nato.json",
+  "kits/ov1-littoral-uk.json",
+  "kits/ov1-crisis-response-uk.json",
+  "kits/ov1-land-uk.json",
+  "kits/ov1-maritime-uk.json",
+  "kits/ov1-air-defence-uk.json",
+  "kits/ov1-space-uk.json",
+  "kits/ov1-multi-domain-uk.json",
+  "kits/ov1-combat-cloud-uk.json",
+  "kits/ov1-littoral-nato.json",
+  "kits/ov1-crisis-response-nato.json",
+  "kits/ov1-land-nato.json",
+  "kits/ov1-maritime-nato.json",
+  "kits/ov1-air-defence-nato.json",
+  "kits/ov1-space-nato.json",
+  "kits/ov1-multi-domain-nato.json",
+  "kits/ov1-combat-cloud-nato.json"
+ ],
+ "assets": {
+  "bg_littoral_temperate_day": {
+   "file": "assets/bg-littoral-temperate-day.svg",
+   "width": 1600,
+   "description": "Temperate coast, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_temperate_dusk": {
+   "file": "assets/bg-littoral-temperate-dusk.svg",
+   "width": 1600,
+   "description": "Temperate coast, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_temperate_night": {
+   "file": "assets/bg-littoral-temperate-night.svg",
+   "width": 1600,
+   "description": "Temperate coast, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_arctic_day": {
+   "file": "assets/bg-littoral-arctic-day.svg",
+   "width": 1600,
+   "description": "Arctic fjord (High North), day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_arctic_dusk": {
+   "file": "assets/bg-littoral-arctic-dusk.svg",
+   "width": 1600,
+   "description": "Arctic fjord (High North), dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_arctic_night": {
+   "file": "assets/bg-littoral-arctic-night.svg",
+   "width": 1600,
+   "description": "Arctic fjord (High North), night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_baltic_day": {
+   "file": "assets/bg-littoral-baltic-day.svg",
+   "width": 1600,
+   "description": "Baltic coast, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_baltic_dusk": {
+   "file": "assets/bg-littoral-baltic-dusk.svg",
+   "width": 1600,
+   "description": "Baltic coast, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_baltic_night": {
+   "file": "assets/bg-littoral-baltic-night.svg",
+   "width": 1600,
+   "description": "Baltic coast, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_med_day": {
+   "file": "assets/bg-littoral-med-day.svg",
+   "width": 1600,
+   "description": "Mediterranean coast, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_med_dusk": {
+   "file": "assets/bg-littoral-med-dusk.svg",
+   "width": 1600,
+   "description": "Mediterranean coast, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_med_night": {
+   "file": "assets/bg-littoral-med-night.svg",
+   "width": 1600,
+   "description": "Mediterranean coast, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_gulf_day": {
+   "file": "assets/bg-littoral-gulf-day.svg",
+   "width": 1600,
+   "description": "Desert coast (Gulf and Red Sea), day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_gulf_dusk": {
+   "file": "assets/bg-littoral-gulf-dusk.svg",
+   "width": 1600,
+   "description": "Desert coast (Gulf and Red Sea), dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_gulf_night": {
+   "file": "assets/bg-littoral-gulf-night.svg",
+   "width": 1600,
+   "description": "Desert coast (Gulf and Red Sea), night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_pacific_day": {
+   "file": "assets/bg-littoral-pacific-day.svg",
+   "width": 1600,
+   "description": "Tropical islands (Indo-Pacific), day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_pacific_dusk": {
+   "file": "assets/bg-littoral-pacific-dusk.svg",
+   "width": 1600,
+   "description": "Tropical islands (Indo-Pacific), dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_pacific_night": {
+   "file": "assets/bg-littoral-pacific-night.svg",
+   "width": 1600,
+   "description": "Tropical islands (Indo-Pacific), night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_blacksea_day": {
+   "file": "assets/bg-littoral-blacksea-day.svg",
+   "width": 1600,
+   "description": "Black Sea coast, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_blacksea_dusk": {
+   "file": "assets/bg-littoral-blacksea-dusk.svg",
+   "width": 1600,
+   "description": "Black Sea coast, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_littoral_blacksea_night": {
+   "file": "assets/bg-littoral-blacksea-night.svg",
+   "width": 1600,
+   "description": "Black Sea coast, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_crisis_neo_day": {
+   "file": "assets/bg-crisis-neo-day.svg",
+   "width": 1600,
+   "description": "Port city (evacuation), day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_crisis_neo_dusk": {
+   "file": "assets/bg-crisis-neo-dusk.svg",
+   "width": 1600,
+   "description": "Port city (evacuation), dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_crisis_neo_night": {
+   "file": "assets/bg-crisis-neo-night.svg",
+   "width": 1600,
+   "description": "Port city (evacuation), night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_crisis_storm_day": {
+   "file": "assets/bg-crisis-storm-day.svg",
+   "width": 1600,
+   "description": "Storm-damaged coast (disaster relief), day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_crisis_storm_dusk": {
+   "file": "assets/bg-crisis-storm-dusk.svg",
+   "width": 1600,
+   "description": "Storm-damaged coast (disaster relief), dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_crisis_storm_night": {
+   "file": "assets/bg-crisis-storm-night.svg",
+   "width": 1600,
+   "description": "Storm-damaged coast (disaster relief), night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_crisis_quake_day": {
+   "file": "assets/bg-crisis-quake-day.svg",
+   "width": 1600,
+   "description": "Earthquake-damaged port city, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_crisis_quake_dusk": {
+   "file": "assets/bg-crisis-quake-dusk.svg",
+   "width": 1600,
+   "description": "Earthquake-damaged port city, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_crisis_quake_night": {
+   "file": "assets/bg-crisis-quake-night.svg",
+   "width": 1600,
+   "description": "Earthquake-damaged port city, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "littoral"
+  },
+  "bg_land_plains_day": {
+   "file": "assets/bg-land-plains-day.svg",
+   "width": 1600,
+   "description": "Eastern flank plains, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_plains_dusk": {
+   "file": "assets/bg-land-plains-dusk.svg",
+   "width": 1600,
+   "description": "Eastern flank plains, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_plains_night": {
+   "file": "assets/bg-land-plains-night.svg",
+   "width": 1600,
+   "description": "Eastern flank plains, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_forest_day": {
+   "file": "assets/bg-land-forest-day.svg",
+   "width": 1600,
+   "description": "Temperate forest and hills, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_forest_dusk": {
+   "file": "assets/bg-land-forest-dusk.svg",
+   "width": 1600,
+   "description": "Temperate forest and hills, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_forest_night": {
+   "file": "assets/bg-land-forest-night.svg",
+   "width": 1600,
+   "description": "Temperate forest and hills, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_desert_day": {
+   "file": "assets/bg-land-desert-day.svg",
+   "width": 1600,
+   "description": "Desert, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_desert_dusk": {
+   "file": "assets/bg-land-desert-dusk.svg",
+   "width": 1600,
+   "description": "Desert, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_desert_night": {
+   "file": "assets/bg-land-desert-night.svg",
+   "width": 1600,
+   "description": "Desert, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_mountain_day": {
+   "file": "assets/bg-land-mountain-day.svg",
+   "width": 1600,
+   "description": "Mountains, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_mountain_dusk": {
+   "file": "assets/bg-land-mountain-dusk.svg",
+   "width": 1600,
+   "description": "Mountains, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_mountain_night": {
+   "file": "assets/bg-land-mountain-night.svg",
+   "width": 1600,
+   "description": "Mountains, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_jungle_day": {
+   "file": "assets/bg-land-jungle-day.svg",
+   "width": 1600,
+   "description": "Jungle, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_jungle_dusk": {
+   "file": "assets/bg-land-jungle-dusk.svg",
+   "width": 1600,
+   "description": "Jungle, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_jungle_night": {
+   "file": "assets/bg-land-jungle-night.svg",
+   "width": 1600,
+   "description": "Jungle, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_urban_day": {
+   "file": "assets/bg-land-urban-day.svg",
+   "width": 1600,
+   "description": "Urban area, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_urban_dusk": {
+   "file": "assets/bg-land-urban-dusk.svg",
+   "width": 1600,
+   "description": "Urban area, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_urban_night": {
+   "file": "assets/bg-land-urban-night.svg",
+   "width": 1600,
+   "description": "Urban area, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_tundra_day": {
+   "file": "assets/bg-land-tundra-day.svg",
+   "width": 1600,
+   "description": "Arctic tundra, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_tundra_dusk": {
+   "file": "assets/bg-land-tundra-dusk.svg",
+   "width": 1600,
+   "description": "Arctic tundra, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_tundra_night": {
+   "file": "assets/bg-land-tundra-night.svg",
+   "width": 1600,
+   "description": "Arctic tundra, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_savannah_day": {
+   "file": "assets/bg-land-savannah-day.svg",
+   "width": 1600,
+   "description": "Savannah (stabilisation), day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_savannah_dusk": {
+   "file": "assets/bg-land-savannah-dusk.svg",
+   "width": 1600,
+   "description": "Savannah (stabilisation), dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_savannah_night": {
+   "file": "assets/bg-land-savannah-night.svg",
+   "width": 1600,
+   "description": "Savannah (stabilisation), night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_river_day": {
+   "file": "assets/bg-land-river-day.svg",
+   "width": 1600,
+   "description": "River crossing, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_river_dusk": {
+   "file": "assets/bg-land-river-dusk.svg",
+   "width": 1600,
+   "description": "River crossing, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_river_night": {
+   "file": "assets/bg-land-river-night.svg",
+   "width": 1600,
+   "description": "River crossing, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_homeland_day": {
+   "file": "assets/bg-land-homeland-day.svg",
+   "width": 1600,
+   "description": "Homeland (air defence), day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_homeland_dusk": {
+   "file": "assets/bg-land-homeland-dusk.svg",
+   "width": 1600,
+   "description": "Homeland (air defence), dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_homeland_night": {
+   "file": "assets/bg-land-homeland-night.svg",
+   "width": 1600,
+   "description": "Homeland (air defence), night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_airbase_day": {
+   "file": "assets/bg-land-airbase-day.svg",
+   "width": 1600,
+   "description": "Main operating base, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_airbase_dusk": {
+   "file": "assets/bg-land-airbase-dusk.svg",
+   "width": 1600,
+   "description": "Main operating base, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_airbase_night": {
+   "file": "assets/bg-land-airbase-night.svg",
+   "width": 1600,
+   "description": "Main operating base, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_groundseg_day": {
+   "file": "assets/bg-land-groundseg-day.svg",
+   "width": 1600,
+   "description": "Ground segment, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_groundseg_dusk": {
+   "file": "assets/bg-land-groundseg-dusk.svg",
+   "width": 1600,
+   "description": "Ground segment, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_groundseg_night": {
+   "file": "assets/bg-land-groundseg-night.svg",
+   "width": 1600,
+   "description": "Ground segment, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_orbit_day": {
+   "file": "assets/bg-land-orbit-day.svg",
+   "width": 1600,
+   "description": "Earth from orbit, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_orbit_dusk": {
+   "file": "assets/bg-land-orbit-dusk.svg",
+   "width": 1600,
+   "description": "Earth from orbit, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_land_orbit_night": {
+   "file": "assets/bg-land-orbit-night.svg",
+   "width": 1600,
+   "description": "Earth from orbit, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "land"
+  },
+  "bg_maritime_atlantic_day": {
+   "file": "assets/bg-maritime-atlantic-day.svg",
+   "width": 1600,
+   "description": "North Atlantic (GIUK gap), day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_atlantic_dusk": {
+   "file": "assets/bg-maritime-atlantic-dusk.svg",
+   "width": 1600,
+   "description": "North Atlantic (GIUK gap), dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_atlantic_night": {
+   "file": "assets/bg-maritime-atlantic-night.svg",
+   "width": 1600,
+   "description": "North Atlantic (GIUK gap), night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_blue_day": {
+   "file": "assets/bg-maritime-blue-day.svg",
+   "width": 1600,
+   "description": "Open ocean (carrier strike), day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_blue_dusk": {
+   "file": "assets/bg-maritime-blue-dusk.svg",
+   "width": 1600,
+   "description": "Open ocean (carrier strike), dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_blue_night": {
+   "file": "assets/bg-maritime-blue-night.svg",
+   "width": 1600,
+   "description": "Open ocean (carrier strike), night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_strait_day": {
+   "file": "assets/bg-maritime-strait-day.svg",
+   "width": 1600,
+   "description": "Strait or chokepoint, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_strait_dusk": {
+   "file": "assets/bg-maritime-strait-dusk.svg",
+   "width": 1600,
+   "description": "Strait or chokepoint, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_strait_night": {
+   "file": "assets/bg-maritime-strait-night.svg",
+   "width": 1600,
+   "description": "Strait or chokepoint, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_subsea_day": {
+   "file": "assets/bg-maritime-subsea-day.svg",
+   "width": 1600,
+   "description": "Undersea infrastructure, day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_subsea_dusk": {
+   "file": "assets/bg-maritime-subsea-dusk.svg",
+   "width": 1600,
+   "description": "Undersea infrastructure, dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_subsea_night": {
+   "file": "assets/bg-maritime-subsea-night.svg",
+   "width": 1600,
+   "description": "Undersea infrastructure, night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_ice_day": {
+   "file": "assets/bg-maritime-ice-day.svg",
+   "width": 1600,
+   "description": "Arctic ocean (ice), day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_ice_dusk": {
+   "file": "assets/bg-maritime-ice-dusk.svg",
+   "width": 1600,
+   "description": "Arctic ocean (ice), dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_ice_night": {
+   "file": "assets/bg-maritime-ice-night.svg",
+   "width": 1600,
+   "description": "Arctic ocean (ice), night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_mcm_day": {
+   "file": "assets/bg-maritime-mcm-day.svg",
+   "width": 1600,
+   "description": "Harbour approaches (mine clearance), day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_mcm_dusk": {
+   "file": "assets/bg-maritime-mcm-dusk.svg",
+   "width": 1600,
+   "description": "Harbour approaches (mine clearance), dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_maritime_mcm_night": {
+   "file": "assets/bg-maritime-mcm-night.svg",
+   "width": 1600,
+   "description": "Harbour approaches (mine clearance), night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "maritime"
+  },
+  "bg_md_temperate_day": {
+   "file": "assets/bg-md-temperate-day.svg",
+   "width": 1600,
+   "description": "Multi-domain (temperate), day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "multidomain"
+  },
+  "bg_md_temperate_dusk": {
+   "file": "assets/bg-md-temperate-dusk.svg",
+   "width": 1600,
+   "description": "Multi-domain (temperate), dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "multidomain"
+  },
+  "bg_md_temperate_night": {
+   "file": "assets/bg-md-temperate-night.svg",
+   "width": 1600,
+   "description": "Multi-domain (temperate), night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "multidomain"
+  },
+  "bg_md_arctic_day": {
+   "file": "assets/bg-md-arctic-day.svg",
+   "width": 1600,
+   "description": "Multi-domain (High North), day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "multidomain"
+  },
+  "bg_md_arctic_dusk": {
+   "file": "assets/bg-md-arctic-dusk.svg",
+   "width": 1600,
+   "description": "Multi-domain (High North), dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "multidomain"
+  },
+  "bg_md_arctic_night": {
+   "file": "assets/bg-md-arctic-night.svg",
+   "width": 1600,
+   "description": "Multi-domain (High North), night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "multidomain"
+  },
+  "bg_md_desert_day": {
+   "file": "assets/bg-md-desert-day.svg",
+   "width": 1600,
+   "description": "Multi-domain (desert), day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "multidomain"
+  },
+  "bg_md_desert_dusk": {
+   "file": "assets/bg-md-desert-dusk.svg",
+   "width": 1600,
+   "description": "Multi-domain (desert), dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "multidomain"
+  },
+  "bg_md_desert_night": {
+   "file": "assets/bg-md-desert-night.svg",
+   "width": 1600,
+   "description": "Multi-domain (desert), night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "multidomain"
+  },
+  "bg_md_pacific_day": {
+   "file": "assets/bg-md-pacific-day.svg",
+   "width": 1600,
+   "description": "Multi-domain (Indo-Pacific), day background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "multidomain"
+  },
+  "bg_md_pacific_dusk": {
+   "file": "assets/bg-md-pacific-dusk.svg",
+   "width": 1600,
+   "description": "Multi-domain (Indo-Pacific), dusk background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "multidomain"
+  },
+  "bg_md_pacific_night": {
+   "file": "assets/bg-md-pacific-night.svg",
+   "width": 1600,
+   "description": "Multi-domain (Indo-Pacific), night background (ov-1 background)",
+   "group": "backdrop",
+   "anchor": "top-left",
+   "geometry": "multidomain"
+  },
+  "naf_sonobuoy_field": {
+   "file": "assets/naf-sonobuoy-field.svg",
+   "width": 230,
+   "description": "Sonobuoy pattern (anti-submarine and maritime patrol)",
+   "group": "asw",
+   "anchor": [
+    0.5,
+    0.255
+   ]
+  },
+  "naf_sonobuoy": {
+   "file": "assets/naf-sonobuoy.svg",
+   "width": 26,
+   "description": "Sonobuoy (anti-submarine and maritime patrol)",
+   "group": "asw",
+   "anchor": [
+    0.5,
+    0.241
+   ]
+  },
+  "naf_sonobuoy_drop": {
+   "file": "assets/naf-sonobuoy-drop.svg",
+   "width": 30,
+   "description": "Sonobuoy descending under parachute (anti-submarine and maritime patrol)",
+   "group": "asw",
+   "anchor": "centre"
+  },
+  "naf_torpedo": {
+   "file": "assets/naf-torpedo.svg",
+   "width": 90,
+   "description": "Lightweight torpedo (anti-submarine and maritime patrol)",
+   "group": "asw",
+   "anchor": "centre"
+  },
+  "naf_towed_array": {
+   "file": "assets/naf-towed-array.svg",
+   "width": 230,
+   "description": "Towed array sonar (anti-submarine and maritime patrol)",
+   "group": "asw",
+   "anchor": [
+    0.025,
+    0.062
+   ]
+  },
+  "naf_dipping_sonar": {
+   "file": "assets/naf-dipping-sonar.svg",
+   "width": 46,
+   "description": "Dipping sonar (anti-submarine and maritime patrol)",
+   "group": "asw",
+   "anchor": [
+    0.5,
+    0.028
+   ]
+  },
+  "naf_contact": {
+   "file": "assets/naf-contact.svg",
+   "width": 140,
+   "description": "Submarine contact (unidentified) (anti-submarine and maritime patrol)",
+   "group": "asw",
+   "anchor": "centre"
+  },
+  "naf_acoustic_console": {
+   "file": "assets/naf-acoustic-console.svg",
+   "width": 70,
+   "description": "Acoustic operator and display (anti-submarine and maritime patrol)",
+   "group": "asw"
+  },
+  "naf_maritime_picture": {
+   "file": "assets/naf-maritime-picture.svg",
+   "width": 90,
+   "description": "Recognised maritime picture (anti-submarine and maritime patrol)",
+   "group": "asw"
+  },
+  "naf_uuv": {
+   "file": "assets/naf-uuv.svg",
+   "width": 80,
+   "description": "Uncrewed underwater vehicle (undersea and offshore)",
+   "group": "undersea",
+   "anchor": "centre"
+  },
+  "naf_subsea_cable": {
+   "file": "assets/naf-subsea-cable.svg",
+   "width": 200,
+   "description": "Undersea cable (undersea and offshore)",
+   "group": "undersea"
+  },
+  "naf_pipeline": {
+   "file": "assets/naf-pipeline.svg",
+   "width": 200,
+   "description": "Undersea pipeline (undersea and offshore)",
+   "group": "undersea"
+  },
+  "naf_offshore_wind": {
+   "file": "assets/naf-offshore-wind.svg",
+   "width": 60,
+   "description": "Offshore wind turbine (undersea and offshore)",
+   "group": "undersea",
+   "anchor": [
+    0.5,
+    0.939
+   ]
+  },
+  "naf_oil_platform": {
+   "file": "assets/naf-oil-platform.svg",
+   "width": 100,
+   "description": "Oil and gas platform (undersea and offshore)",
+   "group": "undersea",
+   "anchor": [
+    0.527,
+    0.829
+   ]
+  },
+  "naf_link16": {
+   "file": "assets/naf-link16.svg",
+   "width": 62,
+   "description": "Tactical data link (Link 16) (command, communications and support)",
+   "group": "c2"
+  },
+  "naf_met_ocean": {
+   "file": "assets/naf-met-ocean.svg",
+   "width": 62,
+   "description": "Meteorological and oceanographic support (command, communications and support)",
+   "group": "c2"
+  },
+  "naf_mission_planning": {
+   "file": "assets/naf-mission-planning.svg",
+   "width": 62,
+   "description": "Mission planning (command, communications and support)",
+   "group": "c2"
+  },
+  "naf_intel_fusion": {
+   "file": "assets/naf-intel-fusion.svg",
+   "width": 62,
+   "description": "Intelligence fusion (command, communications and support)",
+   "group": "c2"
+  },
+  "naf_c2_node": {
+   "file": "assets/naf-c2-node.svg",
+   "width": 62,
+   "description": "Command and control node (command, communications and support)",
+   "group": "c2"
+  },
+  "naf_operations_centre": {
+   "file": "assets/naf-operations-centre.svg",
+   "width": 110,
+   "description": "Operations centre (command, communications and support)",
+   "group": "c2"
+  },
+  "naf_deployable_hq": {
+   "file": "assets/naf-deployable-hq.svg",
+   "width": 100,
+   "description": "Deployable headquarters (command, communications and support)",
+   "group": "c2"
+  },
+  "naf_embassy": {
+   "file": "assets/naf-embassy.svg",
+   "width": 100,
+   "description": "Embassy (crisis response and civil)",
+   "group": "civil"
+  },
+  "naf_comms_mast": {
+   "file": "assets/naf-comms-mast.svg",
+   "width": 40,
+   "description": "Communications mast (command, communications and support)",
+   "group": "c2"
+  },
+  "naf_satcom_terminal": {
+   "file": "assets/naf-satcom-terminal.svg",
+   "width": 70,
+   "description": "Satellite communications terminal (command, communications and support)",
+   "group": "c2"
+  },
+  "naf_ground_radar": {
+   "file": "assets/naf-ground-radar.svg",
+   "width": 66,
+   "description": "Surveillance radar (command, communications and support)",
+   "group": "c2"
+  },
+  "naf_fuel": {
+   "file": "assets/naf-fuel.svg",
+   "width": 90,
+   "description": "Fuel installation (command, communications and support)",
+   "group": "c2"
+  },
+  "naf_engineers": {
+   "file": "assets/naf-engineers.svg",
+   "width": 54,
+   "description": "Engineering and maintenance team (command, communications and support)",
+   "group": "c2"
+  },
+  "naf_aircrew": {
+   "file": "assets/naf-aircrew.svg",
+   "width": 50,
+   "description": "Aircrew (command, communications and support)",
+   "group": "c2"
+  },
+  "naf_hostile_fighter": {
+   "file": "assets/naf-hostile-fighter.svg",
+   "width": 70,
+   "description": "Hostile fighter (threats (generic red force))",
+   "group": "threat",
+   "anchor": "centre"
+  },
+  "naf_hostile_bomber": {
+   "file": "assets/naf-hostile-bomber.svg",
+   "width": 110,
+   "description": "Hostile bomber (threats (generic red force))",
+   "group": "threat",
+   "anchor": "centre"
+  },
+  "naf_hostile_drone": {
+   "file": "assets/naf-hostile-drone.svg",
+   "width": 44,
+   "description": "One-way attack drone (threats (generic red force))",
+   "group": "threat",
+   "anchor": "centre"
+  },
+  "naf_drone_swarm": {
+   "file": "assets/naf-drone-swarm.svg",
+   "width": 90,
+   "description": "Drone swarm (threats (generic red force))",
+   "group": "threat",
+   "anchor": "centre"
+  },
+  "naf_cruise_missile": {
+   "file": "assets/naf-cruise-missile.svg",
+   "width": 80,
+   "description": "Cruise missile (threats (generic red force))",
+   "group": "threat",
+   "anchor": "centre"
+  },
+  "naf_ballistic_missile": {
+   "file": "assets/naf-ballistic-missile.svg",
+   "width": 100,
+   "description": "Ballistic missile (threats (generic red force))",
+   "group": "threat",
+   "anchor": "centre"
+  },
+  "naf_hostile_warship": {
+   "file": "assets/naf-hostile-warship.svg",
+   "width": 170,
+   "description": "Hostile warship (threats (generic red force))",
+   "group": "threat",
+   "anchor": [
+    0.5,
+    0.797
+   ]
+  },
+  "naf_hostile_submarine": {
+   "file": "assets/naf-hostile-submarine.svg",
+   "width": 130,
+   "description": "Hostile submarine (threats (generic red force))",
+   "group": "threat",
+   "anchor": "centre"
+  },
+  "naf_fast_attack_craft": {
+   "file": "assets/naf-fast-attack-craft.svg",
+   "width": 70,
+   "description": "Fast attack craft (threats (generic red force))",
+   "group": "threat",
+   "anchor": [
+    0.51,
+    0.754
+   ]
+  },
+  "naf_sea_mine": {
+   "file": "assets/naf-sea-mine.svg",
+   "width": 30,
+   "description": "Sea mine (threats (generic red force))",
+   "group": "threat"
+  },
+  "naf_hostile_armour": {
+   "file": "assets/naf-hostile-armour.svg",
+   "width": 85,
+   "description": "Hostile armour (threats (generic red force))",
+   "group": "threat"
+  },
+  "naf_hostile_artillery": {
+   "file": "assets/naf-hostile-artillery.svg",
+   "width": 85,
+   "description": "Hostile artillery (threats (generic red force))",
+   "group": "threat"
+  },
+  "naf_hostile_sam": {
+   "file": "assets/naf-hostile-sam.svg",
+   "width": 85,
+   "description": "Hostile air defence system (threats (generic red force))",
+   "group": "threat"
+  },
+  "naf_hostile_hq": {
+   "file": "assets/naf-hostile-hq.svg",
+   "width": 80,
+   "description": "Hostile headquarters (threats (generic red force))",
+   "group": "threat"
+  },
+  "naf_jammer": {
+   "file": "assets/naf-jammer.svg",
+   "width": 66,
+   "description": "Electronic warfare (jamming) threat (threats (generic red force))",
+   "group": "threat"
+  },
+  "naf_cyber_threat": {
+   "file": "assets/naf-cyber-threat.svg",
+   "width": 62,
+   "description": "Cyber threat (threats (generic red force))",
+   "group": "threat"
+  },
+  "naf_disinformation": {
+   "file": "assets/naf-disinformation.svg",
+   "width": 62,
+   "description": "Disinformation (threats (generic red force))",
+   "group": "threat"
+  },
+  "naf_defended_area": {
+   "file": "assets/naf-defended-area.svg",
+   "width": 200,
+   "description": "Defended area (threats (generic red force))",
+   "group": "threat"
+  },
+  "naf_civilians": {
+   "file": "assets/naf-civilians.svg",
+   "width": 60,
+   "description": "Civilians (crisis response and civil)",
+   "group": "civil"
+  },
+  "naf_evacuees": {
+   "file": "assets/naf-evacuees.svg",
+   "width": 60,
+   "description": "Evacuees (crisis response and civil)",
+   "group": "civil"
+  },
+  "naf_aid_truck": {
+   "file": "assets/naf-aid-truck.svg",
+   "width": 80,
+   "description": "Aid lorry (crisis response and civil)",
+   "group": "civil"
+  },
+  "naf_air_drop": {
+   "file": "assets/naf-air-drop.svg",
+   "width": 40,
+   "description": "Air-dropped supplies (crisis response and civil)",
+   "group": "civil",
+   "anchor": "centre"
+  },
+  "naf_field_hospital": {
+   "file": "assets/naf-field-hospital.svg",
+   "width": 100,
+   "description": "Field hospital (crisis response and civil)",
+   "group": "civil"
+  },
+  "naf_evacuation_centre": {
+   "file": "assets/naf-evacuation-centre.svg",
+   "width": 100,
+   "description": "Evacuation handling centre (crisis response and civil)",
+   "group": "civil"
+  },
+  "naf_shelter_camp": {
+   "file": "assets/naf-shelter-camp.svg",
+   "width": 100,
+   "description": "Shelter camp (crisis response and civil)",
+   "group": "civil"
+  },
+  "naf_water_purification": {
+   "file": "assets/naf-water-purification.svg",
+   "width": 80,
+   "description": "Water purification unit (crisis response and civil)",
+   "group": "civil"
+  },
+  "naf_coordination": {
+   "file": "assets/naf-coordination.svg",
+   "width": 62,
+   "description": "Civil-military coordination (crisis response and civil)",
+   "group": "civil"
+  },
+  "naf_merchant_ship": {
+   "file": "assets/naf-merchant-ship.svg",
+   "width": 190,
+   "description": "Merchant ship (crisis response and civil)",
+   "group": "civil",
+   "anchor": [
+    0.5,
+    0.755
+   ]
+  },
+  "naf_ferry": {
+   "file": "assets/naf-ferry.svg",
+   "width": 170,
+   "description": "Passenger ferry (crisis response and civil)",
+   "group": "civil",
+   "anchor": [
+    0.5,
+    0.797
+   ]
+  },
+  "naf_fishing_vessel": {
+   "file": "assets/naf-fishing-vessel.svg",
+   "width": 70,
+   "description": "Fishing vessel (crisis response and civil)",
+   "group": "civil",
+   "anchor": [
+    0.5,
+    0.789
+   ]
+  },
+  "naf_combat_cloud": {
+   "file": "assets/naf-combat-cloud.svg",
+   "width": 1100,
+   "description": "Combat cloud (the layer every platform joins) (command, communications and support)",
+   "group": "c2",
+   "anchor": "centre"
+  },
+  "naf_cca": {
+   "file": "assets/naf-cca.svg",
+   "width": 90,
+   "description": "Collaborative combat aircraft (uncrewed) (command, communications and support)",
+   "group": "c2",
+   "anchor": "centre"
+  },
+  "naf_friendly_swarm": {
+   "file": "assets/naf-friendly-swarm.svg",
+   "width": 110,
+   "description": "Drone swarm (friendly) (command, communications and support)",
+   "group": "c2",
+   "anchor": "centre"
+  },
+  "naf_edge_node": {
+   "file": "assets/naf-edge-node.svg",
+   "width": 100,
+   "description": "Deployable edge node (command, communications and support)",
+   "group": "c2",
+   "anchor": [
+    0.5,
+    0.962
+   ]
+  },
+  "naf_gateway": {
+   "file": "assets/naf-gateway.svg",
+   "width": 62,
+   "description": "Datalink gateway (command, communications and support)",
+   "group": "c2"
+  },
+  "naf_ai_aid": {
+   "file": "assets/naf-ai-aid.svg",
+   "width": 62,
+   "description": "AI decision aid (command, communications and support)",
+   "group": "c2"
+  }
+ }
+}
