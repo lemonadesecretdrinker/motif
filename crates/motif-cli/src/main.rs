@@ -183,14 +183,15 @@ enum Command {
         #[arg(long = "pack")]
         packs: Vec<PathBuf>,
         /// Draw every view as pictures, whatever it is saved as.
-        #[arg(long, conflicts_with_all = ["notation", "domain"])]
+        #[arg(long, conflicts_with = "notation")]
         pictures: bool,
-        /// Draw every view with domain symbols (the views' symbol sets, or
-        /// `--symbols`), whatever it is saved as.
+        /// Older word for `--pictures`: symbols are pictures. With
+        /// `--symbols`, the views' specialised packs become those sets.
         #[arg(long, conflicts_with = "notation")]
         domain: bool,
-        /// With `--domain`: the symbol sets to draw from, by id
-        /// (comma-separated, such as `vmware,cisco`).
+        /// With `--pictures` or `--domain`: the specialised packs (vendor
+        /// and domain symbol sets) to draw from, by id (comma-separated,
+        /// such as `vmware,cisco`). The views' general packs stay.
         #[arg(long)]
         symbols: Option<String>,
         /// Draw every view in ArchiMate notation, whatever it is saved as.
@@ -1112,14 +1113,22 @@ fn run(cli: Cli) -> Result<()> {
                     .visible_views(&a)
                     .map(|v| {
                         let mut v = v.clone();
-                        if pictures {
+                        if pictures || domain {
+                            // Symbols are pictures: `--domain` is the
+                            // older word for the same look.
                             v.representation = Representation::Pictures;
-                        } else if domain {
-                            v.representation = Representation::Domain;
                             if !symbols.is_empty() {
-                                // The view's picture packs stay; its symbol
-                                // sets become these.
-                                v.packs.retain(|p| !images.is_symbols(p));
+                                // The view's general packs stay; its
+                                // specialised packs become these.
+                                if v.packs.is_empty() {
+                                    v.packs = images
+                                        .chosen(&[])
+                                        .iter()
+                                        .filter(|p| !p.manifest.specialised)
+                                        .map(|p| p.id().to_string())
+                                        .collect();
+                                }
+                                v.packs.retain(|p| !images.is_specialised(p));
                                 v.packs.extend(symbols.iter().cloned());
                             }
                         } else if notation {
@@ -1220,7 +1229,6 @@ fn run(cli: Cli) -> Result<()> {
                 .map_err(|e| format!("{}: {e}", folder.display()))?;
             let how = match show {
                 Representation::Pictures => "pictures",
-                Representation::Domain => "domain symbols",
                 Representation::Notation => "ArchiMate",
             };
             if names.is_empty() {

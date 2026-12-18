@@ -90,16 +90,6 @@ pub(super) fn notation_menu(
     };
     unsafe { pictures.setTarget(Some(delegate)) };
     menu.addItem(&pictures);
-    let symbols = unsafe {
-        NSMenuItem::initWithTitle_action_keyEquivalent(
-            NSMenuItem::alloc(mtm),
-            ns_string!("Domain Symbols On or Off"),
-            Some(sel!(toggleDomainSymbols:)),
-            ns_string!(""),
-        )
-    };
-    unsafe { symbols.setTarget(Some(delegate)) };
-    menu.addItem(&symbols);
     menu
 }
 

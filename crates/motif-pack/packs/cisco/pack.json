@@ -5,7 +5,7 @@
   "version": "classic (PMS 3015)",
   "description": "Cisco's network topology icons (the classic set in Cisco blue), each typed against ArchiMate, the core and, where one fits, the infrastructure language.",
   "by_default": false,
-  "symbols": true,
+  "specialised": true,
   "provides": [
     {
       "kind": "image",

@@ -5,7 +5,7 @@
   "version": "flight-icons 5.3.0, simple-icons 16.41.0",
   "description": "Logos of operating systems (Linux and its distributions), platforms, databases, tools, clouds, vendors and AI products, each typed as the software, platform, service or organisation it names.",
   "by_default": false,
-  "symbols": true,
+  "specialised": true,
   "provides": [
     {
       "kind": "image",

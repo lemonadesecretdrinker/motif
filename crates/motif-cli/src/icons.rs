@@ -352,11 +352,12 @@ pub fn sample() -> Result<motif_model::Model> {
         }
         shapes.push(ids);
     }
-    // The first view shows domain symbols from every set it uses; the
+    // The first view shows pictures from every symbol set it uses (and no
+    // general pack, so other elements keep their ArchiMate figures); the
     // second stays ArchiMate.
     {
         let mut v = m.view(&actor, &view).map_err(|e| e.to_string())?.clone();
-        v.representation = motif_model::view::Representation::Domain;
+        v.representation = motif_model::view::Representation::Pictures;
         let mut sets: Vec<String> = vec![];
         for (set, _, _) in rows.iter().flat_map(|r| r.iter()) {
             if !sets.iter().any(|s| s == set) {

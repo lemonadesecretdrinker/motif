@@ -1,4 +1,4 @@
-//! The toolbar's Show As switch (notation | domain symbols | pictures).
+//! The toolbar's Show As switch (notation | pictures, symbol sets included).
 //! Each segment holds a menu: the notations (ArchiMate, C4, SysML v2, UML,
 //! OmniGraffle), a tick list of domain symbol sets (VMware, Cisco...) and
 //! a tick list of picture packs. Three ways open a segment's menu:

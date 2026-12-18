@@ -922,11 +922,10 @@ impl Builder<'_> {
             return Look::Figure;
         }
         let pictures = self.view.shows_picture(o);
-        let domain = self.view.representation == Representation::Domain;
         let holds_shapes = o.children.iter().any(|c| c.concept.is_some());
         let Some(c) = concept else {
             // Notes, groups and the like: regions when the view is pictures.
-            return if pictures && !domain && o.ty.local_name() == "Group" {
+            return if pictures && o.ty.local_name() == "Group" {
                 Look::Region(None)
             } else {
                 Look::Figure
@@ -945,81 +944,60 @@ impl Builder<'_> {
                 None => Look::Figure,
             };
         }
+        // The shape's own picture first, then the image Archi fills it
+        // with, then the element's own picture (its identity), then its
+        // domain kind's picture, then the packs' rules. Symbols are
+        // pictures: vendor and domain sets are packs like any other.
         // A pin to a vendor symbol (how earlier versions placed symbols) is
-        // the element's identity: it shows only as a domain symbol.
+        // the element's identity, not a hand choice: it holds only while
+        // its pack is ticked.
         let pin = o.picture.as_ref().filter(|_| !o.picture_is_symbol());
-        if domain && pin.is_none() {
-            // Domain symbols: the element's symbol from the view's symbol
-            // sets, else its notation figure.
-            match self.domain_symbol(o, c) {
-                Some(found) => return self.picture_look(o, rect, level, holds_shapes, found),
-                None => {
-                    return match model_image {
-                        Some((path, href)) => Look::Filled(Picture {
-                            at: rect,
-                            source: Some(PictureSource::Model { path }),
-                            href: Some(href),
-                            caption: None,
-                            name_beside: false,
-                        }),
-                        None => Look::Figure,
-                    }
-                }
-            }
-        }
         let found = match (pin, model_image) {
-            (Some(PictureChoice::PackImage { pack, file }), _) => (
+            (Some(PictureChoice::PackImage { pack, file }), _) => Some((
                 Some(PictureSource::Pack {
                     pack: pack.clone(),
                     file: file.clone(),
                 }),
                 self.images.data_uri(pack, file),
                 None,
-            ),
-            (_, Some((path, href))) => (Some(PictureSource::Model { path }), Some(href), None),
-            _ => {
-                let spec = self.specialisation_name(c);
-                let props: Vec<(&str, &str)> = c
-                    .properties
-                    .iter()
-                    .map(|p| (p.key.as_str(), p.value.as_str()))
-                    .collect();
-                let rule = self.images.picture(
-                    &self.view.packs,
-                    &motif_pack::Query {
-                        ty: &c.ty,
-                        specialisation: spec,
-                        properties: &props,
-                        name: &c.name,
-                    },
-                );
-                match rule {
-                    Some(r) => (
-                        Some(PictureSource::Pack {
-                            pack: r.pack.to_string(),
-                            file: r.file.to_string(),
-                        }),
-                        self.images.data_uri(r.pack, r.file),
-                        r.caption.map(String::from),
-                    ),
-                    None => (None, None, None),
-                }
+            )),
+            (_, Some((path, href))) => {
+                Some((Some(PictureSource::Model { path }), Some(href), None))
             }
+            _ => self.element_picture(o, c),
         };
-        self.picture_look(o, rect, level, holds_shapes, found)
+        match found {
+            Some(found) => self.picture_look(o, rect, level, holds_shapes, found),
+            // A shape asked to be a picture with none to be had: a token
+            // naming its type, so nothing looks untyped.
+            None if o.picture == Some(PictureChoice::Picture) => {
+                self.picture_look(o, rect, level, holds_shapes, (None, None, None))
+            }
+            // No ticked pack has a picture for it: its notation figure, so a
+            // view can mix vendor symbols or scene pictures with ArchiMate
+            // shapes.
+            None => Look::Figure,
+        }
     }
 
-    /// The domain symbol for an element, from the view's symbol sets: the
-    /// symbol it was placed as, else its domain kind's symbol in a chosen
-    /// set, else the sets' own rules (type, words, technology).
-    fn domain_symbol(
+    /// The picture for an element from the view's packs: the picture it was
+    /// placed as (its `motif:icon` identity), else its domain kind's picture
+    /// in a ticked specialised pack, else the packs' own rules (type,
+    /// specialisation, property, words).
+    fn element_picture(
         &self,
         o: &ViewObject,
         c: &Concept,
     ) -> Option<(Option<PictureSource>, Option<String>, Option<String>)> {
+        let chosen: Vec<&str> = self
+            .images
+            .chosen(&self.view.packs)
+            .iter()
+            .map(|p| p.id())
+            .collect();
         let sets: Vec<&str> = self
             .images
-            .symbols_of(&self.view.packs)
+            .specialised_of(&self.view.packs)
             .iter()
             .map(|p| p.id())
             .collect();
@@ -1035,7 +1013,7 @@ impl Builder<'_> {
             ))
         };
         if let Some(PictureChoice::PackImage { pack, file }) = &o.picture {
-            if sets.contains(&pack.as_str()) {
+            if chosen.contains(&pack.as_str()) {
                 if let Some(f) = found(pack, file.clone(), None) {
                     return Some(f);
                 }
@@ -1047,7 +1025,7 @@ impl Builder<'_> {
             .find(|p| p.key == motif_infra::icons::ICON_KEY)
             .and_then(|p| p.value.split_once('/'))
         {
-            if sets.contains(&set) {
+            if chosen.contains(&set) {
                 if let Some(f) = found(set, format!("images/{file}.svg"), None) {
                     return Some(f);
                 }
@@ -1069,7 +1047,7 @@ impl Builder<'_> {
             .iter()
             .map(|p| (p.key.as_str(), p.value.as_str()))
             .collect();
-        let rule = self.images.symbol(
+        let rule = self.images.picture(
             &self.view.packs,
             &motif_pack::Query {
                 ty: &c.ty,

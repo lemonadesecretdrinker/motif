@@ -1191,16 +1191,17 @@ impl Delegate {
         // picking one still creates an element of that type.
         let shown = self.shown_as();
         let pictures = shown == motif_model::view::Representation::Pictures;
-        // Showing domain symbols, the menu holds only the ticked sets'
-        // symbols, in the same places; otherwise no vendor symbols at all.
-        let domain = shown == motif_model::view::Representation::Domain;
+        // Symbols are pictures: showing pictures, the menu also holds the
+        // ticked vendor and domain symbol sets' pictures, each under the
+        // type it makes; in notation, no vendor symbols at all.
+        let domain = pictures;
         let view_packs = self
             .current_view_clone()
             .map(|v| v.packs)
             .unwrap_or_default();
         let images = self.ivars().images.borrow();
         let ticked: Vec<String> = images
-            .symbols_of(&view_packs)
+            .specialised_of(&view_packs)
             .iter()
             .map(|p| p.id().to_string())
             .collect();
@@ -1255,15 +1256,11 @@ impl Delegate {
                     motif_domain::builtin()
                         .iter()
                         .flat_map(|d| d.kinds.iter().map(move |k| (d, k)))
-                        .filter(|(_, k)| {
-                            !domain && !k.is_abstract && k.archimate == ty.local_name()
-                        })
+                        .filter(|(_, k)| !k.is_abstract && k.archimate == ty.local_name())
                         .collect();
                 if mine.is_empty() && kinds.is_empty() {
-                    if !domain {
-                        sub.addItem(&plain(&label));
-                        types.push(ty);
-                    }
+                    sub.addItem(&plain(&label));
+                    types.push(ty);
                     continue;
                 }
                 mine.sort_by(|a, b| {
@@ -1290,11 +1287,9 @@ impl Delegate {
                 }
                 shelves.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
                 let typed = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(&label));
-                if !domain {
-                    typed.addItem(&plain(&format!("{label} (ArchiMate)")));
-                    types.push(ty);
-                    typed.addItem(&NSMenuItem::separatorItem(mtm));
-                }
+                typed.addItem(&plain(&format!("{label} (ArchiMate)")));
+                types.push(ty);
+                typed.addItem(&NSMenuItem::separatorItem(mtm));
                 for (_, shelf, dom) in &shelves {
                     let shelf_menu =
                         NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(shelf));
@@ -1415,13 +1410,59 @@ impl Delegate {
             holder.setSubmenu(Some(&sub));
             types_into.addItem(&holder);
         }
-        if domain && types_into.numberOfItems() == 0 {
-            let none = NSMenuItem::new(mtm);
-            none.setTitle(ns_string!(
-                "The ticked symbol sets have nothing this view can hold"
-            ));
-            none.setEnabled(false);
-            types_into.addItem(&none);
+        // Showing pictures, a model can be built from the pictures alone:
+        // every picture of the ticked general packs, each making the typed
+        // element it draws. Vendor symbols sit under their types above.
+        if pictures {
+            let general: Vec<&motif_pack::Pack> = images
+                .chosen(&view_packs)
+                .into_iter()
+                .filter(|p| !p.manifest.specialised)
+                .collect();
+            let shelf = NSMenu::initWithTitle(NSMenu::alloc(mtm), ns_string!("Pictures"));
+            for pack in general {
+                let ids = [pack.id().to_string()];
+                let mut entries: Vec<motif_pack::PaletteEntry> = images
+                    .palette(&ids)
+                    .into_iter()
+                    .filter(|e| self.palette_allows(e.ty))
+                    .collect();
+                if entries.is_empty() {
+                    continue;
+                }
+                entries.sort_by_key(|e| e.label().to_lowercase());
+                let pm = NSMenu::initWithTitle(
+                    NSMenu::alloc(mtm),
+                    &NSString::from_str(&pack.manifest.name),
+                );
+                for e in entries {
+                    let item = self.menu_item(&e.label(), sel!(addSymbol:));
+                    if let Some(img) = images
+                        .data_uri(e.pack, e.file)
+                        .and_then(|h| super::pictures::menu_image(&h))
+                    {
+                        item.setImage(Some(&img));
+                    }
+                    item.setToolTip(Some(&NSString::from_str(&format!(
+                        "Adds a {}",
+                        theme::type_label(e.ty.local_name())
+                    ))));
+                    item.setTag(symbols.len() as isize);
+                    symbols.push((e.pack.to_string(), e.file.to_string()));
+                    pm.addItem(&item);
+                }
+                let holder = NSMenuItem::new(mtm);
+                holder.setTitle(&NSString::from_str(&pack.manifest.name));
+                holder.setSubmenu(Some(&pm));
+                shelf.addItem(&holder);
+            }
+            if shelf.numberOfItems() > 0 {
+                let holder = NSMenuItem::new(mtm);
+                holder.setTitle(ns_string!("Pictures"));
+                holder.setSubmenu(Some(&shelf));
+                types_into.insertItem_atIndex(&NSMenuItem::separatorItem(mtm), 0);
+                types_into.insertItem_atIndex(&holder, 0);
+            }
         }
         drop(images);
         {
@@ -1480,6 +1521,15 @@ impl Delegate {
             None => {
                 let caption = motif_infra::icons::Icons::set(&set)
                     .and_then(|s| s.get(&file).map(|i| i.caption.clone()))
+                    .or_else(|| {
+                        let images = ivars.images.borrow();
+                        let label = images
+                            .palette(std::slice::from_ref(&set))
+                            .into_iter()
+                            .find(|e| e.file == file)
+                            .map(|e| e.label());
+                        label
+                    })
                     .unwrap_or_default();
                 ivars.status.borrow_mut().hint = Some(format!(
                     "Click on the view to place a {caption}. Esc cancels."
@@ -1493,17 +1543,15 @@ impl Delegate {
         }
     }
 
-    /// Place a vendor symbol centred on `q`: a typed element (the icon's
-    /// ArchiMate type and specialisation, its domain kind, and the icon it
-    /// was placed as), drawn the way the view shows things.
+    /// Place a picture centred on `q`, from a vendor symbol set (`file` is
+    /// the icon's name) or any other picture pack (`file` is the pack's
+    /// file): a typed element (the picture's type and specialisation, its
+    /// domain kind where it has one, and the picture as its identity),
+    /// drawn the way the view shows things.
     pub(super) fn place_symbol(&self, set: &str, file: &str, q: Point) {
         let Some(view) = self.current_view() else {
             return;
         };
-        let Some(icons) = motif_infra::icons::Icons::set(set) else {
-            return;
-        };
-        let Some(icon) = icons.get(file) else { return };
         let (w, h) = edit_view::DEFAULT_SIZE;
         let at = ViewPoint {
             x: snap(q.x - w as f64 / 2.0),
@@ -1513,10 +1561,19 @@ impl Delegate {
         let made = {
             let doc = self.ivars().doc.borrow();
             let Some(doc) = doc.as_ref() else { return };
-            let mut symbol = icons.symbol(doc.model().meta(), icon);
             // A vendor symbol of a domain kind (a Cisco router) is that
             // kind, with the product kept beside it.
-            motif_domain::symbols::type_symbol(doc.model().meta(), set, icon, &mut symbol);
+            let symbol = {
+                let images = self.ivars().images.borrow();
+                let entry = images
+                    .palette(&[set.to_string()])
+                    .into_iter()
+                    .find(|e| e.file == file || e.file == format!("images/{file}.svg"));
+                match entry {
+                    Some(e) => motif_domain::symbols::from_picture(doc.model().meta(), &e),
+                    None => return,
+                }
+            };
             doc.model()
                 .view(&actor(), &view)
                 .ok()

@@ -181,14 +181,22 @@ fn shapes_can_override_their_view() {
 }
 
 #[test]
-fn views_choose_their_packs_and_missing_pictures_are_tokens() {
+fn views_choose_their_packs_and_missing_pictures_keep_their_figure() {
     let (mut m, a) = archisurance();
     let images = images(&m);
     let id = layered(&m, &a);
-    // The APP-6 pack has no picture for a plain Business Actor.
+    // The APP-6 pack has no picture for a plain Business Actor: it keeps
+    // its ArchiMate figure, as with a vendor set that lacks a picture.
     edit_view(&mut m, &a, &id, |v| {
         v.representation = Representation::Pictures;
         v.packs = vec!["app6".into()];
+    });
+    let s = motif_render::scene_with(&m, &a, &id, &images).unwrap();
+    assert_eq!(*look_of(&s, "4071"), Look::Figure);
+    // Asked to be a picture by hand, it is a token naming its type, so
+    // nothing looks untyped.
+    edit_view(&mut m, &a, &id, |v| {
+        v.object_mut(&ObjectId("4071".into())).unwrap().picture = Some(PictureChoice::Picture);
     });
     let s = motif_render::scene_with(&m, &a, &id, &images).unwrap();
     match look_of(&s, "4071") {
@@ -198,7 +206,6 @@ fn views_choose_their_packs_and_missing_pictures_are_tokens() {
         }
         other => panic!("{other:?}"),
     }
-    // The token names the type, so nothing looks untyped.
     let svg = motif_render::svg(&s);
     let client = &svg[svg.find(r#"<g id="4071""#).unwrap()..];
     let client = &client[..client.find("</g>").unwrap()];
