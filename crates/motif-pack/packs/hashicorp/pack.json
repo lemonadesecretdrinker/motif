@@ -5,7 +5,7 @@
   "version": "@hashicorp/flight-icons 5.3.0",
   "description": "HashiCorp's product logos (Terraform, Vault, Consul, Nomad, Packer, Vagrant, Boundary, Waypoint, HCP), each typed as the software or service it is.",
   "by_default": false,
-  "symbols": true,
+  "specialised": true,
   "provides": [
     {
       "kind": "image",

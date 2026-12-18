@@ -179,10 +179,114 @@ pub fn type_symbol(meta: &ModelMeta, set: &str, icon: &Icon, symbol: &mut Symbol
     true
 }
 
+/// What adding a picture from a palette puts in a model: building a model
+/// from pictures alone. Every picture makes a typed element. A vendor or
+/// domain symbol makes its icon's element, retyped to its domain kind
+/// where it has one (a Cisco router is a Network domain router); any other
+/// picture makes an element of the type its rule draws, with the rule's
+/// specialisation and property. Either way the element keeps the picture
+/// as its identity (`motif:icon = pack/file`), so it shows as that picture
+/// wherever the view ticks its pack, and in its notation figure otherwise.
+/// The returned shape picture is the pin earlier versions placed: leave it
+/// off the shape, as the identity draws it.
+pub fn from_picture(meta: &ModelMeta, entry: &motif_pack::PaletteEntry) -> Symbol {
+    use motif_infra::icons::{Icons, ICON_KEY};
+    use motif_model::view::PictureChoice;
+    let stem = entry
+        .file
+        .strip_prefix("images/")
+        .unwrap_or(entry.file)
+        .trim_end_matches(".svg")
+        .to_string();
+    if let Some(set) = Icons::set(entry.pack) {
+        if let Some(icon) = set.get(&stem) {
+            let mut sym = set.symbol(meta, icon);
+            type_symbol(meta, entry.pack, icon, &mut sym);
+            return sym;
+        }
+    }
+    let ty = entry.ty.clone();
+    let caption = entry.label();
+    let mut element = motif_model::Concept::element(ty.clone(), &caption);
+    let mut changed = None;
+    if let Some(name) = entry.specialisation {
+        let (id, added) = specialisation(meta, &ty, name);
+        element.specialisation = Some(id);
+        changed = added;
+    }
+    if let Some(w) = entry.when {
+        element.properties.push(Property {
+            key: w.property.clone(),
+            value: w.equals.clone(),
+        });
+    }
+    element.properties.push(Property {
+        key: ICON_KEY.into(),
+        value: format!("{}/{stem}", entry.pack),
+    });
+    Symbol {
+        set: entry.pack.to_string(),
+        file: stem,
+        caption,
+        element,
+        meta: changed,
+        picture: PictureChoice::PackImage {
+            pack: entry.pack.to_string(),
+            file: entry.file.to_string(),
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use motif_infra::icons::Icons;
+
+    #[test]
+    fn every_ticked_picture_makes_a_typed_element() {
+        let reg = motif_archimate::registry();
+        let images = motif_pack::Images::new(motif_pack::builtin(&reg));
+        let meta = ModelMeta::default();
+        let ticked = ["everyday".to_string(), "cisco".to_string()];
+        let palette = images.palette(&ticked);
+        assert!(palette.iter().any(|e| e.pack == "everyday"));
+        assert!(palette.iter().any(|e| e.pack == "cisco" && e.specialised));
+        // General packs come first in the palette.
+        let first_cisco = palette.iter().position(|e| e.pack == "cisco").unwrap();
+        assert!(palette[..first_cisco].iter().all(|e| !e.specialised));
+        for e in &palette {
+            let sym = from_picture(&meta, e);
+            assert!(
+                reg.concept(&sym.element.ty).is_ok(),
+                "{}: {} is not a known type",
+                e.file,
+                sym.element.ty
+            );
+            assert!(sym
+                .element
+                .properties
+                .iter()
+                .any(|p| p.key == motif_infra::icons::ICON_KEY));
+        }
+        // An everyday person is a business actor.
+        let person = palette
+            .iter()
+            .find(|e| e.pack == "everyday" && e.ty.local_name() == "BusinessActor")
+            .unwrap();
+        let sym = from_picture(&meta, person);
+        assert_eq!(sym.element.ty.local_name(), "BusinessActor");
+        // A Cisco router is a Network domain router.
+        let router = palette
+            .iter()
+            .find(|e| e.pack == "cisco" && e.file == "images/router.svg")
+            .unwrap();
+        let sym = from_picture(&meta, router);
+        assert!(sym
+            .element
+            .properties
+            .iter()
+            .any(|p| p.key == kind_key("net") && p.value == "Router"));
+    }
 
     #[test]
     fn cisco_symbols_are_typed_to_network_kinds() {

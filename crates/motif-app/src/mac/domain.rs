@@ -494,9 +494,9 @@ impl Delegate {
                 self.toggle_pack(set);
             }
         }
-        // A frame that names vendors shows their symbols.
+        // A frame that names vendors shows their symbols, as pictures.
         if !frame.vendors.is_empty() {
-            self.set_view_shown(motif_model::view::Representation::Domain);
+            self.set_view_shown(motif_model::view::Representation::Pictures);
         }
     }
 
@@ -547,8 +547,8 @@ impl Delegate {
     }
 
     /// Place a new element of a domain kind centred on `q`: typed, with its
-    /// kind kept. Showing domain symbols, the view draws it with the ticked
-    /// sets' symbol for its kind.
+    /// kind kept. Showing pictures, the view draws it with the ticked
+    /// symbol sets' picture for its kind.
     pub(super) fn place_domain(&self, choice: &Choice, q: Point) {
         let Some(view) = self.current_view() else {
             return;

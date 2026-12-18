@@ -47,20 +47,19 @@ pub enum Representation {
     /// The metamodel's own notation (ArchiMate figures).
     #[default]
     Notation,
-    /// Domain-specific symbols (VMware, Cisco, AWS...) from the symbol sets
-    /// the view chooses. An element with no symbol in those sets keeps its
-    /// notation figure.
-    Domain,
-    /// Pictures from image packs, in place of the figures.
+    /// Pictures from the picture packs the view ticks, in place of the
+    /// figures. Vendor and domain symbols (VMware, Cisco, AWS...) are
+    /// specialised pictures: packs like any other, whose pictures are
+    /// narrower, so they win over a general pack's picture for the same
+    /// type. An element no ticked pack has a picture for keeps its
+    /// notation figure. Older models saved a separate "domain" look: it
+    /// reads as pictures.
+    #[serde(alias = "domain")]
     Pictures,
 }
 
 impl Representation {
-    pub const ALL: [Representation; 3] = [
-        Representation::Notation,
-        Representation::Domain,
-        Representation::Pictures,
-    ];
+    pub const ALL: [Representation; 2] = [Representation::Notation, Representation::Pictures];
 
     pub fn is_notation(&self) -> bool {
         *self == Representation::Notation
@@ -70,7 +69,6 @@ impl Representation {
     pub fn key(&self) -> &'static str {
         match self {
             Representation::Notation => "notation",
-            Representation::Domain => "domain",
             Representation::Pictures => "pictures",
         }
     }
@@ -79,8 +77,7 @@ impl Representation {
     pub fn parse(s: &str) -> Option<Representation> {
         match s.trim().to_ascii_lowercase().as_str() {
             "notation" | "archimate" | "off" => Some(Representation::Notation),
-            "domain" | "symbols" | "vendor" => Some(Representation::Domain),
-            "pictures" | "on" => Some(Representation::Pictures),
+            "pictures" | "on" | "domain" | "symbols" | "vendor" => Some(Representation::Pictures),
             _ => None,
         }
     }
@@ -89,8 +86,7 @@ impl Representation {
     pub fn index(&self) -> usize {
         match self {
             Representation::Notation => 0,
-            Representation::Domain => 1,
-            Representation::Pictures => 2,
+            Representation::Pictures => 1,
         }
     }
 }

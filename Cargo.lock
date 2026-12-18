@@ -1050,6 +1050,7 @@ dependencies = [
  "motif-infra",
  "motif-meta",
  "motif-model",
+ "motif-pack",
  "serde",
  "serde_json",
  "thiserror",

@@ -67,11 +67,14 @@ pub struct Manifest {
     /// by words in names.
     #[serde(default = "yes", skip_serializing_if = "is_yes")]
     pub by_default: bool,
-    /// A domain symbol set (VMware, Cisco, AWS...): drawn when a view shows
-    /// domain symbols, never as pictures. Its `by_default` says whether a
-    /// view that names no symbol sets uses it.
-    #[serde(default, skip_serializing_if = "is_no")]
-    pub symbols: bool,
+    /// A pack of specialised pictures: vendor and domain symbols (VMware,
+    /// Cisco, AWS...), each a picture of a narrower thing than a type (a
+    /// product, a domain kind). It is a picture pack like any other; the
+    /// flag only files it apart in lists and puts it after the general
+    /// packs, so its pictures win a tie. Read from `symbols` too, the
+    /// word earlier packs used.
+    #[serde(default, alias = "symbols", skip_serializing_if = "is_no")]
+    pub specialised: bool,
     pub provides: Vec<Provided>,
 }
 
@@ -747,7 +750,7 @@ mod archisense {
                 version: pack.version,
                 description: pack.description,
                 by_default: true,
-                symbols: false,
+                specialised: false,
                 provides,
             },
             extra,
@@ -758,6 +761,35 @@ mod archisense {
 pub use archisense::{AFFILIATION, SIDC};
 
 /// One picture rule from a pack.
+/// A picture offered for adding to a model ([`Images::palette`]).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PaletteEntry<'a> {
+    pub pack: &'a str,
+    /// From a pack of specialised pictures (vendor or domain symbols).
+    pub specialised: bool,
+    pub file: &'a str,
+    pub caption: Option<&'a str>,
+    /// The type the new element gets.
+    pub ty: &'a TypeRef,
+    /// The specialisation it gets, by name, where the picture names one.
+    pub specialisation: Option<&'a str>,
+    /// The property it gets, where the picture names one.
+    pub when: Option<&'a When>,
+}
+
+impl PaletteEntry<'_> {
+    /// What to call it in a palette: the picture's caption, else its file.
+    pub fn label(&self) -> String {
+        match self.caption {
+            Some(c) => c.to_string(),
+            None => Path::new(self.file)
+                .file_stem()
+                .map(|s| s.to_string_lossy().replace(['_', '-'], " "))
+                .unwrap_or_default(),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rule<'a> {
     pub pack: &'a str,
@@ -908,63 +940,67 @@ impl Images {
         self.packs.iter().find(|p| p.id() == id)
     }
 
-    /// The packs a view draws from, in its order: its picture packs, then
-    /// its domain symbol sets ([`Images::pictures_of`], [`Images::symbols_of`]).
+    /// The packs a view draws from. When the view names packs, those that
+    /// are installed, in its order; when it names none, every pack that is
+    /// on by default. General packs come first and specialised ones
+    /// (vendor and domain symbols) after, so a specialised picture wins
+    /// over a general one that matches as narrowly.
     pub fn chosen<'s>(&'s self, view_packs: &[String]) -> Vec<&'s Pack> {
-        let mut out = self.pictures_of(view_packs);
-        out.extend(self.symbols_of(view_packs));
+        let mut out: Vec<&Pack> = if view_packs.is_empty() {
+            self.packs
+                .iter()
+                .filter(|p| p.manifest.by_default)
+                .collect()
+        } else {
+            view_packs.iter().filter_map(|id| self.pack(id)).collect()
+        };
+        // Stable: each kind keeps the view's order.
+        out.sort_by_key(|p| p.manifest.specialised);
         out
     }
 
-    /// Whether `id` is a domain symbol set rather than a picture pack.
-    pub fn is_symbols(&self, id: &str) -> bool {
-        self.pack(id).is_some_and(|p| p.manifest.symbols)
+    /// Whether `id` is a pack of specialised pictures (vendor or domain
+    /// symbols) rather than a general picture pack.
+    pub fn is_specialised(&self, id: &str) -> bool {
+        self.pack(id).is_some_and(|p| p.manifest.specialised)
     }
 
-    /// The picture packs a view draws from, in its order. When the view
-    /// names none, every installed picture pack that is on by default; ids
-    /// that are not installed are skipped.
-    pub fn pictures_of<'s>(&'s self, view_packs: &[String]) -> Vec<&'s Pack> {
-        self.of_kind(view_packs, false)
-    }
-
-    /// The domain symbol sets a view draws from, in its order. When the
-    /// view names none, every installed set that is on by default.
-    pub fn symbols_of<'s>(&'s self, view_packs: &[String]) -> Vec<&'s Pack> {
-        self.of_kind(view_packs, true)
-    }
-
-    fn of_kind<'s>(&'s self, view_packs: &[String], symbols: bool) -> Vec<&'s Pack> {
-        let installed: Vec<&Pack> = view_packs.iter().filter_map(|id| self.pack(id)).collect();
-        // A view naming only packs this machine lacks draws from none.
-        if !view_packs.is_empty() && installed.is_empty() {
-            return vec![];
-        }
-        let named: Vec<&Pack> = installed
+    /// The specialised packs (vendor and domain symbols) a view draws from.
+    pub fn specialised_of<'s>(&'s self, view_packs: &[String]) -> Vec<&'s Pack> {
+        self.chosen(view_packs)
             .into_iter()
-            .filter(|p| p.manifest.symbols == symbols)
-            .collect();
-        if !named.is_empty() {
-            return named;
-        }
-        // It names packs of the other kind only: this kind's defaults.
-        self.packs
-            .iter()
-            .filter(|p| p.manifest.symbols == symbols && p.manifest.by_default)
+            .filter(|p| p.manifest.specialised)
             .collect()
     }
 
-    /// The picture for a concept from the view's picture packs: the
-    /// narrowest matching rule, and between equally narrow rules the one
-    /// from the later pack. Domain symbol sets are not pictures.
+    /// The picture for a concept from the view's packs: the narrowest
+    /// matching rule, and between equally narrow rules the one from the
+    /// later pack (specialised packs come after general ones).
     pub fn picture(&self, view_packs: &[String], q: &Query) -> Option<Rule<'_>> {
-        Self::best(self.pictures_of(view_packs), q)
+        Self::best(self.chosen(view_packs), q)
     }
 
-    /// The domain symbol for a concept from the view's symbol sets, by
-    /// their rules, as [`Images::picture`] does for pictures.
-    pub fn symbol(&self, view_packs: &[String], q: &Query) -> Option<Rule<'_>> {
-        Self::best(self.symbols_of(view_packs), q)
+    /// Every picture a view's packs offer, as things to add to a model: each
+    /// creates an element of the picture's type (with its specialisation
+    /// and property, where the rule names them). Pictures chosen by words
+    /// in names alone name no type, so they are left out.
+    pub fn palette(&self, view_packs: &[String]) -> Vec<PaletteEntry<'_>> {
+        let mut out = vec![];
+        for pack in self.chosen(view_packs) {
+            for rule in pack.images() {
+                let Some(ty) = rule.applies_to else { continue };
+                out.push(PaletteEntry {
+                    pack: pack.id(),
+                    specialised: pack.manifest.specialised,
+                    file: rule.file,
+                    caption: rule.caption,
+                    ty,
+                    specialisation: rule.specialisation,
+                    when: rule.when,
+                });
+            }
+        }
+        out
     }
 
     fn best<'s>(packs: Vec<&'s Pack>, q: &Query) -> Option<Rule<'s>> {

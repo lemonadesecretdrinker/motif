@@ -301,16 +301,6 @@ define_class!(
             self.tick_pack_tag(sender.tag());
         }
 
-        #[unsafe(method(toggleDomainSymbols:))]
-        fn toggle_domain_symbols(&self, _sender: Option<&AnyObject>) {
-            let want = if self.shown_as() == Representation::Domain {
-                Representation::Notation
-            } else {
-                Representation::Domain
-            };
-            self.set_view_shown(want);
-        }
-
         #[unsafe(method(togglePictures:))]
         fn toggle_pictures(&self, _sender: Option<&AnyObject>) {
             self.set_view_pictures(None);
@@ -714,8 +704,8 @@ impl Delegate {
             // How the view on the canvas is drawn. Pictures change the
             // drawing only; every shape keeps its type.
             let seg: Retained<NSSegmentedControl> = switch::NotationSwitch::new(mtm).into_super();
-            seg.setSegmentCount(3);
-            for (i, label) in ["ArchiMate", "VMware", "Pictures"].iter().enumerate() {
+            seg.setSegmentCount(2);
+            for (i, label) in ["ArchiMate", "Pictures"].iter().enumerate() {
                 seg.setLabel_forSegment(&NSString::from_str(label), i as isize);
             }
             seg.setToolTip_forSegment(
@@ -726,15 +716,9 @@ impl Delegate {
             );
             seg.setToolTip_forSegment(
                 Some(ns_string!(
-                    "Draw this view with domain symbols (VMware, Cisco, AWS...). Click again to tick the sets. Elements keep their types."
+                    "Draw this view as pictures (⇧⌘P): picture packs and vendor symbol sets (VMware, Cisco, AWS...). Click again to tick them. Elements keep their types."
                 )),
                 1,
-            );
-            seg.setToolTip_forSegment(
-                Some(ns_string!(
-                    "Draw this view as pictures from image packs (⇧⌘P). Click again to tick the packs. Elements keep their types."
-                )),
-                2,
             );
             seg.setSelectedSegment(0);
             seg.sizeToFit();
@@ -747,12 +731,11 @@ impl Delegate {
             let notations = c4::notation_menu(mtm, self);
             unsafe { seg.setMenu(Some(&notations)) };
             seg.setMenu_forSegment(Some(&c4::notation_menu(mtm, self)), 0);
-            // The other two segments hold tick lists: the symbol sets and
-            // the picture packs. They are built afresh with each view.
-            seg.setMenu_forSegment(Some(&self.tick_menu(true)), 1);
-            seg.setMenu_forSegment(Some(&self.tick_menu(false)), 2);
+            // The other segment holds the tick list of picture packs and
+            // symbol sets. It is built afresh with each view.
+            seg.setMenu_forSegment(Some(&self.tick_menu()), 1);
             // A small arrow says the segment has a menu (click and hold).
-            for i in 0..3 {
+            for i in 0..2 {
                 seg.setShowsMenuIndicator_forSegment(true, i);
             }
             item.setView(Some(&seg));
@@ -1457,7 +1440,7 @@ impl Delegate {
                 match step {
                     "pictures" => self.set_view_pictures(Some(true)),
                     "archimate" => self.set_view_pictures(Some(false)),
-                    "domain" => self.set_view_shown(Representation::Domain),
+                    "domain" => self.set_view_pictures(Some(true)),
                     "lens" => {
                         let c = self.selected_concept();
                         self.set_mode(1);
@@ -1896,15 +1879,14 @@ impl Delegate {
         let pictures = shown == Representation::Pictures;
         if let Some(seg) = ivars.pictures.borrow().as_ref() {
             // The first segment names the notation the view is drawn in,
-            // the second its symbol sets.
+            // the second the packs it shows pictures from.
             let drawn_in = motif_render::notation::Notation::of(view).label();
             seg.setLabel_forSegment(&NSString::from_str(drawn_in), 0);
-            let domain = pictures::domain_label(view, &ivars.images.borrow());
-            seg.setLabel_forSegment(&NSString::from_str(&domain), 1);
+            let from = pictures::pictures_label(view, &ivars.images.borrow());
+            seg.setLabel_forSegment(&NSString::from_str(&from), 1);
             seg.sizeToFit();
             seg.setSelectedSegment(shown.index() as isize);
-            seg.setMenu_forSegment(Some(&self.tick_menu_for(view, true)), 1);
-            seg.setMenu_forSegment(Some(&self.tick_menu_for(view, false)), 2);
+            seg.setMenu_forSegment(Some(&self.tick_menu_for(view)), 1);
         }
         ivars.work.borrow_mut().pictures_on = pictures;
         let (mut decor, lines) = decorate(model, &a, view);
