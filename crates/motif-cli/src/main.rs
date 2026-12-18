@@ -686,11 +686,24 @@ fn run(cli: Cli) -> Result<()> {
             let r = registry();
             let images = images_for(model.as_deref().unwrap_or(Path::new("")), &packs, &r)?;
             let mut bad = 0;
+            let mut skipped = 0;
             let kits = images.kits();
             for (pack, kit, k) in &kits {
                 let problems = motif_render::ov1::check(k, &images);
                 let title = k.get("title").and_then(|t| t.as_str()).unwrap_or("");
-                let mark = if problems.is_empty() { "ok " } else { "BAD" };
+                // A bundled ArchiSense kit that needs ArchiSense's own
+                // drawing code is skipped by design, not a fault here.
+                let bundled = images.pack(pack).is_some_and(|p| p.scenes_only);
+                let mark = match (problems.is_empty(), bundled) {
+                    (true, _) => "ok ",
+                    (false, true) => "-- ",
+                    (false, false) => "BAD",
+                };
+                if !problems.is_empty() && bundled {
+                    skipped += 1;
+                    println!("{mark} {pack}/{kit}  {title} (bundled; needs ArchiSense's drawing code, not used)");
+                    continue;
+                }
                 println!("{mark} {pack}/{kit}  {title}");
                 for p in problems.iter().take(12) {
                     println!("      {p}");
@@ -700,7 +713,10 @@ fn run(cli: Cli) -> Result<()> {
                 }
                 bad += usize::from(!problems.is_empty());
             }
-            println!("{} kits, {bad} with problems", kits.len());
+            println!(
+                "{} kits, {bad} with problems, {skipped} bundled kits not used",
+                kits.len()
+            );
             if bad > 0 {
                 return Err(format!("{bad} kit(s) cannot be drawn"));
             }
